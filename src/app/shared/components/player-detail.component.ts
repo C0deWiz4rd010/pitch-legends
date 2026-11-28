@@ -1,5 +1,5 @@
 import { ATTRIBUTE_USE, conditionText } from '../../data/cond-labels';
-import { AttributeSources, attributeSources } from '../../core/rpg/stat-block';
+import { AttributeSources, attributeSources, matchRoleRating } from '../../core/rpg/stat-block';
 import { TalentTreeComponent } from './player-sheet/talent-tree.component';
 import { TrainingPanelComponent } from './player-sheet/training-panel.component';
 import { PATH_NAMES, PATH_TEXT } from '../../data/evolutions';
@@ -16,18 +16,21 @@ import { RarityGemComponent } from './rarity-gem.component';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { ModalDirective } from '../modal.directive';
 import { DecimalPipe } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { GameStateService } from '../../core/services/game-state.service';
 import { RpgService } from '../../core/services/rpg.service';
 import { AttributeKey, ATTRIBUTE_KEYS, ATTRIBUTE_LABELS } from '../../models/enums';
 import { attributeUpgradeCost } from '../../core/progression';
+import { previewAttributeGrowth } from '../../core/rpg/attribute-growth';
 import { RadarChartComponent } from './radar-chart.component';
-import { ratingColor, moraleIcon } from '../rating-color';
+import { ratingColor, moraleIcon, formatCoins } from '../rating-color';
 import { formSymbol } from '../../core/rpg/form';
 import { TRAITS, getTrait } from '../../data/traits';
-import { DevelopmentPlan, RehabPlan, Trait } from '../../models/player.model';
+import { CentreBackPath, DevelopmentPlan, RehabPlan, Trait } from '../../models/player.model';
 import { TalentNode } from '../../data/talents';
 import { PlayerPortraitComponent } from './player-portrait.component';
 import { PlayerPaperDollComponent } from './player-paper-doll.component';
+import { rehabForecast, returnMinutes } from '../../core/injury-engine';
 import { MedicalService } from '../../core/services/medical.service';
 import { MetaService } from '../../core/services/meta.service';
 import { cosmeticById, isCosmeticUnlocked } from '../../core/meta/legend-path';
@@ -35,12 +38,15 @@ import { BOOT_LOOKS, BOOT_TYPES, BootType, bootDef, setBoot, setLook } from '../
 import { respecCost, respecState, respecTalents } from '../../core/career/respec';
 import { SOCIAL_LABEL, socialRole } from '../../core/rpg/social';
 import { activeSupplier } from '../../core/career/supplier';
+import { ANTICIPATION_TARGET, CENTRE_BACK_PATHS, anticipationUnlocked, canTrainAnticipation, chooseCentreBackPath, isCentreBackPosition } from '../../core/rpg/centre-back-development';
+import { getRole } from '../../data/roles';
+import { personalGoalLabel, personalGoalProgress } from '../../core/rpg/personal-goal';
 
 export type SheetTab = 'overview' | 'talents' | 'signature' | 'quirks' | 'story' | 'training';
 
 @Component({
   selector: 'app-player-detail',
-  imports: [RadarChartComponent, DecimalPipe, PlayerPortraitComponent, PlayerPaperDollComponent, ModalDirective, RarityGemComponent, TalentTreeComponent, TrainingPanelComponent],
+  imports: [RadarChartComponent, DecimalPipe, PlayerPortraitComponent, PlayerPaperDollComponent, ModalDirective, RarityGemComponent, TalentTreeComponent, TrainingPanelComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './player-detail.component.html',
   styleUrl: './player-detail.component.scss',
@@ -86,8 +92,29 @@ export class PlayerDetailComponent {
   protected readonly moraleIcon = moraleIcon;
   protected readonly formSymbol = formSymbol;
   protected readonly developmentPlans: DevelopmentPlan[] = ['balanced', 'technical', 'physical', 'position'];
+  protected readonly centreBackPaths = CENTRE_BACK_PATHS;
+  protected readonly anticipationTarget = ANTICIPATION_TARGET;
+  protected readonly anticipationUnlocked = anticipationUnlocked;
+  protected readonly personalGoalLabel = personalGoalLabel;
+  protected readonly personalGoalProgress = personalGoalProgress;
+  protected readonly canTrainAnticipation = canTrainAnticipation;
 
   protected readonly i18n = inject(I18nService);
+
+  protected anticipationRoleFit(player: Player, path: CentreBackPath): number {
+    const position = this.gs.playerTeam()?.formation.slots.find((slot) => slot.playerId === player.id)?.position;
+    return Math.round(matchRoleRating(player, getRole(path), position && isCentreBackPosition(position) ? position : 'CB'));
+  }
+
+  protected chooseAnticipation(path: CentreBackPath): void {
+    const id = this.playerId();
+    if (!this.editable()) return;
+    this.gs.mutate((draft) => {
+      const club = draft.teams.find((team) => team.id === draft.clubId);
+      const player = club?.players.find((candidate) => candidate.id === id);
+      if (player) chooseCentreBackPath(player, path);
+    });
+  }
 
   /** Frame colour class of the sheet: Common stays plain. */
   protected frameRarity(player: Player): string {
@@ -277,7 +304,7 @@ export class PlayerDetailComponent {
   protected canUpgrade(attr: AttributeKey): boolean {
     const p = this.player();
     if (!p) return false;
-    return p.skillPoints >= this.costFor(attr) && p.attributes[attr] < 99;
+    return p.skillPoints >= this.costFor(attr) && previewAttributeGrowth(p, attr) > 0;
   }
 
   protected upgrade(attr: AttributeKey): void {
@@ -413,6 +440,30 @@ export class PlayerDetailComponent {
     const player = this.player();
     if (!player) return false;
     return player.level >= talent.unlockLevel && player.skillPoints >= talent.cost && (player.talentRanks[talent.id] ?? 0) < talent.maxRank;
+  }
+
+  protected readonly formatCoins = formatCoins;
+  protected readonly rehabPlans: readonly RehabPlan[] = ['conservative', 'standard', 'accelerated'];
+
+  protected rehabOptions(injury: NonNullable<Player['medical']['activeInjury']>) {
+    const club = this.gs.playerTeam();
+    return this.rehabPlans.map((plan) => {
+      const forecast = rehabForecast(injury, plan, club?.facilities.medicalCenter ?? 1);
+      return { ...forecast, returnFitness: Math.min(100, forecast.returnFitness + Math.max(0, (club?.facilities.medicalCenter ?? 1) - 1) * 3), affordable: (club?.coins ?? 0) >= forecast.cost };
+    });
+  }
+
+  protected recommendedMinutes(player: Player): number | null {
+    const league = this.gs.game()?.league;
+    return league ? returnMinutes(player, league.season, league.currentWeek) : null;
+  }
+
+  protected rehabLabel(plan: RehabPlan): string {
+    return {
+      conservative: this.i18n.pick('Schonung', 'Conservative'),
+      standard: this.i18n.pick('Standard', 'Standard'),
+      accelerated: this.i18n.pick('Schnell-Reha', 'Accelerated'),
+    }[plan];
   }
 
   protected setRehab(plan: RehabPlan): void {

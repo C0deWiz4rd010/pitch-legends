@@ -6,6 +6,10 @@ import { I18nService } from '../../core/services/i18n.service';
 import { CareerService } from '../../core/services/career.service';
 import { SCOUT_ASSIGNMENT_COST } from '../../core/career/scouting';
 import { locateTransferPlayer } from '../../core/transfer-engine';
+import { POSITION_MASTERY, youthMentors, youthPositions } from '../../core/rpg/youth-development';
+import { scoutRangeLabel, scoutingView } from '../../core/career/scouting-view';
+import { Position } from '../../models/enums';
+import { Player } from '../../models/player.model';
 import { playerName } from '../../core/ratings';
 import { ScoutAssignment } from '../../models/career.model';
 import { PlayerPortraitComponent } from '../../shared/components/player-portrait.component';
@@ -35,6 +39,16 @@ export class AcademyPage {
   protected readonly group = signal<ScoutAssignment['positionGroup']>('ATT');
   protected readonly groups: ScoutAssignment['positionGroup'][] = ['GK', 'DEF', 'MID', 'ATT'];
 
+  private readonly developmentId = signal('');
+  protected readonly positionMastery = POSITION_MASTERY;
+  protected readonly youthPositions = youthPositions;
+  protected readonly rangeLabel = scoutRangeLabel;
+  protected readonly candidates = computed(() => [...this.prospects(), ...this.gs.squad().filter((player) => player.age <= 23)]);
+  protected readonly developmentPlayer = computed(() => this.candidates().find((player) => player.id === this.developmentId()) ?? this.candidates()[0]);
+  protected readonly mentors = computed(() => {
+    const player = this.developmentPlayer();
+    return player ? youthMentors(player, this.gs.squad()) : [];
+  });
   protected readonly prospects = computed(() => this.gs.game()?.academy?.prospects ?? []);
   protected readonly youngsters = computed(() => this.gs.squad().filter((player) => player.age <= 21).sort((a, b) => b.potential - a.potential));
   protected readonly academyLevel = computed(() => this.gs.playerTeam()?.facilities.youthAcademy ?? 1);
@@ -47,13 +61,21 @@ export class AcademyPage {
       region: game.world.regions.find((region) => region.id === assignment.regionId)?.name ?? '—',
       players: assignment.playerIds.map((id) => {
         const located = locateTransferPlayer(game, id);
-        const report = game.transfers.reports.find((candidate) => candidate.playerId === id);
-        return located ? { player: located.player, team: located.team, report } : null;
+        const report = game.transfers.reports.find((candidate) => candidate.playerId === id && candidate.season === game.league.season);
+        return located ? { player: located.player, team: located.team, scouting: scoutingView(located.player, report ?? null, game.manager.perks.scouting ?? 0) } : null;
       }).filter((entry): entry is NonNullable<typeof entry> => !!entry),
     }));
   });
 
   protected text(de: string, en: string): string { return this.i18n.pick(de, en); }
+
+  protected selectDevelopment(id: string): void { this.developmentId.set(id); }
+
+  protected develop(player: Player, position: Position, mentorId: string): void {
+    if (this.career.developYouth(player.id, position, mentorId || undefined)) {
+      this.message.set(this.text('Entwicklungsplan gespeichert.', 'Development plan saved.'));
+    }
+  }
 
   protected promote(id: string): void {
     const result = this.career.promoteProspect(id);

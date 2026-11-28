@@ -2,11 +2,12 @@ import { MatchEvent, MatchResult, PenaltyShootout, emptyContribution, emptyTeamM
 import { Player } from '../../models/player.model';
 import { Team } from '../../models/team.model';
 import { shootoutConversionChance } from '../football/penalty';
-import { createInjury, isPlayerAvailable } from '../injury-engine';
+import { createInjury, isPlayerAvailable, relapseRisk } from '../injury-engine';
 import { playerName } from '../ratings';
 import { staticOverall } from '../rpg/stat-block';
 import { Rng, clamp } from '../util';
 import { hash32 } from '../visual-identity';
+import { addQuickDevelopment } from './quick-sim-development';
 
 /**
  * Statistical result for matches nobody watches: the other division and cup ties without the player's
@@ -71,9 +72,13 @@ export function quickSimulate(home: Team, away: Team, options: QuickSimOptions):
       contributions[player.id][red ? 'reds' : 'yellows']++;
       events.push({ minute: rng.int(5, 90), type: red ? 'red' : 'yellow', side, playerId: player.id, playerName: playerName(player) });
     }
-    if (rng.bool(0.035) && lineups[side].length) {
-      const player = rng.pick(lineups[side]);
-      const injury = createInjury({ seed: hash32(`${options.fixtureId}|${player.id}`), player, cause: rng.bool(0.6) ? 'contact' : 'non-contact', season: options.season, week: options.week, fixtureId: options.fixtureId, matchMinute: rng.int(5, 88) });
+    const relapsed = lineups[side].find((player) => {
+      const chance = relapseRisk(player, options.season, options.week, (120 - player.fitness) / 150);
+      return chance > 0 && rng.bool(chance);
+    });
+    const player = relapsed ?? (rng.bool(0.035) && lineups[side].length ? rng.pick(lineups[side]) : undefined);
+    if (player) {
+      const injury = createInjury({ seed: hash32(`${options.fixtureId}|${player.id}`), player, cause: !relapsed && rng.bool(0.6) ? 'contact' : 'non-contact', season: options.season, week: options.week, fixtureId: options.fixtureId, matchMinute: rng.int(5, 88), recurring: relapsed?.medical.history[0] });
       events.push({ minute: injury.matchMinute ?? 45, type: 'injury', side, playerId: player.id, playerName: playerName(player), injury });
     }
   }
@@ -98,8 +103,8 @@ export function quickSimulate(home: Team, away: Team, options: QuickSimOptions):
     const value = emptyTeamMatchStats();
     const lambda = side === 'home' ? homeLambda : awayLambda;
     value.possession = side === 'home' ? clamp(Math.round(50 + diff * 0.8), 32, 68) : 0;
-    value.shots = Math.max(score[side], Math.round(lambda * 5.5 + rng.int(0, 4)));
-    value.shotsOnTarget = Math.max(score[side], Math.round(value.shots * rng.float(0.32, 0.5)));
+    value.shots = Math.max(score[side], Math.round(lambda * 7.5 + rng.int(1, 5)));
+    value.shotsOnTarget = Math.max(score[side], Math.round(value.shots * rng.float(0.43, 0.58)));
     value.xG = Math.round(lambda * 100) / 100;
     value.corners = rng.int(1, 8);
     value.fouls = rng.int(6, 15);
@@ -112,7 +117,7 @@ export function quickSimulate(home: Team, away: Team, options: QuickSimOptions):
   const awayStats = stats('away');
   awayStats.possession = 100 - homeStats.possession;
 
-  return {
+  const result: MatchResult = {
     id: `result-${options.fixtureId}`,
     fixtureId: options.fixtureId,
     week: options.week,
@@ -134,6 +139,8 @@ export function quickSimulate(home: Team, away: Team, options: QuickSimOptions):
     ...(extraTime ? { extraTime: true } : {}),
     ...(shootout ? { shootout } : {}),
   };
+  addQuickDevelopment(result, home, away, lineups);
+  return result;
 }
 
 function poisson(rng: Rng, lambda: number): number {

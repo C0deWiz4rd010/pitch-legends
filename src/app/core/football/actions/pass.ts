@@ -75,6 +75,7 @@ export function registerPass(m: ArcadeMatch, actor: ArcadeActor, target: ArcadeA
   m.passAttempts[actor.side]++;
   m.stats(actor.side).passesAttempted++;
   m.lastPasser = { id: actor.player.id, side: actor.side, at: m.elapsed };
+  m.passOriginX = actor.x;
   m.football.interceptTried = [];
   m.football.offsideCandidates = teammates.filter(candidate => m.isOffside(candidate, actor)).map(candidate => candidate.player.id);
   m.pendingOffsideTargetId = target && m.isOffside(target, actor) ? target.player.id : null;

@@ -13,6 +13,13 @@ export type NegotiationStatus =
   | 'expired';
 export type SquadRole = 'prospect' | 'rotation' | 'starter' | 'star';
 
+export interface PlayingTimePromise {
+  clubId: string;
+  role: SquadRole;
+  /** Fractions of the latest matches in which the player was available. */
+  samples: number[];
+}
+
 export interface TransferTargetRef {
   playerId: string;
   teamId: string | null;
@@ -79,6 +86,8 @@ export interface LoanDeal {
   fee: number;
   buyOption: number | null;
   active: boolean;
+  promise?: PlayingTimePromise;
+  development?: { appearances: number; minutes: number; initialOverall: number; latestOverall: number };
 }
 
 export interface TransferRecord {

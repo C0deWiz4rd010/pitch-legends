@@ -19,6 +19,8 @@ import { objectiveLabel, objectiveProgress } from '../../shared/objective-labels
 import { CUP_ROUND_LABELS } from '../../core/career/cup';
 import { tierOfTeam } from '../../core/career/finance';
 import { CupTie } from '../../models/career.model';
+import { centreBackFocus } from '../../core/rpg/centre-back-development';
+import { personalGoalLabel, personalGoalProgress } from '../../core/rpg/personal-goal';
 
 interface ManagerAlert {
   icon: string;
@@ -41,6 +43,12 @@ export class DashboardPage {
   protected readonly formatCoins = formatCoins;
   protected readonly ratingColor = ratingColor;
   protected readonly moraleIcon = moraleIcon;
+  protected readonly developmentFocus = computed(() => centreBackFocus(this.gs.squad()));
+  protected readonly personalGoalLabel = personalGoalLabel;
+  protected readonly personalGoalProgress = personalGoalProgress;
+  protected goalPercent(progress: number, target: number): number {
+    return Math.min(100, progress / Math.max(1, target) * 100);
+  }
   protected readonly newsIndex = signal(0);
   protected readonly newsPage = signal(0);
   protected readonly newsPageSize = 6;

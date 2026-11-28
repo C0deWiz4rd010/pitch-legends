@@ -5,6 +5,8 @@ import {
   BallSnapshot,
   EMPTY_MATCH_COMMAND,
   InputFrame,
+  MatchAppearanceClock,
+  MatchRoleActions,
   MatchCheckpoint,
   MatchCommand,
   MatchConfig,
@@ -23,6 +25,7 @@ import {
   Side,
   TeamMatchStats,
   emptyContribution,
+  emptyMatchRoleActions,
   emptyTeamMatchStats,
 } from '../../models/match.model';
 import { Team } from '../../models/team.model';
@@ -160,6 +163,7 @@ export class ArcadeMatch {
   readonly awayStats = emptyTeamMatchStats();
   readonly ratings: Record<string, number> = {};
   readonly contributions: Record<string, MatchContribution> = {};
+  private appearances: Record<string, MatchAppearanceClock> | undefined = {};
   readonly heatmaps: Record<string, { x: number; y: number; weight: number }[]> = {};
   /** Every shot with where it was struck and its xG: telemetry for the shot map, outside the state hash. */
   readonly shotLog: ShotRecord[] = [];
@@ -191,6 +195,7 @@ export class ArcadeMatch {
   readonly passAttempts: Record<Side, number> = { home: 0, away: 0 };
   readonly passCompletions: Record<Side, number> = { home: 0, away: 0 };
   lastPasser: { id: string; side: Side; at: number; received?: boolean } | null = null;
+  passOriginX: number | undefined;
   pendingOffsideTargetId: string | null = null;
   intendedReceiverId: string | null = null;
   football: NonNullable<MatchCheckpoint['runtime']['football']> = {
@@ -571,7 +576,7 @@ export class ArcadeMatch {
 
   /** Players available to come on for either side. */
   benchFor(side: Side): Player[] {
-    const onPitch = new Set(this.actors.filter((actor) => actor.side === side && actor.active).map((actor) => actor.player.id));
+    const onPitch = new Set(this.actors.filter((actor) => actor.side === side).map((actor) => actor.player.id));
     return this.teamOf(side).players.filter((player) => !onPitch.has(player.id) && !this.football.subbedOutIds?.includes(player.id) && isPlayerAvailable(player));
   }
 
@@ -604,7 +609,9 @@ export class ArcadeMatch {
     if (managed) { this.subsUsed = budget.used; this.substitutionWindows = budget.windows; this.lastSubAt = budget.lastAt; }
     if (!isHalftime) this.addStoppage(0.5);
     const outgoing = actor.player;
+    this.endAppearance(outId);
     actor.player = incoming;
+    this.startAppearance(incoming.id, actor.slotPosition ?? incoming.position, false);
     this.initAttrs(actor);
     actor.stamina = incoming.fitness;
     actor.card = 'none';
@@ -622,6 +629,48 @@ export class ArcadeMatch {
       params: { incoming: playerName(incoming), outgoing: playerName(outgoing) },
     });
     return true;
+  }
+
+  private startAppearance(id: string, position: string, started: boolean): void {
+    if (this.appearances) this.appearances[id] = { position, started, enteredAt: this.elapsed, interceptions: 0, roleActions: emptyMatchRoleActions() };
+  }
+
+  endAppearance(id: string): void {
+    const appearance = this.appearances?.[id];
+    if (appearance) appearance.exitedAt = this.elapsed;
+  }
+
+  recordInterception(actor: ArcadeActor): void {
+    const appearance = this.appearances?.[actor.player.id];
+    if (appearance) appearance.interceptions++;
+    this.recordSignatureRoleAction(actor, 'DEF');
+  }
+
+  recordRoleAction(actor: ArcadeActor, action: keyof MatchRoleActions): void {
+    const actions = this.appearances?.[actor.player.id]?.roleActions;
+    if (actions) actions[action]++;
+    if (action === 'saves') this.recordSignatureRoleAction(actor, 'GK');
+    if (action === 'tacklesWon') this.recordSignatureRoleAction(actor, 'DEF');
+  }
+
+  recordProgressivePass(receiver: ArcadeActor): void {
+    const passer = this.lastPasser;
+    if (!passer || this.passOriginX === undefined || (receiver.x - this.passOriginX) * this.attackDirection(passer.side) < FIELD_LENGTH * 0.095) return;
+    const actions = this.appearances?.[passer.id]?.roleActions;
+    if (actions) actions.progressivePasses++;
+    if (this.effectsEnabled) {
+      const actor = this.actors.find((candidate) => candidate.player.id === passer.id);
+      if (actor) this.recordSignatureRoleAction(actor, 'MID');
+    }
+  }
+
+  private recordSignatureRoleAction(actor: ArcadeActor, group: Player['positionGroup']): void {
+    if (!actor.sig || groupForPosition(actor.slotPosition ?? actor.player.position) !== group) return;
+    for (const runtime of actor.sig) {
+      if (!runtime.awake) continue;
+      const entry = this.signatureEntry(actor, runtime);
+      entry.roleActions = (entry.roleActions ?? 0) + 1;
+    }
   }
 
   result(): MatchResult {
@@ -723,6 +772,8 @@ export class ArcadeMatch {
       awayStats: { ...this.awayStats },
       ratings: { ...this.ratings },
       contributions: structuredClone(this.contributions),
+      ...(this.appearances && { appearances: structuredClone(this.appearances) }),
+      ...(this.passOriginX !== undefined && { passOriginX: this.passOriginX }),
       safeSnapshot: structuredClone(this.safeSnapshot),
       runtime: {
         teamState: structuredClone({ home: {formation:this.home.formation,tactics:this.home.tactics}, away: {formation:this.away.formation,tactics:this.away.tactics} }),
@@ -803,6 +854,8 @@ export class ArcadeMatch {
     Object.assign(this.awayStats, checkpoint.awayStats);
     Object.assign(this.ratings, checkpoint.ratings);
     Object.assign(this.contributions, structuredClone(checkpoint.contributions));
+    this.appearances = structuredClone(checkpoint.appearances);
+    this.passOriginX = checkpoint.passOriginX;
     this.safeSnapshot = structuredClone(checkpoint.safeSnapshot);
     this.football = structuredClone(checkpoint.runtime.football ?? {
       selectionUntilTick: 0, queuedAction: null, offsideCandidates: [], oneTwoRunnerId: null, oneTwoUntilTick: 0,
@@ -894,6 +947,7 @@ export class ArcadeMatch {
       this.initAttrs(this.actors[this.actors.length - 1]);
       this.ratings[player.id] = 6.5;
       this.contributions[player.id] = emptyContribution();
+      this.startAppearance(player.id, slot.position, true);
       this.heatmaps[player.id] = [];
     }
   }
@@ -1325,6 +1379,7 @@ export class ArcadeMatch {
   penaliseConceding(side: Side): void {
     for (const actor of this.actors) {
       if (!actor.active || actor.side !== side) continue;
+      this.recordRoleAction(actor, 'goalsConceded');
       this.adjustRating(actor.player.id, actor.player.positionGroup === 'GK' ? -0.3 : actor.player.positionGroup === 'DEF' ? -0.12 : actor.player.positionGroup === 'MID' ? -0.05 : 0);
     }
   }
@@ -1645,6 +1700,7 @@ export class ArcadeMatch {
     if (this.finished) return;
     this.finished = true;
     this.paused = true;
+    const finalClock = this.elapsed;
     this.elapsed = this.totalSeconds;
     this.phase = 'fulltime';
     this.rule = this.newRule('fulltime', null, this.ball.x, this.ball.y);
@@ -1677,6 +1733,15 @@ export class ArcadeMatch {
       manOfTheMatchId: motm,
       ratings: { ...this.ratings },
       contributions: structuredClone(this.contributions),
+      ...(this.appearances && {
+        participation: Object.fromEntries(Object.entries(this.appearances).map(([id, appearance]) => [id, {
+          started: appearance.started,
+          position: appearance.position,
+          minutes: round(Math.max(0, (appearance.exitedAt ?? finalClock) - appearance.enteredAt) * 90 / this.totalSeconds, 2),
+          interceptions: appearance.interceptions,
+          ...(appearance.roleActions && { roleActions: { ...appearance.roleActions } }),
+        }])),
+      }),
       heatmaps: structuredClone(this.heatmaps),
       shots: structuredClone(this.shotLog),
       endingFitness: Object.fromEntries(this.actors.map((actor) => [actor.player.id, round(actor.stamina, 1)])),
@@ -2069,6 +2134,7 @@ export class ArcadeMatch {
 
   /** A shot: credits awake signatures of the shooter and wakes the defenders' reactions. */
   registerShotForSignatures(shooter: ArcadeActor, xG: number): void {
+    if (xG >= 0.12) this.recordRoleAction(shooter, 'qualityShots');
     const forward = this.attackDirection(shooter.side) > 0;
     this.shotLog.push({ minute: this.footballMinute, side: shooter.side, playerId: shooter.player.id, x: round(forward ? shooter.x : FIELD_LENGTH - shooter.x, 1), y: round(forward ? shooter.y : FIELD_WIDTH - shooter.y, 1), xG: round(xG, 2), goal: false });
     this.addFocus(shooter.side, 2);

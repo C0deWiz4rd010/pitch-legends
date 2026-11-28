@@ -1,3 +1,4 @@
+import { returnMinutes } from '../../core/injury-engine';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
@@ -10,7 +11,8 @@ import {
   SetPieceType,
   TacticPresetId,
 } from '../../core/tactics-analysis';
-import { effectiveRating, groupForPosition, playerName } from '../../core/ratings';
+import { groupForPosition, playerName } from '../../core/ratings';
+import { matchRoleRating } from '../../core/rpg/stat-block';
 import { FORMATION_TEMPLATES, createFormation } from '../../data/formations';
 import { autoFillLineup } from '../../data/generators';
 import { getRole, rolesForPosition } from '../../data/roles';
@@ -110,6 +112,9 @@ export class TacticsPage {
   protected injuryRisk(player: Player): string {
     const week = this.gs.currentWeek();
     if (player.injuryWeeks > 0) return this.text('Verletzt', 'Injured');
+    const season = this.gs.game()?.league.season;
+    const minutes = season ? returnMinutes(player, season, week) : null;
+    if (minutes) return this.text(`Nach Reha maximal ${minutes} Minuten empfohlen`, `Up to ${minutes} minutes recommended after rehab`);
     if ((player.medical?.recurrenceUntilWeek ?? 0) >= week) return this.text('Rückfallgefahr nach Verletzung', 'Risk of relapse after injury');
     if (player.fitness < 60) return this.text(`Müde (Fitness ${player.fitness})`, `Tired (fitness ${player.fitness})`);
     return '';
@@ -118,7 +123,7 @@ export class TacticsPage {
   protected readonly riskyStarters = computed(() => this.slots()
     .map((slot) => this.team()?.players.find((player) => player.id === slot.playerId))
     .filter((player): player is Player => !!player && !!this.injuryRisk(player))
-    .map((player) => player.lastName));
+    .map((player) => `${player.lastName} · ${this.injuryRisk(player)}`));
 
   protected slotPlayer(slot: FormationSlot): Player | undefined {
     return this.playerById(slot.playerId);
@@ -126,7 +131,7 @@ export class TacticsPage {
 
   protected slotFit(slot: FormationSlot): number {
     const player = this.slotPlayer(slot);
-    return player ? Math.round(effectiveRating(player, getRole(slot.roleId), slot.position)) : 0;
+    return player ? Math.round(matchRoleRating(player, getRole(slot.roleId), slot.position)) : 0;
   }
 
   protected rolesFor(slot: FormationSlot) {

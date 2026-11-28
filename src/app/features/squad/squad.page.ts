@@ -4,6 +4,7 @@ import { atLeast, rarityRank } from '../../data/rarity';
 import { RarityGemComponent } from '../../shared/components/rarity-gem.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute } from '@angular/router';
 import { GameStateService } from '../../core/services/game-state.service';
 import { PlayerDetailComponent } from '../../shared/components/player-detail.component';
 import { ratingColor, moraleIcon, formatCoins } from '../../shared/rating-color';
@@ -37,7 +38,12 @@ export class SquadPage {
   protected readonly filter = signal<Filter>('ALL');
   protected readonly sort = signal<Sort>('overall');
   protected readonly search = signal('');
-  protected readonly selectedId = signal<string | null>(null);
+  protected readonly selectedId = signal(this.requestedPlayer());
+
+  private requestedPlayer(): string | null {
+    const id = inject(ActivatedRoute).snapshot.queryParamMap.get('player');
+    return id && this.gs.squad().some((player) => player.id === id) ? id : null;
+  }
 
   protected readonly filters: { key: Filter; de: string; en: string }[] = [
     { key: 'ALL', de: 'Alle', en: 'All' },

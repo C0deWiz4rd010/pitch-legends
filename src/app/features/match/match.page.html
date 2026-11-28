@@ -101,6 +101,24 @@
         </div>
       }
 
+      @for (entry of anticipationLineup(); track entry.player.id) {
+        <article class="match-development" data-testid="anticipation-lineup">
+          <h3>{{ i18n.pick('Antizipation', 'Anticipation') }} · {{ playerName(entry.player) }}</h3>
+          <p>
+            {{ i18n.pick(entry.path.name[0], entry.path.name[1]) }} · {{ i18n.pick('Fitness', 'Fitness') }} {{ entry.player.fitness }}/100
+            @if (entry.slot) { · {{ entry.slot.position }} · {{ i18n.pick('Rollenpassung', 'Role fit') }} {{ entry.fit }}/99 }
+            @else { · {{ i18n.pick('Für die Bank vorgesehen', 'On the bench') }} }
+          </p>
+          <p>
+            @if (!entry.available) { <strong>{{ i18n.pick('Verletzt oder in Reha', 'Injured or in rehab') }}</strong> }
+            @else if (entry.highLineRisk) { <strong>{{ i18n.pick('Die hohe Linie ist anfällig für Bälle in den Rücken der Abwehr.', 'The high line is vulnerable to balls played in behind.') }}</strong> }
+            @else { <span>{{ i18n.pick('Belastung', 'Load') }} · {{ entry.load === 'red' ? i18n.pick('hoch', 'high') : entry.load === 'yellow' ? i18n.pick('erhöht', 'elevated') : i18n.pick('normal', 'normal') }}</span> }
+            @if (entry.slot && !isCentreBackPosition(entry.slot.position)) { · {{ i18n.pick('Für den Fortschritt als Innenverteidiger aufstellen.', 'Use a centre-back position to make progress.') }} }
+          </p>
+          <p>{{ entry.active ? i18n.pick('Spezialisierung einsatzbereit', 'Specialism match-ready') : i18n.pick('Effekt nach Freischaltung auf IV', 'Effect once unlocked at centre-back') }} · {{ i18n.pick(entry.path.effectLabel[0], entry.path.effectLabel[1]) }}</p>
+        </article>
+      }
+
       <div class="pv-actions">
         <a routerLink="/tactics" class="btn btn--ghost">{{ i18n.pick('TAKTIK & AUFSTELLUNG', 'TACTICS & LINE-UP') }}</a>
         <button class="btn btn--primary big" [disabled]="lineupErrors().length > 0" (click)="kickOff()">{{ i18n.pick('ANPFIFF →', 'KICK OFF →') }}</button>
@@ -353,7 +371,7 @@
       </article>
 
       <nav class="report-tabs" role="tablist" [attr.aria-label]="i18n.pick('Spielbericht', 'Match report')">
-        @for (tab of reportTabs; track tab.key) {
+        @for (tab of reportTabs(); track tab.key) {
           <button role="tab" [id]="'report-tab-' + tab.key" [attr.aria-selected]="reportTab() === tab.key" [attr.aria-controls]="'report-panel'" [attr.tabindex]="reportTab() === tab.key ? 0 : -1" [class.active]="reportTab() === tab.key" (click)="reportTab.set(tab.key)" (keydown)="moveReportTab($event, tab.key)">{{ i18n.pick(tab.de, tab.en) }}</button>
         }
       </nav>
@@ -380,6 +398,30 @@
               </div>
             </article>
           }
+          @case ('development') {
+            <article class="card role-development-list" data-testid="role-development-report">
+              <h3>{{ i18n.pick('Entwicklung am Spieltag', 'Matchday development') }}</h3>
+              @if (report.participationEstimated) { <p>{{ i18n.pick('Einsatzdaten aus der Schnellsimulation sind geschätzt.', 'Appearance data from quick simulation is estimated.') }}</p> }
+              @for (entry of roleDevelopment(); track entry.playerId) {
+                <details class="role-development-player" [attr.data-position-group]="entry.group">
+                  <summary>
+                    <strong>{{ entry.name }}</strong>
+                    <span>{{ entry.position }} · {{ entry.started ? i18n.pick('Startelf', 'Starter') : i18n.pick('Eingewechselt', 'Substitute') }} · {{ entry.minutes | number:'1.0-1' }}′</span>
+                    <b>{{ entry.xp.total }} XP</b>
+                  </summary>
+                  <p>{{ i18n.pick(entry.actionLabel[0], entry.actionLabel[1]) }} · {{ entry.actions }}</p>
+                  <dl class="match-development-xp">
+                    <div><dt>{{ i18n.pick('Spielzeit', 'Minutes played') }}</dt><dd>+{{ entry.xp.minutes }} XP</dd></div>
+                    <div><dt>{{ i18n.pick('Rollenbeitrag', 'Role contribution') }}</dt><dd>+{{ entry.xp.role }} XP</dd></div>
+                    <div><dt>{{ i18n.pick('Ergebnis', 'Result') }}</dt><dd>+{{ entry.xp.outcome }} XP</dd></div>
+                    @if (entry.xp.bonus) { <div><dt>{{ i18n.pick('Spielerbonus', 'Player bonus') }}</dt><dd>{{ entry.xp.bonus > 0 ? '+' : '' }}{{ entry.xp.bonus }} XP</dd></div> }
+                    @if (entry.xp.cap) { <div><dt>{{ i18n.pick('Maximallevel', 'Level cap') }}</dt><dd>{{ entry.xp.cap }} XP</dd></div> }
+                  </dl>
+                  <button class="btn btn--ghost btn--sm" type="button" [disabled]="committing()" (click)="confirm(entry.playerId)">{{ i18n.pick('Ergebnis übernehmen und Spielerakte öffnen', 'Commit result and open player sheet') }}</button>
+                </details>
+              }
+            </article>
+          }
           @case ('heatmap') {
             <article class="card heatmap-card">
               <label>{{ i18n.pick('Spieler', 'Player') }}
@@ -404,10 +446,10 @@
                 <div class="sig-row" [attr.data-side]="entry.side">
                   <b>✦ {{ i18n.pick(entry.name[0], entry.name[1]) }}</b>
                   <span>{{ entry.playerName }}</span>
-                  <small>{{ entry.activations }}× · {{ entry.shots }} {{ i18n.pick('Schüsse', 'shots') }} · xG {{ entry.xG }} · {{ entry.goals }} {{ i18n.pick('Tore', 'goals') }}</small>
+                  <small>{{ entry.activations }}× · {{ entry.shots }} {{ i18n.pick('Schüsse', 'shots') }} · xG {{ entry.xG }} · {{ entry.goals }} {{ i18n.pick('Tore', 'goals') }} @if (entry.roleActions) { · {{ entry.roleActions }} {{ i18n.pick('Rollenaktionen', 'role actions') }} }</small>
                 </div>
               } @empty { <span class="muted">{{ i18n.pick('Keine Signatur wurde ausgelöst.', 'No signature was triggered.') }}</span> }
-              <small class="muted">{{ i18n.pick('Schüsse und Tore zählen nur, solange die Signatur aktiv war.', 'Shots and goals count only while the signature was active.') }}</small>
+              <small class="muted">{{ i18n.pick('Aktionen zählen, solange die Signatur aktiv ist.', 'Actions count while the signature is active.') }} @if (report.participationEstimated) { {{ i18n.pick('Die Schnellsimulation schätzt diese Einsätze.', 'Quick simulation estimates these appearances.') }} }</small>
             </article>
           }
           @case ('timeline') {
@@ -432,11 +474,48 @@
               </div>
               @if (!practice) { <p class="muted">{{ i18n.pick('XP, Form, Fitness und Tabelle werden beim Fortsetzen verbucht.', 'XP, form, fitness and the table are updated when you continue.') }}</p> }
             </article>
+            @for (entry of anticipationReport(); track entry.playerId) {
+              <article class="card match-development" data-testid="anticipation-report">
+                <h3>{{ i18n.pick('Antizipation', 'Anticipation') }} · {{ entry.name }}</h3>
+                <p>
+                  @switch (entry.status) {
+                    @case ('starter') { {{ i18n.pick('Startelf', 'Starter') }} }
+                    @case ('substitute') { {{ i18n.pick('Eingewechselt', 'Substitute') }} }
+                    @case ('unused') { {{ i18n.pick('Ohne Einsatz', 'Did not play') }} }
+                    @case ('other-position') { {{ i18n.pick('Einsatz auf einer anderen Position', 'Played in a different position') }} }
+                    @default { {{ i18n.pick('Einsatzdaten fehlen für dieses Spiel', 'Appearance data unavailable for this match') }} }
+                  }
+                  @if (entry.minutes !== null) { · {{ entry.minutes | number:'1.0-1' }} {{ i18n.pick('Minuten', 'minutes') }} }
+                  @if (entry.xp) { · {{ entry.interceptions }} {{ entry.interceptions === 1 ? i18n.pick('abgefangener Pass', 'interception') : i18n.pick('abgefangene Pässe', 'interceptions') }} }
+                </p>
+                @if (entry.xp; as xp) {
+                  <dl class="match-development-xp" [attr.aria-label]="i18n.pick('Match-XP', 'Match XP')">
+                    <div><dt>{{ i18n.pick('Spielzeit', 'Minutes played') }}</dt><dd>+{{ xp.minutes }} XP</dd></div>
+                    <div><dt>{{ i18n.pick('Abwehrbeitrag', 'Defensive contribution') }}</dt><dd>+{{ xp.role }} XP</dd></div>
+                    <div><dt>{{ i18n.pick('Ergebnis', 'Result') }}</dt><dd>+{{ xp.outcome }} XP</dd></div>
+                    @if (xp.bonus) { <div><dt>{{ i18n.pick('Spielerbonus', 'Player bonus') }}</dt><dd>{{ xp.bonus > 0 ? '+' : '' }}{{ xp.bonus }} XP</dd></div> }
+                    @if (xp.cap) { <div><dt>{{ i18n.pick('Maximallevel', 'Level cap') }}</dt><dd>{{ xp.cap }} XP</dd></div> }
+                    <div><dt>{{ i18n.pick('Match-XP gesamt', 'Total match XP') }}</dt><dd><strong>{{ xp.total }} XP</strong></dd></div>
+                  </dl>
+                } @else if (entry.status === 'other-position' || entry.status === 'untracked') {
+                  <p>{{ i18n.pick('Für bewertete Einsätze gelten die regulären Match-XP.', 'Rated appearances earn regular match XP.') }}</p>
+                }
+                <p>
+                  <strong>{{ entry.progress }}/{{ anticipationTarget }} {{ i18n.pick('für das Entwicklungsziel', 'towards the development goal') }}</strong>
+                  @if (entry.gained) { (+{{ entry.gained }}) }
+                  @if (entry.newlyUnlocked) { · {{ i18n.pick('Spezialisierung wird freigeschaltet', 'Specialism will unlock') }} }
+                  @else if (entry.unlocked) { · {{ i18n.pick('Spezialisierung freigeschaltet', 'Specialism unlocked') }} }
+                  @else if (!entry.trained) { · {{ i18n.pick('Trainiere als Nächstes Stellungsspiel.', 'Train positioning next.') }} }
+                </p>
+                <button class="btn btn--ghost btn--sm" type="button" [disabled]="committing()" (click)="confirm(entry.playerId)">{{ i18n.pick('Ergebnis übernehmen und Spielerakte öffnen', 'Commit result and open player sheet') }}</button>
+              </article>
+            }
           }
         }
       </div>
 
       <div class="report-actions">
+        @if (commitRejected()) { <p role="alert">{{ i18n.pick('Dieses Ergebnis passt nicht mehr zum offenen Spieltag.', 'This result no longer matches the pending fixture.') }}</p> }
         @if (practice && exhibition && !exhibition.rematch) {
           <button class="btn btn--primary big continue" (click)="confirm()">{{ i18n.pick('ERGEBNIS ÜBERNEHMEN →', 'CONTINUE →') }}</button>
         } @else if (practice) {

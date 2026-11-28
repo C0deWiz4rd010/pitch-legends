@@ -1,0 +1,15 @@
+.match-development { display: grid; gap: 7px; padding: 12px; margin-block: 8px; border: 1px solid var(--border); background: var(--surface-2); }
+.match-development :is(h3, p, dl, dd) { margin: 0; }
+.match-development p { color: var(--muted); }
+.match-development button { justify-self: start; text-align: start; }
+.match-development-xp { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr)); gap: 6px 12px; }
+.match-development-xp dt { color: var(--muted); }
+.match-development-xp dd { color: var(--accent); }
+
+.role-development-list { display: grid; gap: 6px; }
+.role-development-list :is(h3, p, dl, dd) { margin: 0; }
+.role-development-player { padding: 8px 10px; border-block-start: 1px solid var(--border); }
+.role-development-player summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; cursor: pointer; }
+.role-development-player summary span { grid-row: 2; color: var(--muted); }
+.role-development-player summary b { grid-column: 2; grid-row: 1; color: var(--accent); }
+.role-development-player[open] > :not(summary) { margin-top: 8px; }

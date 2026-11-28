@@ -7,6 +7,7 @@ import { staffEffect } from './staff';
 import { Player, emptySeasonStats } from '../../models/player.model';
 import { Team } from '../../models/team.model';
 import { createPersonalGoal } from '../rpg/personal-goal';
+import { applyAttributeGrowth, refreshBaseRating } from '../rpg/attribute-growth';
 import { OVERALL_WEIGHTS, computeOverall, marketValueFor, playerName, weeklySalaryFor } from '../ratings';
 import { MAX_SQUAD_SIZE, MIN_SQUAD_SIZE } from '../transfer-engine';
 import { Rng, clamp } from '../util';
@@ -53,9 +54,8 @@ export function developPlayer(player: Player, rng: Rng, growthFactor = 1): void 
     const room = Math.max(0, player.potential - player.overall);
     const pace = player.age <= 21 ? 0.3 : player.age <= 24 ? 0.2 : 0.08;
     let points = Math.round((room * pace + rng.float(-0.5, 1.2)) * growthFactor * 2);
-    for (let guard = 0; points > 0 && guard < 40 && player.overall < player.potential; guard++) {
-      raise(pickWeighted(), 1);
-      player.overall = computeOverall(player.attributes, player.positionGroup);
+    for (let guard = 0; points > 0 && guard < 40; guard++) {
+      applyAttributeGrowth(player, pickWeighted());
       points--;
     }
   } else if (player.age >= 31) {
@@ -66,9 +66,7 @@ export function developPlayer(player: Player, rng: Rng, growthFactor = 1): void 
     if (player.age >= 33) for (let index = 0; index < 2; index++) raise(rng.pick(keys), -1);
     player.potential = Math.max(computeOverall(player.attributes, player.positionGroup), player.potential - severity);
   }
-  player.overall = computeOverall(player.attributes, player.positionGroup);
-  player.potential = Math.max(player.potential, player.overall);
-  player.marketValue = marketValueFor(player.overall, player.age, player.potential, player.dna);
+  refreshBaseRating(player);
 }
 
 export function addCareerStats(player: Player, teamShortName: string): void {
@@ -92,6 +90,7 @@ export function addCareerStats(player: Player, teamShortName: string): void {
 export function rollOverSquads(game: GameState): { retired: Player[]; left: Player[]; renewedAi: number } {
   const seed = game.world.seed;
   const season = game.league.season;
+  const borrowers = new Map(game.transfers.loans.filter((loan) => loan.active).map((loan) => [loan.playerId, loan.borrowerTeamId]));
   const retiring = new Set(retiringPlayers(game).map((entry) => entry.player.id));
   const retired: Player[] = [];
   const left: Player[] = [];
@@ -106,7 +105,7 @@ export function rollOverSquads(game: GameState): { retired: Player[]; left: Play
       // A new season brings a new goal, drawn from what suits his position (rating and appearances goals included).
       player.personalGoal = createPersonalGoal(player, rng);
       if (retiring.has(player.id)) { if (own) retired.push(player); removed++; continue; }
-      if (player.contractWeeks <= 0) {
+      if (player.contractWeeks <= 0 && borrowers.get(player.id) !== team.id) {
         const keyPlayer = player.overall >= team.strength - 3 && player.age <= 31;
         if (own) {
           left.push(player);
@@ -154,6 +153,7 @@ export function rollOverSquads(game: GameState): { retired: Player[]; left: Play
 }
 
 function releaseToMarket(game: GameState, player: Player): void {
+  delete player.contractPromise;
   player.contractWeeks = 0;
   player.salary = weeklySalaryFor(player);
   if (!game.transfers.freeAgents.some((candidate) => candidate.id === player.id)) game.transfers.freeAgents.push(player);

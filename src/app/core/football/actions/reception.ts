@@ -104,12 +104,14 @@ export function tryBallControl(m: ArcadeMatch): void {
         m.lastPasser.received = true;
         m.passCompletions[candidate.side]++;
         m.stats(candidate.side).passesCompleted++;
+        m.recordProgressivePass(candidate);
         m.addFocus(candidate.side, 0.5);
         m.ratings[m.lastPasser.id] = clamp((m.ratings[m.lastPasser.id] ?? 6.5) + 0.025, 1, 10);
       } else if (candidate.side !== m.lastPasser.side) {
         m.adjustRating(m.lastPasser.id, -0.04);
         m.lastPasser = null;
         m.stats(candidate.side).interceptions++;
+        m.recordInterception(candidate);
         m.addFocus(candidate.side, 3);
       }
     }

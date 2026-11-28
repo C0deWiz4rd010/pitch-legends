@@ -5,6 +5,7 @@ import { Rng, clamp } from './util';
 import { applyInjury, createInjury, isPlayerAvailable } from './injury-engine';
 import { record } from './career/finance';
 import { travelScoutReport } from './career/scouting';
+import { addTravelLoad } from './rpg/training-rules';
 
 const CATEGORIES: TravelEvent['category'][] = ['traffic', 'weather', 'fans', 'media', 'bonding', 'scouting', 'sponsor'];
 
@@ -49,6 +50,7 @@ export function resolveTravelEvent(state: GameState, eventId: string, choiceId?:
   if (!choice || !club) return false;
   for (const player of club.players.filter((candidate) => event.affectedPlayerIds.includes(candidate.id))) {
     player.fitness = clamp(player.fitness + choice.effect.fitness, 0, 100);
+    addTravelLoad(player, choice.effect.fitness);
     player.morale = clamp(player.morale + choice.effect.morale, 0, 100);
   }
   club.coins = Math.max(0, club.coins + choice.effect.coins);

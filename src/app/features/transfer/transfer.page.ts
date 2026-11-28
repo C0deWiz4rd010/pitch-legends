@@ -18,11 +18,14 @@ import { localizeTransferText } from '../../shared/transfer-text';
 import { ModalDirective } from '../../shared/modal.directive';
 import { ratingColor, formatCoins } from '../../shared/rating-color';
 import { playerName } from '../../core/ratings';
-import { Player, PlayerAttributes } from '../../models/player.model';
-import { ContractProposal, TransferKind, TransferNegotiation } from '../../models/transfer.model';
+import { ActivatedRoute } from '@angular/router';
+import { scoutRangeCentre, scoutRangeLabel } from '../../core/career/scouting-view';
+import { timeShare } from '../../core/career/playing-time';
+import { ATTRIBUTE_KEYS } from '../../models/enums';
+import { Player } from '../../models/player.model';
+import { ContractProposal, LoanDeal, PlayingTimePromise, SquadRole, TransferKind, TransferNegotiation } from '../../models/transfer.model';
 import { ClubCrestComponent } from '../../shared/components/club-crest.component';
 import { PlayerPortraitComponent } from '../../shared/components/player-portrait.component';
-import { PlayerDetailComponent } from '../../shared/components/player-detail.component';
 import { RadarChartComponent } from '../../shared/components/radar-chart.component';
 
 type TransferTab = 'market' | 'shortlist' | 'offers' | 'squad';
@@ -45,7 +48,7 @@ const UI_MEMORY = {
 @Component({
   selector: 'app-transfer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalDirective, I18nPipe, ClubCrestComponent, PlayerPortraitComponent, RadarChartComponent, RarityGemComponent, PlayerDetailComponent],
+  imports: [ModalDirective, I18nPipe, ClubCrestComponent, PlayerPortraitComponent, RadarChartComponent, RarityGemComponent],
   templateUrl: './transfer.page.html',
   styleUrl: './transfer.page.scss',
 })
@@ -57,10 +60,13 @@ export class TransferPage {
   protected readonly ratingColor = ratingColor;
   protected readonly formatCoins = formatCoins;
   protected readonly playerName = playerName;
+  protected readonly rangeLabel = scoutRangeLabel;
+  protected readonly rangeCentre = scoutRangeCentre;
+  protected readonly attributeKeys = ATTRIBUTE_KEYS;
   protected readonly maxSquad = MAX_SQUAD_SIZE;
   protected readonly list = viewChild<ElementRef<HTMLElement>>('marketList');
 
-  protected readonly tab = signal<TransferTab>(UI_MEMORY.tab);
+  protected readonly tab = signal<TransferTab>(inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'squad' ? 'squad' : UI_MEMORY.tab);
   protected readonly search = signal(UI_MEMORY.search);
   protected readonly positionFilter = signal(UI_MEMORY.position);
   protected readonly sort = signal(UI_MEMORY.sort);
@@ -87,15 +93,26 @@ export class TransferPage {
   protected readonly contractWeeks = signal<ContractProposal['weeks']>(104);
   protected readonly contractSalary = signal(1_000);
   protected readonly contractRole = signal<ContractProposal['squadRole']>('rotation');
-  /** The player whose sheet is open (read only unless he is in the squad). */
   protected readonly sheetId = signal<string | null>(null);
+  protected readonly scoutedSheet = computed(() => {
+    const id = this.sheetId();
+    return id ? this.transfers.targetFor(id) : null;
+  });
   protected readonly signingBonus = signal(4_000);
   protected readonly listingPrice = signal(0);
   protected readonly listingLoan = signal(false);
 
   protected readonly finances = this.transfers.finances;
   protected readonly squad = computed(() => [...this.gs.squad()].sort((a, b) => b.overall - a.overall));
-  protected readonly contracts = computed(() => [...this.gs.squad()].sort((a, b) => a.contractWeeks - b.contractWeeks));
+  protected readonly contracts = computed(() => {
+    const squad = [...this.gs.squad()];
+    for (const loan of this.transfers.clubLoans()) {
+      if (!loan.active || loan.parentTeamId !== this.gs.playerTeam()?.id) continue;
+      const player = this.findPlayer(loan.playerId);
+      if (player) squad.push(player);
+    }
+    return squad.sort((a, b) => a.contractWeeks - b.contractWeeks);
+  });
   protected readonly displayedTargets = computed(() => {
     let targets = this.tab() === 'shortlist' ? this.transfers.shortlist() : this.transfers.targets();
     const query = this.search().trim().toLocaleLowerCase();
@@ -115,8 +132,8 @@ export class TransferPage {
     return [...targets].sort((a, b) => {
       switch (this.sort()) {
         case 'price': return a.askingPrice - b.askingPrice;
-        case 'overall': return b.player.overall - a.player.overall;
-        case 'potential': return b.player.potential - a.player.potential;
+        case 'overall': return scoutRangeCentre(b.scouting.overall) - scoutRangeCentre(a.scouting.overall);
+        case 'potential': return this.scoutedPotential(b) - this.scoutedPotential(a);
         case 'age': return a.player.age - b.player.age;
         default:
           return Number(b.improvesStartingXi) - Number(a.improvesStartingXi) || Number(b.shortlisted) - Number(a.shortlisted) || a.askingPrice - b.askingPrice;
@@ -313,15 +330,48 @@ export class TransferPage {
   protected setListingPrice(raw: string): void { this.listingPrice.set(Math.max(0, Number(raw) || 0)); }
 
   protected overallLabel(target: TransferTargetView): string { return this.transfers.scoutingLabel(target); }
-  protected relevant(target: TransferTargetView) { return this.transfers.relevantAttributes(target.player); }
-  protected statValue(target: TransferTargetView, value: number): string {
-    if (target.report?.exact) return String(value);
-    const width = target.report ? Math.max(1, target.report.overallMax - target.report.overallMin) : 6;
-    return `${Math.max(1, value - width)}-${Math.min(99, value + width)}`;
+  private scoutedPotential(target: TransferTargetView): number {
+    return target.scouting.potential ? scoutRangeCentre(target.scouting.potential) : -1;
   }
-  protected radarAttributes(target: TransferTargetView): PlayerAttributes {
-    if (target.report?.exact) return target.player.attributes;
-    return Object.fromEntries(Object.entries(target.player.attributes).map(([key, value]) => [key, Math.round(value / 10) * 10])) as PlayerAttributes;
+
+  protected potentialLabel(target: TransferTargetView): string {
+    return target.scouting.potential ? scoutRangeLabel(target.scouting.potential) : '?';
+  }
+
+  protected roleLabel(role: SquadRole): string {
+    return {
+      prospect: this.i18n.pick('Talent', 'Prospect'),
+      rotation: 'Rotation',
+      starter: this.i18n.pick('Stammspieler', 'Starter'),
+      star: 'Star',
+    }[role];
+  }
+
+  protected isLoanedOut(playerId: string): boolean {
+    return this.transfers.clubLoans().some((loan) => loan.active && loan.playerId === playerId && loan.parentTeamId === this.gs.playerTeam()?.id);
+  }
+
+  protected isBorrowed(playerId: string): boolean {
+    return this.transfers.clubLoans().some((loan) => loan.active && loan.playerId === playerId && loan.borrowerTeamId === this.gs.playerTeam()?.id);
+  }
+
+  protected negotiationOverall(player: Player): string {
+    const target = this.transfers.targetFor(player.id);
+    return target ? this.overallLabel(target) : String(player.overall);
+  }
+
+  protected negotiatingLoan(): boolean { return this.currentNegotiation()?.kind === 'loan'; }
+
+  protected promisePercent(promise: PlayingTimePromise): number { return Math.round(timeShare(promise) * 100); }
+
+  protected loanPlayerName(loan: LoanDeal): string {
+    const player = this.findPlayer(loan.playerId);
+    return player ? playerName(player) : this.gs.game()?.transfers.history.find((record) => record.playerId === loan.playerId)?.playerName ?? '—';
+  }
+
+  protected wageLabel(target: TransferTargetView): string {
+    const { low, high } = target.scouting.wage;
+    return low === high ? formatCoins(low) : `${formatCoins(low)}–${formatCoins(high)}`;
   }
   protected costAfter(target: TransferTargetView): number {
     return Math.max(0, this.finances().budget - target.askingPrice - this.transfers.recommendedContract(target.player).signingBonus);

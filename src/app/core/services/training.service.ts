@@ -2,6 +2,9 @@ import { addChronicle } from '../rpg/story';
 import { inheritQuirk, tameQuirks } from '../rpg/quirks';
 import { buildStatBlock, resolveHook } from '../rpg/stat-block';
 import { Injectable, inject } from '@angular/core';
+import { ANTICIPATION_DRILL } from '../rpg/centre-back-development';
+import { draftTrainingTemplate, TrainingTemplate } from '../rpg/weekly-training';
+import { addPositionExperience, hasYouthMentor } from '../rpg/youth-development';
 import { AttributeKey } from '../../models/enums';
 import {
   GameState,
@@ -15,7 +18,7 @@ import {
 import { Player } from '../../models/player.model';
 import { CampEffect, CampEvent, CAMP_EVENTS } from '../../data/camp-events';
 import { TRAINING_DRILLS, TrainingDrill, getDrill } from '../../data/training-drills';
-import { computeOverall, marketValueFor } from '../ratings';
+import { applyAttributeGrowth, previewAttributeGrowth } from '../rpg/attribute-growth';
 import {
   BASE_MASTERY,
   CORE_ATTRIBUTE,
@@ -36,7 +39,7 @@ import { Rng, clamp } from '../util';
 import { hash32 } from '../visual-identity';
 import { RpgService } from './rpg.service';
 import { MetaService } from './meta.service';
-import { applyInjury, createInjury, isPlayerAvailable } from '../injury-engine';
+import { applyInjury, createInjury, isPlayerAvailable, relapseRisk } from '../injury-engine';
 import { TRAIT_EFFECTS, hasManagerTrait, managerAttribute } from '../career/manager-effects';
 import { STAFF_EFFECT_SCALE, specialtyTilt, staffEffect, staffFactor, staffMember } from '../career/staff';
 
@@ -103,6 +106,10 @@ export class TrainingService {
   /** Season and week of the session being executed, for chronicle entries. */
   private currentWeek: { season: number; week: number } | null = null;
 
+  template(state: GameState, choice: TrainingTemplate, plans: readonly TrainingSessionPlan[]) {
+    return draftTrainingTemplate(state, choice, plans, (candidate) => this.preview(state, candidate).valid);
+  }
+
   preview(state: GameState, plans: readonly TrainingSessionPlan[]): TrainingPlanPreview {
     const club = state.teams.find((team) => team.id === state.clubId);
     if (!club) return { valid: false, errors: ['club-missing'], sessions: [] };
@@ -120,7 +127,9 @@ export class TrainingService {
         .flatMap((session) => session.plan.targetIds),
     );
     const developmentIds = new Set(completedDevelopmentIds);
-    const recoveryIds = new Set<string>();
+    const recoveryIds = new Set(state.trainingWeek.completedSessions
+      .filter((session) => this.drill(session.plan.drillId)?.focus === 'recovery')
+      .flatMap((session) => session.plan.targetIds));
     const sessions = plans
       .slice()
       .sort((a, b) => a.slot - b.slot)
@@ -149,7 +158,7 @@ export class TrainingService {
         return {
           plan,
           drill,
-          players: drill ? targets.map((player) => this.playerPreview(state, player, drill, plan, juniors.has(player.id))) : [],
+          players: drill ? targets.map((player) => this.playerPreview(state, player, drill, plan, juniors.has(player.id) || hasYouthMentor(player, club.players))) : [],
           valid: sessionErrors.length === 0,
           errors: unique(sessionErrors),
           seed,
@@ -176,7 +185,11 @@ export class TrainingService {
       if (targets.some((target) => !target)) return { ok: false, errors: ['target-invalid'], sessions: [] };
       const juniors = session.plan.scope === 'unit' ? mentoringJuniors(targets as Player[]) : new Set<string>();
       for (const player of targets as Player[]) {
-        results.push(this.executePlayer(state, player, drill, session.plan, session.seed, juniors.has(player.id)));
+        const mentored = juniors.has(player.id) || hasYouthMentor(player, playerCopies);
+        results.push(this.executePlayer(state, player, drill, session.plan, session.seed, mentored));
+        if (player.youthDevelopment && drill.focus !== 'recovery' && (drill.group === player.positionGroup || drill.group === 'ALL')) {
+          addPositionExperience(player, player.youthDevelopment.position, (session.plan.intensity === 'light' ? 4 : 7) + (mentored ? 3 : 0));
+        }
       }
       // A senior in a unit session can pass an inheritable quirk on to a junior.
       if (juniors.size) {
@@ -223,13 +236,11 @@ export class TrainingService {
   simulateAiTrainingWeek(players: Player[], trainingGround: number, key: string): void {
     const rng = new Rng(hash32(`${key}|ai-training`));
     for (const player of players) {
-      if (player.age >= 27 || player.overall >= player.potential) continue;
+      if (player.age >= 27) continue;
       if (!rng.bool(AI_GROWTH_BASE + trainingGround * 0.005)) continue;
       const focus = this.positionFocus(player);
       const attribute = rng.pick(focus);
-      if (player.attributes[attribute] >= 99) continue;
-      player.attributes[attribute] = clamp(player.attributes[attribute] + 1, 1, 99);
-      this.recompute(player);
+      applyAttributeGrowth(player, attribute);
     }
   }
 
@@ -292,15 +303,18 @@ export class TrainingService {
     const baseXp = this.baseXp(state, player, drill, plan, mentored);
     const cost = this.fitnessCost(drill, plan.scope, plan.intensity);
     const ratio = acuteChronicRatio(player, sessionLoad(plan.intensity, plan.scope, drill.fitnessCost ?? 1));
+    const relapse = relapseRisk(player, state.league.season, state.league.currentWeek, cost / 30);
+    const injury = this.injuryChance(drill, plan.intensity, team.facilities.medicalCenter, ratio, player);
     const growth = this.growthChance(player, drill.focus, team.facilities.trainingGround, plan, managerAttribute(state.manager, 'youthDevelopment'), this.staffGrowth(state, player));
     return {
       playerId: player.id,
       xpMin: Math.round(baseXp * 0.85),
       xpMax: Math.round(baseXp * 1.2),
       fitnessDelta: -Math.min(player.fitness, cost),
-      growthChance: Math.round(growth * 100),
-      injuryRisk: Math.round(this.injuryChance(drill, plan.intensity, team.facilities.medicalCenter, ratio, player) * 1000) / 10,
-      breakthroughChance: Math.round(this.breakthroughChance(player, team.facilities.trainingGround) * 100),
+      growthChance: previewAttributeGrowth(player, drill.focus) ? Math.round(growth * 100) : 0,
+      injuryRisk: Math.round((relapse + (1 - relapse) * injury) * 1000) / 10,
+      breakthroughChance: previewAttributeGrowth(player, drill.focus, 2) === 2
+        ? Math.round(this.breakthroughChance(player, team.facilities.trainingGround) * 100) : 0,
       masteryGain: this.masteryGain(plan, false),
       loadRatio: Math.round(ratio * 100) / 100,
       loadZone: loadZone(ratio),
@@ -332,22 +346,19 @@ export class TrainingService {
     training.weekLoad += sessionLoad(plan.intensity, plan.scope, drill.fitnessCost ?? 1);
     const xp = Math.round(this.baseXp(state, player, drill, plan, mentored) * rng.float(0.85, 1.2));
     this.rpg.awardXp(player, xp);
+    if (drill.id === ANTICIPATION_DRILL && player.centreBackDevelopment) player.centreBackDevelopment.trained = true;
 
     let attributeGained: AttributeKey | null = null;
     let breakthrough = false;
     const attribute = drill.focus;
     const growth = this.growthChance(player, attribute, team.facilities.trainingGround, plan, managerAttribute(state.manager, 'youthDevelopment'), this.staffGrowth(state, player));
-    const canGrow = player.attributes[attribute] < 99 && player.overall < player.potential + 2;
-    if (canGrow && rng.bool(growth)) {
-      breakthrough = rng.bool(this.breakthroughChance(player, team.facilities.trainingGround));
-      player.attributes[attribute] = clamp(player.attributes[attribute] + (breakthrough ? 2 : 1), 1, 99);
-      this.recompute(player);
+    if (previewAttributeGrowth(player, attribute) && rng.bool(growth)) {
+      const requested = rng.bool(this.breakthroughChance(player, team.facilities.trainingGround)) ? 2 : 1;
+      breakthrough = applyAttributeGrowth(player, attribute, requested) === 2;
       attributeGained = attribute;
     }
-    if (drill.secondary && player.attributes[drill.secondary] < 99 && player.overall < player.potential + 2 && rng.bool(growth * SECONDARY_GROWTH)) {
-      player.attributes[drill.secondary] = clamp(player.attributes[drill.secondary] + 1, 1, 99);
-      this.recompute(player);
-    }
+    if (drill.secondary && previewAttributeGrowth(player, drill.secondary) && rng.bool(growth * SECONDARY_GROWTH))
+      applyAttributeGrowth(player, drill.secondary);
 
     const mastery = this.grantMastery(player, attribute, this.masteryGain(plan, breakthrough));
     if (drill.secondary) this.grantMastery(player, drill.secondary, Math.max(1, Math.round(this.masteryGain(plan, false) * 0.4)));
@@ -358,8 +369,10 @@ export class TrainingService {
     }
 
     let injuredWeeks = 0;
-    if (rng.bool(this.injuryChance(drill, plan.intensity, team.facilities.medicalCenter, ratio, player))) {
-      const injury = createInjury({ seed: sessionSeed, player, cause: 'training', season: state.league.season, week: state.league.currentWeek, severityBias: plan.intensity === 'intense' ? .18 : 0 });
+    const relapse = relapseRisk(player, state.league.season, state.league.currentWeek, cost / 30);
+    const recurring = relapse > 0 && rng.bool(relapse) ? player.medical.history[0] : undefined;
+    if (recurring || rng.bool(this.injuryChance(drill, plan.intensity, team.facilities.medicalCenter, ratio, player))) {
+      const injury = createInjury({ seed: sessionSeed, player, cause: 'training', season: state.league.season, week: state.league.currentWeek, severityBias: plan.intensity === 'intense' ? .18 : 0, recurring });
       applyInjury(player, injury);
       injuredWeeks = injury.remainingWeeks;
     }
@@ -464,11 +477,6 @@ export class TrainingService {
     return ['shooting', 'pace', 'dribbling'];
   }
 
-  private recompute(player: Player): void {
-    player.overall = computeOverall(player.attributes, player.positionGroup);
-    player.potential = Math.max(player.potential, player.overall);
-    player.marketValue = marketValueFor(player.overall, player.age, player.potential, player.dna);
-  }
 
   private sessionSeed(state: GameState, clubId: string, slot: number): number {
     return hash32(`${clubId}|${state.league.season}|${state.league.currentWeek}|training|${slot}`);

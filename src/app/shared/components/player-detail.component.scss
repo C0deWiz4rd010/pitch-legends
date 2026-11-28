@@ -187,6 +187,10 @@
 .medical-panel { display:grid; grid-template-columns:70px 1fr auto; align-items:center; gap:12px; padding:12px; margin:0 0 12px; border:2px solid #7d263c; background:linear-gradient(90deg,#25101b,#0b1020); }
 .body-map { height:72px; position:relative; display:grid; place-items:center; border:1px solid #5a2940; background:#080c18; color:#ff7896; font:10px var(--font-display); text-transform:uppercase; }.body-map i { position:absolute; width:18px; height:42px; border:3px solid #7d8baa; border-radius:8px 8px 5px 5px; }.body-map::after { content:''; position:absolute; top:8px; width:13px; height:13px; border:3px solid #7d8baa; border-radius:50%; }.body-map span { position:absolute; bottom:3px; z-index:2; }
 .medical-copy h3 { margin:5px 0; color:#ff7896; font-size:14px; text-transform:uppercase; }.medical-copy > span { color:var(--text-mute); font-size:10px; }
+.rehab-return { padding: 0.65rem; border: 1px solid var(--border); }
+.rehab-actions button small { display: block; margin-top: 0.25rem; }
+.rehab-actions button:disabled { cursor: default; }
+
 .rehab-actions { display:grid; gap:4px; }.rehab-actions button { padding:7px 8px; border:1px solid var(--border); background:#11172a; color:var(--text-mute); font:10px var(--font-display); cursor:pointer; }.rehab-actions button.active { color:var(--on-accent); background:var(--accent-3); border-color:var(--accent-3); }
 @media(max-width:620px){.medical-panel{grid-template-columns:58px 1fr}.rehab-actions{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}}
 .player-visuals { display: flex; align-items: end; gap: 5px; padding: 5px; border: 2px solid var(--border); background: #0a1020; image-rendering: pixelated; }
@@ -382,3 +386,19 @@
 .ceremony article { display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid var(--border); background: var(--bg-800); }
 .ceremony .after { border-color: var(--accent); }
 .ceremony .arrow { color: var(--accent); font-size: 22px; }
+.anticipation-sheet {
+  display: grid;
+  gap: 10px;
+  margin-block: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.anticipation-sheet :is(h3, p) { margin: 0; }
+.anticipation-sheet p, .anticipation-paths span { color: var(--muted); }
+.anticipation-paths { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 8px; }
+.anticipation-paths button { display: grid; gap: 5px; padding: 10px; text-align: start; color: inherit; background: var(--surface-2); border: 1px solid var(--border); }
+.anticipation-paths button[aria-pressed='true'] { border-color: var(--accent); }
+.anticipation-paths small { color: var(--accent); }
+.anticipation-status, .anticipation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }

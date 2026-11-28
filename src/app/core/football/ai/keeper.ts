@@ -43,6 +43,7 @@ export function handlePostsAndKeeper(m: ArcadeMatch): void {
   const catchBall = reachDistance < T.keeper.catchReach && m.rng.bool(clamp(0.45 + reaction * 0.5 - difficulty - stretch + (oneOnOne ? 0.06 : 0) - (crowd ? 0.2 : 0), stretch ? 0.03 : 0.15, 0.92));
   if (shot && shot.side !== keeper.side) {
     m.stats(keeper.side).saves++;
+    m.recordRoleAction(keeper, 'saves');
     m.addFocus(keeper.side, 4);
     m.ratings[keeper.player.id] = clamp((m.ratings[keeper.player.id] ?? 6.5) + 0.18 + shot.xG * 0.25, 1, 10);
     m.events.push({ minute: m.footballMinute, type: 'save', side: keeper.side, playerId: keeper.player.id, params: { keeper: playerName(keeper.player) } });

@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { Player } from '../../models/player.model';
 import { AttributeKey } from '../../models/enums';
-import { computeOverall, marketValueFor } from '../ratings';
+import { applyAttributeGrowth, refreshBaseRating } from '../rpg/attribute-growth';
 import {
   MAX_LEVEL,
   attributeUpgradeCost,
@@ -9,10 +9,9 @@ import {
   xpToNextForLevel,
 } from '../progression';
 import { TRAITS, getTrait } from '../../data/traits';
-import { clamp } from '../util';
 import { TalentNode, getTalent, talentsFor } from '../../data/talents';
 import { ManagerProfile } from '../../models/game.model';
-import { buildStatBlock, resolveHook } from '../rpg/stat-block';
+import { playerXpWithEffects } from '../rpg/stat-block';
 import { spentOnTalents } from '../rpg/talent-preview';
 
 export interface LevelUpResult {
@@ -29,8 +28,7 @@ export class RpgService {
   /** Grant XP and process any resulting level-ups. */
   awardXp(player: Player, amount: number): LevelUpResult {
     // Wonderkid, Quick Learner and friends scale the gain through the effect pipeline instead of a hard-coded trait check.
-    amount = Math.round(resolveHook(buildStatBlock(player), 'xpGain', amount, 0));
-    player.xp += Math.max(0, Math.round(amount));
+    player.xp += playerXpWithEffects(player, amount);
 
     let levelsGained = 0;
     let skillPointsGained = 0;
@@ -53,14 +51,10 @@ export class RpgService {
   /** Spend skill points to raise one attribute by 1 (respecting potential). */
   upgradeAttribute(player: Player, attr: AttributeKey): boolean {
     const current = player.attributes[attr];
-    if (current >= 99) return false;
-    if (player.overall >= player.potential && this.isCoreAttribute(player, attr)) return false;
     const cost = attributeUpgradeCost(current);
-    if (player.skillPoints < cost) return false;
+    if (player.skillPoints < cost || !applyAttributeGrowth(player, attr)) return false;
 
     player.skillPoints -= cost;
-    player.attributes[attr] = clamp(current + 1, 1, 99);
-    this.recompute(player);
     return true;
   }
 
@@ -73,7 +67,7 @@ export class RpgService {
     if (player.skillPoints < cost) return false;
     player.skillPoints -= cost;
     player.traitIds.push(traitId);
-    this.recompute(player);
+    refreshBaseRating(player);
     return true;
   }
 
@@ -109,7 +103,7 @@ export class RpgService {
     const current = player.talentRanks[talentId] ?? 0;
     player.skillPoints -= talent.cost;
     player.talentRanks[talentId] = current + 1;
-    this.recompute(player);
+    refreshBaseRating(player);
     return true;
   }
 
@@ -118,7 +112,7 @@ export class RpgService {
     const refunded = spentOnTalents(player);
     player.talentRanks = {};
     player.skillPoints += refunded;
-    this.recompute(player);
+    refreshBaseRating(player);
     return refunded;
   }
 
@@ -143,17 +137,4 @@ export class RpgService {
     return true;
   }
 
-  private isCoreAttribute(player: Player, attr: AttributeKey): boolean {
-    // Only cap growth of attributes that actually drive this player's overall.
-    if (player.positionGroup === 'GK') return attr === 'goalkeeping';
-    if (player.positionGroup === 'ATT') return ['shooting', 'pace', 'dribbling'].includes(attr);
-    if (player.positionGroup === 'DEF') return ['defending', 'physical', 'pace'].includes(attr);
-    return ['passing', 'dribbling', 'stamina'].includes(attr);
-  }
-
-  private recompute(player: Player): void {
-    player.overall = computeOverall(player.attributes, player.positionGroup);
-    player.potential = Math.max(player.potential, player.overall);
-    player.marketValue = marketValueFor(player.overall, player.age, player.potential, player.dna);
-  }
 }

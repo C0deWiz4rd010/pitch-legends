@@ -136,6 +136,7 @@ export function applySignatureProgress(team: Team, result: MatchResult): void {
     progress.activations += entry.activations;
     progress.shots += entry.shots;
     progress.goals += entry.goals;
+    if (entry.roleActions) progress.roleActions = (progress.roleActions ?? 0) + entry.roleActions;
   }
 }
 

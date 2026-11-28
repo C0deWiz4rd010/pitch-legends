@@ -1,5 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ANTICIPATION_DRILL, anticipationUnlocked, centreBackFocus } from '../../core/rpg/centre-back-development';
 import { acuteChronicRatio, loadZone, LoadZone } from '../../core/rpg/training-rules';
+import { TrainingTemplate } from '../../core/rpg/weekly-training';
+import { playerName } from '../../core/ratings';
 import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
 import {
@@ -26,7 +30,7 @@ type PlayerFilter = 'ALL' | PositionGroup;
 
 @Component({
   selector: 'app-training',
-  imports: [PlayerPortraitComponent],
+  imports: [PlayerPortraitComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './training.page.html',
   styleUrl: './training.page.scss',
@@ -35,11 +39,13 @@ export class TrainingPage {
   protected readonly gs = inject(GameStateService);
   private readonly training = inject(TrainingService);
   private readonly i18n = inject(I18nService);
+  private readonly requestedPlayerId = inject(ActivatedRoute).snapshot.queryParamMap.get('player');
   protected readonly ratingColor = ratingColor;
   protected readonly drills = TRAINING_DRILLS;
   protected readonly intensities: TrainingIntensity[] = ['light', 'normal', 'intense'];
   protected readonly filters: PlayerFilter[] = ['ALL', 'GK', 'DEF', 'MID', 'ATT'];
   protected readonly weekSlots = [0, 1, 2] as const;
+  protected readonly playerName = playerName;
 
   protected readonly mobileTab = signal<TrainingTab>('schedule');
   protected readonly activeDrillId = signal(TRAINING_DRILLS[0].id);
@@ -80,6 +86,27 @@ export class TrainingPage {
     return state ? this.training.campEvent(state) : null;
   });
   protected readonly completed = computed(() => this.gs.game()?.trainingWeek.completedSessions ?? []);
+  protected readonly anticipationTraining = computed(() => {
+    const state = this.gs.game();
+    const players = this.gs.squad();
+    const player = this.requestedPlayerId ? players.find((candidate) => candidate.id === this.requestedPlayerId)
+      : centreBackFocus(players);
+    const goal = player?.centreBackDevelopment;
+    if (!state || !player || !goal) return null;
+    const slot = this.nextOpenSlot();
+    const options = ([ANTICIPATION_DRILL, 'recovery'] as const).map((id) => {
+      const drill = this.drill(id)!;
+      const plan = slot === undefined ? null : this.sessionPlan(slot, drill, [player.id]);
+      const preview = plan ? this.training.preview(state, [...this.plans(), plan]) : null;
+      const session = preview?.sessions.find((candidate) => candidate.plan.slot === slot);
+      return {
+        id, drill, plan,
+        forecast: session?.players[0],
+        error: session?.errors[0] ?? (plan ? undefined : 'slots-exceeded'),
+      };
+    });
+    return { player, goal, options, unlocked: anticipationUnlocked(goal) };
+  });
   protected readonly squad = computed(() => {
     const filter = this.playerFilter();
     return [...this.gs.squad()]
@@ -153,26 +180,63 @@ export class TrainingPage {
     }
   }
 
+  protected applyTemplate(template: TrainingTemplate): void {
+    const state = this.gs.game();
+    if (!state) return;
+    const { advice, plans } = this.training.template(state, template, this.plans());
+    if (!plans.length) {
+      this.feedback.set(this.text('Kein freier Slot für eine passende Einheit.', 'No open slot for a suitable session.'));
+      return;
+    }
+    this.plans.update((draft) => [...draft, ...plans].sort((a, b) => a.slot - b.slot));
+    this.chooseSlot(plans[0].slot);
+    const labels = {
+      congestion: this.text('Zwei Spiele diese Woche. Die Vorlage schont belastete Spieler.', 'Two fixtures this week. The template protects players with a high workload.'),
+      pressing: this.text('Der Gegner presst hoch. Die Vorlage setzt auf Ballkontrolle.', 'The opponent presses high. The template prioritises ball control.'),
+      development: this.text('Die Vorlage gibt jungen Spielern Vorrang.', 'The template prioritises young players.'),
+      preparation: this.text('Die Vorlage gibt der Startelf Vorrang.', 'The template prioritises the starting eleven.'),
+      recovery: this.text('Die Vorlage gibt Spielern mit Erholungsbedarf Vorrang.', 'The template prioritises players who need recovery.'),
+    };
+    this.feedback.set(labels[advice]);
+  }
+
   protected addSession(): void {
-    const completedSlots = new Set(this.completed().map((session) => session.plan.slot));
-    const plannedSlots = new Set(this.plans().map((plan) => plan.slot));
-    const slot = ([0, 1, 2] as const).find((candidate) => !completedSlots.has(candidate) && !plannedSlots.has(candidate));
+    const slot = this.nextOpenSlot();
     if (slot === undefined) {
       this.feedback.set(this.text('Alle drei Einheiten sind bereits belegt.', 'All three sessions are already occupied.'));
       return;
     }
+    this.addPlan(this.sessionPlan(slot, this.activeDrill()), 'players');
+  }
+
+  protected addAnticipationTraining(plan: TrainingSessionPlan): void {
+    this.activeDrillId.set(plan.drillId);
+    this.addPlan(plan, 'schedule');
+  }
+
+  private nextOpenSlot(): 0 | 1 | 2 | undefined {
+    if (this.plans().length >= this.gs.trainingSlotsRemaining()) return undefined;
+    const completedSlots = new Set(this.completed().map((session) => session.plan.slot));
+    const plannedSlots = new Set(this.plans().map((plan) => plan.slot));
+    return this.weekSlots.find((candidate) => !completedSlots.has(candidate) && !plannedSlots.has(candidate));
+  }
+
+  private sessionPlan(slot: 0 | 1 | 2, drill: TrainingDrill, targetIds: string[] = []): TrainingSessionPlan {
     const state = this.gs.game();
-    const plan: TrainingSessionPlan = {
+    return {
       id: `training-${state?.league.season ?? 1}-${state?.league.currentWeek ?? 1}-${slot}`,
       slot,
-      drillId: this.activeDrillId(),
+      drillId: drill.id,
       scope: 'individual',
-      intensity: this.activeDrill().focus === 'recovery' ? 'light' : 'normal',
-      targetIds: [],
+      intensity: drill.focus === 'recovery' ? 'light' : 'normal',
+      targetIds,
     };
+  }
+
+  private addPlan(plan: TrainingSessionPlan, tab: TrainingTab): void {
     this.plans.update((plans) => [...plans, plan].sort((a, b) => a.slot - b.slot));
-    this.selectedSlot.set(slot);
-    this.mobileTab.set('players');
+    this.selectedSlot.set(plan.slot);
+    this.mobileTab.set(tab);
     this.feedback.set('');
   }
 
@@ -346,6 +410,7 @@ export class TrainingPage {
       'unit-count': ['Eine Gruppe benötigt drei bis fünf Spieler.', 'A unit needs three to five players.'],
       'unit-group': ['Alle Gruppenspieler müssen derselben Positionsgruppe angehören.', 'All unit players must share a position group.'],
       injured: ['Verletzte Spieler dürfen nur regenerieren.', 'Injured players may only recover.'],
+      'already-recovered': ['Dieser Spieler hat bereits regeneriert.', 'This player has already had a recovery session.'],
       'already-trained': ['Ein Spieler darf nur eine Entwicklungseinheit pro Woche erhalten.', 'A player may only take one development session per week.'],
       fitness: ['Für intensives Training sind mindestens 55 Fitness nötig.', 'Intense training requires at least 55 fitness.'],
       'target-invalid': ['Mindestens ein Zielspieler ist nicht mehr verfügbar.', 'At least one target player is no longer available.'],

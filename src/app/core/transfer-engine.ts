@@ -1,3 +1,4 @@
+import { playingTimePromise, setContractPromise } from './career/playing-time';
 import { generatePlayer, autoFillLineup } from '../data/generators';
 import { Position } from '../models/enums';
 import { GameState } from '../models/game.model';
@@ -101,7 +102,10 @@ function generateFreeAgents(game: GameState, count: number): void {
 }
 
 function ensureAiListings(game: GameState): void {
-  const existing = new Set(game.transfers.listings.map((listing) => listing.playerId));
+  const existing = new Set([
+    ...game.transfers.listings.map((listing) => listing.playerId),
+    ...game.transfers.loans.filter((loan) => loan.active).map((loan) => loan.playerId),
+  ]);
   for (const team of game.teams.filter((candidate) => candidate.id !== game.clubId)) {
     const starters = new Set(team.formation.slots.map((slot) => slot.playerId));
     const candidates = team.players
@@ -118,6 +122,11 @@ function ensureAiListings(game: GameState): void {
       existing.add(player.id);
     }
   }
+}
+
+export function reservedSquadSize(game: GameState, team: Team): number {
+  return team.players.length + (team.id === game.clubId
+    ? game.transfers.loans.filter((loan) => loan.active && loan.parentTeamId === team.id).length : 0);
 }
 
 export function askingPriceFor(player: Player, owner: Team | null): number {
@@ -173,7 +182,8 @@ export function submitTransferOffer(
   const buyer = game.teams.find((team) => team.id === game.clubId);
   if (!located || !buyer) return { ok: false, reason: 'Spieler oder Verein wurde nicht gefunden.' };
   if (located.team?.id === buyer.id) return { ok: false, reason: 'Der Spieler gehört bereits zu deinem Kader.' };
-  if (buyer.players.length >= MAX_SQUAD_SIZE) return { ok: false, reason: 'Der Kader ist voll.' };
+  if (game.transfers.loans.some((loan) => loan.active && loan.playerId === playerId)) return { ok: false, reason: 'Der Spieler ist bereits ausgeliehen.' };
+  if (reservedSquadSize(game, buyer) >= MAX_SQUAD_SIZE) return { ok: false, reason: 'Der Kader ist voll.' };
   if (kind === 'loan') {
     const listing = game.transfers.listings.find((candidate) => candidate.playerId === playerId);
     if (!located.team || !listing?.loanAvailable) return { ok: false, reason: 'Dieser Spieler ist nicht leihbar.' };
@@ -242,6 +252,10 @@ export function submitPlayerContract(game: GameState, negotiationId: string, pro
   const located = locateTransferPlayer(game, negotiation.playerId);
   if (!located) return { ok: false, reason: 'Spieler nicht gefunden.' };
   const expected = recommendedContract(located.player);
+  if (negotiation.kind === 'loan') {
+    negotiation.contract = { ...expected, squadRole: proposal.squadRole, salary: located.player.salary, signingBonus: 0 };
+    return executeNegotiation(game, negotiation);
+  }
   const roleWeight = { prospect: 0.86, rotation: 0.94, starter: 1, star: 1.1 }[proposal.squadRole];
   const expectedRoleWeight = { prospect: 0.86, rotation: 0.94, starter: 1, star: 1.1 }[expected.squadRole];
   const effective = proposal.salary * roleWeight + proposal.signingBonus / Math.max(52, proposal.weeks);
@@ -272,12 +286,16 @@ function executeNegotiation(game: GameState, negotiation: TransferNegotiation): 
   const located = locateTransferPlayer(game, negotiation.playerId);
   const buyer = game.teams.find((team) => team.id === negotiation.toTeamId);
   if (!located || !buyer) return { ok: false, reason: 'Transferziel nicht gefunden.' };
+  if ((located.team?.id ?? null) !== negotiation.fromTeamId || game.transfers.loans.some((loan) => loan.active && loan.playerId === negotiation.playerId))
+    return { ok: false, reason: 'Der Spieler ist nicht mehr verfügbar.' };
   const contract = negotiation.contract ?? recommendedContract(located.player);
   const transferCost = negotiation.kind === 'loan' ? negotiation.loanFee : negotiation.fee;
+  if (negotiation.kind === 'loan' && (!located.team || located.freeAgent)) return { ok: false, reason: 'Dieser Spieler ist nicht leihbar.' };
   const immediateCost = transferCost + (negotiation.kind === 'permanent' ? contract.signingBonus : 0);
   if (buyer.players.length >= MAX_SQUAD_SIZE) return { ok: false, reason: 'Der Kader ist voll.' };
   if (buyer.coins < immediateCost) return { ok: false, reason: 'Das Transferbudget reicht nicht.' };
-  const projectedWages = weeklyWageBill(game, buyer.id) + Math.round(contract.salary * (negotiation.kind === 'loan' ? negotiation.wageShare / 100 : 1));
+  const projectedWages = weeklyWageBill(game, buyer.id) + (negotiation.kind === 'loan'
+    ? Math.round(located.player.salary * negotiation.wageShare / 100) : contract.salary);
   if (projectedWages > buyer.wageBudget) return { ok: false, reason: 'Das Gehaltsbudget wird überschritten.' };
   if (located.team && !canReleasePlayer(located.team, located.player.id)) return { ok: false, reason: 'Der abgebende Club kann den Spieler nicht freigeben.' };
 
@@ -295,26 +313,14 @@ function executeNegotiation(game: GameState, negotiation: TransferNegotiation): 
   if (negotiation.kind === 'permanent') {
     player.salary = contract.salary;
     player.contractWeeks = contract.weeks;
+    setContractPromise(game, player, buyer.id, contract.squadRole);
   }
   player.kitNumber = nextKitNumber(buyer, player.kitNumber);
   buyer.players.push(player);
   autoFillLineup(buyer);
 
   if (negotiation.kind === 'loan' && located.team) {
-    const loan: LoanDeal = {
-      id: deterministicId('loan', negotiation.id),
-      playerId: player.id,
-      parentTeamId: located.team.id,
-      borrowerTeamId: buyer.id,
-      startSeason: game.league.season,
-      startWeek: game.league.currentWeek,
-      endSeason: game.league.season,
-      wageShare: negotiation.wageShare,
-      fee: negotiation.loanFee,
-      buyOption: negotiation.buyOption,
-      active: true,
-    };
-    game.transfers.loans.push(loan);
+    recordLoan(game, negotiation, player, located.team, buyer, contract.squadRole);
   }
   negotiation.status = 'accepted';
   negotiation.message = `${playerName(player)} wechselt zu ${buyer.shortName}.`;
@@ -326,18 +332,44 @@ function executeNegotiation(game: GameState, negotiation: TransferNegotiation): 
   return { ok: true, negotiation };
 }
 
+function recordLoan(game: GameState, negotiation: TransferNegotiation, player: Player, parent: Team, buyer: Team, role: ContractProposal['squadRole']): void {
+  const loan: LoanDeal = {
+    id: deterministicId('loan', negotiation.id),
+    playerId: player.id,
+    parentTeamId: parent.id,
+    borrowerTeamId: buyer.id,
+    startSeason: game.league.season,
+    startWeek: game.league.currentWeek,
+    endSeason: game.league.season,
+    wageShare: negotiation.wageShare,
+    fee: negotiation.loanFee,
+    buyOption: negotiation.buyOption,
+    active: true,
+    promise: playingTimePromise(buyer.id, role),
+    development: { appearances: 0, minutes: 0, initialOverall: player.overall, latestOverall: player.overall },
+  };
+  game.transfers.loans.push(loan);
+}
+
 export function renewPlayerContract(game: GameState, playerId: string, proposal: ContractProposal): TransferResult {
   const team = game.teams.find((candidate) => candidate.id === game.clubId);
-  const player = team?.players.find((candidate) => candidate.id === playerId);
+  const loan = game.transfers.loans.find((candidate) => candidate.active && candidate.playerId === playerId);
+  if (loan?.borrowerTeamId === game.clubId) return { ok: false, reason: 'Ein Leihspieler kann hier nicht verlängern.' };
+  const borrower = loan?.parentTeamId === game.clubId ? game.teams.find((candidate) => candidate.id === loan.borrowerTeamId) : undefined;
+  const player = (borrower ?? team)?.players.find((candidate) => candidate.id === playerId);
   if (!team || !player) return { ok: false, reason: 'Spieler nicht gefunden.' };
   const expected = recommendedContract(player);
   if (proposal.salary < expected.salary * 0.85) return { ok: false, reason: 'Das Gehaltsangebot ist zu niedrig.' };
-  const projected = weeklyWageBill(game, team.id) - player.salary + proposal.salary;
+  const wageShare = borrower && loan ? loan.wageShare / 100 : 0;
+  const wageChange = proposal.salary - player.salary;
+  const projected = weeklyWageBill(game, team.id) + Math.round(wageChange * (1 - wageShare));
+  if (borrower && weeklyWageBill(game, borrower.id) + Math.round(wageChange * wageShare) > borrower.wageBudget) return { ok: false, reason: 'Das Gehaltsbudget wird überschritten.' };
   if (projected > team.wageBudget || team.coins < proposal.signingBonus) return { ok: false, reason: 'Budget reicht nicht für die Verlängerung.' };
   team.coins -= proposal.signingBonus;
   record(game, team, 'wages', proposal.signingBonus);
   player.salary = proposal.salary;
   player.contractWeeks = Math.max(player.contractWeeks, 0) + proposal.weeks;
+  setContractPromise(game, player, team.id, proposal.squadRole);
   player.morale = clamp(player.morale + 8, 0, 100);
   return { ok: true };
 }
@@ -346,6 +378,7 @@ export function listPlayerForTransfer(game: GameState, playerId: string, askingP
   const team = game.teams.find((candidate) => candidate.id === game.clubId);
   const player = team?.players.find((candidate) => candidate.id === playerId);
   if (!team || !player) return { ok: false, reason: 'Spieler nicht gefunden.' };
+  if (game.transfers.loans.some((loan) => loan.active && loan.playerId === playerId)) return { ok: false, reason: 'Der Spieler ist bereits ausgeliehen.' };
   if (!canReleasePlayer(team, playerId)) return { ok: false, reason: 'Mindestens 16 Spieler und ein Torwart müssen bleiben.' };
   game.transfers.listings = game.transfers.listings.filter((listing) => listing.playerId !== playerId);
   game.transfers.listings.unshift({ playerId, teamId: team.id, askingPrice: Math.max(0, Math.round(askingPrice / 1000) * 1000), loanAvailable, createdWeek: game.league.currentWeek });
@@ -364,6 +397,7 @@ export function processTransferWeek(game: GameState): void {
   const listings = rng.shuffle(game.transfers.listings.filter((listing) => listing.teamId !== game.clubId));
   for (const listing of listings) {
     if (deals >= 2) break;
+    if (game.transfers.loans.some((loan) => loan.active && loan.playerId === listing.playerId)) continue;
     const located = locateTransferPlayer(game, listing.playerId);
     if (!located?.team || !canReleasePlayer(located.team, located.player.id)) continue;
     const buyers = rng.shuffle(game.teams.filter((team) => team.id !== game.clubId && team.id !== located.team!.id && team.players.length < MAX_SQUAD_SIZE));
@@ -374,6 +408,7 @@ export function processTransferWeek(game: GameState): void {
     record(game, buyer, 'transfersOut', listing.askingPrice);
     record(game, located.team, 'transfersIn', listing.askingPrice);
     located.team.players = located.team.players.filter((player) => player.id !== located.player.id);
+    delete located.player.contractPromise;
     located.player.kitNumber = nextKitNumber(buyer, located.player.kitNumber);
     buyer.players.push(located.player);
     autoFillLineup(located.team);
@@ -390,7 +425,7 @@ export function processTransferWeek(game: GameState): void {
 function createIncomingPlayerOffer(game: GameState): void {
   const openIncoming = game.transfers.negotiations.filter((negotiation) => negotiation.direction === 'incoming' && !['accepted', 'rejected', 'expired'].includes(negotiation.status));
   if (openIncoming.length >= 3) return;
-  const listings = game.transfers.listings.filter((listing) => listing.teamId === game.clubId);
+  const listings = game.transfers.listings.filter((listing) => listing.teamId === game.clubId && !openIncoming.some((offer) => offer.playerId === listing.playerId) && !game.transfers.loans.some((loan) => loan.active && loan.playerId === listing.playerId));
   if (!listings.length) return;
   const rng = new Rng(hash32(`${game.league.id}|incoming|${transferWeekKey(game)}`));
   const listing = rng.pick(listings);
@@ -399,8 +434,16 @@ function createIncomingPlayerOffer(game: GameState): void {
   const buyers = game.teams.filter((team) => team.id !== game.clubId && team.players.length < MAX_SQUAD_SIZE);
   if (!player || !buyers.length || !canReleasePlayer(seller, player.id)) return;
   const buyer = rng.pick(buyers);
-  const fee = Math.min(buyer.coins - fourWeekReserve(game, buyer.id), Math.round(listing.askingPrice * rng.float(0.82, 1.02) / 1000) * 1000);
+  const loan = listing.loanAvailable && (player.age <= 23 || rng.bool(0.5));
+  const requestedFee = loan ? Math.max(1_000, Math.round(listing.askingPrice * 0.06 / 1000) * 1000) : listing.askingPrice;
+  const fee = Math.min(buyer.coins - fourWeekReserve(game, buyer.id), Math.round(requestedFee * rng.float(0.82, 1.02) / 1000) * 1000);
   if (fee <= 0) return;
+  const contract: ContractProposal | null = loan ? {
+    ...recommendedContract(player),
+    salary: player.salary,
+    signingBonus: 0,
+    squadRole: teamNeedsPlayer(game, buyer, player) ? 'starter' : 'rotation',
+  } : null;
   const id = deterministicId('neg-in', player.id, buyer.id, transferWeekKey(game));
   if (game.transfers.negotiations.some((negotiation) => negotiation.id === id)) return;
   game.transfers.negotiations.unshift({
@@ -409,14 +452,14 @@ function createIncomingPlayerOffer(game: GameState): void {
     fromTeamId: seller.id,
     toTeamId: buyer.id,
     direction: 'incoming',
-    kind: 'permanent',
+    kind: loan ? 'loan' : 'permanent',
     status: 'submitted',
     fee,
-    requestedFee: listing.askingPrice,
-    loanFee: 0,
-    wageShare: 100,
+    requestedFee,
+    loanFee: loan ? fee : 0,
+    wageShare: loan ? 50 : 100,
     buyOption: null,
-    contract: null,
+    contract,
     clubCounterUsed: false,
     agentCounterUsed: false,
     createdWeek: game.league.currentWeek,
@@ -441,6 +484,7 @@ export function resolveIncomingOffer(game: GameState, negotiationId: string, act
     const rng = new Rng(hash32(`${negotiation.id}|counter`));
     if (buyer && requested <= negotiation.requestedFee * rng.float(0.96, 1.04) && buyer.coins - requested >= fourWeekReserve(game, buyer.id)) {
       negotiation.fee = requested;
+      if (negotiation.kind === 'loan') negotiation.loanFee = requested;
       negotiation.message = `${buyer.shortName} akzeptiert dein Gegenangebot.`;
     } else {
       negotiation.status = 'rejected';
@@ -456,20 +500,30 @@ function executeIncomingTransfer(game: GameState, negotiation: TransferNegotiati
   const buyer = game.teams.find((team) => team.id === negotiation.toTeamId);
   const player = seller?.players.find((candidate) => candidate.id === negotiation.playerId);
   if (!seller || !buyer || !player || !canReleasePlayer(seller, player.id) || buyer.players.length >= MAX_SQUAD_SIZE) return { ok: false, reason: 'Der Transfer ist nicht mehr möglich.' };
+  if (game.transfers.loans.some((loan) => loan.active && loan.playerId === player.id)) return { ok: false, reason: 'Der Spieler ist bereits ausgeliehen.' };
   if (buyer.coins - negotiation.fee < fourWeekReserve(game, buyer.id)) return { ok: false, reason: 'Der Käufer hat nicht mehr genug Budget.' };
+  if (negotiation.kind === 'loan' && weeklyWageBill(game, buyer.id) + Math.round(player.salary * negotiation.wageShare / 100) > buyer.wageBudget) {
+    return { ok: false, reason: 'Das Gehaltsbudget wird überschritten.' };
+  }
   buyer.coins -= negotiation.fee;
   seller.coins += negotiation.fee;
   record(game, buyer, 'transfersOut', negotiation.fee);
   record(game, seller, 'transfersIn', negotiation.fee);
   seller.players = seller.players.filter((candidate) => candidate.id !== player.id);
+  if (negotiation.kind === 'loan') {
+    const role = negotiation.contract?.squadRole ?? 'rotation';
+    recordLoan(game, negotiation, player, seller, buyer, role);
+  } else {
+    delete player.contractPromise;
+  }
   player.kitNumber = nextKitNumber(buyer, player.kitNumber);
   buyer.players.push(player);
   autoFillLineup(seller);
   autoFillLineup(buyer);
   negotiation.status = 'accepted';
-  negotiation.message = `${playerName(player)} wurde verkauft.`;
+  negotiation.message = negotiation.kind === 'loan' ? `${playerName(player)} wurde ausgeliehen.` : `${playerName(player)} wurde verkauft.`;
   game.transfers.listings = game.transfers.listings.filter((listing) => listing.playerId !== player.id);
-  pushRecord(game, player, seller.id, buyer.id, 'permanent', negotiation.fee);
+  pushRecord(game, player, seller.id, buyer.id, negotiation.kind, negotiation.fee);
   return { ok: true, negotiation };
 }
 
@@ -482,6 +536,15 @@ export function returnSeasonLoans(game: GameState): void {
       loan.active = false;
       continue;
     }
+    if (player.contractWeeks <= 0) {
+      borrower.players = borrower.players.filter((candidate) => candidate.id !== player.id);
+      delete player.contractPromise;
+      player.salary = weeklySalaryFor(player);
+      game.transfers.freeAgents.push(player);
+      loan.active = false;
+      autoFillLineup(borrower);
+      continue;
+    }
     if (parent.players.length >= MAX_SQUAD_SIZE) {
       // The manager's own squad is never trimmed behind their back: the loan simply runs one more season.
       if (parent.id === game.clubId) { loan.endSeason = game.league.season; continue; }
@@ -490,6 +553,7 @@ export function returnSeasonLoans(game: GameState): void {
     borrower.players = borrower.players.filter((candidate) => candidate.id !== player.id);
     player.kitNumber = nextKitNumber(parent, player.kitNumber);
     parent.players.push(player);
+    if (loan.development) loan.development.latestOverall = player.overall;
     loan.active = false;
     autoFillLineup(borrower);
     autoFillLineup(parent);
@@ -502,6 +566,7 @@ function releaseWeakestOutfielder(game: GameState, team: Team): void {
   const weakest = team.players.filter((candidate) => candidate.positionGroup !== 'GK').sort((a, b) => a.overall - b.overall || a.id.localeCompare(b.id))[0];
   if (!weakest) return;
   team.players = team.players.filter((candidate) => candidate.id !== weakest.id);
+  delete weakest.contractPromise;
   weakest.contractWeeks = 0;
   weakest.salary = weeklySalaryFor(weakest);
   if (!game.transfers.freeAgents.some((candidate) => candidate.id === weakest.id)) game.transfers.freeAgents.push(weakest);

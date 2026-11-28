@@ -42,6 +42,11 @@ import { Player } from '../../models/player.model';
 import { Mentality, PressingIntensity, Width } from '../../models/enums';
 import { ratingColor } from '../../shared/rating-color';
 import { playerName } from '../../core/ratings';
+import { ANTICIPATION_TARGET, centreBackMatchSetup, centreBackPath, isCentreBackPosition } from '../../core/rpg/centre-back-development';
+import { centreBackMatchReports, roleMatchReports } from '../../core/rpg/match-development';
+import { ROLE_GOALS, ROLE_GOAL_LABELS } from '../../core/rpg/role-contributions';
+import { matchRoleRating } from '../../core/rpg/stat-block';
+import { getRole } from '../../data/roles';
 import { I18nService } from '../../core/services/i18n.service';
 import { IMPACT_TIME, impactTimeScale } from './impact-time';
 import { aimFromSticks } from './aim-input';
@@ -110,7 +115,7 @@ const EMPTY_MATCH_VIEW: MatchViewState = {
   imports: [RouterLink, DecimalPipe, ClubCrestComponent, MiniKitComponent, ManagerPortraitComponent, SubstitutionPanelComponent, ConfirmDialogComponent, HeatmapComponent, ShootoutBoardComponent, FocusMeterComponent, ShootoutPanelComponent, ShotMapComponent, XgTimelineComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './match.page.html',
-  styleUrls: ['./match.page.scss', './live-match.scss'],
+  styleUrls: ['./match.page.scss', './live-match.scss', './match-development.scss'],
 })
 export class MatchPage implements OnDestroy {
   protected readonly gs = inject(GameStateService);
@@ -144,6 +149,20 @@ export class MatchPage implements OnDestroy {
   private readonly portraits = inject(PortraitService);
   protected readonly ratingColor = ratingColor;
   protected readonly playerName = playerName;
+  protected readonly centreBackPath = centreBackPath;
+  protected readonly isCentreBackPosition = isCentreBackPosition;
+  protected readonly anticipationTarget = ANTICIPATION_TARGET;
+  protected readonly anticipationLineup = computed(() => {
+    const club = this.gs.playerTeam();
+    if (this.practice || this.exhibition || !club) return [];
+    return club.players.flatMap((player) => {
+      if (!player.centreBackDevelopment) return [];
+      const path = centreBackPath(player.centreBackDevelopment.path);
+      const setup = centreBackMatchSetup(club, player);
+      const fit = setup.slot ? Math.round(matchRoleRating(player, getRole(path.id), setup.slot.position)) : null;
+      return [{ player, path, fit, ...setup }];
+    });
+  });
   protected readonly homeManager = computed(() => this.homeTeam() ? this.gs.managerForTeam(this.homeTeam()!.id) ?? null : null);
   protected readonly awayManager = computed(() => this.awayTeam() ? this.gs.managerForTeam(this.awayTeam()!.id) ?? null : null);
 
@@ -153,6 +172,25 @@ export class MatchPage implements OnDestroy {
   protected readonly shootoutPrompt = signal<ShootoutPrompt | null>(null);
   protected readonly shootoutLast = signal<ShootoutOutcomeView | null>(null);
   protected readonly result = signal<MatchResult | null>(null);
+  protected readonly anticipationReport = computed(() => {
+    const result = this.result();
+    const club = this.gs.playerTeam();
+    if (this.practice || this.exhibition || !result || !club) return [];
+    return (result.centreBackDevelopment ?? centreBackMatchReports(club, result)).map((entry) => ({
+      ...entry,
+      name: this.playerNames()[entry.playerId] ?? entry.playerId,
+    }));
+  });
+  protected readonly roleDevelopment = computed(() => {
+    const result = this.result();
+    const club = this.gs.playerTeam();
+    if (this.practice || this.exhibition || !result || !club) return [];
+    return (result.roleDevelopment ?? roleMatchReports(club, result)).map((entry) => ({
+      ...entry,
+      name: this.playerNames()[entry.playerId] ?? entry.playerId,
+      actionLabel: ROLE_GOAL_LABELS[ROLE_GOALS[entry.group].type],
+    }));
+  });
   protected readonly revealed = signal<MatchEvent[]>([]);
   protected readonly selectedMode = signal<MatchMode>('play');
   protected readonly assist = signal<AssistPreset>('balanced');
@@ -174,6 +212,7 @@ export class MatchPage implements OnDestroy {
   protected readonly switchPolicy = signal<NonNullable<MatchConfig['autoSwitch']>>('receivers');
   protected readonly matchView = signal<MatchViewState>(EMPTY_MATCH_VIEW);
   protected readonly committing = signal(false);
+  protected readonly commitRejected = signal(false);
   protected readonly showSubs = signal(false);
   protected readonly showTactics = signal(false);
   protected readonly showAudio = signal(false);
@@ -181,17 +220,18 @@ export class MatchPage implements OnDestroy {
   protected readonly subInId = signal('');
   protected readonly confirmAction = signal<'forfeit' | 'simulate' | null>(null);
   protected readonly showMinimap = signal(true);
-  protected readonly reportTab = signal<'overview' | 'stats' | 'ratings' | 'heatmap' | 'chances' | 'signatures' | 'timeline'>('overview');
+  protected readonly reportTab = signal<'overview' | 'stats' | 'ratings' | 'development' | 'heatmap' | 'chances' | 'signatures' | 'timeline'>('overview');
   protected readonly heatmapPlayerId = signal('');
-  protected readonly reportTabs = [
+  protected readonly reportTabs = computed(() => ([
     { key: 'overview', de: 'Übersicht', en: 'Overview' },
     { key: 'stats', de: 'Statistik', en: 'Stats' },
     { key: 'ratings', de: 'Noten', en: 'Ratings' },
+    { key: 'development', de: 'Entwicklung', en: 'Development' },
     { key: 'heatmap', de: 'Heatmap', en: 'Heatmap' },
     { key: 'chances', de: 'Chancen', en: 'Chances' },
     { key: 'signatures', de: 'Signaturen', en: 'Signatures' },
     { key: 'timeline', de: 'Verlauf', en: 'Timeline' },
-  ] as const;
+  ] as const).filter((tab) => tab.key !== 'development' || this.roleDevelopment().length > 0));
   protected readonly modes: { key: MatchMode; label: string; hintDe: string; hintEn: string }[] = [
     { key: 'play', label: 'PLAY', hintDe: 'Du steuerst die Spieler.', hintEn: 'You control the players.' },
     { key: 'coach', label: 'COACH', hintDe: 'Die KI spielt, du coachst von außen.', hintEn: 'The AI plays, you coach from the touchline.' },
@@ -583,7 +623,7 @@ export class MatchPage implements OnDestroy {
   protected moveReportTab(event: KeyboardEvent, from: string = this.reportTab()): void {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') return;
     event.preventDefault();
-    const keys = this.reportTabs.map(tab => tab.key);
+    const keys = this.reportTabs().map(tab => tab.key);
     const index = Math.max(0, keys.indexOf(from as (typeof keys)[number]));
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? keys.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + keys.length) % keys.length;
     this.reportTab.set(keys[next]);
@@ -1207,7 +1247,7 @@ export class MatchPage implements OnDestroy {
     this.skipIntro();
   }
 
-  protected async confirm(): Promise<void> {
+  protected async confirm(playerId?: string): Promise<void> {
     const result = this.result();
     if (!result || this.committing()) return;
     if (this.practice && this.exhibition && !this.exhibition.rematch) {
@@ -1223,11 +1263,19 @@ export class MatchPage implements OnDestroy {
     }
     if (this.practice) { this.reset(); this.kickOff(); this.skipIntro(); return; }
     this.committing.set(true);
+    this.commitRejected.set(false);
     const committed = await this.season.commitWeek(result);
+    if (!committed) {
+      this.committing.set(false);
+      this.commitRejected.set(true);
+      return;
+    }
     // The finished match and the removal of its checkpoint reach the disk in one transaction.
-    if (committed) await this.gs.persistWith(this.checkpoints.takeClearOperations());
+    await this.gs.persistWith(this.checkpoints.takeClearOperations());
     this.reset();
-    await this.router.navigateByUrl(this.gs.seasonOver() ? '/season-review' : '/');
+    if (playerId && this.gs.squad().some((player) => player.id === playerId)) {
+      await this.router.navigate(['/squad'], { queryParams: { player: playerId } });
+    } else await this.router.navigateByUrl(this.gs.seasonOver() ? '/season-review' : '/');
   }
 
   protected currentMentality(): Mentality | undefined { return this.arcade?.controlledTeam.tactics.mentality; }
@@ -1482,6 +1530,7 @@ export class MatchPage implements OnDestroy {
     this.result.set(null);
     this.revealed.set([]);
     this.committing.set(false);
+    this.commitRejected.set(false);
     this.phase.set('preview');
     this.audio.stopMusic();
     this.audio.stopCrowd();

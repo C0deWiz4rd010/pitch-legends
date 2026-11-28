@@ -1,6 +1,5 @@
 import { AttributeKey, Position, PositionGroup } from '../models/enums';
 import {
-  PersonalGoal,
   Player,
   PlayerArchetype,
   PlayerAttributes,
@@ -24,6 +23,7 @@ import { ClubIdentity } from './names';
 import { TRAITS } from './traits';
 import { ARCHETYPES_BY_GROUP } from './talents';
 import { grantStartingBuild } from '../core/rpg/auto-build';
+import { createStartingRoleGoal } from '../core/rpg/personal-goal';
 import { enforceMythicCap, generateDna } from '../core/rpg/player-dna';
 import { createClubVisualIdentity, createManagerVisualIdentity, createPlayerVisualIdentity, hash32 } from '../core/visual-identity';
 import { ClubVisualIdentity } from '../models/visual.model';
@@ -117,12 +117,7 @@ export function generatePlayer(
 
   const archetype = rng.pick(ARCHETYPES_BY_GROUP[group]) as PlayerArchetype;
   const personalities: PlayerPersonality[] = ['professional', 'driven', 'flair', 'team-player', 'volatile'];
-  const goalPool: PersonalGoal[] =
-    group === 'ATT'
-      ? [{ type: 'goals', target: rng.int(5, 12), progress: 0, rewardXp: 220, completed: false }]
-      : group === 'GK' || group === 'DEF'
-        ? [{ type: 'clean-sheets', target: rng.int(4, 9), progress: 0, rewardXp: 220, completed: false }]
-        : [{ type: 'assists', target: rng.int(4, 10), progress: 0, rewardXp: 220, completed: false }];
+  const personalGoal = createStartingRoleGoal(group, rng);
   const dna = generateDna({ id, archetype, potential });
   const marketValue = marketValueFor(overall, age, potential, dna);
 
@@ -150,7 +145,7 @@ export function generatePlayer(
     developmentPlan: 'balanced',
     talentRanks: {},
     personality: rng.pick(personalities),
-    personalGoal: goalPool[0],
+    personalGoal,
     morale: rng.int(60, 85),
     fitness: rng.int(88, 100),
     form: rng.int(-1, 2),

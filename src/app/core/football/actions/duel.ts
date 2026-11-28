@@ -88,6 +88,7 @@ export function shoulderCharge(m: ArcadeMatch, actor: ArcadeActor, carrier: Arca
     m.ball.controlledTouch = 0;
     actor.contact = { tick: m.tick, x: m.ball.x, y: m.ball.y, z: m.ball.z, kind: 'foot', foot: 'right' };
     m.stats(actor.side).tacklesWon++;
+    m.recordRoleAction(actor, 'tacklesWon');
     // Shoved off it: a clear win puts the carrier off balance.
     if (edge > 0.25) knockDown(m, carrier, false, dx / gap, dy / gap);
     else m.startRecovery(carrier, 10);

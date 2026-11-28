@@ -18,6 +18,7 @@ export function callFoul(m: ArcadeMatch, defender: ArcadeActor, victim: ArcadeAc
   if (straightRed || (yellow && defender.card === 'yellow')) {
     defender.card = 'red';
     defender.active = false;
+    m.endAppearance(defender.player.id);
     m.addStoppage(0.5);
     m.coverSentOffPlayer(defender);
     stats.reds++;

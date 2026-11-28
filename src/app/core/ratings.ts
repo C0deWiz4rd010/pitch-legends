@@ -1,8 +1,6 @@
 import { AttributeKey, PositionGroup } from '../models/enums';
 import { Player, PlayerAttributes, PlayerDNA } from '../models/player.model';
 import { Role } from '../models/tactics.model';
-import { getTrait } from '../data/traits';
-import { getTalent } from '../data/talents';
 import { clamp } from './util';
 
 /** Weightings that turn raw attributes into an overall rating per position group. */
@@ -45,6 +43,7 @@ export function roleFit(attributes: PlayerAttributes, role: Role): number {
 export function positionFamiliarity(player: Player, slotPosition: string): number {
   if (player.position === slotPosition) return 1;
   if (player.altPositions.includes(slotPosition as never)) return 0.92;
+  if (player.youthDevelopment?.position === slotPosition) return 0.82 + 0.1 * clamp(player.youthDevelopment.points / 100, 0, 1);
   // Same broad group is passable, otherwise poor.
   const group = groupForPosition(slotPosition);
   return group === player.positionGroup ? 0.82 : 0.6;
@@ -55,39 +54,6 @@ export function groupForPosition(position: string): PositionGroup {
   if (['RB', 'LB', 'CB', 'RCB', 'LCB', 'RWB', 'LWB'].includes(position)) return 'DEF';
   if (['CDM', 'CM', 'CAM', 'RM', 'LM'].includes(position)) return 'MID';
   return 'ATT';
-}
-
-/**
- * Effective match rating for a player in a given role & slot, folding in
- * fitness, morale, form and trait bonuses. Returns ~1-99.
- */
-export function effectiveRating(player: Player, role: Role, slotPosition: string): number {
-  const base = roleFit(withTraitBonuses(player), role);
-  const fam = positionFamiliarity(player, slotPosition);
-  const fitnessMod = 0.75 + (player.fitness / 100) * 0.25; // 0.75 .. 1.0
-  const moraleMod = 0.94 + (player.morale / 100) * 0.12; // 0.94 .. 1.06
-  const formMod = 1 + player.form * 0.012; // ±6%
-  return clamp(base * fam * fitnessMod * moraleMod * formMod, 1, 99);
-}
-
-/** Returns a copy of attributes with unlocked trait modifiers applied. */
-export function withTraitBonuses(player: Player): PlayerAttributes {
-  const attrs = { ...player.attributes };
-  for (const id of player.traitIds) {
-    const trait = getTrait(id);
-    if (!trait) continue;
-    for (const key of Object.keys(trait.modifiers) as AttributeKey[]) {
-      attrs[key] = clamp(attrs[key] + trait.modifiers[key]!, 1, 99);
-    }
-  }
-  for (const [id, rank] of Object.entries(player.talentRanks ?? {})) {
-    const talent = getTalent(id);
-    if (!talent || rank <= 0) continue;
-    for (const key of Object.keys(talent.modifiers) as AttributeKey[]) {
-      attrs[key] = clamp(attrs[key] + talent.modifiers[key]! * rank, 1, 99);
-    }
-  }
-  return attrs;
 }
 
 export function playerName(player: Player): string {

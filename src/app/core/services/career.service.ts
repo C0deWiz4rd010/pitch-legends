@@ -1,10 +1,12 @@
 import { Injectable, inject } from '@angular/core';
 import { autoFillLineup } from '../../data/generators';
 import { ScoutAssignment } from '../../models/career.model';
-import { MAX_SQUAD_SIZE } from '../transfer-engine';
+import { MAX_SQUAD_SIZE, reservedSquadSize } from '../transfer-engine';
 import { startScoutAssignment } from '../career/scouting';
 import { GameStateService } from './game-state.service';
 import { MetaService } from './meta.service';
+import type { Position } from '../../models/enums';
+import { setYouthFocus } from '../rpg/youth-development';
 
 /** Academy decisions and scout assignments of the player's club. */
 @Injectable({ providedIn: 'root' })
@@ -18,7 +20,7 @@ export class CareerService {
       const club = draft.teams.find((team) => team.id === draft.clubId);
       const prospect = draft.academy?.prospects.find((candidate) => candidate.id === playerId);
       if (!club || !prospect) return;
-      if (club.players.length >= MAX_SQUAD_SIZE) { result = { ok: false, reason: 'full' }; return; }
+      if (reservedSquadSize(draft, club) >= MAX_SQUAD_SIZE) { result = { ok: false, reason: 'full' }; return; }
       const used = new Set(club.players.map((player) => player.kitNumber));
       while (used.has(prospect.kitNumber)) prospect.kitNumber = prospect.kitNumber >= 99 ? 24 : prospect.kitNumber + 1;
       club.players.push(prospect);
@@ -34,6 +36,18 @@ export class CareerService {
     this.gs.mutate((draft) => {
       if (draft.academy) draft.academy.prospects = draft.academy.prospects.filter((candidate) => candidate.id !== playerId);
     });
+  }
+
+  developYouth(playerId: string, position: Position, mentorId?: string): boolean {
+    let changed = false;
+    this.gs.mutate((draft) => {
+      const club = draft.teams.find((team) => team.id === draft.clubId);
+      if (!club) return;
+      const player = club.players.find((candidate) => candidate.id === playerId)
+        ?? draft.academy.prospects.find((candidate) => candidate.id === playerId);
+      if (player) changed = setYouthFocus(player, position, mentorId, club.players);
+    });
+    return changed;
   }
 
   startScout(regionId: string, group: ScoutAssignment['positionGroup']): { ok: boolean; reason?: string } {

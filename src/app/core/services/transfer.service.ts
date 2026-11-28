@@ -1,5 +1,4 @@
 import { Injectable, computed, inject } from '@angular/core';
-import { AttributeKey } from '../../models/enums';
 import { Player } from '../../models/player.model';
 import { Team } from '../../models/team.model';
 import { ContractProposal, ScoutingReport, TransferKind, TransferNegotiation } from '../../models/transfer.model';
@@ -28,6 +27,8 @@ import { MetaService } from './meta.service';
 import { record } from '../career/finance';
 import { managerAttribute } from '../career/manager-effects';
 import { staffEffect } from '../career/staff';
+import { ScoutingView, scoutingView, scoutRangeCentre, scoutRangeLabel } from '../career/scouting-view';
+import { promiseAtClub } from '../career/playing-time';
 
 export { MAX_SQUAD_SIZE } from '../transfer-engine';
 
@@ -39,6 +40,7 @@ export interface TransferTargetView {
   loanAvailable: boolean;
   shortlisted: boolean;
   report: ScoutingReport | null;
+  scouting: ScoutingView;
   improvesStartingXi: boolean;
 }
 
@@ -69,16 +71,22 @@ export class TransferService {
       ...game.teams.filter((team) => team.id !== game.clubId).flatMap((team) => team.players.map((player) => ({ player, team }))),
       ...game.transfers.freeAgents.map((player) => ({ player, team: null })),
     ];
-    return players.map(({ player, team }) => ({
-      player,
-      team,
-      askingPrice: askingPriceFor(player, team),
-      freeAgent: !team,
-      loanAvailable: listings.get(player.id)?.loanAvailable ?? false,
-      shortlisted: shortlist.has(player.id),
-      report: reports.get(player.id) ?? null,
-      improvesStartingXi: playerClub ? this.improvesXi(player, playerClub) : false,
-    }));
+    const activeLoans = new Set(game.transfers.loans.filter((loan) => loan.active).map((loan) => loan.playerId));
+    return players.filter(({ player }) => !activeLoans.has(player.id)).map(({ player, team }) => {
+      const report = reports.get(player.id) ?? null;
+      const scouting = scoutingView(player, report, game.manager.perks.scouting ?? 0);
+      return {
+        player,
+        team,
+        askingPrice: askingPriceFor(player, team),
+        freeAgent: !team,
+        loanAvailable: listings.get(player.id)?.loanAvailable ?? false,
+        shortlisted: shortlist.has(player.id),
+        report,
+        scouting,
+        improvesStartingXi: playerClub ? this.improvesXi(player, playerClub, scoutRangeCentre(scouting.overall)) : false,
+      };
+    });
   });
   readonly market = computed(() => this.targets().map((target) => target.player));
   readonly shortlist = computed(() => this.targets().filter((target) => target.shortlisted));
@@ -86,6 +94,15 @@ export class TransferService {
   readonly incomingOffers = computed(() => this.negotiations().filter((offer) => offer.direction === 'incoming'));
   readonly outgoingOffers = computed(() => this.negotiations().filter((offer) => offer.direction === 'outgoing'));
   readonly activity = computed(() => this.gs.game()?.transfers.activity ?? []);
+  readonly clubLoans = computed(() => {
+    const game = this.gs.game();
+    return game ? game.transfers.loans.filter((loan) => loan.parentTeamId === game.clubId || loan.borrowerTeamId === game.clubId) : [];
+  });
+
+  promiseFor(player: Player) {
+    const clubId = this.gs.game()?.clubId;
+    return clubId ? promiseAtClub(player, clubId, this.clubLoans().find((loan) => loan.active && loan.playerId === player.id)) : undefined;
+  }
   readonly finances = computed<TransferFinances>(() => {
     const game = this.gs.game();
     const team = this.gs.playerTeam();
@@ -210,22 +227,8 @@ export class TransferService {
     return recommendedContract(player);
   }
 
-  relevantAttributes(player: Player): Array<{ key: AttributeKey; value: number }> {
-    const keys: Record<Player['positionGroup'], AttributeKey[]> = {
-      GK: ['goalkeeping', 'passing', 'physical'],
-      DEF: ['defending', 'physical', 'pace'],
-      MID: ['passing', 'dribbling', 'stamina'],
-      ATT: ['shooting', 'pace', 'dribbling'],
-    };
-    return keys[player.positionGroup].map((key) => ({ key, value: player.attributes[key] })).sort((a, b) => b.value - a.value);
-  }
-
   scoutingLabel(target: TransferTargetView): string {
-    if (target.report?.exact) return String(target.player.overall);
-    if (target.report) return `${target.report.overallMin}-${target.report.overallMax}`;
-    const rank = this.gs.manager()?.perks.scouting ?? 0;
-    const uncertainty = Math.max(2, 6 - rank);
-    return `${Math.max(1, target.player.overall - uncertainty)}-${Math.min(99, target.player.overall + uncertainty)}`;
+    return scoutRangeLabel(target.scouting.overall);
   }
 
   isListed(playerId: string): boolean {
@@ -271,11 +274,11 @@ export class TransferService {
   }
   renewalCost(player: Player): number { return recommendedContract(player).signingBonus; }
 
-  private improvesXi(player: Player, team: Team): boolean {
+  private improvesXi(player: Player, team: Team, estimatedOverall: number): boolean {
     const comparable = team.formation.slots
       .map((slot) => team.players.find((candidate) => candidate.id === slot.playerId))
       .filter((candidate): candidate is Player => !!candidate && candidate.positionGroup === player.positionGroup);
-    return !comparable.length || player.overall > Math.min(...comparable.map((candidate) => candidate.overall));
+    return !comparable.length || estimatedOverall > Math.min(...comparable.map((candidate) => candidate.overall));
   }
 
   private mutateResult(fn: (draft: NonNullable<ReturnType<GameStateService['game']>>) => TransferResult): TransferResult {

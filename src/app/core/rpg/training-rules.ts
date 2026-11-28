@@ -47,6 +47,14 @@ export function ensureTraining(player: Player): PlayerTrainingState {
   return (player.training ??= { mastery: {}, load: [...DEFAULT_LOAD], weekLoad: 0, buffs: [] });
 }
 
+export function addMatchLoad(player: Player, minutes: number): void {
+  if (minutes > 0) ensureTraining(player).weekLoad += (minutes / 90) * 1.25;
+}
+
+export function addTravelLoad(player: Player, fitnessDelta: number): void {
+  if (fitnessDelta < 0) ensureTraining(player).weekLoad += Math.min(0.6, -fitnessDelta / 20);
+}
+
 /** Load a session adds to a player (video analysis and recovery cost nothing). */
 export function sessionLoad(
   intensity: TrainingIntensity,

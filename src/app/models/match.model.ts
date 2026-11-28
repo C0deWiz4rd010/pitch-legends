@@ -438,6 +438,9 @@ export interface MatchCheckpoint {
   awayStats: TeamMatchStats;
   ratings: Record<string, number>;
   contributions: Record<string, MatchContribution>;
+  /** Absent in checkpoints created before participation tracking. */
+  appearances?: Record<string, MatchAppearanceClock>;
+  passOriginX?: number;
   safeSnapshot: MatchSnapshot;
   runtime: {
     teamState?: Record<Side, Pick<Team, 'formation' | 'tactics'>>;
@@ -542,6 +545,13 @@ export interface MatchResult {
   ratings: Record<string, number>;
   /** Per-player goal/assist/card tallies keyed by player id. */
   contributions: Record<string, MatchContribution>;
+  /** Actual football minutes, including added time. Absent for legacy or quick-sim results. */
+  participation?: Record<string, MatchParticipation>;
+  /** A quick simulation estimates individual minutes and contributions from the team totals. */
+  participationEstimated?: true;
+  roleDevelopment?: import('../core/rpg/match-development').RoleMatchReport[];
+  /** The managed club's Anticipation progress recorded when the career result was settled. */
+  centreBackDevelopment?: import('../core/rpg/match-development').CentreBackMatchReport[];
   played: boolean;
   /** Stable career commit key. Older saves may not contain it. */
   fixtureId?: string;
@@ -553,6 +563,33 @@ export interface MatchResult {
   extraTime?: boolean;
   shootout?: PenaltyShootout;
   signatures?: SignatureReport[];
+}
+
+export interface MatchParticipation {
+  started: boolean;
+  position: string;
+  minutes: number;
+  interceptions: number;
+  /** Absent in results and checkpoints from before role development. */
+  roleActions?: MatchRoleActions;
+}
+
+export interface MatchRoleActions {
+  saves: number;
+  tacklesWon: number;
+  progressivePasses: number;
+  qualityShots: number;
+  goalsConceded: number;
+}
+
+export function emptyMatchRoleActions(): MatchRoleActions {
+  return { saves: 0, tacklesWon: 0, progressivePasses: 0, qualityShots: 0, goalsConceded: 0 };
+}
+
+/** Internal match clock in simulation seconds, persisted so resuming preserves the full appearance. */
+export interface MatchAppearanceClock extends Omit<MatchParticipation, 'minutes'> {
+  enteredAt: number;
+  exitedAt?: number;
 }
 
 /** What a signature did in one match; shown in the report tab. */
@@ -567,6 +604,8 @@ export interface SignatureReport {
   shots: number;
   xG: number;
   goals: number;
+  /** Saves, defensive stops or progressive passes while the signature was awake. */
+  roleActions?: number;
 }
 
 export interface MatchContribution {

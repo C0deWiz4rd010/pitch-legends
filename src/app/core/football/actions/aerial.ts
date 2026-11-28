@@ -169,6 +169,7 @@ export function strikeAerial(m: ArcadeMatch, actor: ArcadeActor, kick: PendingKi
     passer.received = true;
     m.passCompletions[actor.side]++;
     m.stats(actor.side).passesCompleted++;
+    m.recordProgressivePass(actor);
     m.addFocus(actor.side, 0.5);
     m.ratings[passer.id] = clamp((m.ratings[passer.id] ?? 6.5) + 0.025, 1, 10);
   }

@@ -2,7 +2,8 @@ import { Team } from '../models/team.model';
 import { Player } from '../models/player.model';
 import { Tactics } from '../models/tactics.model';
 import { AttributeKey } from '../models/enums';
-import { effectiveRating, groupForPosition, playerName } from './ratings';
+import { groupForPosition, playerName } from './ratings';
+import { matchRoleRating } from './rpg/stat-block';
 import { getRole } from '../data/roles';
 import { clamp } from './util';
 import { isPlayerAvailable } from './injury-engine';
@@ -61,7 +62,7 @@ function avgRating(team: Team, players: Player[]): number {
   if (!players.length) return 45;
   const sum = players.reduce((acc, p) => {
     const slot = slotOf(team, p.id);
-    return acc + effectiveRating(p, getRole(roleOf(team, p.id)), slot?.position ?? p.position);
+    return acc + matchRoleRating(p, getRole(roleOf(team, p.id)), slot?.position ?? p.position);
   }, 0);
   return sum / players.length;
 }
@@ -98,7 +99,7 @@ export function buildProfile(team: Team, isHome: boolean): TeamProfile {
     midfield = avgRating(team, mids.length ? mids : starters) + homeBonus;
     defence = avgRating(team, defs.length ? defs : mids) + MENTALITY_DEF[t.mentality] + homeBonus;
     keeper = gk
-      ? effectiveRating(gk, getRole(roleOf(team, gk.id)), slotOf(team, gk.id)?.position ?? 'GK') +
+      ? matchRoleRating(gk, getRole(roleOf(team, gk.id)), slotOf(team, gk.id)?.position ?? 'GK') +
         homeBonus
       : 45;
   }

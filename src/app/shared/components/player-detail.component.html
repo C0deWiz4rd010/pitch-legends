@@ -76,6 +76,33 @@
       }
 
       <div id="sheet-panel" role="tabpanel" [attr.aria-labelledby]="'sheet-tab-' + tab()">
+        @if (editable() && canTrainAnticipation(p) && (tab() === 'overview' || tab() === 'training')) {
+          <section class="anticipation-sheet" aria-labelledby="anticipation-title" data-testid="anticipation-sheet">
+            <h3 id="anticipation-title">{{ i18n.pick('Entwicklungsziel Antizipation', 'Anticipation development goal') }}</h3>
+            <p>{{ i18n.pick('Absolviere eine Stellungsspiel-Einheit und fange als Innenverteidiger Pässe ab, um deine Spezialisierung freizuschalten.', 'Complete a positioning session and intercept passes at centre-back to unlock your specialism.') }}</p>
+            <div class="anticipation-paths">
+              @for (path of centreBackPaths; track path.id) {
+                <button type="button" [attr.aria-pressed]="p.centreBackDevelopment?.path === path.id" [disabled]="anticipationUnlocked(p.centreBackDevelopment)" (click)="chooseAnticipation(path.id)">
+                  <strong>{{ i18n.pick(path.name[0], path.name[1]) }}</strong>
+                  <span>{{ i18n.pick('Rollenpassung', 'Role fit') }} {{ anticipationRoleFit(p, path.id) }}/99</span>
+                  <span>{{ i18n.pick(path.description[0], path.description[1]) }}</span>
+                  <small>{{ i18n.pick(path.effectLabel[0], path.effectLabel[1]) }}</small>
+                </button>
+              }
+            </div>
+            @if (p.centreBackDevelopment; as goal) {
+              <div class="anticipation-status" role="status">
+                <span>{{ goal.trained ? i18n.pick('Training absolviert', 'Training complete') : i18n.pick('Stellungsspiel-Einheit offen', 'Positioning session due') }}</span>
+                <strong>{{ goal.interceptions }}/{{ anticipationTarget }} {{ i18n.pick('abgefangene Pässe', 'interceptions') }}</strong>
+                @if (anticipationUnlocked(goal)) { <strong>{{ i18n.pick('Spezialisierung freigeschaltet', 'Specialism unlocked') }}</strong> }
+              </div>
+              <div class="anticipation-actions">
+                <a class="btn btn--primary btn--sm" routerLink="/training" [queryParams]="{ player: p.id }">{{ i18n.pick('Training planen', 'Plan training') }}</a>
+                <a class="btn btn--ghost btn--sm" routerLink="/tactics">{{ i18n.pick('Aufstellung öffnen', 'Open line-up') }}</a>
+              </div>
+            }
+          </section>
+        }
         @switch (tab()) {
           @case ('talents') {
           <app-talent-tree [player]="p" (unlock)="unlockTalent($event)" />
@@ -248,16 +275,26 @@
             <section class="medical-panel">
               <div class="body-map" [attr.data-area]="injury.area"><i></i><span>{{ injury.area }}</span></div>
               <div class="medical-copy">
-                <p class="eyebrow">MEDICAL REPORT · {{ injury.severity }}</p>
+                <p class="eyebrow">{{ i18n.pick('Medizinischer Bericht', 'Medical report') }} · {{ injury.severity }}</p>
                 <h3>{{ injury.diagnosisId }}</h3>
-                <span>{{ injury.remainingWeeks }} WEEKS · {{ injury.cause }} · {{ (injury.recurrenceRisk * 100) | number:'1.0-0' }}% RECURRENCE</span>
+                <span>{{ injury.remainingWeeks }} {{ i18n.pick('Wochen', 'weeks') }} · {{ injury.cause }} · {{ (injury.recurrenceRisk * 100) | number:'1.0-0' }}% {{ i18n.pick('Rückfallrisiko', 'relapse risk') }}</span>
               </div>
-              <div class="rehab-actions">
-                <button [class.active]="injury.rehabPlan === 'conservative'" (click)="setRehab('conservative')">SCHONUNG</button>
-                <button [class.active]="injury.rehabPlan === 'standard'" (click)="setRehab('standard')">STANDARD</button>
-                <button [class.active]="injury.rehabPlan === 'accelerated'" (click)="setRehab('accelerated')">SCHNELL-REHA</button>
-              </div>
+              @if (editable()) {
+                <div class="rehab-actions">
+                  @for (option of rehabOptions(injury); track option.plan) {
+                    <button type="button" [class.active]="injury.rehabPlan === option.plan"
+                      [disabled]="injury.rehabPlan === option.plan || !option.available || !option.affordable" (click)="setRehab(option.plan)">
+                      <b>{{ rehabLabel(option.plan) }}</b>
+                      <small>{{ option.weeks }} {{ i18n.pick('Wochen', 'weeks') }} · {{ (option.risk * 100) | number:'1.0-0' }}% {{ i18n.pick('Rückfallrisiko', 'relapse risk') }} · {{ option.returnFitness }} {{ i18n.pick('Zielfitness', 'target fitness') }}</small>
+                      @if (option.cost) { <small>CR {{ formatCoins(option.cost) }}</small> }
+                      @if (!option.available) { <small>{{ i18n.pick('Medizinzentrum Stufe 2 nötig', 'Requires a level 2 medical centre') }}</small> }
+                    </button>
+                  }
+                </div>
+              }
             </section>
+          } @else if (recommendedMinutes(p); as minutes) {
+            <p class="rehab-return">{{ i18n.pick('Empfohlene Einsatzzeit nach der Verletzung', 'Recommended playing time after injury') }} · {{ minutes }} {{ i18n.pick('Min.', 'min') }}</p>
           }
 
           <div class="development">
@@ -275,9 +312,12 @@
           <div class="personal-goal">
             <div>
               <p class="eyebrow">{{ i18n.pick('Persönliches Ziel', 'Personal quest') }}</p>
-              <strong>{{ p.personalGoal.type }}: {{ p.personalGoal.progress }} / {{ p.personalGoal.target }}</strong>
+              <strong>{{ personalGoalLabel(p.personalGoal.type, i18n.locale()) }} · {{ personalGoalProgress(p.personalGoal, i18n.locale()) }}</strong>
+              @if (p.personalGoal.type === 'rating' && 5 > p.seasonStats.appearances && !p.personalGoal.completed) {
+                <small>{{ i18n.pick('Zählt ab fünf Einsätzen', 'Counts after five appearances') }}</small>
+              }
             </div>
-            <span class="chip" [class.done]="p.personalGoal.completed">{{ p.personalGoal.completed ? 'COMPLETE' : '+' + p.personalGoal.rewardXp + ' XP' }}</span>
+            <span class="chip" [class.done]="p.personalGoal.completed">{{ p.personalGoal.completed ? i18n.pick('Erfüllt', 'Complete') : '+' + p.personalGoal.rewardXp + ' XP' }}</span>
           </div>
 
           <div class="season">

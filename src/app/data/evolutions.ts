@@ -5,7 +5,7 @@ import { Rarity } from './rarity';
 export interface EvolutionStage {
   /** Level of the signature this stage leads to. */
   to: 2 | 3;
-  /** Impact points needed: activations + shots while awake + 3 per goal scored while awake. */
+  /** Impact points needed for activations, shots, goals and position-specific actions. */
   points: number;
   /** Minimum player level. */
   playerLevel: number;
@@ -23,8 +23,9 @@ export function impactPoints(progress: {
   activations: number;
   shots: number;
   goals: number;
+  roleActions?: number;
 }): number {
-  return progress.activations + progress.shots + progress.goals * 3;
+  return progress.activations + progress.shots + progress.goals * 3 + (progress.roleActions ?? 0);
 }
 
 /**

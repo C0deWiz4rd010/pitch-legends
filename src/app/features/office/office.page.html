@@ -123,7 +123,10 @@
         <div class="row" role="row" [class.unhappy]="row.unhappy" [class.asks]="row.requested">
           <span class="name">{{ row.name }} <small>{{ row.overall }}</small>@if (row.social) { <small class="social">{{ row.social }}</small> }@if (row.partner) { <small class="partner">{{ text('Duo', 'Duo') }}: {{ row.partner }}</small> }</span>
           <span>{{ row.role }}</span>
-          <span [class.neg]="row.shortOfTime">{{ row.played }} % / {{ row.expected }} %</span>
+          <span [class.neg]="row.shortOfTime">
+            {{ row.played }} % / {{ row.expected }} %
+            @if (row.promised) { <small>{{ text('Vertragszusage', 'Contract promise') }} · {{ row.eligibleMatches }} {{ text('wertbare Spiele', 'eligible matches') }}</small> }
+          </span>
           <span>
             @if (row.requested) { <b class="neg">{{ text('Wechselwunsch', 'Wants out') }}</b> }
             @else if (row.unhappy) { <b class="warn">{{ text('Unzufrieden', 'Unhappy') }} · {{ row.unhappyWeeks }} {{ text('Wo.', 'wk') }}</b> }

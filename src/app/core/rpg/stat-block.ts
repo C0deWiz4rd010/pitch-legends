@@ -3,9 +3,15 @@ import { Player } from '../../models/player.model';
 import { getTalent, unlockedActions } from '../../data/talents';
 import { getQuirk } from '../../data/quirks';
 import { getTrait } from '../../data/traits';
-import { computeOverall, positionFamiliarity } from '../ratings';
+import { computeOverall, positionFamiliarity, roleFit } from '../ratings';
+import type { Role } from '../../models/tactics.model';
 import { clamp } from '../util';
 import { condMatches } from './conditions';
+import {
+  anticipationUnlocked,
+  centreBackPath,
+  isCentreBackPosition,
+} from './centre-back-development';
 import { equipmentEffects } from './equipment';
 import { quirkEffects } from './quirks';
 import { ULTIMATE_EFFECTS, scaleEffect, signatureEffects } from './signatures';
@@ -166,6 +172,18 @@ export function buildStatBlock(player: Player, context: StatContext = {}): StatB
       source: { kind: 'equipment', id: player.equipment!.boot },
     });
   }
+  const development = player.centreBackDevelopment;
+  if (
+    development &&
+    anticipationUnlocked(development) &&
+    isCentreBackPosition(context.slotPosition ?? player.position)
+  ) {
+    const { id, effect } = centreBackPath(development.path);
+    (mods[effect.hook] ??= []).push({
+      ...effect,
+      source: { kind: 'talent', id: `anticipation-${id}` },
+    });
+  }
   if (context.partner && context.partner.strength > 0) {
     (mods.linkPartner ??= []).push({
       hook: 'linkPartner',
@@ -212,6 +230,11 @@ export function buildStatBlock(player: Player, context: StatContext = {}): StatB
 /** True when the player's talents unlock the match action. The engine may gate a move behind this. */
 export function canUse(block: Pick<StatBlock, 'actions'>, actionId: string): boolean {
   return !!block.actions?.includes(actionId);
+}
+
+/** Match and training XP share the same set of player modifiers. */
+export function playerXpWithEffects(player: Player, amount: number): number {
+  return Math.max(0, Math.round(resolveHook(buildStatBlock(player), 'xpGain', amount, 0)));
 }
 
 /** The same question for a player who has no stat block at hand. */
@@ -385,20 +408,41 @@ const SITUATIONAL_WEIGHT = 0.4;
  * Overall rating of a player with form, morale, position and traits folded in, used where the
  * 60 Hz match is not played (quick simulation). Situational bonuses count partially.
  */
-export function staticOverall(player: Player, slotPosition?: string): number {
+function expectedMatchAttributes(
+  player: Player,
+  slotPosition?: string,
+): Record<AttributeKey, number> {
   const block = buildStatBlock(player, { slotPosition });
   const attributes = { ...block.base };
   for (const key of ATTRIBUTE_KEYS) {
+    let add = 0;
+    let multiplier = 1;
     for (const mod of block.mods[key] ?? []) {
-      if (mod.op === 'add')
-        attributes[key] = clamp(
-          attributes[key] + mod.value * (mod.when ? SITUATIONAL_WEIGHT : 1),
-          1,
-          99,
-        );
+      const share = mod.when ? SITUATIONAL_WEIGHT : mod.unless ? 1 - SITUATIONAL_WEIGHT : 1;
+      if (mod.op === 'add') add += mod.value * share;
+      else multiplier *= 1 + (mod.value - 1) * share;
     }
+    const cap = capFor(key, true);
+    attributes[key] = clamp(
+      (attributes[key] + clamp(add, ...cap.add)) * clamp(multiplier, ...cap.mul),
+      1,
+      99,
+    );
   }
-  return computeOverall(attributes, player.positionGroup);
+  return attributes;
+}
+
+/** A readiness estimate over the same inputs used by the live role, with fitness folded in once. */
+export function matchRoleRating(player: Player, role: Role, slotPosition: string): number {
+  return roleFit(expectedMatchAttributes(player, slotPosition), role) * readiness(player);
+}
+
+export function staticOverall(player: Player, slotPosition?: string): number {
+  return computeOverall(expectedMatchAttributes(player, slotPosition), player.positionGroup);
+}
+
+function readiness(player: Player): number {
+  return 0.75 + clamp(player.fitness, 0, 100) / 400;
 }
 
 export interface AttributeSources {

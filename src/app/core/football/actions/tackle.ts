@@ -69,6 +69,7 @@ export function attemptTackle(m: ArcadeMatch, actor: ArcadeActor, sliding: boole
     m.ball.controlledTouch = 0;
     actor.contact = {tick:m.tick,x:m.ball.x,y:m.ball.y,z:m.ball.z,kind:'foot',foot:'right'};
     m.stats(actor.side).tacklesWon++;
+    m.recordRoleAction(actor, 'tacklesWon');
     m.ratings[actor.player.id] = clamp((m.ratings[actor.player.id] ?? 6.5) + 0.09, 1, 10);
     m.adjustRating(owner.player.id, -0.06);
     m.startRecovery(actor, 6);

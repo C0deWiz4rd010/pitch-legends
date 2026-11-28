@@ -197,7 +197,7 @@ describe('Phase 7 – goals and live ratings', () => {
         if (group === 'GK') expect(['goals', 'assists']).not.toContain(goal.type);
       }
     }
-    expect(types).toEqual(new Set(['appearances', 'rating', 'goals', 'assists', 'clean-sheets']));
+    expect(types).toEqual(new Set(['appearances', 'rating', 'goals', 'assists', 'clean-sheets', 'saves', 'defensive-actions', 'progressive-passes', 'quality-shots']));
   });
 
   it('costs the back line a goal against and rewards a clean sheet', () => {

@@ -25,6 +25,35 @@
         <p class="muted">{{ text('Der nächste Jahrgang kommt zum Start der neuen Saison.', 'The next intake arrives at the start of the new season.') }}</p>
       }
     </div>
+    @if (developmentPlayer(); as player) {
+      <article class="card scout-form">
+        <h2>{{ text('ENTWICKLUNGSPLAN', 'DEVELOPMENT PLAN') }}</h2>
+        <p class="lead">{{ text('Kadertraining und Einsätze auf der Zielposition steigern die Vertrautheit. Ein verfügbarer Mentor ab 27 verstärkt das Training.', 'First-team training and match minutes in the target position build familiarity. An available mentor aged 27 or over boosts training.') }}</p>
+        <div class="form-row">
+          <label>{{ text('Talent', 'Prospect') }}
+            <select (change)="selectDevelopment($any($event.target).value)">
+              @for (candidate of candidates(); track candidate.id) { <option [value]="candidate.id" [selected]="candidate.id === player.id">{{ playerName(candidate) }} · {{ candidate.position }}</option> }
+            </select>
+          </label>
+          <label>{{ text('Zielposition', 'Target position') }}
+            <select #position>
+              @for (item of youthPositions(player); track item) { <option [value]="item" [selected]="item === (player.youthDevelopment?.position ?? player.position)">{{ item }}</option> }
+            </select>
+          </label>
+          <label>{{ text('Mentor', 'Mentor') }}
+            <select #mentor>
+              <option value="">{{ text('Ohne Mentor', 'No mentor') }}</option>
+              @for (item of mentors(); track item.id) { <option [value]="item.id" [selected]="item.id === player.youthDevelopment?.mentorId">{{ playerName(item) }}</option> }
+            </select>
+          </label>
+          <button type="button" class="btn btn--primary" (click)="develop(player, $any(position.value), mentor.value)">{{ text('PLAN SPEICHERN', 'SAVE PLAN') }}</button>
+        </div>
+        @if (player.youthDevelopment; as focus) {
+          <p>{{ focus.position }} · {{ focus.points }}/{{ positionMastery }} {{ text('Positionsvertrautheit', 'position familiarity') }}</p>
+        }
+      </article>
+    }
+    <a routerLink="/transfer" [queryParams]="{ tab: 'squad' }" class="link">{{ text('LEIHENTWICKLUNG ANSEHEN', 'VIEW LOAN DEVELOPMENT') }} ›</a>
     <h2>{{ text('JUNGE SPIELER IM KADER', 'YOUNG PLAYERS IN THE SQUAD') }}</h2>
     <div class="young">
       @for (player of youngsters(); track player.id) {
@@ -55,7 +84,7 @@
           <small>{{ entry.assignment.delivered ? text('Bericht da', 'Report ready') : text('Unterwegs bis Woche', 'Out until week') + ' ' + entry.assignment.readyWeek }}</small></h3>
         @for (found of entry.players; track found.player.id) {
           <div class="found"><b>{{ playerName(found.player) }}</b><span>{{ found.team?.shortName ?? text('vereinslos', 'free') }} · {{ found.player.position }} · {{ found.player.age }}</span>
-            @if (found.report; as report) { <em>{{ report.overallMin }}–{{ report.overallMax }} · ↑ {{ report.potentialMin }}–{{ report.potentialMax }}</em> }
+            <em>{{ rangeLabel(found.scouting.overall) }} · ↑ {{ found.scouting.potential ? rangeLabel(found.scouting.potential) : '?' }}</em>
           </div>
         }
         @if (entry.assignment.delivered) { <a routerLink="/transfer" class="link">{{ text('ZUM TRANSFERMARKT', 'TO THE TRANSFER MARKET') }} ›</a> }

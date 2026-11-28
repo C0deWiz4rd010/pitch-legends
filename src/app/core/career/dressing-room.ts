@@ -9,6 +9,8 @@ import { hash32 } from '../visual-identity';
 import { book } from './finance';
 import { socialMix } from '../rpg/social';
 import { TRAIT_EFFECTS, hasManagerTrait, managerAttribute } from './manager-effects';
+import { promiseAtClub, timeShare } from './playing-time';
+import type { LoanDeal } from '../../models/transfer.model';
 
 export { ROOM_ROLES };
 
@@ -57,21 +59,37 @@ export interface RoomPlayerView {
   expected: number;
   unhappyWeeks: number;
   requested: boolean;
+  promised: boolean;
+  eligibleMatches: number;
+  shortOfTime: boolean;
+}
+
+function loanByPlayer(game: GameState, clubId: string): Map<string, LoanDeal> {
+  return new Map(game.transfers.loans.filter((loan) => loan.active && loan.borrowerTeamId === clubId).map((loan) => [loan.playerId, loan]));
+}
+
+function playerPlayingTime(player: Player, team: Team, matches: number, loan?: LoanDeal) {
+  const promise = promiseAtClub(player, team.id, loan);
+  const role = promise?.role ?? roomRoleOf(player, team);
+  const expected = EXPECTED_SHARE[role];
+  const played = promise ? timeShare(promise) : clamp(player.seasonStats.appearances / Math.max(1, matches), 0, 1);
+  const eligibleMatches = promise?.samples.length ?? matches;
+  const claim = !!promise || role === 'star' || role === 'starter';
+  return { role, expected, played, eligibleMatches, promised: !!promise,
+    shortOfTime: eligibleMatches >= MIN_MATCHES && claim && played < expected * (promise ? 0.8 : 0.5) };
 }
 
 export function roomView(game: GameState): RoomPlayerView[] {
   const team = ownTeam(game);
   if (!team) return [];
   const room = game.dressingRoom ?? emptyDressingRoom();
-  const matches = Math.max(1, matchesPlayed(team));
+  const matches = matchesPlayed(team);
+  const loans = loanByPlayer(game, team.id);
   return team.players
     .map((player) => {
-      const role = roomRoleOf(player, team);
       return {
         player,
-        role,
-        played: clamp(player.seasonStats.appearances / matches, 0, 1),
-        expected: EXPECTED_SHARE[role],
+        ...playerPlayingTime(player, team, matches, loans.get(player.id)),
         unhappyWeeks: room.unhappyWeeks[player.id] ?? 0,
         requested: room.requests.includes(player.id),
       };
@@ -133,14 +151,10 @@ export function weeklyRoom(game: GameState): RoomWeekReport {
   room.requests = room.requests.filter((id) => ids.has(id));
 
   if (matches >= MIN_MATCHES) {
+    const loans = loanByPlayer(game, team.id);
     for (const player of team.players) {
-      const role = roomRoleOf(player, team);
-      const expected = EXPECTED_SHARE[role];
-      const played = player.seasonStats.appearances / Math.max(1, matches);
-      // Only those with a real claim can be aggrieved: a star or one of the first eleven who sits out. Rotation players,
-      // talents and fillers accept the bench; their expected share is shown, but it does not make them unhappy.
-      const claim = role === 'star' || role === 'starter';
-      const aggrieved = claim && isPlayerAvailable(player) && played < expected * 0.5;
+      const minutes = playerPlayingTime(player, team, matches, loans.get(player.id));
+      const aggrieved = isPlayerAvailable(player) && minutes.shortOfTime;
       const current = room.unhappyWeeks[player.id] ?? 0;
       if (aggrieved) {
         room.unhappyWeeks[player.id] = Math.min(UNHAPPY_CAP, current + 1);

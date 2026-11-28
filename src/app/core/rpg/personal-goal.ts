@@ -1,4 +1,5 @@
 import { PersonalGoal, Player } from '../../models/player.model';
+import { ROLE_GOALS, ROLE_GOAL_LABELS } from './role-contributions';
 import { Rng } from '../util';
 
 /** A fresh goal for the season, from what suits the player's position; the reward is the same 220 XP as ever. */
@@ -18,6 +19,14 @@ export function createPersonalGoal(
       completed: false,
     },
   ];
+  const roleGoal = ROLE_GOALS[group];
+  options.push({
+    type: roleGoal.type,
+    target: rng.int(roleGoal.range[0], roleGoal.range[1]),
+    progress: 0,
+    rewardXp: 220,
+    completed: false,
+  });
   if (group === 'ATT')
     options.push({
       type: 'goals',
@@ -43,4 +52,38 @@ export function createPersonalGoal(
       completed: false,
     });
   return rng.pick(options);
+}
+
+/** Start careers with a role objective. Consumes one draw, as the original starting goal did. */
+export function createStartingRoleGoal(group: Player['positionGroup'], rng: Rng): PersonalGoal {
+  const { type, range } = ROLE_GOALS[group];
+  return {
+    type,
+    target: rng.int(range[0], range[1]),
+    progress: 0,
+    rewardXp: 220,
+    completed: false,
+  };
+}
+
+const PERSONAL_GOAL_LABELS: Record<PersonalGoal['type'], [string, string]> = {
+  ...ROLE_GOAL_LABELS,
+  appearances: ['Einsätze', 'Appearances'],
+  goals: ['Tore', 'Goals'],
+  assists: ['Vorlagen', 'Assists'],
+  'clean-sheets': ['Spiele zu null', 'Clean sheets'],
+  rating: ['Durchschnittsnote', 'Average rating'],
+};
+
+export function personalGoalLabel(type: PersonalGoal['type'], language: 'de' | 'en'): string {
+  return PERSONAL_GOAL_LABELS[type]?.[language === 'de' ? 0 : 1] ?? type;
+}
+
+export function personalGoalProgress(goal: PersonalGoal, language: 'de' | 'en'): string {
+  if (goal.type !== 'rating') return `${goal.progress} / ${goal.target}`;
+  const format = new Intl.NumberFormat(language, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  return `${format.format(goal.progress / 10)} / ${format.format(goal.target / 10)}`;
 }

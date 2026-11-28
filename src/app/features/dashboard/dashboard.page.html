@@ -87,14 +87,19 @@
         </div>
       </div>
       <div class="xp-track"><i [style.width.%]="(gs.manager()?.xp ?? 0) / (gs.manager()?.xpToNext ?? 1) * 100"></i></div>
-      <div class="rail-title"><span>{{ text('PRIORITÄTEN', 'PRIORITIES') }}</span><b>{{ alerts().length }}</b></div>
+      <div class="rail-title"><span>{{ text('PRIORITÄTEN', 'PRIORITIES') }}</span><b>{{ alerts().length + (developmentFocus() ? 1 : 0) }}</b></div>
       <div class="alerts">
+        @if (developmentFocus(); as prospect) {
+          <a routerLink="/squad" [queryParams]="{ player: prospect.id }" class="alert info" data-testid="centre-back-focus">
+            <span>{{ text('IV', 'CB') }}</span><strong>{{ playerName(prospect) }} · {{ prospect.centreBackDevelopment ? text('Antizipation', 'Anticipation') : text('Entwicklungsziel wählen', 'Choose development goal') }}</strong><i>›</i>
+          </a>
+        }
         @for (alert of alerts(); track alert.label) {
           <a [routerLink]="alert.route" class="alert" [class]="alert.tone">
             <span>{{ alert.icon }}</span><strong>{{ alert.label }}</strong><i>›</i>
           </a>
         } @empty {
-          <div class="all-clear">✓ {{ text('Alles bereit für den Spieltag', 'Everything is match-ready') }}</div>
+          @if (!developmentFocus()) { <div class="all-clear">✓ {{ text('Alles bereit für den Spieltag', 'Everything is match-ready') }}</div> }
         }
       </div>
       <div class="manager-stats">
@@ -128,8 +133,8 @@
             <span>{{ star.position }} · OVR <b [style.color]="ratingColor(star.overall)">{{ star.overall }}</b> · {{ moraleIcon(star.morale) }}</span>
             <div class="personal-goal">
               <small>{{ text('PERSÖNLICHES ZIEL', 'PERSONAL TARGET') }}</small>
-              <strong>{{ star.personalGoal.progress }} / {{ star.personalGoal.target }} {{ star.personalGoal.type }}</strong>
-              <i><em [style.width.%]="star.personalGoal.progress / star.personalGoal.target * 100"></em></i>
+              <strong>{{ personalGoalLabel(star.personalGoal.type, i18n.locale()) }} · {{ personalGoalProgress(star.personalGoal, i18n.locale()) }}</strong>
+              <i><em [style.width.%]="goalPercent(star.personalGoal.progress, star.personalGoal.target)"></em></i>
             </div>
           </div>
           <app-mini-kit [kit]="club.visuals.kits.home" [size]="82" />

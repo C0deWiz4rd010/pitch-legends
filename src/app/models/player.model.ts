@@ -41,14 +41,23 @@ export type PlayerArchetype =
 
 export type DevelopmentPlan = 'balanced' | 'technical' | 'physical' | 'position';
 export type PlayerPersonality = 'professional' | 'driven' | 'flair' | 'team-player' | 'volatile';
+export type CentreBackPath = 'stopper' | 'bpd';
+
+export interface CentreBackDevelopment {
+  path: CentreBackPath;
+  trained: boolean;
+  interceptions: number;
+}
 
 export interface PersonalGoal {
-  type: 'appearances' | 'goals' | 'assists' | 'clean-sheets' | 'rating';
+  type: 'appearances' | 'goals' | 'assists' | 'clean-sheets' | 'rating' | RoleGoalType;
   target: number;
   progress: number;
   rewardXp: number;
   completed: boolean;
 }
+
+export type RoleGoalType = 'saves' | 'defensive-actions' | 'progressive-passes' | 'quality-shots';
 
 export type InjuryArea = 'head' | 'shoulder' | 'back' | 'groin' | 'hamstring' | 'knee' | 'calf' | 'ankle' | 'foot';
 export type InjurySeverity = 'minor' | 'moderate' | 'serious';
@@ -68,6 +77,8 @@ export interface InjuryRecord {
   rehabPlan: RehabPlan;
   recurrenceRisk: number;
   returnFitness: number;
+  rehabBaselineRisk?: number;
+  rehabWeekAdjustment?: number;
   occurredSeason: number;
   occurredWeek: number;
 }
@@ -94,7 +105,7 @@ export interface SignatureState {
   level: 1 | 2 | 3;
   path: 'a' | 'b' | null;
   /** What the signature did over the career; fuels the evolution quest. */
-  progress?: { activations: number; shots: number; goals: number };
+  progress?: { activations: number; shots: number; goals: number; roleActions?: number };
 }
 
 /** A quirk a player carries; hidden ones already act but are shown as "???" until discovered. */
@@ -182,6 +193,10 @@ export interface Player {
   talentRanks: Record<string, number>;
   personality: PlayerPersonality;
   personalGoal: PersonalGoal;
+  /** The Anticipation development goal and its chosen centre-back specialism. */
+  centreBackDevelopment?: CentreBackDevelopment;
+  youthDevelopment?: { position: Position; points: number; mentorId?: string };
+  contractPromise?: import('./transfer.model').PlayingTimePromise;
   /** Mastery, load history and match buffs from the training camp. */
   training?: PlayerTrainingState;
   /** Boots with a trade-off (managed club only; see core/rpg/equipment.ts). */

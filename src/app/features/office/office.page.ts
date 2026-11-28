@@ -142,7 +142,9 @@ export class OfficePage {
       unhappy: entry.unhappyWeeks > 0,
       requested: entry.requested,
       canTalk: (entry.unhappyWeeks > 0 || entry.requested) && game.dressingRoom?.talked[entry.player.id] !== game.league.season,
-      shortOfTime: entry.expected > 0 && entry.played < entry.expected * 0.5,
+      shortOfTime: entry.shortOfTime,
+      promised: entry.promised,
+      eligibleMatches: entry.eligibleMatches,
       social: ((role) => (role ? this.text(SOCIAL_LABEL[role].name[0], SOCIAL_LABEL[role].name[1]) : ''))(socialRole(entry.player)),
       partner: this.partnerName(entry.player.id),
     }));

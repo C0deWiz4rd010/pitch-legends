@@ -42,8 +42,40 @@
       </div>
     </aside>
 
-    <main class="week-schedule training-panel">
+    <main class="week-schedule training-panel" [class.has-anticipation]="anticipationTraining() !== null">
       <div class="panel-heading"><div><p class="eyebrow">02 · {{ text('WOCHENPLAN', 'WEEKLY SCHEDULE') }}</p><h2>{{ text('Drei klare Einheiten', 'Three focused sessions') }}</h2></div><span>{{ plans().length }}/3</span></div>
+
+      <div class="training-templates" role="group" [attr.aria-label]="text('Wochenvorlagen', 'Weekly templates')">
+        <button type="button" class="btn btn--ghost btn--sm" (click)="applyTemplate('development')">{{ text('Entwicklung', 'Development') }}</button>
+        <button type="button" class="btn btn--ghost btn--sm" (click)="applyTemplate('preparation')">{{ text('Spielvorbereitung', 'Match preparation') }}</button>
+        <button type="button" class="btn btn--ghost btn--sm" (click)="applyTemplate('recovery')">{{ text('Erholung', 'Recovery') }}</button>
+      </div>
+
+      @if (anticipationTraining(); as project) {
+        <section class="anticipation-training" aria-labelledby="training-anticipation-title" data-testid="anticipation-training">
+          <h3 id="training-anticipation-title">{{ text('Antizipation', 'Anticipation') }} · {{ playerName(project.player) }}</h3>
+          @if (project.unlocked) {
+            <p>{{ text('Die Spezialisierung ist freigeschaltet.', 'The specialism is unlocked.') }}</p>
+          } @else if (project.goal.trained) {
+            <p>{{ text('Stellungsspiel absolviert. Sammle im Match abgefangene Pässe für das Entwicklungsziel.', 'Positioning session complete. Intercept passes in matches to complete the development goal.') }}</p>
+          } @else {
+            <div class="anticipation-options">
+              @for (option of project.options; track option.id) {
+                <div>
+                  <strong>{{ option.id === 'recovery' ? text('Regeneration', 'Recovery') : text('Stellungsspiel & Zweikampf', 'Positioning & tackling') }}</strong>
+                  @if (option.forecast; as forecast) {
+                    <span>{{ forecast.fitnessDelta > 0 ? '+' : '' }}{{ forecast.fitnessDelta }} {{ text('Fitness', 'fitness') }} · {{ forecast.injuryRisk }} % {{ text('Verletzungsrisiko', 'injury risk') }}</span>
+                    <span>{{ option.id === 'recovery' ? text('Erholt den Spieler vor dem Einsatz.', 'Restores fitness before the match.') : buffText(option.drill) }}</span>
+                  }
+                  @if (option.error) { <small>{{ errorLabel(option.error) }}</small> }
+                  <button type="button" class="btn btn--ghost btn--sm" [disabled]="!!option.error" (click)="option.plan && addAnticipationTraining(option.plan)">{{ option.id === 'recovery' ? text('Regeneration einplanen', 'Schedule recovery') : text('Stellungsspiel einplanen', 'Schedule positioning') }}</button>
+                </div>
+              }
+            </div>
+          }
+          @if (gs.nextFixture()) { <a routerLink="/match">{{ text('Zum Matchcenter', 'Open match centre') }} →</a> }
+        </section>
+      }
 
       <div class="session-track">
         @for (slot of weekSlots; track slot) {

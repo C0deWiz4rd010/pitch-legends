@@ -43,6 +43,12 @@ import { emptyStaffState } from '../../models/staff.model';
 import { emptyPress } from '../../models/club-life.model';
 import { TRAIT_EFFECTS, hasManagerTrait } from '../career/manager-effects';
 import { STAFF_EFFECT_SCALE, payStaff, staffEffect } from '../career/staff';
+import { CentreBackMatchReport, RoleMatchReport, centreBackMatchReports, roleMatchReport, settledMatchXp } from '../rpg/match-development';
+import { ROLE_GOALS } from '../rpg/role-contributions';
+import { addPositionExperience } from '../rpg/youth-development';
+import { addMatchLoad } from '../rpg/training-rules';
+import { recordPlayingTime } from '../career/playing-time';
+import type { LoanDeal } from '../../models/transfer.model';
 
 const NEWS_LIMIT = 150;
 
@@ -243,10 +249,15 @@ export class SeasonService {
     if (!home || !away) return;
     const rng = new Rng(hash32(`${result.fixtureId ?? result.id}|apply`));
     const levelUps: { player: Player; level: number }[] = [];
-    const homeGrowth = this.applyToTeam(home, result, result.homeScore, result.awayScore, draft.league.season, rng, home.id === draft.clubId, levelUps);
-    const awayGrowth = this.applyToTeam(away, result, result.awayScore, result.homeScore, draft.league.season, rng, away.id === draft.clubId, levelUps);
+    const own = home.id === draft.clubId ? home : away;
+    const development = isPlayerMatch ? centreBackMatchReports(own, result) : [];
+    const roleDevelopment: RoleMatchReport[] = [];
+    const loans = new Map(draft.transfers.loans.filter((loan) => loan.active).map((loan) => [loan.playerId, loan]));
+    const homeGrowth = this.applyToTeam(home, result, result.homeScore, result.awayScore, draft.league.season, rng, home.id === draft.clubId, levelUps, development, roleDevelopment, loans);
+    const awayGrowth = this.applyToTeam(away, result, result.awayScore, result.homeScore, draft.league.season, rng, away.id === draft.clubId, levelUps, development, roleDevelopment, loans);
     // Every club's signatures collect their tallies; the computer clubs evolve them at the turn of the season.
-    if (!isPlayerMatch) { applySignatureProgress(home, result); applySignatureProgress(away, result); }
+    applySignatureProgress(home, result);
+    applySignatureProgress(away, result);
     // A level gained by one of the managed club's players is worth a line in the news.
     for (const up of levelUps) this.pushNews(draft, 'star', 'news.levelup.title', 'news.levelup.body', { player: playerName(up.player), level: up.level });
     if (levelUps.length) this.meta.record({ type: 'level-ups', count: levelUps.length, highest: Math.max(...levelUps.map((up) => up.level)) });
@@ -261,22 +272,22 @@ export class SeasonService {
 
     if (isPlayerMatch) {
       // Store the full result for the match report & history (cap history length).
+      if (development.length) result.centreBackDevelopment = development;
+      if (roleDevelopment.length) result.roleDevelopment = roleDevelopment;
       draft.results.unshift(result);
       draft.results = draft.results.slice(0, 30);
-      const own = home.id === draft.clubId ? home : away;
       const opponent = own === home ? away : home;
       const goalsFor = own === home ? result.homeScore : result.awayScore;
       const goalsAgainst = own === home ? result.awayScore : result.homeScore;
       applyBoardDelta(draft.board, boardMatchDelta(teamStrength(own), teamStrength(opponent), own === home, goalsFor, goalsAgainst) * (competition === 'cup' ? 0.6 : 1));
       this.applyPlayerRewards(draft, home, away, result, competition);
       for (const beat of recordMatchStory(draft, own, result)) this.storyNews(draft, beat);
-      applySignatureProgress(own, result);
       this.updateObjectives(draft, result, home.id === draft.clubId ? homeGrowth : awayGrowth);
       this.matchStories(draft, result, own, opponent, goalsFor, goalsAgainst);
     }
   }
 
-  private applyToTeam(team: Team, result: MatchResult, goalsFor: number, goalsAgainst: number, season: number, rng: Rng, managed: boolean, levelUps: { player: Player; level: number }[]): number {
+  private applyToTeam(team: Team, result: MatchResult, goalsFor: number, goalsAgainst: number, season: number, rng: Rng, managed: boolean, levelUps: { player: Player; level: number }[], development: readonly CentreBackMatchReport[], roleDevelopment: RoleMatchReport[], loans: ReadonlyMap<string, LoanDeal>): number {
     const won = goalsFor > goalsAgainst;
     const drew = goalsFor === goalsAgainst;
     const cleanSheet = goalsAgainst === 0;
@@ -284,17 +295,28 @@ export class SeasonService {
     let levelsGained = 0;
     for (const p of team.players) {
       const rating = result.ratings[p.id];
-      if (rating === undefined) continue; // did not start
+      const appearance = result.participation?.[p.id];
+      const loan = loans.get(p.id);
+      recordPlayingTime(p, team.id, result, season, loan);
+      if (rating === undefined || appearance?.minutes === 0) continue;
+      if (appearance) {
+        if (managed) addMatchLoad(p, appearance.minutes);
+        addPositionExperience(p, appearance.position, Math.min(18, appearance.minutes / 5));
+      }
       const c = result.contributions[p.id] ?? { goals: 0, assists: 0, yellows: 0, reds: 0 };
+      const role = roleMatchReport(p, result, goalsFor - goalsAgainst);
+      if (managed && role) roleDevelopment.push(role);
 
       p.seasonStats.appearances++;
       p.seasonStats.ratingSum += rating;
-      recordMatchForm(p, rating);
+      if (!appearance || appearance.minutes >= 20 || c.goals || c.assists || role?.actions) recordMatchForm(p, rating);
       p.seasonStats.goals += c.goals;
       p.seasonStats.assists += c.assists;
       p.seasonStats.yellowCards += c.yellows;
       p.seasonStats.redCards += c.reds;
-      if (cleanSheet && (p.positionGroup === 'DEF' || p.positionGroup === 'GK')) {
+      const defensiveGroup = role?.group ?? p.positionGroup;
+      const playerCleanSheet = appearance?.roleActions ? appearance.roleActions.goalsConceded === 0 : cleanSheet;
+      if (playerCleanSheet && (!appearance || appearance.minutes >= 60) && (defensiveGroup === 'DEF' || defensiveGroup === 'GK')) {
         p.seasonStats.cleanSheets++;
       }
       if (p.id === result.manOfTheMatchId) p.seasonStats.motmAwards++;
@@ -317,22 +339,27 @@ export class SeasonService {
         (won ? 25 : drew ? 10 : 0) +
         (p.id === result.manOfTheMatchId ? 20 : 0);
       const levelBefore = p.level;
-      levelsGained += this.rpg.awardXp(p, Math.max(10, xp)).levelsGained;
+      const report = managed ? development.find((entry) => entry.playerId === p.id) : undefined;
+      const matchXp = role?.xp ?? report?.xp;
+      levelsGained += this.rpg.awardXp(p, matchXp ? settledMatchXp(matchXp) : Math.max(10, xp)).levelsGained;
+      if (report && p.centreBackDevelopment) p.centreBackDevelopment.interceptions = report.progress;
       const goal = p.personalGoal;
       goal.progress =
         goal.type === 'goals' ? p.seasonStats.goals :
         goal.type === 'assists' ? p.seasonStats.assists :
         goal.type === 'clean-sheets' ? p.seasonStats.cleanSheets :
         goal.type === 'appearances' ? p.seasonStats.appearances :
-        Math.round(p.seasonStats.ratingSum / Math.max(1, p.seasonStats.appearances) * 10);
-      if (!goal.completed && goal.progress >= goal.target) {
+        goal.type === 'rating' ? Math.round(p.seasonStats.ratingSum / Math.max(1, p.seasonStats.appearances) * 10) :
+        role && ROLE_GOALS[role.group].type === goal.type ? Math.min(goal.target, goal.progress + role.actions) : goal.progress;
+      if (!goal.completed && goal.progress >= goal.target && (goal.type !== 'rating' || p.seasonStats.appearances >= 5)) {
         goal.completed = true;
-        this.rpg.awardXp(p, goal.rewardXp);
+        levelsGained += this.rpg.awardXp(p, goal.rewardXp).levelsGained;
         p.morale = clamp(p.morale + 10, 0, 100);
       }
       // The human spends the managed club's points; every other club's players build themselves.
       if (managed) { if (p.level > levelBefore) levelUps.push({ player: p, level: p.level }); }
       else if (p.skillPoints > 0) autoSpend(p);
+      if (loan?.development) loan.development.latestOverall = p.overall;
     }
     return levelsGained;
   }
