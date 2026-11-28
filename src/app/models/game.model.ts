@@ -14,6 +14,7 @@ export type Difficulty = 'easy' | 'normal' | 'hard';
 export type Locale = 'de' | 'en';
 export type MatchDuration = 3 | 5 | 8;
 export type ManagerPerkPath = 'coaching' | 'tactics' | 'scouting' | 'leadership' | 'negotiation' | 'youthDevelopment' | 'media';
+export type ManagerPath = 'academy' | 'leadership' | 'analysis' | 'negotiation';
 export type TacticalPhilosophy = 'balanced' | 'possession' | 'gegenpress' | 'counter' | 'low-block';
 export type RecruitmentPhilosophy = 'academy' | 'stars' | 'value' | 'athletic' | 'loyalty';
 
@@ -65,6 +66,7 @@ export interface ManagerProfile {
   xpToNext: number;
   skillPoints: number;
   perks: Partial<Record<ManagerPerkPath, number>>;
+  careerPath?: { id: ManagerPath; selectedSeason: number };
 }
 
 export type TrainingScope = 'individual' | 'unit';
@@ -208,6 +210,7 @@ export interface GameState {
   /** Version 8: team spirit, grievances and events of the managed club's dressing room. */
   dressingRoom?: DressingRoomState;
   /** Version 8: levels and signatures when the season started, for the RPG recap of the review. */
+  clubSeasonLog?: { season: number; teamId: string; movements: import('./career.model').ClubMovement[]; youthMinutes?: number };
   rpgBaseline?: import('../core/career/rpg-recap').RpgBaseline;
   /** Version 8: the kit supplier of the managed club; absent means the basic deal. */
   supplier?: SupplierContract;

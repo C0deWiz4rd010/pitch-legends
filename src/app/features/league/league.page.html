@@ -168,6 +168,12 @@
                 @for (league of entry.leagues; track league.id) { <span>{{ league.tier }}. {{ text('Liga', 'Div') }}: <b>{{ teamName(league.championId) }}</b></span> }
                 <span>{{ text('Pokal', 'Cup') }}: <b>{{ entry.cupWinnerId ? teamName(entry.cupWinnerId) : '—' }}</b></span>
                 <span>{{ text('Dein Verein', 'Your club') }}: <b>{{ entry.club.tier }}. {{ text('Liga', 'Div') }} · {{ text('Platz', 'Pos.') }} {{ entry.club.position }} · {{ entry.club.objectivesCompleted }}/{{ entry.club.objectivesTotal }} {{ text('Ziele', 'goals') }}</b></span>
+                @if (entry.development; as development) {
+                  <details>
+                    <summary>{{ text('Vereinsentwicklung', 'Club development') }}</summary>
+                    <app-club-season-report [report]="development" />
+                  </details>
+                }
                 @for (award of entry.awards; track award.key) { <small>{{ award.key === 'player' ? text('Spieler', 'Player') : award.key === 'scorer' ? text('Torschütze', 'Top scorer') : award.key === 'talent' ? text('Talent', 'Talent') : text('Torwart', 'Keeper') }}: {{ award.playerName }}</small> }
               </div>
             } @empty { <p class="muted">{{ text('Das Archiv füllt sich nach der ersten Saison.', 'The archive fills after the first season.') }}</p> }

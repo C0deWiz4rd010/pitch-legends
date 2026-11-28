@@ -15,6 +15,8 @@ export interface RpgBaseline {
   signatures: Record<string, number>;
   /** Quirks tamed so far. */
   tamed: number;
+  playerRatings?: Record<string, number>;
+  positions?: Record<string, { target: string; points: number }>;
 }
 
 export interface RpgRecap {
@@ -44,7 +46,13 @@ export function takeRpgBaseline(game: GameState): RpgBaseline {
     levels[player.id] = player.level;
     for (const signature of player.dna?.signatures ?? []) signatures[`${player.id}|${signature.id}`] = signature.level;
   }
-  return { season: game.league.season, levels, signatures, tamed: tamedCount(players) };
+  return {
+    season: game.league.season, levels, signatures, tamed: tamedCount(players),
+    playerRatings: Object.fromEntries(players.map((player) => [player.id, player.overall])),
+    positions: Object.fromEntries(players.filter((player) => player.youthDevelopment).map((player) => [
+      player.id, { target: player.youthDevelopment!.position, points: player.youthDevelopment!.points },
+    ])),
+  };
 }
 
 export function buildRpgRecap(game: GameState): RpgRecap {

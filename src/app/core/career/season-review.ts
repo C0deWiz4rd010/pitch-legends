@@ -1,8 +1,9 @@
-import { ArchivedLeague, SeasonArchive, SeasonAward } from '../../models/career.model';
+import { ArchivedLeague, ClubSeasonReport, SeasonArchive, SeasonAward } from '../../models/career.model';
 import { CareerObjective, GameState } from '../../models/game.model';
 import { Player } from '../../models/player.model';
 import { Team } from '../../models/team.model';
 import { playerName } from '../ratings';
+import { clubSeasonReport } from './club-season';
 import { cupProgress } from './cup';
 import { allLeagues, promotionMoves, standingsFor } from './divisions';
 import { retiringPlayers } from './lifecycle';
@@ -24,6 +25,7 @@ export interface SeasonReview {
   clubRelegated: boolean;
   /** Level-ups, evolutions and the best signatures of the managed squad this season. */
   rpg: RpgRecap;
+  development?: ClubSeasonReport;
 }
 
 function average(player: Player): number {
@@ -69,6 +71,7 @@ export function buildSeasonReview(game: GameState): SeasonReview {
     clubPromoted,
     clubRelegated,
     rpg: buildRpgRecap(game),
+    development: clubSeasonReport(game),
   };
 }
 
@@ -91,6 +94,7 @@ export function archiveEntry(game: GameState, review: SeasonReview): SeasonArchi
     promotedIds: review.promotedIds,
     relegatedIds: review.relegatedIds,
     rpg: recapSummary(review.rpg),
+    development: review.development,
   };
 }
 

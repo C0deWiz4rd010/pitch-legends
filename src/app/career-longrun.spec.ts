@@ -7,12 +7,14 @@ import { SeasonService } from './core/services/season.service';
 import { MetaService } from './core/services/meta.service';
 import { resolveTravelEvent } from './core/travel-engine';
 import { quickSimulate } from './core/career/quick-sim';
+import { clubPolicy } from './core/career/ai-club';
+import { chooseManagerPath } from './core/career/manager-effects';
 import { GameState } from './models/game.model';
 import { Team } from './models/team.model';
 import { EXPENSE_KINDS, INCOME_KINDS } from './models/career.model';
 
 function quick(home: Team, away: Team, week: number, _seed?: number, fixtureId = '', knockout = false) {
-  return quickSimulate(home, away, { fixtureId: fixtureId || `${home.id}-${away.id}-${week}`, week, season: 1, knockout });
+  return quickSimulate(home, away, { fixtureId: fixtureId || `${home.id}-${away.id}-${week}`, week, season: TestBed.inject(GameStateService).season(), knockout });
 }
 
 interface SeasonSnapshot {
@@ -35,6 +37,8 @@ interface SeasonSnapshot {
   /** The managed club's team spirit and open transfer requests at the turn of the season. */
   spirit: number;
   openRequests: number;
+  medianMorale: number;
+  academyMinutes: number;
 }
 
 const median = (values: number[]) => values.sort((a, b) => a - b)[Math.floor(values.length / 2)] ?? 0;
@@ -63,6 +67,10 @@ function snapshot(state: GameState, transfers = 0): SeasonSnapshot {
     medianExpenses: median(previous.map((totals) => EXPENSE_KINDS.reduce((sum, kind) => sum + totals![kind], 0))),
     spirit: Math.round(state.dressingRoom?.spirit ?? 0),
     openRequests: state.dressingRoom?.requests.length ?? 0,
+    medianMorale: median(players.map((player) => player.morale)),
+    academyMinutes: median(state.teams.filter((team) => team.id !== state.clubId && clubPolicy(state, team).philosophy === 'academy')
+      .map((team) => Math.round(team.players.filter((player) => player.age <= 22).reduce((sum, player) => sum + (player.seasonStats.minutes ?? 0), 0)))),
+
   };
 }
 
@@ -79,15 +87,21 @@ describe('Career long run: ten seasons without a human', () => {
   });
   afterEach(() => { localStorage.clear(); TestBed.resetTestingModule(); });
 
-  it('keeps economy, squads and ratings in a healthy band for ten seasons', async () => {
+  it.each([
+    { seed: 101010, tier: 1 as const, path: 'leadership' as const },
+    { seed: 20260809, tier: 2 as const, path: 'academy' as const },
+    { seed: 27112026, tier: 1 as const, path: 'negotiation' as const },
+  ])('keeps the world in a healthy band for ten seasons (seed $seed, division $tier)', async ({ seed, tier, path }) => {
     const gs = TestBed.inject(GameStateService);
     const season = TestBed.inject(SeasonService);
-    const game = createNewGame({ managerName: 'Ten Years', clubName: 'Decade FC', seed: 101010 });
+    const game = createNewGame({ managerName: 'Ten Years', clubName: 'Decade FC', seed, startTier: tier });
+    chooseManagerPath(game.manager, path, game.league.season);
     game.settings.autoSave = false;
     gs.importState(game);
     const history: SeasonSnapshot[] = [snapshot(gs.game()!)];
     // The dressing room is watched every week: spirit stays in range, requests stay rare and capped.
     let spiritLow = 100, spiritHigh = 0, mostOpen = 0, requestsMade = 0, requestKey = '0|-99';
+    const youthSamples: number[] = [];
     for (let year = 1; year <= 10; year++) {
       for (let guard = 0; guard < 60 && !gs.seasonOver(); guard++) {
         gs.mutate((draft) => {
@@ -104,6 +118,10 @@ describe('Career long run: ten seasons without a human', () => {
       }
       expect(gs.seasonOver()).toBe(true);
       const finished = gs.game()!;
+      const closed = snapshot(finished);
+      youthSamples.push(closed.academyMinutes);
+      expect(closed.medianMorale).toBeGreaterThanOrEqual(45);
+      expect(closed.medianMorale).toBeLessThanOrEqual(92);
       const transfers = finished.transfers.history.filter((deal) => deal.season === finished.league.season && deal.kind === 'permanent').length;
       season.startNextSeason();
       const state = gs.game()!;
@@ -116,6 +134,8 @@ describe('Career long run: ten seasons without a human', () => {
     }
     // The table is printed so balance changes can be compared run by run.
     console.table(history);
+    console.log(`Seed ${seed} · median U23 minutes at academy AI clubs ${median([...youthSamples])}`);
+    expect(median(youthSamples)).toBeGreaterThan(400);
     const first = history[0];
     for (const entry of history.slice(1)) {
       expect(entry.minSquad).toBeGreaterThanOrEqual(16);
@@ -149,7 +169,9 @@ describe('Career long run: ten seasons without a human', () => {
     // Every archived season carries its RPG recap, and over ten seasons the squad did gain levels.
     const archive = gs.game()!.archive;
     expect(archive).toHaveLength(10);
-    expect(archive.every((entry) => !!entry.rpg)).toBe(true);
+    expect(archive.every((entry) => !!entry.rpg && !!entry.development)).toBe(true);
+    expect(archive.every((entry) => entry.development?.path === path)).toBe(true);
+    expect(archive.some((entry) => (entry.development?.youthMinutes ?? 0) > 0)).toBe(true);
     expect(archive.reduce((sum, entry) => sum + (entry.rpg?.levelsGained ?? 0), 0)).toBeGreaterThan(0);
     // No rating inflation or collapse over a decade.
     const last = history[history.length - 1];

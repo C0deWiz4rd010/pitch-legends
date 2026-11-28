@@ -33,14 +33,14 @@
 
       <div class="effect">
         <span class="muted">{{ i18n.pick('Aktuelle Wirkung', 'Current effect') }}</span>
-        <strong class="accent">{{ text(f.effect(level(f.key))) }}</strong>
+        <strong class="accent">{{ effect(f, level(f.key)) }}</strong>
       </div>
 
       <div class="fc-foot">
         @if (level(f.key) >= maxLevel) {
           <span class="chip max">{{ i18n.pick('HÖCHSTE STUFE', 'MAX LEVEL') }}</span>
         } @else {
-          <span class="next muted">{{ i18n.pick('Nächste Stufe: ', 'Next: ') }}{{ text(f.effect(level(f.key) + 1)) }}</span>
+          <span class="next muted">{{ i18n.pick('Nächste Stufe: ', 'Next: ') }}{{ effect(f, level(f.key) + 1) }} · +CR {{ formatCoins(upkeepIncrease) }} {{ i18n.pick('Unterhalt/Woche', 'upkeep/week') }}</span>
           <button class="btn btn--primary btn--sm" [disabled]="!canUpgrade(f.key)" (click)="upgrade(f)">
             {{ i18n.pick('Ausbauen', 'Upgrade') }} · CR {{ formatCoins(cost(f.key)) }}
           </button>

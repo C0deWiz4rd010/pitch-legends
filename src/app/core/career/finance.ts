@@ -1,6 +1,7 @@
 import { EXPENSE_KINDS, FinanceKind, INCOME_KINDS, emptyFinanceTotals, emptyTeamFinance } from '../../models/career.model';
 import { GameState } from '../../models/game.model';
 import { Team } from '../../models/team.model';
+import { clubPolicy } from './ai-club';
 import { clamp } from '../util';
 
 /** Second-division clubs earn less from gates, prizes, TV and sponsors. */
@@ -61,6 +62,8 @@ export function weeklySponsor(team: Team, tier: 1 | 2): number {
   return (1500 + team.reputation * 60) * TIER_FACTOR[tier];
 }
 
+export const FACILITY_UPKEEP = 1400;
+
 export const FACILITY_KEYS = ['trainingGround', 'medicalCenter', 'stadium', 'youthAcademy'] as const;
 
 export function facilityUpgradeCost(currentLevel: number): number {
@@ -75,12 +78,17 @@ export function facilityUpgradeCost(currentLevel: number): number {
 export function aiInvest(game: GameState, team: Team, wageBill: number): (typeof FACILITY_KEYS)[number][] {
   const upgraded: (typeof FACILITY_KEYS)[number][] = [];
   if (team.id === game.clubId) return upgraded;
+  const policy = clubPolicy(game, team);
+  const tier = tierOfTeam(game, team.id);
   for (let round = 0; round < 2; round++) {
-    const key = [...FACILITY_KEYS].sort((a, b) => team.facilities[a] - team.facilities[b])[0];
+    const score = (key: typeof FACILITY_KEYS[number]) => team.facilities[key] - (key === policy.facility ? 1.25 : 0);
+    const key = [...FACILITY_KEYS].filter((key) => team.facilities[key] < 5).sort((a, b) => score(a) - score(b))[0];
+    if (!key) break;
     const level = team.facilities[key];
-    if (level >= 5) break;
     const cost = facilityUpgradeCost(level);
-    if (team.coins < cost * 3 + wageBill * 8) break;
+    const next = { ...team, facilities: { ...team.facilities, [key]: level + 1 } };
+    const forecast = operatingBudget(next, tier, wageBill);
+    if (team.coins < cost * 3 + forecast.reserve * 2 || forecast.margin < -forecast.income * 0.22) break;
     book(game, team, 'facilities', cost);
     team.facilities[key] = level + 1;
     upgraded.push(key);
@@ -91,13 +99,25 @@ export function aiInvest(game: GameState, team: Team, wageBill: number): (typeof
 /** Grounds, staff and buildings cost money every week. */
 export function weeklyUpkeep(team: Team): number {
   const f = team.facilities;
-  return (f.trainingGround + f.medicalCenter + f.stadium + f.youthAcademy) * 1400;
+  return (f.trainingGround + f.medicalCenter + f.stadium + f.youthAcademy) * FACILITY_UPKEEP;
 }
 
 /** Guidance for the finances page: a wage bill above this drains the club over a season. */
 export function sustainableWageBill(team: Team, tier: 1 | 2): number {
-  const perWeek = gateIncome(team, tier) / 2 + matchPrize(1, 1, tier) + weeklyTv(tier) + weeklySponsor(team, tier) - weeklyUpkeep(team);
-  return Math.max(0, Math.round(perWeek * 0.8 / 1000) * 1000);
+  const { income, operatingCosts } = operatingBudget(team, tier, 0);
+  return Math.max(0, Math.round((income - operatingCosts) * 0.8 / 1000) * 1000);
+}
+
+/** Draw-based league budget. Cup income and transfer receipts are excluded from recurring income. */
+export function operatingBudget(team: Team, tier: 1 | 2, wages: number, staff = 0, supplier = 0) {
+  const income = Math.round(gateIncome(team, tier) / 2 + matchPrize(1, 1, tier) + weeklyTv(tier) + weeklySponsor(team, tier));
+  const operatingCosts = weeklyUpkeep(team) + staff + supplier;
+  const cost = wages + operatingCosts;
+  const margin = income - cost;
+  return {
+    income, operatingCosts, cost, margin, reserve: cost * 4,
+    runway: margin < 0 ? Math.floor(team.coins / -margin) : null,
+  };
 }
 
 export function financeSummary(team: Team): { income: number; expenses: number; net: number } {

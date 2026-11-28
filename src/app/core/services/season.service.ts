@@ -48,6 +48,8 @@ import { ROLE_GOALS } from '../rpg/role-contributions';
 import { addPositionExperience } from '../rpg/youth-development';
 import { addMatchLoad } from '../rpg/training-rules';
 import { recordPlayingTime } from '../career/playing-time';
+import { recordClubResult } from '../career/club-season';
+import { prepareAiLineups, rotateAiLineup } from '../career/ai-club';
 import type { LoanDeal } from '../../models/transfer.model';
 
 const NEWS_LIMIT = 150;
@@ -130,6 +132,7 @@ export class SeasonService {
       for (const league of draft.otherLeagues) league.currentWeek = draft.league.currentWeek;
       draft.trainingWeek = emptyTrainingWeek(draft.league.season, draft.league.currentWeek);
       processTransferWeek(draft);
+      prepareAiLineups(draft);
       enforceMythicCap(draft);
       this.weeklyStories(draft);
       for (const assignment of processScoutAssignments(draft)) {
@@ -156,6 +159,7 @@ export class SeasonService {
       const stored = this.settleCupTie(draft, { ...playerResult, week }, true);
       if (!stored) return;
       this.playCupRound(draft, week);
+      prepareAiLineups(draft);
       committed = true;
     });
     return committed;
@@ -196,6 +200,8 @@ export class SeasonService {
       const home = draft.teams.find((team) => team.id === tie.homeTeamId);
       const away = draft.teams.find((team) => team.id === tie.awayTeamId);
       if (!home || !away) continue;
+      rotateAiLineup(draft, home, week, true);
+      rotateAiLineup(draft, away, week, true);
       this.settleCupTie(draft, quickSimulate(home, away, { fixtureId: tie.id, week, season: draft.league.season, knockout: true }), false);
     }
     const drawn = advanceCup(draft.cup, allLeagues(draft), draft.world.seed);
@@ -271,6 +277,7 @@ export class SeasonService {
     }
 
     if (isPlayerMatch) {
+      recordClubResult(draft, own, result);
       // Store the full result for the match report & history (cap history length).
       if (development.length) result.centreBackDevelopment = development;
       if (roleDevelopment.length) result.roleDevelopment = roleDevelopment;
@@ -300,7 +307,8 @@ export class SeasonService {
       recordPlayingTime(p, team.id, result, season, loan);
       if (rating === undefined || appearance?.minutes === 0) continue;
       if (appearance) {
-        if (managed) addMatchLoad(p, appearance.minutes);
+        addMatchLoad(p, appearance.minutes);
+        p.seasonStats.minutes = (p.seasonStats.minutes ?? 0) + appearance.minutes;
         addPositionExperience(p, appearance.position, Math.min(18, appearance.minutes / 5));
       }
       const c = result.contributions[p.id] ?? { goals: 0, assists: 0, yellows: 0, reds: 0 };
@@ -375,7 +383,7 @@ export class SeasonService {
     const tier = tierOfTeam(draft, club.id);
     const income = Math.round((isHome ? gateIncome(club, tier) : 0) + (competition === 'league' ? matchPrize(goalsFor, goalsAgainst, tier) : 0));
     club.reputation = clamp(club.reputation + (won ? 1 : drew ? 0 : -0.5), 20, 100);
-    const leadership = draft.manager.perks.leadership ?? 0;
+    const leadership = (draft.manager.perks.leadership ?? 0) + (draft.manager.careerPath?.id === 'leadership' ? 1 : 0);
     this.rpg.awardManagerXp(draft.manager, Math.round((won ? 90 : drew ? 55 : 35) * (1 + leadership * 0.06)));
     // A motivator lifts the squad after a win, a calm manager softens a defeat.
     const traitMorale = won ? (hasManagerTrait(draft.manager, 'motivator') ? TRAIT_EFFECTS.motivatorWinMorale : 0) : drew ? 0 : (hasManagerTrait(draft.manager, 'calm') ? TRAIT_EFFECTS.calmLossRelief : 0);
@@ -667,6 +675,7 @@ export class SeasonService {
       const best = [...draft.academy.prospects].sort((a, b) => b.potential - a.potential)[0];
       if (best) this.pushNews(draft, 'academy', 'news.academy.title', 'news.academy.body', { count: draft.academy.prospects.length, player: playerName(best), potential: best.potential });
       processTransferWeek(draft);
+      prepareAiLineups(draft);
       prepareTravelEvent(draft);
     });
   }

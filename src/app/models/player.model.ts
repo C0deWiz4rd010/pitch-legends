@@ -116,7 +116,7 @@ export interface QuirkState {
   tamed?: boolean;
 }
 
-export type ChronicleKind = 'signature' | 'ascension' | 'debut' | 'firstGoal' | 'hattrick' | 'motm' | 'injury' | 'comeback' | 'level' | 'quirk' | 'evolution' | 'mastery' | 'transfer' | 'tamed';
+export type ChronicleKind = 'signature' | 'ascension' | 'debut' | 'firstGoal' | 'hattrick' | 'motm' | 'injury' | 'comeback' | 'level' | 'quirk' | 'evolution' | 'mastery' | 'transfer' | 'loanStart' | 'loanReturn' | 'academyPromotion' | 'tamed';
 
 /** One line of a player's career story; the text is built from kind and params in the UI language. */
 export interface ChronicleEntry {
@@ -232,6 +232,8 @@ export interface Player {
 
 export interface PlayerSeasonStats {
   appearances: number;
+  /** Recorded minutes in this season, when supported by the match engine. */
+  minutes?: number;
   goals: number;
   assists: number;
   cleanSheets: number;

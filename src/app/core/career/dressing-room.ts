@@ -1,11 +1,13 @@
 import { ROOM_EVENTS, RoomEffect, RoomEventDef, roomEventById } from '../../data/dressing-room-events';
-import { DressingRoomState, ROOM_ROLES, RoomEventState, RoomRole, emptyDressingRoom } from '../../models/dressing-room.model';
+import { DressingRoomState, ROOM_ROLES, RoomEventContext, RoomEventState, RoomRole, emptyDressingRoom } from '../../models/dressing-room.model';
 import { GameState } from '../../models/game.model';
 import { Player, PlayerPersonality } from '../../models/player.model';
 import { Team } from '../../models/team.model';
 import { isPlayerAvailable } from '../injury-engine';
 import { Rng, clamp } from '../util';
 import { hash32 } from '../visual-identity';
+import { openCupTie } from './cup';
+import { playerName } from '../ratings';
 import { book } from './finance';
 import { socialMix } from '../rpg/social';
 import { TRAIT_EFFECTS, hasManagerTrait, managerAttribute } from './manager-effects';
@@ -203,7 +205,7 @@ export function weeklyRoom(game: GameState): RoomWeekReport {
   if (!room.event) {
     const rolled = rollRoomEvent(game, team, room);
     if (rolled) {
-      room.event = { eventId: rolled.id, season, week, choice: null };
+      room.event = { eventId: rolled.id, season, week, choice: null, context: roomEventContext(game, team, room, rolled.id) };
       report.event = rolled;
     }
   }
@@ -213,14 +215,46 @@ export function weeklyRoom(game: GameState): RoomWeekReport {
 /** Events the squad's mood allows right now. */
 export function eligibleEvents(game: GameState, team: Team, room: DressingRoomState): RoomEventDef[] {
   const hasUnhappy = Object.keys(room.unhappyWeeks).length > 0;
-  void game;
-  void team;
   return ROOM_EVENTS.filter((event) => {
+    if (event.id === 'transfer-rumour' || event.id === 'training-load') return roomEventContext(game, team, room, event.id) !== undefined;
     if (event.needs === 'unhappy') return hasUnhappy;
     if (event.needs === 'lowSpirit') return room.spirit < 50;
     if (event.needs === 'highSpirit') return room.spirit >= 60;
     return true;
   });
+}
+
+function roomEventContext(game: GameState, team: Team, room: DressingRoomState, id: string): RoomEventContext | undefined {
+  if (id === 'transfer-rumour') {
+    const offer = game.transfers.negotiations.find((entry) => entry.direction === 'incoming' && entry.status === 'submitted');
+    const player = team.players.find((entry) => entry.id === offer?.playerId);
+    const buyer = game.teams.find((entry) => entry.id === offer?.toTeamId);
+    if (offer && player && buyer) return { kind: 'transfer', player: playerName(player), club: buyer.name, fee: offer.kind === 'loan' ? offer.loanFee : offer.fee };
+  }
+  if (id === 'training-load') {
+    const week = game.league.currentWeek + 1;
+    const tired = team.players.filter((player) => isPlayerAvailable(player) && player.fitness < 78).length;
+    const doubleFixture = !!openCupTie(game.cup, team.id, week) && game.league.fixtures.some((fixture) =>
+      fixture.week === week && !fixture.played && [fixture.homeTeamId, fixture.awayTeamId].includes(team.id));
+    if (tired >= 3 || doubleFixture) return { kind: 'load', tired, doubleFixture };
+  }
+  if (id === 'losing-meeting') {
+    let count = 0;
+    const finished = game.league.fixtures.filter((fixture) => fixture.played && [fixture.homeTeamId, fixture.awayTeamId].includes(team.id))
+      .sort((a, b) => b.week - a.week);
+    for (const fixture of finished) {
+      const home = fixture.homeTeamId === team.id;
+      if ((home ? fixture.homeScore : fixture.awayScore)! >= (home ? fixture.awayScore : fixture.homeScore)!) break;
+      count++;
+    }
+    if (count >= 2) return { kind: 'defeats', count };
+  }
+  if (id === 'bench-grumble') {
+    const player = team.players.filter((entry) => room.unhappyWeeks[entry.id])
+      .sort((a, b) => room.unhappyWeeks[b.id] - room.unhappyWeeks[a.id] || a.id.localeCompare(b.id))[0];
+    if (player) return { kind: 'playing-time', player: playerName(player) };
+  }
+  return undefined;
 }
 
 /** Deterministic: roughly one week in four brings an event, and the same save always draws the same one. */
@@ -232,6 +266,8 @@ function rollRoomEvent(game: GameState, team: Team, room: DressingRoomState): Ro
   const rng = new Rng(hash32(`${seed}|${game.clubId}|room|${season}|${week}`));
   if (!rng.bool(0.26)) return null;
   const pool = eligibleEvents(game, team, room).filter((event) => !room.history.slice(0, 3).includes(event.id));
+  const contextual = pool.filter((event) => roomEventContext(game, team, room, event.id));
+  if (contextual.length && rng.bool(0.7)) return rng.pick(contextual);
   return pool.length ? rng.pick(pool) : null;
 }
 
@@ -257,6 +293,9 @@ export function answerRoomEvent(game: GameState, option: 0 | 1): RoomAnswer {
 }
 
 function applyRoomEffect(game: GameState, team: Team, room: DressingRoomState, effect: RoomEffect, swing: number): void {
+  if (effect.recovery) {
+    for (const player of team.players) if (isPlayerAvailable(player)) player.fitness = Math.min(100, player.fitness + effect.recovery);
+  }
   if (effect.spirit) room.spirit = clamp(room.spirit + effect.spirit * swing, 0, 100);
   if (effect.morale) for (const player of team.players) player.morale = clamp(player.morale + effect.morale * swing, 15, 100);
   if (effect.calm) for (const id of Object.keys(room.unhappyWeeks)) room.unhappyWeeks[id] = Math.max(1, room.unhappyWeeks[id] - 3);

@@ -1,7 +1,10 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
-import { financeSummary, sustainableWageBill, tierOfTeam, weeklyUpkeep } from '../../core/career/finance';
+import { financeSummary, operatingBudget, sustainableWageBill, tierOfTeam, weeklyUpkeep } from '../../core/career/finance';
+import { clubPolicy } from '../../core/career/ai-club';
+import { staffWeeklyCost } from '../../core/career/staff';
+import { activeSupplier } from '../../core/career/supplier';
 import { weeklyWageBill } from '../../core/transfer-engine';
 import { EXPENSE_KINDS, FinanceKind, FinanceTotals, INCOME_KINDS, emptyFinanceTotals } from '../../models/career.model';
 import { ClubCrestComponent } from '../../shared/components/club-crest.component';
@@ -37,11 +40,15 @@ export class FinancesPage {
   protected readonly previous = computed(() => this.club()?.finance?.previous ?? null);
   protected readonly summary = computed(() => { const club = this.club(); return club ? financeSummary(club) : { income: 0, expenses: 0, net: 0 }; });
   protected readonly wageBill = computed(() => { const game = this.gs.game(); return game ? weeklyWageBill(game, game.clubId) : 0; });
+  protected readonly forecast = computed(() => {
+    const game = this.gs.game(), club = this.club();
+    return game && club ? operatingBudget(club, tierOfTeam(game, club.id), this.wageBill(), staffWeeklyCost(game), activeSupplier(game).weeklyFee) : null;
+  });
   protected readonly wageCap = computed(() => {
     const game = this.gs.game(), club = this.club();
-    return game && club ? sustainableWageBill(club, tierOfTeam(game, club.id)) : 0;
+    return game && club ? Math.max(0, sustainableWageBill(club, tierOfTeam(game, club.id)) - staffWeeklyCost(game) - activeSupplier(game).weeklyFee) : 0;
   });
-  protected readonly upkeep = computed(() => { const club = this.club(); return club ? weeklyUpkeep(club) : 0; });
+  protected readonly upkeep = computed(() => { const club = this.club(); return this.forecast()?.operatingCosts ?? (club ? weeklyUpkeep(club) : 0); });
   protected readonly rows = computed(() => {
     const totals = this.totals(), previous = this.previous();
     const row = (kind: FinanceKind) => ({ kind, label: this.text(LABELS[kind].de, LABELS[kind].en), value: totals[kind], previous: previous?.[kind] ?? null });
@@ -59,7 +66,7 @@ export class FinancesPage {
   protected readonly comparison = computed(() => {
     const game = this.gs.game();
     if (!game) return [];
-    return this.gs.leagueTeams().map((team) => ({ team, coins: team.coins, wages: weeklyWageBill(game, team.id), net: financeSummary(team).net }))
+    return this.gs.leagueTeams().map((team) => ({ team, coins: team.coins, wages: weeklyWageBill(game, team.id), net: financeSummary(team).net, policy: clubPolicy(game, team).label }))
       .sort((a, b) => b.coins - a.coins);
   });
 

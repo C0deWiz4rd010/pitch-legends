@@ -8,6 +8,7 @@ import {
 } from '../models/player.model';
 import { Team } from '../models/team.model';
 import { League, Fixture } from '../models/league.model';
+import { prepareAiLineups } from '../core/career/ai-club';
 import { takeRpgBaseline } from '../core/career/rpg-recap';
 import { emptyDressingRoom } from '../models/dressing-room.model';
 import { emptyStaffState } from '../models/staff.model';
@@ -461,6 +462,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
     staff: emptyStaffState(),
     dressingRoom: emptyDressingRoom(),
   };
+  prepareAiLineups(game);
   game.rpgBaseline = takeRpgBaseline(game);
   game.objectives = generateSeasonObjectives(game);
   game.board.expectedPosition = game.objectives.find((objective) => objective.type === 'league-position')?.target ?? 6;

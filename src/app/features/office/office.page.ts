@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { EXPECTED_SHARE, answerRoomEvent, roomView, talkToPlayer } from '../../core/career/dressing-room';
-import { PERK_ATTRIBUTE_STEP, hasManagerTrait, managerAttribute } from '../../core/career/manager-effects';
+import { MANAGER_PATHS, PERK_ATTRIBUTE_STEP, chooseManagerPath, hasManagerTrait, managerAttribute, pathAttributeBonus } from '../../core/career/manager-effects';
 import { SIGNING_WEEKS, candidatesFor, dismissStaff, hireStaff, staffEffect, staffWeeklyCost } from '../../core/career/staff';
 import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
@@ -8,14 +8,16 @@ import { RpgService } from '../../core/services/rpg.service';
 import { MetaService } from '../../core/services/meta.service';
 import { playerName } from '../../core/ratings';
 import { roomEventById } from '../../data/dressing-room-events';
-import { ManagerAttributes, ManagerPerkPath } from '../../models/game.model';
+import { ManagerAttributes, ManagerPath, ManagerPerkPath } from '../../models/game.model';
+import { RoomEventContext, RoomRole } from '../../models/dressing-room.model';
+import { operatingBudget, tierOfTeam } from '../../core/career/finance';
+import { weeklyWageBill } from '../../core/transfer-engine';
 import { PRESS_QUESTIONS, PRESS_STYLES, REASON_LABEL } from '../../data/press-conference';
 import { answerPress, pressOdds } from '../../core/career/press-conference';
 import { SUPPLIERS, activeSupplier, signSupplier } from '../../core/career/supplier';
 import { SOCIAL_LABEL, socialRole } from '../../core/rpg/social';
 import { heatOf, rivalryBetween } from '../../core/career/rivalry';
 import { PressStyle } from '../../models/club-life.model';
-import { RoomRole } from '../../models/dressing-room.model';
 import { STAFF_ROLES, StaffRole, StaffSpecialty } from '../../models/staff.model';
 import { ManagerPortraitComponent } from '../../shared/components/manager-portrait.component';
 import { formatCoins } from '../../shared/rating-color';
@@ -89,7 +91,8 @@ export class OfficePage {
         key: entry.key as ManagerPerkPath,
         label: this.text(entry.de, entry.en),
         effect: this.text(entry.effect[0], entry.effect[1]),
-        base: manager.attributes[entry.key],
+        base: manager.attributes[entry.key] ?? 55,
+        pathBonus: pathAttributeBonus(manager, entry.key),
         value: managerAttribute(manager, entry.key),
         rank,
         maxed: rank >= 5,
@@ -105,6 +108,29 @@ export class OfficePage {
     }));
   });
   protected readonly perkStep = PERK_ATTRIBUTE_STEP;
+  protected readonly managerPaths = computed(() => {
+    const game = this.gs.game();
+    if (!game) return [];
+    const current = game.manager.careerPath;
+    return (Object.keys(MANAGER_PATHS) as ManagerPath[]).map((id) => {
+      const path = MANAGER_PATHS[id];
+      const primary = ATTRIBUTES.find((entry) => entry.key === path.primary)!;
+      const secondary = ATTRIBUTES.find((entry) => entry.key === path.secondary)!;
+      return {
+        id, label: this.text(path.label[0], path.label[1]), active: current?.id === id,
+        locked: current?.selectedSeason === game.league.season,
+        benefit: `+6 ${this.text(primary.de, primary.en)} · +3 ${this.text(secondary.de, secondary.en)}`,
+      };
+    });
+  });
+
+  protected signedCoins(value: number): string { return (value >= 0 ? '+' : '−') + formatCoins(Math.abs(value)); }
+
+  protected selectPath(id: ManagerPath): void {
+    let selected = false;
+    this.gs.mutate((draft) => { selected = chooseManagerPath(draft.manager, id, draft.league.season); });
+    if (selected) this.message.set(this.text('Trainerschwerpunkt gewählt.', 'Manager path selected.'));
+  }
   protected readonly xpShare = computed(() => {
     const manager = this.manager();
     return manager ? Math.min(100, Math.round((manager.xp / Math.max(1, manager.xpToNext)) * 100)) : 0;
@@ -125,9 +151,22 @@ export class OfficePage {
       state,
       title: this.text(def.title[0], def.title[1]),
       body: this.text(def.body[0], def.body[1]),
+      context: this.roomContext(state.context),
       options: def.options.map((option) => ({ label: this.text(option.label[0], option.label[1]), affordable: (option.effect.coins ?? 0) >= 0 || coins >= -(option.effect.coins ?? 0) })),
     };
   });
+  private roomContext(context: RoomEventContext | undefined): string {
+    switch (context?.kind) {
+      case 'transfer': return this.text(`${context.club} bietet CR ${formatCoins(context.fee)} für ${context.player}.`, `${context.club} has offered CR ${formatCoins(context.fee)} for ${context.player}.`);
+      case 'load': return context.doubleFixture
+        ? this.text('Liga und Pokal fallen in dieselbe Woche.', 'League and cup fixtures fall in the same week.')
+        : this.text(`${context.tired} verfügbare Spieler haben weniger als 78 Fitness.`, `${context.tired} available players are below 78 fitness.`);
+      case 'defeats': return this.text(`${context.count} Liganiederlagen in Folge.`, `${context.count} league losses in a row.`);
+      case 'playing-time': return this.text(`${context.player} ist mit seiner Einsatzzeit unzufrieden.`, `${context.player} is unhappy with his playing time.`);
+      default: return '';
+    }
+  }
+
   protected readonly squad = computed(() => {
     const game = this.gs.game();
     if (!game) return [];
@@ -167,11 +206,18 @@ export class OfficePage {
     return {
       reason: this.text(REASON_LABEL[conference.reason][0], REASON_LABEL[conference.reason][1]),
       question: this.text(question.text[0], question.text[1]).replace('{opponent}', opponent),
+      lastMeeting: conference.context?.lastMeeting,
+      opponentPressesHigh: conference.context?.opponentPressesHigh,
+      rivalryHeat: conference.context?.rivalryHeat,
       answered: conference.answer !== null,
       outcome: conference.outcome ?? null,
       answers: PRESS_STYLES.map((style) => {
         const odds = pressOdds(game, conference.reason, style.id);
-        return { id: style.id, label: this.text(style.label[0], style.label[1]), quote: this.text(style.quote[0], style.quote[1]), chance: Math.round(odds.chance * 100), chosen: conference.answer === style.id };
+        return {
+          id: style.id, label: this.text(style.label[0], style.label[1]), quote: this.text(style.quote[0], style.quote[1]),
+          chance: Math.round(odds.chance * 100), chosen: conference.answer === style.id,
+          success: odds.success.spirit, failure: odds.failure.spirit,
+        };
       }),
     };
   });
@@ -231,6 +277,8 @@ export class OfficePage {
   protected readonly staff = computed(() => {
     const game = this.gs.game();
     if (!game) return [];
+    const club = this.gs.playerTeam();
+    const margin = club ? operatingBudget(club, tierOfTeam(game, club.id), weeklyWageBill(game, club.id), staffWeeklyCost(game), activeSupplier(game).weeklyFee).margin : 0;
     return STAFF_ROLES.map((role) => {
       const member = game.staff?.members[role];
       return {
@@ -238,7 +286,9 @@ export class OfficePage {
         label: this.text(STAFF_LABEL[role].de, STAFF_LABEL[role].en),
         effect: this.text(STAFF_LABEL[role].effect[0], STAFF_LABEL[role].effect[1]),
         member: member ? { name: `${member.firstName} ${member.lastName}`, rating: member.rating, salary: member.salary, specialty: this.text(SPECIALTY[member.specialty][0], SPECIALTY[member.specialty][1]), help: Math.round(staffEffect(game, role) * 100) } : null,
-        candidates: candidatesFor(game, role).map((candidate) => ({ id: candidate.id, name: `${candidate.firstName} ${candidate.lastName}`, rating: candidate.rating, salary: candidate.salary, specialty: this.text(SPECIALTY[candidate.specialty][0], SPECIALTY[candidate.specialty][1]), fee: candidate.salary * SIGNING_WEEKS, affordable: this.gs.coins() >= candidate.salary * SIGNING_WEEKS })),
+        candidates: candidatesFor(game, role).map((candidate) => ({ id: candidate.id, name: `${candidate.firstName} ${candidate.lastName}`, rating: candidate.rating, salary: candidate.salary, specialty: this.text(SPECIALTY[candidate.specialty][0], SPECIALTY[candidate.specialty][1]), fee: candidate.salary * SIGNING_WEEKS,
+          help: Math.round(staffEffect(game, role, candidate) * 100),
+          margin: margin - candidate.salary + (member?.salary ?? 0), affordable: this.gs.coins() >= candidate.salary * SIGNING_WEEKS })),
       };
     });
   });

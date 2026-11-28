@@ -6,13 +6,14 @@ import { SeasonService } from '../../core/services/season.service';
 import { buildSeasonReview } from '../../core/career/season-review';
 import { cupProgress, CUP_ROUND_LABELS } from '../../core/career/cup';
 import { SeasonAward } from '../../models/career.model';
+import { ClubSeasonReportComponent } from '../../shared/components/club-season-report.component';
 import { ClubCrestComponent } from '../../shared/components/club-crest.component';
 import { objectiveLabel } from '../../shared/objective-labels';
 import { playerName } from '../../core/ratings';
 
 @Component({
   selector: 'app-season-review',
-  imports: [RouterLink, ClubCrestComponent],
+  imports: [RouterLink, ClubCrestComponent, ClubSeasonReportComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './season-review.page.html',
   styleUrl: './season-review.page.scss',

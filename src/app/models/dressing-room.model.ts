@@ -4,12 +4,19 @@ export type RoomRole = 'star' | 'starter' | 'rotation' | 'prospect' | 'fringe';
 export const ROOM_ROLES: RoomRole[] = ['star', 'starter', 'rotation', 'prospect', 'fringe'];
 
 /** A dressing-room event the manager has to answer. It is chosen from the club's seed, like the camp events. */
+export type RoomEventContext =
+  | { kind: 'transfer'; player: string; club: string; fee: number }
+  | { kind: 'load'; tired: number; doubleFixture: boolean }
+  | { kind: 'defeats'; count: number }
+  | { kind: 'playing-time'; player: string };
+
 export interface RoomEventState {
   eventId: string;
   season: number;
   week: number;
   /** null while open. */
   choice: 0 | 1 | null;
+  context?: RoomEventContext;
 }
 
 export interface DressingRoomState {

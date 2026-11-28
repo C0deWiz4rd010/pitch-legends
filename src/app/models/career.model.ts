@@ -62,6 +62,27 @@ export interface ArchivedLeague {
   table: StandingRow[];
 }
 
+export type ClubMovementKind = 'arrival' | 'departure' | 'loan-in' | 'loan-out' | 'loan-return' | 'academy';
+
+export interface ClubMovement {
+  id: string;
+  kind: ClubMovementKind;
+  name: string;
+  week: number;
+  otherClub?: string;
+  fee?: number;
+}
+
+export interface ClubSeasonReport {
+  balance: number;
+  operatingResult: number;
+  averageMorale: number;
+  youthMinutes?: number;
+  path?: import('./game.model').ManagerPath;
+  movements: ClubMovement[];
+  progress: { id: string; name: string; overallFrom: number; overallTo: number; positionPoints: number }[];
+}
+
 export interface SeasonArchive {
   season: number;
   leagues: ArchivedLeague[];
@@ -72,6 +93,7 @@ export interface SeasonArchive {
   promotedIds: string[];
   relegatedIds: string[];
   /** What the RPG recap kept of the season (see core/career/rpg-recap.ts); absent in older archives. */
+  development?: ClubSeasonReport;
   rpg?: { levelsGained: number; evolutions: number; topClimber: string | null; bestSignature: string | null };
 }
 

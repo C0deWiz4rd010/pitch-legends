@@ -57,6 +57,13 @@
         </ul>
       </article>
 
+      @if (r.development; as development) {
+        <article class="card">
+          <h2>{{ text('VEREINSENTWICKLUNG', 'CLUB DEVELOPMENT') }}</h2>
+          <app-club-season-report [report]="development" />
+        </article>
+      }
+
       <article class="card awards">
         <h2>{{ text('AUSZEICHNUNGEN', 'AWARDS') }}</h2>
         @for (award of r.awards; track award.key) {

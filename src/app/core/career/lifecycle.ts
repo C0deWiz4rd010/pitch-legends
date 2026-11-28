@@ -2,13 +2,14 @@ import { autoFillLineup, generatePlayer } from '../../data/generators';
 import { PlayerCareerStats } from '../../models/career.model';
 import { AttributeKey, Position } from '../../models/enums';
 import { GameState } from '../../models/game.model';
+import { clubPolicy, squadCoverage } from './ai-club';
 import { youthWorkBonus } from './manager-effects';
 import { staffEffect } from './staff';
 import { Player, emptySeasonStats } from '../../models/player.model';
 import { Team } from '../../models/team.model';
 import { createPersonalGoal } from '../rpg/personal-goal';
 import { applyAttributeGrowth, refreshBaseRating } from '../rpg/attribute-growth';
-import { OVERALL_WEIGHTS, computeOverall, marketValueFor, playerName, weeklySalaryFor } from '../ratings';
+import { OVERALL_WEIGHTS, computeOverall, groupForPosition, marketValueFor, playerName, weeklySalaryFor } from '../ratings';
 import { MAX_SQUAD_SIZE, MIN_SQUAD_SIZE } from '../transfer-engine';
 import { Rng, clamp } from '../util';
 import { createPlayerVisualIdentity, hash32 } from '../visual-identity';
@@ -101,12 +102,16 @@ export function rollOverSquads(game: GameState): { retired: Player[]; left: Play
     const keep: Player[] = [];
     let removed = 0;
     for (const player of team.players) {
+      const appearances = player.seasonStats.appearances;
       addCareerStats(player, team.shortName);
       // A new season brings a new goal, drawn from what suits his position (rating and appearances goals included).
       player.personalGoal = createPersonalGoal(player, rng);
       if (retiring.has(player.id)) { if (own) retired.push(player); removed++; continue; }
       if (player.contractWeeks <= 0 && borrowers.get(player.id) !== team.id) {
-        const keyPlayer = player.overall >= team.strength - 3 && player.age <= 31;
+        const policy = clubPolicy(game, team).philosophy;
+        const trusted = policy === 'loyalty' && appearances >= 12 && player.age <= 33;
+        const young = policy === 'academy' && player.age <= 22 && player.potential >= player.overall + 4;
+        const keyPlayer = trusted || young || player.overall >= team.strength - 3 && player.age <= 31;
         if (own) {
           left.push(player);
           removed++;
@@ -160,8 +165,12 @@ function releaseToMarket(game: GameState, player: Player): void {
 }
 
 function aiYouthIntake(game: GameState, team: Team, rng: Rng): void {
-  const count = Math.min(MAX_AI_SQUAD - team.players.length, 1 + Math.floor(team.facilities.youthAcademy / 2));
-  for (let index = 0; index < count; index++) team.players.push(prospectFor(game, team, rng, index));
+  const academy = clubPolicy(game, team).philosophy === 'academy';
+  const count = Math.min(MAX_AI_SQUAD - team.players.length, 1 + Math.floor(team.facilities.youthAcademy / 2) + Number(academy));
+  for (let index = 0; index < count; index++) {
+    const position = academy ? [...YOUTH_POSITIONS].sort((a, b) => squadCoverage(team, groupForPosition(a)) - squadCoverage(team, groupForPosition(b)))[0] : undefined;
+    team.players.push(prospectFor(game, team, rng, index, position));
+  }
 }
 
 /** A 16-18 year old whose quality follows the academy level and the club's standing. */

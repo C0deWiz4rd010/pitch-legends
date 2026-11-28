@@ -26,6 +26,11 @@ export interface PressConferenceState {
   reason: PressReason;
   /** Which question the journalists ask (index into the question list of data/press-conference.ts). */
   question: number;
+  context?: {
+    lastMeeting?: { ownGoals: number; opponentGoals: number };
+    opponentPressesHigh: boolean;
+    rivalryHeat?: number;
+  };
   answer: PressStyle | null;
   /** What the answer did, kept for the card: set when answered. */
   outcome?: { success: boolean; spirit: number; morale: number; board: number; opponent: number };

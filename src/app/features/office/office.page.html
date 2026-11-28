@@ -27,13 +27,25 @@
     </article>
 
     <article class="card">
+      <h2>{{ text('TRAINERSCHWERPUNKT', 'MANAGER PATH') }}</h2>
+      <p class="muted">{{ text('Du kannst pro Saison einmal einen Schwerpunkt wählen. Sein Bonus gilt, solange der Schwerpunkt aktiv ist.', 'Choose a path once per season. Its bonus applies while the path is active.') }}</p>
+      <div class="perk-grid">
+        @for (path of managerPaths(); track path.id) {
+          <button type="button" class="perk" [attr.aria-pressed]="path.active" [disabled]="path.locked || path.active" (click)="selectPath(path.id)">
+            <strong>{{ path.label }}</strong><small>{{ path.benefit }}</small>
+            @if (path.active) { <span>{{ text('Aktiv', 'Active') }}</span> }
+          </button>
+        }
+      </div>
+    </article>
+    <article class="card">
       <h2>{{ text('PERK-BAUM', 'PERK TREE') }} <small>{{ text('Jeder Rang gibt', 'Each rank adds') }} +{{ perkStep }} {{ text('auf das Attribut', 'to the attribute') }}</small></h2>
       <div class="perk-grid">
         @for (attribute of attributes(); track attribute.key) {
           <button class="perk" [disabled]="!m.skillPoints || attribute.maxed" (click)="unlockPerk(attribute.key)">
             <strong>{{ attribute.label }} <b>{{ attribute.value }}</b></strong>
             <span>{{ attribute.effect }}</span>
-            <small>{{ text('Basis', 'Base') }} {{ attribute.base }} · {{ text('Rang', 'Rank') }} {{ attribute.rank }}/5</small>
+            <small>{{ text('Basis', 'Base') }} {{ attribute.base }} · {{ text('Rang', 'Rank') }} {{ attribute.rank }}/5 @if (attribute.pathBonus) { · +{{ attribute.pathBonus }} {{ text('Schwerpunkt', 'path') }} }</small>
           </button>
         }
       </div>
@@ -57,6 +69,7 @@
         @if (e.state.choice === null) {
           <h3>{{ e.title }}</h3>
           <p>{{ e.body }}</p>
+          @if (e.context) { <p class="hint">{{ e.context }}</p> }
           <div class="options">
             @for (option of e.options; track $index) {
               <button class="btn" [disabled]="!option.affordable" (click)="answer($index === 0 ? 0 : 1)">{{ option.label }}</button>
@@ -75,11 +88,15 @@
     <article class="card">
       <h2>{{ text('PRESSEKONFERENZ', 'PRESS CONFERENCE') }} <small>{{ p.reason }}</small></h2>
       <h3>{{ p.question }}</h3>
+      @if (p.lastMeeting; as score) { <p class="muted">{{ text('Letztes Ligaduell', 'Previous league meeting') }} · {{ score.ownGoals }}:{{ score.opponentGoals }}</p> }
+      @if (p.opponentPressesHigh) { <p class="muted">{{ text('Der Gegner setzt auf hohes Pressing.', 'The opponent presses high.') }}</p> }
+      @if (p.rivalryHeat !== undefined) { <p class="muted">{{ text('Rivalität', 'Rivalry heat') }} · {{ p.rivalryHeat }}/100</p> }
       <div class="answers">
         @for (answer of p.answers; track answer.id) {
           <button class="btn answer" [class.chosen]="answer.chosen" [disabled]="p.answered" (click)="answerPress(answer.id)">
             <strong>{{ answer.label }} <b>{{ answer.chance }} %</b></strong>
             <span>{{ answer.quote }}</span>
+            <small>{{ text('Teamgeist bei Erfolg / Misserfolg', 'Spirit on success / failure') }} · {{ answer.success }} / {{ answer.failure }}</small>
           </button>
         }
       </div>
@@ -142,6 +159,7 @@
   <article class="card">
     <h2>{{ text('PERSONAL', 'STAFF') }} <small>{{ text('Kosten pro Woche', 'Weekly cost') }} {{ formatCoins(weeklyCost()) }}</small></h2>
     <p class="muted">{{ text('Jeder Posten hilft mit seiner Wertung ab 50. Die Ablöse sind', 'Every post helps by his rating above 50. The signing fee is') }} {{ signingWeeks }} {{ text('Wochengehälter.', 'weekly salaries.') }}</p>
+    <p class="muted">{{ text('Ausgebaute Anlagen decken einen Teil der Arbeit der passenden Mitarbeiter bereits ab. Die angezeigte Wirkung berücksichtigt diese Überschneidung.', 'Upgraded facilities already cover part of the relevant staff work. The displayed effect accounts for this overlap.') }}</p>
     <div class="staff-grid">
       @for (slot of staff(); track slot.role) {
         <section class="slot">
@@ -155,7 +173,8 @@
           }
           @for (candidate of slot.candidates; track candidate.id) {
             <div class="candidate">
-              <span>{{ candidate.name }} <b>{{ candidate.rating }}</b> <small>{{ candidate.specialty }} · {{ formatCoins(candidate.salary) }}/{{ text('W', 'wk') }}</small></span>
+              <span>{{ candidate.name }} <b>{{ candidate.rating }}</b> <small>{{ candidate.specialty }} · {{ formatCoins(candidate.salary) }}/{{ text('W', 'wk') }} · {{ candidate.help }} %</small>
+                <small>{{ text('Planbarer Wochensaldo nach Einstellung', 'Projected weekly balance after hiring') }} · CR {{ signedCoins(candidate.margin) }}</small></span>
               <button class="btn small" [disabled]="!candidate.affordable" (click)="hire(candidate.id)">{{ text('Verpflichten', 'Sign') }} {{ formatCoins(candidate.fee) }}</button>
             </div>
           }

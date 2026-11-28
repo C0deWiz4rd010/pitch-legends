@@ -5,6 +5,7 @@ import { TravelService } from '../../core/services/travel.service';
 import { playerName } from '../../core/ratings';
 import { Fixture } from '../../models/league.model';
 import { TravelEffect } from '../../models/world.model';
+import { ClubSeasonReportComponent } from '../../shared/components/club-season-report.component';
 import { ClubCrestComponent } from '../../shared/components/club-crest.component';
 import { PlayerPortraitComponent } from '../../shared/components/player-portrait.component';
 import { ManagerPortraitComponent } from '../../shared/components/manager-portrait.component';
@@ -20,7 +21,7 @@ type LeagueTab = 'overview' | 'fixtures' | 'map' | 'stats' | 'cup' | 'archive';
 
 @Component({
   selector: 'app-league',
-  imports: [ClubCrestComponent, PlayerPortraitComponent, ManagerPortraitComponent, MiniKitComponent],
+  imports: [ClubSeasonReportComponent, ClubCrestComponent, PlayerPortraitComponent, ManagerPortraitComponent, MiniKitComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './league.page.html',
   styleUrl: './league.page.scss',

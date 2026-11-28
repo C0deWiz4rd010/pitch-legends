@@ -1,4 +1,7 @@
 import { Injectable, inject } from '@angular/core';
+import { recordClubMovement } from '../career/club-season';
+import { addChronicle } from '../rpg/story';
+import { playerName } from '../ratings';
 import { autoFillLineup } from '../../data/generators';
 import { ScoutAssignment } from '../../models/career.model';
 import { MAX_SQUAD_SIZE, reservedSquadSize } from '../transfer-engine';
@@ -24,6 +27,9 @@ export class CareerService {
       const used = new Set(club.players.map((player) => player.kitNumber));
       while (used.has(prospect.kitNumber)) prospect.kitNumber = prospect.kitNumber >= 99 ? 24 : prospect.kitNumber + 1;
       club.players.push(prospect);
+      const { season, currentWeek: week } = draft.league;
+      addChronicle(prospect, { kind: 'academyPromotion', season, week, params: { club: club.name } });
+      recordClubMovement(draft, { id: `academy-${prospect.id}`, kind: 'academy', name: playerName(prospect), week }, prospect);
       draft.academy.prospects = draft.academy.prospects.filter((candidate) => candidate.id !== playerId);
       autoFillLineup(club);
       result = { ok: true };

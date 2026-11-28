@@ -1,4 +1,5 @@
 import { generatePersonName } from '../../data/world-generator';
+import type { FacilityKey } from '../../models/team.model';
 import { GameState } from '../../models/game.model';
 import { STAFF_ROLES, StaffMember, StaffRole, StaffSpecialty, StaffState, emptyStaffState } from '../../models/staff.model';
 import { Rng, clamp } from '../util';
@@ -40,8 +41,16 @@ export function specialtyTilt(member: StaffMember | undefined, focus: string): n
   return fields[member.specialty].includes(focus) ? 1.25 : 1;
 }
 
-export function staffEffect(game: Pick<GameState, 'staff'>, role: StaffRole): number {
-  return staffFactor(staffMember(game, role));
+const SUPPORT_FACILITY: Partial<Record<StaffRole, FacilityKey>> = {
+  assistant: 'trainingGround', goalkeeping: 'trainingGround',
+  fitness: 'medicalCenter', physio: 'medicalCenter', youth: 'youthAcademy',
+};
+
+export function staffEffect(game: Pick<GameState, 'staff'> & Partial<Pick<GameState, 'teams' | 'clubId'>>, role: StaffRole, member = staffMember(game, role)): number {
+  const facility = SUPPORT_FACILITY[role];
+  const club = facility ? game.teams?.find((team) => team.id === game.clubId) : undefined;
+  const overlappingLevel = facility ? (club?.facilities[facility] ?? 1) - 1 : 0;
+  return staffFactor(member) * (1 - overlappingLevel * 0.08);
 }
 
 /** The weekly bill of the whole backroom team. */

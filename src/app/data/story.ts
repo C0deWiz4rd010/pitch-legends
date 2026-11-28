@@ -24,6 +24,9 @@ export const CHRONICLE_TEXT: Record<ChronicleKind, [string, string]> = {
     'Mastered {attribute}: unlocked {trait}.',
   ],
   transfer: ['Wechselt zu {club}.', 'Moves to {club}.'],
+  loanStart: ['Wird an {club} ausgeliehen.', 'Goes on loan to {club}.'],
+  loanReturn: ['Kehrt nach der Leihe zu {club} zurück.', 'Returns to {club} from loan.'],
+  academyPromotion: ['Rückt bei {club} in den Profikader auf.', 'Joins the first team at {club}.'],
   tamed: [
     'Hat „{quirk}“ im Griff: Die Schwäche ist verschwunden.',
     'Has “{quirk}” under control: the drawback is gone.',

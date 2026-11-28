@@ -14,6 +14,7 @@ import { cupRoundForWeek, openCupTie } from './cup';
 import { ensureRoom } from './dressing-room';
 import { leagueOfTeam, standingsFor } from './divisions';
 import { TRAIT_EFFECTS, hasManagerTrait, managerAttribute } from './manager-effects';
+import { heatOf, rivalryBetween } from './rivalry';
 import { applyBoardDelta } from './objectives';
 
 /** Weeks that must lie between two press conferences. */
@@ -100,10 +101,28 @@ export function weeklyPress(game: GameState): PressConferenceState | null {
     opponentId: big.opponentId,
     reason: big.reason,
     question: picked.index,
+    context: pressContext(game, big.opponentId, next),
     answer: null,
   };
   press.current = conference;
   return conference;
+}
+
+function pressContext(game: GameState, opponentId: string, week: number): PressConferenceState['context'] {
+  const previous = game.league.fixtures.filter((fixture) => fixture.played && fixture.week < week &&
+    [fixture.homeTeamId, fixture.awayTeamId].includes(game.clubId) && [fixture.homeTeamId, fixture.awayTeamId].includes(opponentId))
+    .sort((a, b) => b.week - a.week)[0];
+  const opponent = game.teams.find((team) => team.id === opponentId);
+  const rivalry = rivalryBetween(game, game.clubId, opponentId);
+  const atHome = previous?.homeTeamId === game.clubId;
+  return {
+    lastMeeting: previous ? {
+      ownGoals: (atHome ? previous.homeScore : previous.awayScore) ?? 0,
+      opponentGoals: (atHome ? previous.awayScore : previous.homeScore) ?? 0,
+    } : undefined,
+    opponentPressesHigh: opponent?.tactics.pressing === 'high' || opponent?.tactics.pressing === 'gegenpress',
+    rivalryHeat: rivalry ? Math.round(heatOf(rivalry)) : undefined,
+  };
 }
 
 export interface PressOdds {

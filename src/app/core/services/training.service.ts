@@ -41,7 +41,7 @@ import { RpgService } from './rpg.service';
 import { MetaService } from './meta.service';
 import { applyInjury, createInjury, isPlayerAvailable, relapseRisk } from '../injury-engine';
 import { TRAIT_EFFECTS, hasManagerTrait, managerAttribute } from '../career/manager-effects';
-import { STAFF_EFFECT_SCALE, specialtyTilt, staffEffect, staffFactor, staffMember } from '../career/staff';
+import { STAFF_EFFECT_SCALE, specialtyTilt, staffEffect, staffMember } from '../career/staff';
 
 export { TRAINING_DRILLS };
 export type { TrainingDrill };
@@ -418,7 +418,7 @@ export class TrainingService {
     const coachingAbility = 1 + (managerAttribute(state.manager, 'coaching') - 55) / 500;
     // The assistant coach and a developer's eye add a little for everyone; the assistant's field counts a quarter more.
     const assistant = staffMember(state, 'assistant');
-    const backroom = 1 + staffFactor(assistant) * STAFF_EFFECT_SCALE.assistantXp * specialtyTilt(assistant, drill.focus) + (hasManagerTrait(state.manager, 'developer') ? TRAIT_EFFECTS.developerTrainingXp : 0);
+    const backroom = 1 + staffEffect(state, 'assistant') * STAFF_EFFECT_SCALE.assistantXp * specialtyTilt(assistant, drill.focus) + (hasManagerTrait(state.manager, 'developer') ? TRAIT_EFFECTS.developerTrainingXp : 0);
     if (drill.focus === 'recovery') return 0;
     const planMultiplier = this.planMultiplier(player, drill.focus);
     const personalityMultiplier = player.personality === 'professional' ? 1.08 : player.personality === 'volatile' ? 0.94 : 1;

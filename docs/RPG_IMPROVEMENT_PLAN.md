@@ -172,3 +172,23 @@ Der Zehn-Saisons-Lauf erfüllt die vorhandenen Grenzen für Kadergrößen, Finan
 - In der Akademie erhalten Talente eine Zielposition und optional einen Mentor. Nach der Übernahme in den Kader erhöhen Training und Einsätze auf der Zielposition die Vertrautheit. Eine abgeschlossene Ausbildung schaltet die Nebenposition dauerhaft frei.
 - Für verliehene und geliehene Spieler zeigt die Kaderplanung Einsätze, Minuten, Bewertung und die Zusage des Leihvereins. Beim Stammverein bleiben Entwicklungsplan und dauerhafte Vertragszusage erhalten.
 - Markt, Vergleich, Spielerakte und Regionalberichte verwenden dieselben Scouting-Spannen. Vertragszusagen erscheinen im Büro und bei der Vertragsübersicht. Die Kabine bewertet sie nach sechs verfügbaren Spielen anhand der Einsatzminuten der letzten zehn verfügbaren Spiele. Verletzungen und die empfohlene Wiedereinstiegsphase zählen nicht in die Quote.
+
+## Umsetzung der Etappe 4
+
+- Im Trainerbüro lässt sich einmal je Saison ein Schwerpunkt wählen: Nachwuchs, Kaderführung, Analyse oder Verhandlung. Die Spezialisierung ergänzt die erworbenen Perks. Das Büro zeigt, welche Boni aktiv sind und welcher Wochensaldo nach einer Neueinstellung zu erwarten ist. Bei spezialisierten Mitarbeitern fällt der zusätzliche Effekt kleiner aus, wenn eine passende Anlage bereits weit ausgebaut ist.
+- Die Finanzen zeigen eine Ligaprognose für einen durchschnittlichen Spielplan mit Unentschieden. Spielergehälter, Personal, Ausrüster und Anlagen fließen in den laufenden Aufwand ein. Für einen Ausbau sind die zusätzlichen Fixkosten sichtbar. Die Stadionvorschau rechnet die erwarteten Einnahmen anhand von Liga, Reputation und Ausbaustufe vor.
+- KI-Vereine behalten ihre Rekrutierungsprofile. Sie unterscheiden sich in Nachwuchsminuten, Umgang mit Belastung, Kaderwechseln und bevorzugten Anlagen. Die Aufstellung reagiert auf Fitness, Form, verfügbare Alternativen und Rückkehr nach Verletzungen. Transferentscheidungen prüfen Positionsbedarf, Gehaltsrahmen und Rücklage.
+- Kabinenereignisse nutzen konkrete Angebote, Einsatzbeschwerden, Serien und Belastung als Anlass. Pressekonferenzen zeigen, soweit verfügbar, das letzte Ligaduell, hohes Gegnerpressing und die Stärke der Rivalität. Die Antworten zeigen die möglichen Auswirkungen auf den Teamgeist.
+- Akademieaufnahmen, Vereinswechsel und Leihen erscheinen in der Spielerchronik. Die Saisonübersicht und das Ligaarchiv zeigen Kaderbewegungen, Entwicklung der Gesamtstärke und Positionsvertrautheit, erfasste Jugendminuten, Moral und Finanzen. Die Minuten zählen für den eigenen Verein, auch wenn ein Spieler den Klub im Laufe der Saison verlässt.
+
+### Zehn-Saisons-Läufe
+
+Drei deterministische Karrieren liefen je zehn volle Saisons mit Schnellsimulation und Jahreswechsel. Geprüft wurden unter anderem Kadergrenzen, Finanzen, Alter, Gesamtwerte, Moral, Jugendminuten und die archivierte Vereinsentwicklung. Die Finanzwerte stammen aus den zehn Saisonwechseln. Die Jugendminuten sind der Median der am Saisonende in KI-Ausbildungskadern verbuchten Minuten für Spieler bis 22 Jahre.
+
+| Seed | Startliga | Schwerpunkt | Mittlere Gesamtstärke Start → Ende | Niedrigster KI-Kontostand an einem Saisonwechsel | Median Jugendminuten |
+| --- | --- | --- | ---: | ---: | ---: |
+| 101010 | 1 | Kaderführung | 59,4 → 61,6 | 78.280 CR | 13.157 |
+| 20260809 | 2 | Nachwuchs | 60,1 → 61,6 | 79.907 CR | 9.390 |
+| 27112026 | 1 | Verhandlung | 60,3 → 61,3 | 86.040 CR | 11.754 |
+
+Die Kader lagen an allen Saisonwechseln zwischen 16 und 26 Spielern. Der Median der Spielermoral lag an den Saisonenden bei 70. Ein separater Vergleich bestätigte, dass Personalkosten und Ausbauvorhaben den erwarteten Wochensaldo eines Zweitligisten anders beeinflussen als den eines Erstligisten mit größerem Stadion.

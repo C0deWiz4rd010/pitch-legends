@@ -15,6 +15,18 @@
     <p class="hint warn" role="status">{{ text('Die Gehälter liegen über dem, was Einnahmen auf Dauer tragen. Verkaufe Spieler oder steigere die Einnahmen (Stadion, Erfolge).', 'Wages exceed what income sustains long-term. Sell players or grow income (stadium, results).') }}</p>
   }
 
+  @if (forecast(); as plan) {
+    <article class="card ledger">
+      <h2>{{ text('LAUFENDER WOCHENHAUSHALT', 'RECURRING WEEKLY BUDGET') }}</h2>
+      <p class="muted">{{ text('Ligaprognose mit Unentschieden und durchschnittlich einem Heimspiel in zwei Wochen.', 'League forecast assuming draws and one home match every two weeks on average.') }}</p>
+      <div class="line"><span>{{ text('Erwartete Einnahmen', 'Expected income') }}</span><b>{{ formatCoins(plan.income) }}</b></div>
+      <div class="line"><span>{{ text('Gehälter und laufender Unterhalt', 'Wages and running costs') }}</span><b>{{ formatCoins(plan.cost) }}</b></div>
+      <div class="line total"><span>{{ text('Wochensaldo', 'Weekly balance') }}</span><b [class.neg]="plan.margin < 0">{{ signed(plan.margin) }}</b></div>
+      <div class="line"><span>{{ text('Rücklage für vier Wochen', 'Four-week reserve') }}</span><b>{{ formatCoins(plan.reserve) }}</b></div>
+      @if (plan.runway !== null) { <p class="hint warn">{{ text('Bei diesem Defizit reicht der Kontostand für etwa', 'At this deficit the balance covers about') }} {{ plan.runway }} {{ text('Wochen', 'weeks') }}.</p> }
+    </article>
+  }
+
   <div class="grid">
     <article class="card ledger">
       <h2>{{ text('EINNAHMEN', 'INCOME') }} <small>{{ text('Saison', 'Season') }} {{ gs.season() }}@if (previous(); as prev) { · {{ text('Vorjahr', 'last year') }} }</small></h2>
@@ -41,7 +53,7 @@
       }
       <h2>{{ text('LIGAVERGLEICH', 'LEAGUE COMPARISON') }}</h2>
       @for (entry of comparison(); track entry.team.id) {
-        <div class="club-line" [class.me]="entry.team.id === club()?.id"><app-club-crest [team]="entry.team" [size]="24" /><span>{{ entry.team.shortName }}</span><b>{{ formatCoins(entry.coins) }}</b><small>{{ formatCoins(entry.wages) }}/{{ text('W', 'wk') }}</small></div>
+        <div class="club-line" [class.me]="entry.team.id === club()?.id"><app-club-crest [team]="entry.team" [size]="24" /><span>{{ entry.team.shortName }} @if (entry.team.id !== club()?.id) { <small>· {{ text(entry.policy[0], entry.policy[1]) }}</small> }</span><b>{{ formatCoins(entry.coins) }}</b><small>{{ formatCoins(entry.wages) }}/{{ text('W', 'wk') }}</small></div>
       }
     </article>
   </div>

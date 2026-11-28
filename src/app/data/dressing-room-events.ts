@@ -6,6 +6,7 @@ export interface RoomEffect {
   morale?: number;
   /** Eases every open grievance by three weeks. */
   calm?: boolean;
+  recovery?: number;
   /** Coins; the option is unavailable when the club cannot pay. */
   coins?: number;
   /** Experience of the manager. */
@@ -27,6 +28,15 @@ export interface RoomEventDef {
 }
 
 export const ROOM_EVENTS: RoomEventDef[] = [
+  {
+    id: 'training-load',
+    title: ['Belastung im Kader', 'Squad workload'],
+    body: ['Die Mannschaft fragt nach zusätzlicher Erholung vor dem nächsten Spiel.', 'The squad asks for extra recovery before the next match.'],
+    options: [
+      { label: ['Regeneration ansetzen (+6 Fitness)', 'Schedule recovery (+6 fitness)'], effect: { recovery: 6, spirit: 2 } },
+      { label: ['Vorbereitung beibehalten', 'Keep the preparation plan'], effect: { xp: 25, spirit: -2 } },
+    ],
+  },
   {
     id: 'bonus-demand',
     title: ['Prämienforderung', 'Bonus demand'],
@@ -77,7 +87,7 @@ export const ROOM_EVENTS: RoomEventDef[] = [
   {
     id: 'transfer-rumour',
     title: ['Gerüchte um den Star', 'Rumours about the star'],
-    body: ['Ein großer Klub soll an deinem besten Spieler interessiert sein.', 'A big club is said to be interested in your best player.'],
+    body: ['Ein konkretes Angebot sorgt für Gespräche in der Mannschaft.', 'A concrete offer is being discussed in the dressing room.'],
     options: [
       { label: ['Ruhe bewahren', 'Stay calm'], effect: { morale: 1 } },
       { label: ['Verkaufsverbot erklären', 'Declare him not for sale'], effect: { spirit: 3, morale: -1 } },

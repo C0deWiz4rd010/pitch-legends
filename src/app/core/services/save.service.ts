@@ -294,6 +294,7 @@ export class SaveService {
       xpToNext: source?.xpToNext ?? 250,
       skillPoints: source?.skillPoints ?? 0,
       perks: source?.perks ?? {},
+      careerPath: source?.careerPath,
     };
   }
 

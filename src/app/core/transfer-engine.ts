@@ -1,3 +1,6 @@
+import { clubPolicy, squadCoverage } from './career/ai-club';
+import { recordClubMovement } from './career/club-season';
+import { addChronicle } from './rpg/story';
 import { playingTimePromise, setContractPromise } from './career/playing-time';
 import { generatePlayer, autoFillLineup } from '../data/generators';
 import { Position } from '../models/enums';
@@ -17,7 +20,7 @@ import {
 import { createPlayerVisualIdentity, hash32 } from './visual-identity';
 import { marketValueFor, playerName, weeklySalaryFor } from './ratings';
 import { clamp, Rng } from './util';
-import { record } from './career/finance';
+import { record, weeklyUpkeep } from './career/finance';
 import { TRAIT_EFFECTS, hasManagerTrait, managerAttribute } from './career/manager-effects';
 import { TRANSFER_HEAT, warmRivalry } from './career/rivalry';
 
@@ -166,7 +169,8 @@ export function weeklyWageBill(game: GameState, teamId: string): number {
 }
 
 export function fourWeekReserve(game: GameState, teamId: string): number {
-  return weeklyWageBill(game, teamId) * 4;
+  const team = game.teams.find((entry) => entry.id === teamId);
+  return (weeklyWageBill(game, teamId) + (team ? weeklyUpkeep(team) : 0)) * 4;
 }
 
 export function submitTransferOffer(
@@ -401,7 +405,9 @@ export function processTransferWeek(game: GameState): void {
     const located = locateTransferPlayer(game, listing.playerId);
     if (!located?.team || !canReleasePlayer(located.team, located.player.id)) continue;
     const buyers = rng.shuffle(game.teams.filter((team) => team.id !== game.clubId && team.id !== located.team!.id && team.players.length < MAX_SQUAD_SIZE));
-    const buyer = buyers.find((team) => teamNeedsPlayer(game, team, located.player) && team.coins - listing.askingPrice >= fourWeekReserve(game, team.id));
+    const buyer = buyers.find((team) => teamNeedsPlayer(game, team, located.player) &&
+      team.coins - listing.askingPrice >= fourWeekReserve(game, team.id) + located.player.salary * 4 &&
+      weeklyWageBill(game, team.id) + located.player.salary <= Math.max(team.wageBudget, team.strength * 850));
     if (!buyer) continue;
     buyer.coins -= listing.askingPrice;
     located.team.coins += listing.askingPrice;
@@ -433,7 +439,9 @@ function createIncomingPlayerOffer(game: GameState): void {
   const player = seller.players.find((candidate) => candidate.id === listing.playerId);
   const buyers = game.teams.filter((team) => team.id !== game.clubId && team.players.length < MAX_SQUAD_SIZE);
   if (!player || !buyers.length || !canReleasePlayer(seller, player.id)) return;
-  const buyer = rng.pick(buyers);
+  const orderedBuyers = rng.shuffle(buyers).sort((a, b) => Number(teamNeedsPlayer(game, b, player)) - Number(teamNeedsPlayer(game, a, player)));
+  const buyer = orderedBuyers.find((team) => team.coins > fourWeekReserve(game, team.id));
+  if (!buyer) return;
   const loan = listing.loanAvailable && (player.age <= 23 || rng.bool(0.5));
   const requestedFee = loan ? Math.max(1_000, Math.round(listing.askingPrice * 0.06 / 1000) * 1000) : listing.askingPrice;
   const fee = Math.min(buyer.coins - fourWeekReserve(game, buyer.id), Math.round(requestedFee * rng.float(0.82, 1.02) / 1000) * 1000);
@@ -584,12 +592,14 @@ function teamNeedsPlayer(game: GameState, team: Team, player: Player): boolean {
   const group = team.players.filter((candidate) => candidate.positionGroup === player.positionGroup);
   if (!group.length) return true;
   const average = group.reduce((sum, candidate) => sum + candidate.overall, 0) / group.length;
-  const manager = game.managers.find((candidate) => candidate.clubId === team.id);
-  if (manager?.recruitmentPhilosophy === 'academy' && player.age > 23) return false;
-  if (manager?.recruitmentPhilosophy === 'stars' && player.overall < average + 2) return false;
-  if (manager?.recruitmentPhilosophy === 'athletic' && (player.attributes.pace + player.attributes.physical) / 2 < 64) return false;
-  if (manager?.recruitmentPhilosophy === 'value' && player.marketValue > team.coins * .7) return false;
-  return player.overall >= average - 3;
+  const { philosophy } = clubPolicy(game, team);
+  const shortage = squadCoverage(team, player.positionGroup) <= 1;
+  if (philosophy === 'academy' && player.age > 23) return false;
+  if (philosophy === 'stars' && player.overall < average + 2) return false;
+  if (philosophy === 'athletic' && (player.attributes.pace + player.attributes.physical) / 2 < 64) return false;
+  if (philosophy === 'value' && player.marketValue > team.coins * .7) return false;
+  const floor = shortage ? -5 : philosophy === 'loyalty' ? 1 : -2;
+  return player.overall >= average + floor;
 }
 
 function nextKitNumber(team: Team, preferred: number): number {
@@ -613,6 +623,16 @@ function pushRecord(game: GameState, player: Player, fromTeamId: string | null, 
   game.transfers.history.unshift({ id, playerId: player.id, playerName: playerName(player), fromTeamId, toTeamId, kind, fee, season: game.league.season, week: game.league.currentWeek });
   const from = fromTeamId ? game.teams.find((team) => team.id === fromTeamId)?.shortName ?? 'FA' : 'FA';
   const to = game.teams.find((team) => team.id === toTeamId)?.shortName ?? toTeamId;
+  if (fromTeamId === game.clubId || toTeamId === game.clubId) {
+    const incoming = toTeamId === game.clubId;
+    const movement = kind === 'loan' ? incoming ? 'loan-in' : 'loan-out'
+      : kind === 'loan-return' ? 'loan-return' : incoming ? 'arrival' : 'departure';
+    recordClubMovement(game, { id, kind: movement, name: playerName(player), week: game.league.currentWeek, otherClub: incoming ? from : to, fee }, incoming ? player : undefined);
+    addChronicle(player, {
+      kind: kind === 'loan' ? 'loanStart' : kind === 'loan-return' ? 'loanReturn' : 'transfer',
+      season: game.league.season, week: game.league.currentWeek, params: { club: to },
+    });
+  }
   const activity: TransferActivity = { id: `${id}-activity`, season: game.league.season, week: game.league.currentWeek, tone: toTeamId === game.clubId ? 'success' : 'info', text: `${playerName(player)}: ${from} -> ${to} · CR ${fee.toLocaleString('de-DE')}` };
   game.transfers.activity.unshift(activity);
 }
