@@ -377,3 +377,21 @@ Alles, was in den Einträgen oben als „nicht umgesetzt“ oder „offen“ sta
   - Messungen auf einem Pixel 6a und einem iPhone 12 und die 5-Minuten-Spielprobe durch einen Menschen (Ausholphase, Verteidigen, neue Aktionen, Kameras).
   - Die Zeichnung von Balldesign, Jubel, Trikotmuster und Dekor im laufenden Spiel und der neuen Legends-Teile (Phase 9) im Browser.
   - Neue Screenshots für die Dokumentation (die vorhandenen stammen aus 2.0).
+
+## Gameplay · Messbasis und direkte Spielerbewegung (2026-11-29)
+
+- `npm run movement:check` spielt 16 feste Szenarien mit identischen Teams, Match-Seed und Eingaben bei 60 Simulationsschritten pro Sekunde zweimal durch. Der Lauf vergleicht die Tick-Verläufe und den Zustandshash. Er erfasst Joggen und Sprinten sowie Ballführung mit frischen und müden Spielern. `node tmp/movement-check.mjs --json` exportiert Position, Geschwindigkeit, Körperausrichtung, Aktion und Ballbesitz je Tick. Die Ausgangsbewegung ist mit Commit `b0f70ba` reproduzierbar.
+- Die direkte Steuerung baut Tempo beim Loslaufen zügiger auf und baut Querbewegung beim Wenden separat ab. Bei einer Kehrtwende fällt die Geschwindigkeit in Laufrichtung auf null, bevor der Spieler in Gegenrichtung beschleunigt. Beim Abbremsen läuft die Animation mit dem tatsächlichen Tempo aus. Wenn der Ball bis zum nächsten regulären Kontakt aus der Reichweite rollen würde, kann ein noch erreichbarer Ball früher und kürzer berührt werden.
+
+  | Kontrollierter Sprint | Ausgangsstand | Nach der Anpassung |
+  | --- | ---: | ---: |
+  | Antritt bis 90 % des Referenztempos | 417 ms | 350 ms |
+  | Stopp unter 0,1 m/s | 267 ms · 1,02 m | 250 ms · 0,85 m |
+  | 45°-Knick | 233 ms | 133 ms |
+  | 90°-Knick | 500 ms · 2,50 m Nachlauf | 233 ms · 1,08 m Nachlauf |
+  | 180°-Wende | 483 ms | 433 ms |
+  | 90°-Knick mit Ball | 450 ms · 1,92 m Nachlauf | 233 ms · 0,92 m Nachlauf |
+
+  Die Wende gilt als abgeschlossen, sobald das Tempo wieder mindestens die Hälfte des Referenzwerts erreicht und die Bewegungsrichtung höchstens 15° vom Zielwinkel abweicht. In den acht kontrollierten Szenarien mit Ball blieb er beim Spieler. Ein eigener Test prüft den Ballverlust außerhalb der Reichweite und ein weiterer das deterministische Fortsetzen eines Checkpoints mitten in der Wende. Die zwölf automatisch simulierten Referenzmatches lieferten weiterhin dieselben Hashes. Die drei Referenzläufe mit direkter Steuerung haben neue Hashes.
+- Die Browserdiagnose erfasst die Zeit von gepufferten Eingabekanten bis zum Simulationsschritt und bis zur Rückkehr aus dem Render-Aufruf. Sie zeigt außerdem Nachholschritte, verworfene Simulationszeit und lange Frames. Im 11-gegen-11 mit Chrome im Profil „Hoch“ lagen P95 und P99 der Bildabstände vorher und danach bei 17,0 ms und 17,1 ms. Der abschließende Produktionslauf erfasste 301 Frames ohne einen Frame über 50 ms und ohne verworfene Simulationszeit. Der gemessene Render-Aufruf schwankte stärker (P95 3,6 ms im Ausgangslauf und 7,0 ms im abschließenden Lauf). Für Schlüsse zu dieser Schwankung sind wiederholte Traces nötig. Die Eingabezeiten beziehen sich auf die Software im Browser. Die Displaylatenz und die Bedienung an physischer Mobil- und Gamepad-Hardware bleiben offen.
+- Beide Browser-Checks liefen mit demselben Produktionsbuild in Chrome, Firefox und WebKit. Der Dribbel-Parcours prüft Antritt, 90°-Knick, Kehrtwende und Stopp. Der Karrieretest prüft 22 aktive Spieler und einen Seitwärtslauf aus dem Anstoßpulk. In Chrome lief zusätzlich der Touch-Steuerungstest im simulierten Querformat.

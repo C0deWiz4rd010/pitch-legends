@@ -127,6 +127,75 @@ describe('Phase 1 – bug fixes', () => {
   });
 });
 
+describe('Direct movement', () => {
+  const runner = () => stage([{ side: 'home', index: 0, x: 36, y: 34 }]);
+  const sprint = command({ moveX: 1, sprint: true });
+
+  it('builds speed immediately, approaches the pace limit and keeps a running pose while braking', () => {
+    const { match, placed: [actor] } = runner();
+    match.step(MATCH_TICK, sprint);
+    expect(actor.vx).toBeGreaterThan(0.36);
+    const topSpeed = match.maxSpeed(actor, true);
+    for (let i = 0; i < 59; i++) {
+      const before = actor.vx;
+      match.step(MATCH_TICK, sprint);
+      expect(actor.vx).toBeGreaterThanOrEqual(before - 0.001);
+      expect(actor.vx).toBeLessThanOrEqual(topSpeed + 0.001);
+    }
+    expect(actor.vx).toBeGreaterThan(topSpeed * 0.98);
+    const releaseX = actor.x;
+    match.step(MATCH_TICK, command());
+    expect(actor.action).toBe('sprint');
+    for (let i = 0; i < 25; i++) match.step(MATCH_TICK, command());
+    expect(actor.vx).toBeCloseTo(0, 6);
+    expect(actor.x - releaseX).toBeLessThan(topSpeed * 0.15);
+    expect(actor.action).toBe('idle');
+  });
+
+  it('sheds sideways momentum on a right-angle cut before building up to full pace again', () => {
+    const { match, placed: [actor] } = runner();
+    for (let i = 0; i < 60; i++) match.step(MATCH_TICK, sprint);
+    const before = actor.vx, cutX = actor.x;
+    for (let i = 0; i < 18; i++) match.step(MATCH_TICK, command({ moveY: 1, sprint: true }));
+    expect(actor.vy).toBeGreaterThan(before * 0.65);
+    expect(Math.abs(actor.vx)).toBeLessThan(actor.vy * 0.27);
+    expect(actor.x - cutX).toBeLessThan(before * before / 48);
+  });
+
+  it('plants before reversing and resumes a checkpoint taken mid-turn with the same hash', () => {
+    const { match, placed: [actor] } = runner();
+    for (let i = 0; i < 60; i++) match.step(MATCH_TICK, sprint);
+    const speed = actor.vx, reverse = command({ moveX: -1, sprint: true });
+    for (let i = 0; i < 8; i++) match.step(MATCH_TICK, reverse);
+    expect(actor.vx).toBeGreaterThan(0);
+    expect(actor.vx).toBeLessThan(speed);
+    const restored = runner().match;
+    expect(restored.restore(match.checkpoint())).toBe(true);
+    for (let i = 0; i < 24; i++) {
+      match.step(MATCH_TICK, reverse);
+      restored.step(MATCH_TICK, reverse);
+    }
+    expect(actor.vx).toBeLessThan(-speed * 0.5);
+    expect(restored.stateHash()).toBe(match.stateHash());
+  });
+
+  it.each([
+    ['stop', 0, 0], ['right-angle cut', 0, 1], ['reverse', -1, 0],
+  ] as const)('keeps a reachable ball through a sprint and %s without widening the control radius', (_, moveX, moveY) => {
+    const { match, placed: [actor] } = runner();
+    Object.assign(match.ball, { ownerId: actor.player.id, x: actor.x + 0.5, y: actor.y, controlledTouch: 0 });
+    for (let i = 0; i < 60; i++) match.step(MATCH_TICK, sprint);
+    const change = command({ moveX, moveY, sprint: true });
+    for (let i = 0; i < 48; i++) {
+      match.step(MATCH_TICK, change);
+      expect(match.ball.ownerId).toBe(actor.player.id);
+    }
+    Object.assign(match.ball, { x: actor.x + 3, y: actor.y });
+    match.step(MATCH_TICK, change);
+    expect(match.ball.ownerId).toBeNull();
+  });
+});
+
 describe('Phase 1 – control and reaction', () => {
   it('takes a controlled first touch where the stick points', () => {
     const { match, placed } = stage([{ side: 'home', index: 0, x: 50, y: 34 }]);

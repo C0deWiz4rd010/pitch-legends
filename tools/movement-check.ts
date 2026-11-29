@@ -44,6 +44,7 @@ function measure(profile: Profile, cut: Cut) {
     return {
       tick: tick + 1, inputX: move.x, inputY: move.y, x: actor.x, y: actor.y, vx: actor.vx, vy: actor.vy,
       facingX: actor.facingX, facingY: actor.facingY, speed: Math.hypot(actor.vx, actor.vy), action: actor.action,
+      ownsBall: match.ball.ownerId === actor.player.id,
     };
   });
   const runUp = trace.slice(0, RUN_UP_TICKS);
@@ -64,6 +65,7 @@ function measure(profile: Profile, cut: Cut) {
     stopMetres: cut || !stop ? null : Number(Math.hypot(stop.x - before.x, stop.y - before.y).toFixed(2)),
     turnMs: cut ? relativeMs(aligned?.tick) : null,
     forwardOvershoot: cut >= 90 ? Number((Math.max(...response.map(sample => sample.x), before.x) - before.x).toFixed(2)) : null,
+    lostBallAtTick: profile.ball ? trace.find(sample => !sample.ownsBall)?.tick ?? null : null,
     hash: match.stateHash(),
   };
   return { summary, referenceSpeed, trace };

@@ -1,0 +1,43 @@
+import { expect, test } from '@playwright/test';
+import { collectErrors } from './console';
+
+test('accelerates, cuts, reverses and settles on the live 3D pitch', { tag: '@cross' }, async ({ page }, info) => {
+  const errors = collectErrors(page);
+  await page.goto('/challenges');
+  await page.locator('article').filter({ hasText: 'Dribbel-Parcours' }).getByRole('button', { name: /starten/i }).click();
+  const pitch = page.locator('canvas[aria-label="Live football pitch"]');
+  await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });
+  await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
+  await expect(pitch).toHaveAttribute('data-match-state', /"rule":"playing"/, { timeout: 15_000 });
+
+  const state = async () => JSON.parse((await pitch.getAttribute('data-match-state'))!);
+  const start = await state();
+  const phases = { start, sprint: start, cut: start, reverse: start, stopped: start };
+  await page.keyboard.down('ShiftLeft');
+  try {
+    await page.keyboard.down('KeyD');
+    await expect.poll(async () => (await state()).vx * start.attackDirection, { timeout: 15_000 }).toBeGreaterThan(3);
+    phases.sprint = await state();
+    await page.keyboard.up('KeyD');
+    await page.keyboard.down('KeyW');
+    await expect.poll(async () => (await state()).vy, { timeout: 15_000 }).toBeLessThan(-3);
+    phases.cut = await state();
+    await page.keyboard.up('KeyW');
+    await page.keyboard.down('KeyS');
+    await expect.poll(async () => (await state()).vy, { timeout: 15_000 }).toBeGreaterThan(3);
+    phases.reverse = await state();
+  } finally {
+    for (const key of ['KeyD', 'KeyW', 'KeyS', 'ShiftLeft']) await page.keyboard.up(key);
+  }
+  await expect.poll(async () => {
+    const { vx, vy } = await state();
+    return Math.hypot(vx, vy);
+  }, { timeout: 15_000 }).toBeLessThan(0.15);
+  phases.stopped = await state();
+  expect(Object.values(phases).every(phase => phase.controlledId === start.controlledId)).toBe(true);
+  const performance = JSON.parse((await pitch.getAttribute('data-performance'))!);
+  expect(performance.inputSamples).toBeGreaterThanOrEqual(4);
+  expect(performance.maxSteps).toBeGreaterThan(0);
+  await info.attach('movement-match.json', { body: JSON.stringify({ phases, performance }, null, 2), contentType: 'application/json' });
+  expect(errors).toEqual([]);
+});

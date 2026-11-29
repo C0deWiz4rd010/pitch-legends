@@ -27,9 +27,11 @@ test('career football uses the shared 3D renderer and all 22 active players', { 
   // The controlled side may have the kick-off. Release a pass before testing movement.
   await page.keyboard.press('KeyJ', { delay: 450 });
   await expect(canvas).toHaveAttribute('data-match-state', /"rule":"playing"/, { timeout: 15_000 });
-  await page.keyboard.down('KeyD');
-  await expect.poll(async()=>{ const state=JSON.parse((await canvas.getAttribute('data-match-state'))!); return state.vx*state.attackDirection; },{timeout:15_000}).toBeGreaterThan(1);
-  await page.keyboard.up('KeyD');
+  // Move laterally out of the kick-off crowd before checking that the live player responds.
+  await page.keyboard.down('KeyW');
+  try {
+    await expect.poll(async () => JSON.parse((await canvas.getAttribute('data-match-state'))!).vy, { timeout: 15_000 }).toBeLessThan(-1);
+  } finally { await page.keyboard.up('KeyW'); }
   const layout = await page.evaluate(() => {
     const score = document.querySelector('.scoreboard')!.getBoundingClientRect();
     const pitch = document.querySelector('canvas[aria-label="Live football pitch"]')!.getBoundingClientRect();
