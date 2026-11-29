@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { Player } from '../../models/player.model';
 import { KitDesign } from '../../models/visual.model';
-import { createProceduralFootballer } from './three-player.factory';
+import { createPlayerFootballer } from './three-player.factory';
 import { usesSoftwareGraphics } from './graphics-capabilities';
 
 let renderer: THREE.WebGLRenderer | null = null;
@@ -33,17 +33,26 @@ export function footballerPortrait(player: Player, kit: KitDesign, full: boolean
     const rim = new THREE.DirectionalLight('#86dbef', 1.8);
     rim.position.set(3, 2, -2);
     scene.add(rim);
-    const model = createProceduralFootballer(player.visuals, kit, player.kitNumber, player.positionGroup === 'GK', player.foot === 'Left', software);
+    const model = createPlayerFootballer(player, kit, software);
     scene.add(model.mesh);
-    model.mesh.rotation.y = full ? -0.3 : 0.12;
-    const scale = full ? 1.07 : 0.32;
+    model.mesh.rotation.y = full ? -.3 : .28;
+    const scale = full ? 1.07 : .26;
     const centre = full ? model.recipe.height * 0.50 : model.joints.head.getWorldPosition(new THREE.Vector3()).y - 0.055;
     const camera = new THREE.OrthographicCamera(-scale, scale, scale, -scale, 0.1, 20);
     camera.position.set(0, centre, 5);
     camera.lookAt(0, centre, 0);
     try {
       renderer.render(scene, camera);
-      return renderer.domElement.toDataURL('image/png');
+      const canvas = renderer.domElement;
+      const image = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'));
+      if (!needed()) return '';
+      if (!image) throw new Error('Portrait capture failed');
+      return await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(image);
+      });
     } finally {
       model.destroy();
       releaseTimer = setTimeout(disposePortraitRenderer, 15_000);

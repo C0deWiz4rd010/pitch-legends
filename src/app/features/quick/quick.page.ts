@@ -5,6 +5,8 @@ import { ExhibitionService } from '../../core/services/exhibition.service';
 import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { DEFAULT_QUICK_SETTINGS, QuickMatchSettings, quickClubs, quickTeam } from '../../core/football/quick-match';
+import { applyExhibitionFigure, regenerateExhibitionLooks } from '../../core/football/exhibition-figures';
+import { PlayerLibraryService, newFigureSeed } from '../../core/services/player-library.service';
 import { smallSidedTeam } from '../../core/football/small-sided';
 
 const STORAGE_KEY = 'pitch-legends:quick:v1';
@@ -29,6 +31,37 @@ export class QuickPage {
   protected readonly away = computed(() => this.clubs[this.settings().awayIndex]);
   protected readonly stadiums = [1, 2, 3, 4, 5] as const;
   protected readonly lengths = [3, 5, 8] as const;
+
+  protected readonly library = inject(PlayerLibraryService);
+  protected readonly lookSeed = signal<number | null>(null);
+  protected readonly assignments = signal<Record<string, string>>({});
+  private readonly baseTeams = computed(() => {
+    const settings = this.settings();
+    const home = quickTeam(settings.homeIndex, settings, true);
+    const away = quickTeam(settings.awayIndex, settings, false);
+    return settings.smallSided ? { home: smallSidedTeam(home), away: smallSidedTeam(away) } : { home, away };
+  });
+  protected readonly slots = computed(() => {
+    const { home, away } = this.baseTeams();
+    const team = this.settings().controlAway ? away : home;
+    return team.formation.slots.flatMap(slot => {
+      const player = team.players.find(candidate => candidate.id === slot.playerId);
+      return player ? [{ id: slot.id, position: slot.position, group: player.positionGroup, player }] : [];
+    });
+  });
+
+  protected randomLooks(): void { this.lookSeed.set(newFigureSeed()); }
+  protected resetLooks(): void { this.lookSeed.set(null); }
+
+  protected assign(slotId: string, figureId: string): void {
+    this.assignments.update(current => {
+      const next = { ...current };
+      for (const slot of this.slots()) if (next[slot.id] === figureId) delete next[slot.id];
+      if (figureId) next[slotId] = figureId;
+      else delete next[slotId];
+      return next;
+    });
+  }
 
   private load(): QuickMatchSettings {
     try {
@@ -63,10 +96,17 @@ export class QuickPage {
 
   protected kickOff(): void {
     const settings = this.settings();
-    let home = quickTeam(settings.homeIndex, settings, true);
-    let away = quickTeam(settings.awayIndex, settings, false);
-    if (settings.smallSided) { home = smallSidedTeam(home); away = smallSidedTeam(away); }
+    const { home, away } = structuredClone(this.baseTeams());
     const controlled = settings.controlAway ? away : home;
+    const seed = this.lookSeed();
+    if (seed !== null) {
+      regenerateExhibitionLooks(home, seed);
+      regenerateExhibitionLooks(away, seed);
+    }
+    for (const slot of this.slots()) {
+      const figure = this.library.figures().find(entry => entry.id === this.assignments()[slot.id]);
+      if (figure) applyExhibitionFigure(controlled, slot.id, figure);
+    }
     this.exhibitions.start({
       id: `quick-${Date.now().toString(36)}`,
       home, away, controlledTeamId: controlled.id,

@@ -34,3 +34,5 @@ h2 { margin: 8px 0 4px; font: 12px var(--font-display); color: var(--accent-3); 
 @media (max-width: 600px) {
   .young p, .found { grid-template-columns: 1fr; gap: 2px; }
 }
+
+.prospect-look { grid-column: 1 / -1; }

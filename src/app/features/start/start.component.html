@@ -1,23 +1,40 @@
-<div class="start" [style.--stadium-art]="stadiumArt">
-  <div class="language" role="group" [attr.aria-label]="i18n.pick('Sprache', 'Language')">
-    <button [class.active]="i18n.locale() === 'de'" [attr.aria-pressed]="i18n.locale() === 'de'" (click)="i18n.setLocale('de')">DE</button>
-    <button [class.active]="i18n.locale() === 'en'" [attr.aria-pressed]="i18n.locale() === 'en'" (click)="i18n.setLocale('en')">EN</button>
-  </div>
+<div class="start">
+  <section class="menu-stage" [style.--stadium-art]="stadiumArt" aria-labelledby="game-title">
+    <div class="menu-inner">
+      <header class="menu-header">
+        <a class="guide-link" routerLink="/controls"><span aria-hidden="true">?</span> {{ i18n.pick('Steuerung', 'Controls') }}</a>
+        <div class="language" role="group" [attr.aria-label]="i18n.pick('Sprache', 'Language')">
+          <button type="button" [attr.aria-pressed]="i18n.locale() === 'de'" (click)="i18n.setLocale('de')">DE</button>
+          <button type="button" [attr.aria-pressed]="i18n.locale() === 'en'" (click)="i18n.setLocale('en')">EN</button>
+        </div>
+      </header>
 
-  <div class="hero fade-up">
-    <div class="pixel-ball" aria-hidden="true"><i></i></div>
-    <p class="kicker">{{ i18n.pick('DEIN VEREIN. DEINE SPIELER. DEIN FUSSBALL.', 'YOUR CLUB. YOUR PLAYERS. YOUR FOOTBALL.') }}</p>
-    <h1>PITCH<br /><span>LEGENDS</span></h1>
-    <p class="tagline">{{ 'start.tagline' | t }}</p>
-    <a class="btn btn--primary" routerLink="/play">{{ i18n.pick('▶ SOFORT SPIELEN · 3D', '▶ PLAY NOW · 3D') }}</a>
-    <a class="btn" routerLink="/quick">{{ i18n.pick('SCHNELLSPIEL', 'QUICK MATCH') }}</a>
-    <a class="btn" routerLink="/legends">★ LEGENDS TEAM</a>
-    <a class="btn" routerLink="/challenges">{{ i18n.pick('HERAUSFORDERUNGEN', 'CHALLENGES') }}</a>
-    <a class="btn" routerLink="/meta">{{ i18n.pick('ERFOLGE', 'ACHIEVEMENTS') }}</a>
-    <a class="btn" routerLink="/players">{{ i18n.pick('SPIELER ENTDECKEN ↗', 'MEET THE PLAYERS ↗') }}</a>
-  </div>
+      <div class="menu-content">
+        <h1 id="game-title">PITCH <span>LEGENDS</span></h1>
+        <p class="tagline">{{ i18n.pick('Spiel direkt los, leite deinen eigenen Verein oder bau neue Figuren für deine Mannschaft.', 'Jump into a match, run your own club, or build new players for your team.') }}</p>
+        <div class="menu-primary">
+          <a routerLink="/play" class="menu-play"><span aria-hidden="true">▶</span> {{ i18n.pick('Sofort spielen · 3D', 'Play now · 3D') }}</a>
+          <button type="button" class="menu-career" (click)="openCareer(careerTitle)">{{ i18n.pick('Verein gründen', 'Create a club') }} <span aria-hidden="true">↓</span></button>
+        </div>
 
-  <div class="panel fade-up">
+        <nav class="mode-grid" [attr.aria-label]="i18n.pick('Spielmodi und Extras', 'Game modes and extras')">
+          @for (mode of menuModes; track mode.path) {
+            <a [routerLink]="mode.path" class="mode-tile" [class.workshop]="$first">
+              <span class="mode-symbol" aria-hidden="true">{{ mode.symbol }}</span>
+              <span><strong>{{ i18n.pick(mode.de, mode.en) }}</strong><small>{{ i18n.pick(mode.hintDe, mode.hintEn) }}</small></span>
+              <span class="mode-arrow" aria-hidden="true">↗</span>
+            </a>
+          }
+        </nav>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="career-title">
+    <header class="career-heading">
+      <h2 id="career-title" #careerTitle tabindex="-1">{{ i18n.pick('Deine Karriere', 'Your career') }}</h2>
+      <p>{{ i18n.pick('Gestalte den Verein, bestimme die Spielwelt und geh mit deinem Team in die erste Saison.', 'Design your club, set up the world, and take your team into its first season.') }}</p>
+    </header>
     @if (gs.loadIssue(); as issue) {
       <div class="recovery" role="alert">
         <strong>! {{ i18n.pick('SPIELSTAND BESCHÄDIGT', 'SAVE DAMAGED') }}</strong>
@@ -133,5 +150,5 @@
       <button type="button" class="import btn btn--ghost btn--block" (click)="importInput.click()">{{ 'start.import' | t }}</button>
       <input #importInput type="file" accept="application/json" (change)="onImport($event)" hidden />
     </div>
-  </div>
+  </section>
 </div>

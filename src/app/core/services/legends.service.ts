@@ -1,3 +1,5 @@
+import { PlayerLook } from '../../models/visual.model';
+import { setPlayerAppearance } from '../player-appearance';
 import { TIER_RARITY } from '../legends/cards';
 import { dnaForRarity } from '../rpg/player-dna';
 import { Injectable, computed, inject, signal } from '@angular/core';
@@ -106,6 +108,14 @@ export class LegendsService {
   /** The fixed challenges and this week's. */
   challenges() { const state = this.stateSignal(); return state ? sbcList(state) : []; }
   duplicates(): string[] { const state = this.stateSignal(); return state ? surplusDuplicates(state) : []; }
+  setAppearance(cardId: string, look: PlayerLook | null): void {
+    if (!this.stateSignal()?.cards.some(card => card.id === cardId)) return;
+    this.mutate(draft => {
+      const card = draft.cards.find(entry => entry.id === cardId);
+      if (card) setPlayerAppearance(card.player, look);
+    });
+  }
+
   setSlot(slotIndex: number, cardId: string | null) { return this.mutate((draft) => setSlot(draft, slotIndex, cardId)) ?? { ok: false }; }
   setFormation(formationId: string): void { this.mutate((draft) => setFormation(draft, formationId)); }
   autoBuild(): void { this.mutate((draft) => { draft.squad = autoBuild(draft.cards, draft.squad.formationId); }); }

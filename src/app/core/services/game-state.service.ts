@@ -1,3 +1,5 @@
+import { PlayerLook } from '../../models/visual.model';
+import { setPlayerAppearance } from '../player-appearance';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { GameState } from '../../models/game.model';
 import { Team } from '../../models/team.model';
@@ -166,6 +168,18 @@ export class GameStateService {
     draft.updatedAt = Date.now();
     this.state.set(draft);
     if (draft.settings.autoSave) this.scheduleSave(draft);
+  }
+
+  setAppearance(playerId: string, look: PlayerLook | null): void {
+    const game = this.state();
+    if (!game || (!this.squad().some(player => player.id === playerId) &&
+        !game.academy?.prospects.some(player => player.id === playerId))) return;
+    this.mutate(draft => {
+      const club = draft.teams.find(team => team.id === draft.clubId);
+      const player = club?.players.find(entry => entry.id === playerId) ??
+        draft.academy?.prospects.find(entry => entry.id === playerId);
+      if (player) setPlayerAppearance(player, look);
+    });
   }
 
   /**

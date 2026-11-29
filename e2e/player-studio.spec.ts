@@ -5,10 +5,13 @@ test('procedural studio shares portraits and changes identity, kits and animatio
   test.setTimeout(90_000);
   const errors = collectErrors(page);
   await page.goto('/');
-  await page.getByRole('link', {name:/spieler entdecken|meet the players/i}).click();
+  await Promise.all([
+    page.waitForURL('**/players', { timeout: 30_000 }),
+    page.getByRole('link', { name: /spieler entdecken|meet the players/i }).click(),
+  ]);
   await expect(page.getByRole('heading',{name:/jeder spieler/i})).toBeVisible();
   const canvas = page.getByRole('img', {name:'Animierte 3D-Spieleransicht'});
-  await expect(page.locator('canvas')).toHaveAttribute('data-ready','true');
+  await expect(canvas).toHaveAttribute('data-ready','true');
   const portrait = page.getByAltText('Portrait der ausgewählten Spielfigur');
   await expect(portrait).toHaveAttribute('src',/^data:image\/png/, {timeout:30_000});
   const first = await portrait.getAttribute('src');
@@ -31,7 +34,43 @@ test('procedural studio shares portraits and changes identity, kits and animatio
   const stage = await page.locator('.stage').boundingBox();
   expect(stage!.y + stage!.height).toBeLessThanOrEqual((page.viewportSize()?.height ?? 0) + 1);
   await expect(page.getByLabel('Spieler-Seed')).toHaveValue('7');
-  await page.getByRole('link',{name:/auf den platz/i}).click();
+  await Promise.all([
+    page.waitForURL('**/play', { timeout: 30_000 }),
+    page.getByRole('link', { name: /auf den platz/i }).click(),
+  ]);
   await expect(page.locator('canvas[aria-label="Live football pitch"]')).toHaveAttribute('data-renderer','three-webgl2',{timeout:30_000});
+  expect(errors).toEqual([]);
+});
+
+test('shows the collar and wrists in motion with short sleeves, long sleeves and keeper gloves', { tag: '@cross' }, async ({ page }, info) => {
+  const errors = collectErrors(page);
+  await page.goto('/players');
+  const figure = page.locator('canvas[data-ready="true"]');
+  await expect(figure).toBeVisible();
+  await page.getByRole('button', { name: 'Spieler 6', exact: true }).click();
+  await page.getByText('Ausrüstung', { exact: true }).click();
+  const sleeves = page.getByLabel('Ärmel', { exact: true });
+  const rotation = page.getByLabel('Ansicht drehen', { exact: true });
+  const timeline = page.getByLabel('Bewegungsablauf', { exact: true });
+  const capture = async (pose: string, angle: string, time: string, name: string) => {
+    await page.getByRole('button', { name: pose, exact: true }).click();
+    await rotation.fill(angle);
+    await timeline.fill(time);
+    await expect(page.getByRole('button', { name: /abspielen/i })).toBeVisible();
+    await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+    await figure.screenshot({ path: info.outputPath(`${name}.png`), style: '.transport { visibility: hidden }' });
+  };
+  await page.getByRole('button', { name: 'Nahaufnahme', exact: true }).click();
+  await sleeves.selectOption({ label: 'Kurz' });
+  await expect(page.locator('.traits')).not.toContainText('Unterziehshirt');
+  await capture('Sprinten', '0', '0.24', 'kurzarm-sprint');
+  await capture('Torjubel', '55', '0.36', 'kurzarm-jubel');
+  await sleeves.selectOption({ label: 'Lang' });
+  await capture('Sprinten', '0', '0.24', 'langarm-sprint');
+  await page.getByLabel('Handgelenktape', { exact: true }).selectOption({ label: 'Beidseitig' });
+  await capture('Torjubel', '55', '0.36', 'langarm-mit-tape');
+  await page.getByLabel('Handgelenktape', { exact: true }).selectOption({ label: 'Keins' });
+  await page.getByLabel('Position', { exact: true }).selectOption('GK');
+  await capture('Fangen', '42', '0.22', 'langarm-torwart');
   expect(errors).toEqual([]);
 });

@@ -6,6 +6,7 @@ import { resolveMatchKits, MatchKitSelection } from '../../core/kit-visuals';
 import { contrastRatio, contrastText, hash32 } from '../../core/visual-identity';
 import { HeroShot, ReplayShot, celebrationShot } from './replay-director';
 import { MatchRenderFrame, MatchRenderState, MatchSnapshot, PlayerRuntimeSnapshot } from '../../models/match.model';
+import { Player } from '../../models/player.model';
 import { MATCH_TICK } from '../../core/football/match-types';
 import { RefereeRig } from './animation/referee';
 import { GpuTimer } from './gpu-timer';
@@ -13,11 +14,11 @@ import { decideQuality } from './quality-policy';
 import { DEFAULT_GRAPHICS_PREFS, GraphicsPrefs } from '../../core/graphics-prefs';
 import { loadClipSet } from './animation/clip-store';
 import { createPlayerVisualIdentity } from '../../core/visual-identity';
-import { celebrationVariant, createProceduralFootballer, poseFootballer, ProceduralFootballer } from './three-player.factory';
+import { celebrationVariant, createPlayerFootballer, createProceduralFootballer, FootballerDetail, poseFootballer, ProceduralFootballer } from './three-player.factory';
 import { setFootballerRim } from './player-material';
-import { PlayerMarks, breathDue, farFigure, markPlayer, newMarks } from './player-traces';
+import { PlayerMarks, breathDue, figureDetail, markPlayer, newMarks } from './player-traces';
 import { interpolateThreeFrame, playerInCameraSpace, RenderInterpolationScratch } from './three-render-state';
-import { usesSoftwareGraphics } from './graphics-capabilities';
+import { graphicsAdapter } from './graphics-capabilities';
 import { advanceBroadcastCamera } from './broadcast-camera';
 import { RenderCadence } from './render-cadence';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -144,6 +145,10 @@ export class ThreePitchRenderer {
   private readonly models = new Map<string, ProceduralFootballer>();
   /** What the match has left on each player (mud, wet cloth, sweat) and whether he is drawn as the distant figure. */
   private readonly marks = new Map<string, PlayerMarks>();
+  private readonly figureFeet = new THREE.Vector3();
+  private readonly figureHead = new THREE.Vector3();
+  private readonly replayMarks = { mud: 0, wet: 0, sweat: 0, seed: 0 };
+  private lastLiveTraceTick = -1;
   /** Breath in the cold: a few soft puffs in front of the players' faces. */
   private readonly breath: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   private readonly breathLife = new Float32Array(40);
@@ -239,6 +244,7 @@ export class ThreePitchRenderer {
   private stableSamples = 0;
   private downgrades = 0;
   private readonly software: boolean;
+  private readonly integratedAuto: boolean;
   private readonly cadence: RenderCadence;
   private pixelRatio: number;
   private width = 1280;
@@ -295,9 +301,11 @@ export class ThreePitchRenderer {
 
   constructor(private readonly canvas: HTMLCanvasElement, private readonly prefs: GraphicsPrefs = DEFAULT_GRAPHICS_PREFS) {
     this.mobile = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    this.quality = prefs.quality !== 'auto' ? prefs.quality : this.mobile ? 'balanced' : 'high';
-    this.software=usesSoftwareGraphics();
+    const adapter = graphicsAdapter();
+    this.software = adapter.software;
     this.adaptive = prefs.quality === 'auto';
+    this.integratedAuto = this.adaptive && adapter.integrated;
+    this.quality = prefs.quality !== 'auto' ? prefs.quality : this.mobile || this.integratedAuto ? 'balanced' : 'high';
     this.pixelRatio = this.pixelRatioFor(this.quality);
     this.cadence=new RenderCadence(prefs.frameCap > 0 ? 1 / prefs.frameCap : this.software ? 1 / 30 : 0);
     if (this.software) { this.quality = 'low'; this.pixelRatio = .35; }
@@ -472,7 +480,11 @@ export class ThreePitchRenderer {
     await loadClipSet();
     if (this.disposed) return;
     this.ensureMatch(match);
+    for (const side of ['home', 'away'] as const) {
+      for (const player of match.benchFor(side)) this.ensurePlayerModel(match, player, side);
+    }
     this.updateCamera(match, match.renderState(), 1, false);
+    for (const model of this.models.values()) model.mesh.visible = true;
     await this.renderer.compileAsync(this.scene, this.camera);
     if (this.disposed) return;
     // Upload every rig and stadium mesh before play, including ones outside the opening view.
@@ -481,8 +493,38 @@ export class ThreePitchRenderer {
     warmCamera.position.set(0,130,0);warmCamera.lookAt(0,0,0);
     const culling=new Map<THREE.Object3D,boolean>();
     this.scene.traverse(object=>{culling.set(object,object.frustumCulled);object.frustumCulled=false;});
-    try {this.renderer.setRenderTarget(warmTarget);this.renderer.render(this.scene,warmCamera);}
-    finally {this.renderer.setRenderTarget(null);warmTarget.dispose();culling.forEach((value,object)=>object.frustumCulled=value);}
+    const levels: FootballerDetail[] = ['far', 'medium'];
+    if (this.ceilingQuality !== 'low' && !this.software) levels.push('near');
+    const shadows = this.renderer.shadowMap;
+    const { autoUpdate, needsUpdate } = shadows;
+    shadows.autoUpdate = false;
+    // PCF shaders need a populated depth comparison texture on their first draw.
+    // Build it once before reusing it across the remaining warm-up passes.
+    shadows.needsUpdate = shadows.enabled && this.sun.shadow.map === null;
+    try {
+      for (const level of levels) {
+        let warmed = 0;
+        for (const model of this.models.values()) {
+          model.mesh.visible = true;
+          model.setDetail(level);
+          if (level !== 'medium' && ++warmed % 8 === 0) {
+            await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+            if (this.disposed) return;
+          }
+        }
+        this.renderer.setRenderTarget(warmTarget);
+        this.renderer.render(this.scene, warmCamera);
+        this.renderer.setRenderTarget(null);
+      }
+    } finally {
+      this.renderer.setRenderTarget(null);
+      shadows.autoUpdate = autoUpdate;
+      shadows.needsUpdate = needsUpdate;
+      warmTarget.dispose();
+      culling.forEach((value, object) => object.frustumCulled = value);
+      for (const model of this.models.values()) model.setDetail('medium');
+      for (const marks of this.marks.values()) marks.detail = 'medium';
+    }
     // Upload geometry, bone textures and shadow targets before the match clock starts.
     const state = match.renderState();
     const warm = () => intro ? this.renderIntro(match, 0, 1 / 60) : this.render(match, { previous: state, current: state, alpha: 1, deltaSeconds: 1 / 60 });
@@ -555,6 +597,9 @@ export class ThreePitchRenderer {
     const simDt = tickDelta > 0 && tickDelta <= 12 ? tickDelta * MATCH_TICK : 0;
     this.poseClock += simDt;
     this.ensureMatch(match);
+    const liveTicks = !replay && this.lastLiveTraceTick >= 0 ? state.tick - this.lastLiveTraceTick : 0;
+    if (!replay) this.lastLiveTraceTick = state.tick;
+    const traceDt = liveTicks > 0 && liveTicks <= 12 ? liveTicks * MATCH_TICK : 0;
     this.updateCamera(match, state, dt, !!replay);
     this.camera.updateMatrixWorld();
     this.cullFrustum.setFromProjectionMatrix(this.cullMatrix.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));
@@ -587,16 +632,29 @@ export class ThreePitchRenderer {
       model.mesh.visible = player.active;
       if (!player.active) continue;
       model.mesh.position.set((player.x - FIELD_LENGTH / 2) * mirror, 0, player.y - FIELD_WIDTH / 2);
+      const marks = this.marks.get(player.id) ?? newMarks(this.marks, player.id, model.recipe.seed);
+      if (!replay && !this.software) {
+        if (traceDt > 0) markPlayer(marks, player.action, state.tick - player.actionStartedTick,
+          player.fitness, match.config.weather, traceDt, player.actionStartedTick);
+        marks.history.record(state.tick, marks);
+      }
       this.cullSphere.center.copy(model.mesh.position).setY(1);
       if (!this.cullFrustum.intersectsSphere(this.cullSphere)) { model.mesh.visible = false; continue; }
       model.mesh.rotation.y = Math.atan2(player.facingX * mirror, player.facingY);
-      const marks = this.marks.get(player.id) ?? newMarks(this.marks, player.id, model.recipe.seed);
-      // Far players are drawn as the simplified figure; the switch has a margin, so nobody flickers at the border.
-      const far = farFigure(marks.far, this.camera.position.distanceTo(model.mesh.position));
-      if (far !== marks.far) { marks.far = far; model.setDetail(!far); }
-      if (!replay && simDt > 0) {
-        if (markPlayer(marks, player.action, state.tick - player.actionStartedTick, player.fitness, match.config.weather, simDt)) model.setTraces(marks);
-        if (cold && breathDue(marks, simDt, Math.hypot(player.vx, player.vy))) this.spawnBreath(model.mesh.position.x + player.facingX * mirror * 0.22, model.recipe.height - 0.14, model.mesh.position.z + player.facingY * 0.22);
+      const feet = this.figureFeet.copy(model.mesh.position).project(this.camera);
+      const head = this.figureHead.copy(model.mesh.position).setY(model.recipe.height).project(this.camera);
+      const pixels = Math.abs(head.y - feet.y) * this.height * .5;
+      const detail = figureDetail(marks.detail, pixels, this.quality !== 'low' && !this.software);
+      if (detail !== marks.detail) {
+        marks.detail = detail;
+        model.setDetail(detail);
+      }
+      if (!this.software) {
+        this.replayMarks.seed = marks.seed;
+        model.setTraces(replay ? marks.history.sample(state.tick, this.replayMarks) : marks);
+      }
+      if (!replay && traceDt > 0) {
+        if (cold && breathDue(marks, traceDt, Math.hypot(player.vx, player.vy))) this.spawnBreath(model.mesh.position.x + player.facingX * mirror * 0.22, model.recipe.height - 0.14, model.mesh.position.z + player.facingY * 0.22);
         // A knee slide after a goal leaves its track in the grass.
         if (player.action === 'celebrate' && celebrationVariant(model) === 1 && state.tick - player.actionStartedTick < 60 && Math.hypot(player.vx, player.vy) > 0.6) { stampScuff(this.scuff, player.x, player.y, FIELD_LENGTH, FIELD_WIDTH, 30); this.scuffDirty = true; }
       }
@@ -748,7 +806,10 @@ export class ThreePitchRenderer {
   private pixelRatioFor(quality: PitchQuality): number {
     if (this.software) return 0.35;
     const cap = quality === 'high' ? 1.75 : quality === 'balanced' ? (this.mobile ? 1.35 : 1.25) : 0.85;
-    return Math.min(window.devicePixelRatio || 1, cap) * this.prefs.renderScale;
+    // Allow room for post-processing on integrated GPUs. Crossing the GPU budget repeatedly
+    // also reallocates render targets when adaptive quality steps down.
+    const adapterCap = this.integratedAuto ? quality === 'low' ? .65 : .75 : cap;
+    return Math.min(window.devicePixelRatio || 1, cap, adapterCap) * this.prefs.renderScale;
   }
 
   /**
@@ -1072,13 +1133,15 @@ export class ThreePitchRenderer {
     if (this.matchId !== match.matchId) {
       this.matchId = match.matchId;
       this.cameraInitialized=false;
-      this.kits = resolveMatchKits(match.home, match.away);
+      const kitOverride = this.cosmetics.kit ? { side: match.controlledSide, pattern: this.cosmetics.kit } : undefined;
+      this.kits = resolveMatchKits(match.home, match.away, kitOverride);
       // A shirt close to the panel colour gets a strong rim, every other one a hairline.
       const dot = (shirt: string) => ({ fill: shirt, rim: contrastText(shirt), weight: contrastRatio(shirt, '#0a1a21') < 3 ? 1.2 : 0.6 });
       this.mapDots = { home: dot(this.kits.home.shirt), away: dot(this.kits.away.shirt) };
       for (const model of this.models.values()) model.destroy();
       this.models.clear();
       this.marks.clear();
+      this.lastLiveTraceTick = -1;
       this.breathLife.fill(0);
       this.referee?.destroy();
       this.referee = null;
@@ -1102,29 +1165,31 @@ export class ThreePitchRenderer {
       this.goalTime = -100;
       this.canvas.dataset['quality'] = this.quality;
     }
-    for (const actor of match.actors) {
-      if (this.models.has(actor.player.id)) continue;
-      const kit = actor.player.positionGroup === 'GK'
-        ? actor.side === 'home' ? this.kits!.homeGoalkeeper : this.kits!.awayGoalkeeper
-        : actor.side === 'home' ? this.kits!.home : this.kits!.away;
-      // The managed club's outfield players may wear a kit pattern and a cheer from the Legends Path.
-      const mine = actor.side === match.controlledSide && actor.player.positionGroup !== 'GK';
-      const shown = mine && this.cosmetics.kit ? { ...kit, pattern: this.cosmetics.kit } : kit;
-      const model = createProceduralFootballer(actor.player.visuals, shown, actor.player.kitNumber, actor.player.positionGroup === 'GK', actor.player.foot === 'Left',this.software, actor.player.lastName);
-      if (actor.side === match.controlledSide && this.cosmetics.cheer !== undefined) model.cheer = this.cosmetics.cheer;
-      this.models.set(actor.player.id, model);
-      this.hudInfo.set(actor.player.id, { number: actor.player.kitNumber, keeper: actor.player.positionGroup === 'GK' });
-      this.playerNames.set(actor.player.id, (actor.player.lastName || actor.player.firstName).toLocaleUpperCase());
-      this.scene.add(model.mesh);
-      const rarity = dnaOf(actor.player).rarity;
-      if (atLeast(rarity, AURA_FROM)) this.auraRarity.set(actor.player.id, rarity);
-    }
+    for (const actor of match.actors) this.ensurePlayerModel(match, actor.player, actor.side);
     if (!this.referee && !this.software && this.quality !== 'low') {
       const black = { ...this.kits!.home, shirt: '#151515', secondary: '#151515', trim: '#e9c46a', shorts: '#151515', socks: '#151515', number: '#151515' };
       const model = createProceduralFootballer(createPlayerVisualIdentity(`referee-${match.matchId}`), black, 0, false, false, this.software, '');
       this.scene.add(model.mesh);
       this.referee = new RefereeRig(model);
     }
+  }
+
+  private ensurePlayerModel(match: ArcadeMatch, player: Player, side: 'home' | 'away'): void {
+    if (this.models.has(player.id)) return;
+    const kit = player.positionGroup === 'GK'
+      ? side === 'home' ? this.kits!.homeGoalkeeper : this.kits!.awayGoalkeeper
+      : side === 'home' ? this.kits!.home : this.kits!.away;
+    const team = side === 'home' ? match.home : match.away;
+    const model = createPlayerFootballer(player, kit, this.software, team.tactics.captainId === player.id, 'medium',
+      { design: team.visuals.crest, shortName: team.shortName });
+    if (side === match.controlledSide && this.cosmetics.cheer !== undefined) model.cheer = this.cosmetics.cheer;
+    this.models.set(player.id, model);
+    this.hudInfo.set(player.id, { number: player.kitNumber, keeper: player.positionGroup === 'GK' });
+    this.playerNames.set(player.id, (player.lastName || player.firstName).toLocaleUpperCase());
+    model.mesh.visible = false;
+    this.scene.add(model.mesh);
+    const rarity = dnaOf(player).rarity;
+    if (atLeast(rarity, AURA_FROM)) this.auraRarity.set(player.id, rarity);
   }
 
   /**
@@ -1514,9 +1579,9 @@ export class ThreePitchRenderer {
     ctx.font = `700 ${11 * s}px ${HUD_FONT}`;
     ctx.lineWidth = 3 * s;
     ctx.strokeStyle = 'rgba(5,15,22,.85)';
-    ctx.strokeText(actor.player.lastName.toUpperCase(), x, y - 7 * s);
+    ctx.strokeText((actor.player.lastName || actor.player.firstName).toUpperCase(), x, y - 7 * s);
     ctx.fillStyle = '#f5f6e9';
-    ctx.fillText(actor.player.lastName.toUpperCase(), x, y - 7 * s);
+    ctx.fillText((actor.player.lastName || actor.player.firstName).toUpperCase(), x, y - 7 * s);
     const width = 44 * s, height = 4 * s;
     ctx.fillStyle = 'rgba(5,15,22,.78)';
     ctx.fillRect(x - width / 2 - s, y - s, width + 2 * s, height + 2 * s);

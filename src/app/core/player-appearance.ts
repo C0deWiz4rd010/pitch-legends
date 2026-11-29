@@ -1,0 +1,156 @@
+import { Player } from '../models/player.model';
+import { PlayerLook, PlayerVisualIdentity, PLAYER_HAIR_STYLES, RunStyle } from '../models/visual.model';
+import { createPlayerStyle } from './player-style';
+import { BOOT_LOOKS } from './rpg/equipment';
+import { createPlayerVisualIdentity, hash32 } from './visual-identity';
+import { HAIR_CATALOG, HairFamily } from '../data/player-look-catalog';
+
+export const SKIN_COLORS = ['#f5d0a9', '#e9b989', '#d99a68', '#bf7b50', '#9b5c3d', '#75422f', '#573126', '#35221f'];
+export const HAIR_COLORS = ['#17141d', '#2c1b18', '#4b2e24', '#71462b', '#9b673d', '#c89b62', '#d9c6a2', '#702c32'];
+export const BODY_FRAMES = ['lean', 'balanced', 'powerful', 'compact'] as const;
+export const PLAYER_HEIGHT_MIN = 169;
+export const PLAYER_HEIGHT_MAX = 193;
+const HEIGHT_RANGE = PLAYER_HEIGHT_MAX - PLAYER_HEIGHT_MIN + 1;
+export const RUN_STYLES = ['tight', 'balanced', 'wide'] as const;
+export const BOOT_STYLES = ['classic', 'stripes', 'two-tone', 'neon-sole', 'collar'] as const;
+export const SOCK_STYLES = ['high', 'low', 'over-knee'] as const;
+export const FACE_WEAR = ['none', 'goggles', 'nose-strip', 'eye-black'] as const;
+export const HEAD_WEAR = ['none', 'headband', 'protective-cap'] as const;
+export const WRIST_TAPE = ['none', 'left', 'right', 'both'] as const;
+
+export type LookGroup = Exclude<keyof PlayerLook, 'version'>;
+export const LOOK_GROUPS: readonly LookGroup[] = ['face', 'hair', 'body', 'gear', 'motion'];
+
+export function createPlayerLook(identity: PlayerVisualIdentity): PlayerLook {
+  const style = createPlayerStyle(identity);
+  const roll = (trait: string) => hash32(`${identity.seed}|look-v1|${trait}`);
+  const index = (value: number, count: number, trait: string) =>
+    Number.isInteger(value) && value >= 0 && value < count ? value : roll(trait) % count;
+  return {
+    version: 1,
+    face: {
+      shape: index(identity.headShape, 8, 'shape'), skin: index(identity.skinTone, SKIN_COLORS.length, 'skin'), nose: roll('nose') % 4,
+      eyes: roll('eyes') % 4, brows: roll('brows') % 4, detailSeed: roll('details'),
+    },
+    hair: {
+      style: index(identity.hairStyle, PLAYER_HAIR_STYLES.length, 'hair'),
+      color: index(identity.hairColor, HAIR_COLORS.length, 'hair-color'), beard: index(identity.facialHair, 6, 'beard'),
+    },
+    body: { frame: style.frame, heightCm: PLAYER_HEIGHT_MIN + hash32(`${identity.seed}|footballer-3d-v1`) % HEIGHT_RANGE },
+    gear: {
+      shirt: style.shirt, socks: style.socks, longSleeves: identity.longSleeves === true, underShorts: style.underShorts,
+      headwear: HEAD_WEAR.includes(identity.headAccessory) ? identity.headAccessory : 'none',
+      tape: WRIST_TAPE.includes(identity.wristTape) ? identity.wristTape : 'none', boot: style.boots,
+      bootColor: /^#[0-9a-f]{6}$/i.test(identity.bootColor) ? identity.bootColor : '#171b22',
+      gloves: index(identity.goalkeeperGloves, 6, 'gloves'), facewear: style.face,
+    },
+    motion: { run: RUN_STYLES[roll('run') % RUN_STYLES.length] },
+  };
+}
+
+export function normalizePlayerLook(value: unknown, fallback: PlayerLook): PlayerLook {
+  if (!value || typeof value !== 'object' || (value as Partial<PlayerLook>).version !== 1) return fallback;
+  const look = value as Partial<PlayerLook>;
+  const bootColor = look.gear?.bootColor;
+  const height = look.body?.heightCm;
+  const index = (input: unknown, size: number, other: number) =>
+    typeof input === 'number' && Number.isInteger(input) && input >= 0 && input < size ? input : other;
+  const option = <T>(input: unknown, list: readonly T[], other: T): T => list.includes(input as T) ? input as T : other;
+  return {
+    version: 1,
+    face: {
+      shape: index(look.face?.shape, 8, fallback.face.shape),
+      skin: index(look.face?.skin, SKIN_COLORS.length, fallback.face.skin),
+      nose: index(look.face?.nose, 4, fallback.face.nose),
+      eyes: index(look.face?.eyes, 4, fallback.face.eyes),
+      brows: index(look.face?.brows, 4, fallback.face.brows),
+      detailSeed: index(look.face?.detailSeed, 2 ** 32, fallback.face.detailSeed),
+    },
+    hair: {
+      style: index(look.hair?.style, PLAYER_HAIR_STYLES.length, fallback.hair.style),
+      color: index(look.hair?.color, HAIR_COLORS.length, fallback.hair.color),
+      beard: index(look.hair?.beard, 6, fallback.hair.beard),
+    },
+    body: {
+      frame: option(look.body?.frame, BODY_FRAMES, fallback.body.frame),
+      heightCm: typeof height === 'number' && Number.isInteger(height) && height >= PLAYER_HEIGHT_MIN && height <= PLAYER_HEIGHT_MAX
+        ? height : fallback.body.heightCm,
+    },
+    gear: {
+      shirt: option(look.gear?.shirt, ['loose', 'tucked'], fallback.gear.shirt),
+      socks: option(look.gear?.socks, SOCK_STYLES, fallback.gear.socks),
+      longSleeves: typeof look.gear?.longSleeves === 'boolean' ? look.gear.longSleeves : fallback.gear.longSleeves,
+      underShorts: typeof look.gear?.underShorts === 'boolean' ? look.gear.underShorts : fallback.gear.underShorts,
+      headwear: option(look.gear?.headwear, HEAD_WEAR, fallback.gear.headwear),
+      tape: option(look.gear?.tape, WRIST_TAPE, fallback.gear.tape),
+      boot: option(look.gear?.boot, BOOT_STYLES, fallback.gear.boot),
+      bootColor: typeof bootColor === 'string' && /^#[0-9a-f]{6}$/i.test(bootColor) ? bootColor.toLowerCase() : fallback.gear.bootColor,
+      gloves: index(look.gear?.gloves, 6, fallback.gear.gloves),
+      facewear: option(look.gear?.facewear, FACE_WEAR, fallback.gear.facewear),
+    },
+    motion: { run: option<RunStyle>(look.motion?.run, RUN_STYLES, fallback.motion.run) },
+  };
+}
+
+export function resolvePlayerLook(identity: PlayerVisualIdentity, override?: PlayerLook, equipmentLook?: string): PlayerLook {
+  const base = createPlayerLook(identity);
+  const look = normalizePlayerLook(override, base);
+  const bootColor = BOOT_LOOKS.find(option => option.id === equipmentLook)?.color;
+  return bootColor ? { ...look, gear: { ...look.gear, bootColor } } : look;
+}
+
+export function rollPlayerLook(
+  seed: number,
+  current?: PlayerLook,
+  groups: readonly LookGroup[] = LOOK_GROUPS,
+  options: { hairFamily?: HairFamily; varyFromCurrent?: boolean } = {},
+): PlayerLook {
+  const identity = createPlayerVisualIdentity(`builder-${seed}`);
+  const rolled = createPlayerLook(identity);
+  const vary = options.varyFromCurrent !== false;
+  if (groups.includes('hair')) {
+    const family = options.hairFamily;
+    const choices = family ? HAIR_CATALOG.filter(cut => cut.family === family) : HAIR_CATALOG;
+    const index = hash32(`${seed}|all-hair`) % choices.length;
+    const cut = choices[index];
+    rolled.hair.style = vary && cut.id === current?.hair.style ? choices[(index + 1) % choices.length].id : cut.id;
+    if (family && rolled.gear.headwear === 'protective-cap') rolled.gear.headwear = 'none';
+  }
+  if (!current) return rolled;
+  if (vary && rolled.face.shape === current.face.shape) rolled.face.shape = (rolled.face.shape + 1) % 8;
+  if (vary && rolled.body.frame === current.body.frame) rolled.body.frame = BODY_FRAMES[(BODY_FRAMES.indexOf(rolled.body.frame) + 1) % BODY_FRAMES.length];
+  if (vary && rolled.motion.run === current.motion.run) rolled.motion.run = RUN_STYLES[(RUN_STYLES.indexOf(rolled.motion.run) + 1) % RUN_STYLES.length];
+  if (!groups.includes('hair') && current.hair.style !== 0 && current.gear.headwear !== 'protective-cap' &&
+      rolled.gear.headwear === 'protective-cap') rolled.gear.headwear = current.gear.headwear;
+  return {
+    version: 1,
+    face: groups.includes('face') ? rolled.face : current.face,
+    hair: groups.includes('hair') ? rolled.hair : current.hair,
+    body: groups.includes('body') ? rolled.body : current.body,
+    gear: groups.includes('gear') ? rolled.gear : current.gear,
+    motion: groups.includes('motion') ? rolled.motion : current.motion,
+  };
+}
+
+export function setPlayerAppearance(player: Player, look: PlayerLook | null): void {
+  if (look) player.appearanceOverride = normalizePlayerLook(look, createPlayerLook(player.visuals));
+  else delete player.appearanceOverride;
+}
+
+/** Nearby teammates need perceptually different outlines, even in the same kit. */
+export function diversifySquadLooks(players: readonly Player[]): void {
+  const signatures = new Set<string>();
+  for (const player of players) {
+    for (let attempt = 0; attempt < 8; attempt++) {
+      const { headShape, hairStyle, facialHair } = player.visuals;
+      const signature = `${headShape}|${hairStyle}|${facialHair >= 4 ? 'beard' : 'face'}`;
+      if (!signatures.has(signature) || attempt === 7) {
+        signatures.add(signature);
+        break;
+      }
+      const seed = hash32(`${player.visuals.seed}|squad-look|${attempt}`);
+      player.visuals.headShape = seed % 8;
+      player.visuals.hairStyle = (seed >>> 5) % PLAYER_HAIR_STYLES.length;
+    }
+  }
+}

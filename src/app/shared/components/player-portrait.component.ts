@@ -29,15 +29,20 @@ export class PlayerPortraitComponent {
   readonly player = input.required<Player>();
   readonly team = input<Team>();
   readonly size = input(64);
+  readonly thumbnail = input(false);
   protected readonly src = signal('');
 
   constructor() {
     effect((onCleanup) => {
+      const player = this.player();
+      const team = this.team() ?? this.gameState.game()?.teams.find((candidate) => candidate.players.some((member) => member.id === player.id));
+      if (this.thumbnail()) {
+        this.src.set(this.portraits.thumbnail(player, team));
+        return;
+      }
       let active = true;
       const request = new AbortController();
       onCleanup(() => { active = false; request.abort(); });
-      const player = this.player();
-      const team = this.team() ?? this.gameState.game()?.teams.find((candidate) => candidate.players.some((member) => member.id === player.id));
       this.src.set('');
       void this.portraits.portrait(player, team, request.signal).then((src) => {
         if (active && this.player().id === player.id) this.src.set(src);

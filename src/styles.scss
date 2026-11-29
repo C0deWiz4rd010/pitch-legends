@@ -223,15 +223,15 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
   .card { padding: 14px; }
 }
 
-@media (max-width: 1024px) and (orientation: landscape) and (pointer: coarse) {
+@media (orientation: landscape) and (pointer: coarse) {
   body.match-immersive {
     overscroll-behavior: none;
-    touch-action: none;
   }
 
   body.match-immersive app-root .layout,
   body.match-immersive app-root .main,
-  body.match-immersive app-root .content {
+  body.match-immersive app-root .content,
+  body.match-immersive app-root .standalone-play {
     height: 100dvh;
     min-height: 0;
   }
@@ -254,7 +254,6 @@ body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after 
     height: 100%;
     min-height: 0;
     overflow: hidden;
-    touch-action: none;
   }
 }
 

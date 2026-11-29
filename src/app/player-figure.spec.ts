@@ -3,7 +3,7 @@ import { createPlayerVisualIdentity } from './core/visual-identity';
 import { createPracticeTeams } from './core/football/practice';
 import { createProceduralFootballer } from './features/match/three-player.factory';
 import { stackSurface } from './features/match/player-body';
-import { createPlayerStyle, styleTraits } from './features/match/player-style';
+import { createPlayerStyle, styleTraits } from './core/player-style';
 
 const kit = createPracticeTeams().home.visuals.kits.home;
 

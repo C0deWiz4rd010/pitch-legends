@@ -1,22 +1,22 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { KitDesign, PlayerVisualIdentity } from '../../models/visual.model';
-import { hash32, mixHex } from '../../core/visual-identity';
-import { PlayerStyle } from './player-style';
+import { KitDesign, PlayerLook, PlayerVisualIdentity, PLAYER_HAIR_STYLES } from '../../models/visual.model';
+import { mixHex } from '../../core/visual-identity';
+import { PlayerStyle } from '../../core/player-style';
+import { EYE_COLORS, HAIR_CATALOG } from '../../data/player-look-catalog';
 
 const TAU = Math.PI * 2;
-/** Iris colours; browns come up most often. */
-const EYES = ['#4a2f1c', '#3a2416', '#5b3a21', '#2b1d14', '#5d6f3a', '#3d6d94', '#6a5a3c', '#4a2f1c'];
 
-export const HAIR_STYLE_COUNT = 18;
-/** Names of the hair styles, in the order of `identity.hairStyle % 18` (also used by the tests). */
-export const HAIR_STYLES = ['bald', 'buzz', 'crop', 'afro', 'quiff', 'bun', 'mohawk', 'curls', 'side-part', 'ponytail', 'flat-top', 'dreads', 'spikes', 'long', 'slick-back', 'cornrows', 'curtains', 'band'] as const;
+export const HAIR_STYLES = PLAYER_HAIR_STYLES;
+export const HAIR_STYLE_COUNT = HAIR_STYLES.length;
 export const BEARD_STYLES = ['none', 'stubble', 'moustache', 'goatee', 'short-beard', 'full-beard'] as const;
 
 export interface HeadContext {
   /** Adds a part in head space: the origin is the head joint, +Y up, +Z the face. */
   add(geometry: THREE.BufferGeometry, color: string, x: number, y: number, z: number, scale?: THREE.Vector3, rotation?: THREE.Euler): void;
   identity: PlayerVisualIdentity;
+  face: PlayerLook['face'];
+  distant?: boolean;
   /** What he wears on his face and ears; absent for plain figures. */
   style?: PlayerStyle;
   kit: KitDesign;
@@ -28,34 +28,73 @@ export interface HeadContext {
   compact: boolean;
 }
 
-/**
- * The skull as one smooth surface: a sphere narrowed towards the chin (squarer with a strong jaw), flattened at the
- * face, fuller at the back and a little flat on the crown.
- */
-export function headGeometry(jaw: number, compact: boolean): THREE.BufferGeometry {
-  const base = new THREE.SphereGeometry(1, compact ? 8 : 16, compact ? 6 : 12);
+const FACES = [
+  { jaw: .22, cheek: .91, temple: .96, height: 1.04, eyeY: .11 },
+  { jaw: .52, cheek: 1.08, temple: 1.02, height: .96, eyeY: .13 },
+  { jaw: .96, cheek: 1.03, temple: 1.02, height: 1.00, eyeY: .08 },
+  { jaw: .38, cheek: 1.12, temple: .95, height: 1.00, eyeY: .16 },
+  { jaw: .37, cheek: .98, temple: 1.08, height: 1.04, eyeY: .04 },
+  { jaw: .81, cheek: .99, temple: .94, height: 1.02, eyeY: .10 },
+  { jaw: .10, cheek: 1.03, temple: 1.00, height: 1.01, eyeY: .14 },
+  { jaw: .65, cheek: 1.00, temple: 1.05, height: .95, eyeY: .07 },
+] as const;
+
+const EYE_FORMS = [
+  { spacing: .329, width: .126, opening: .048, tilt: .012 },
+  { spacing: .355, width: .135, opening: .065, tilt: .008 },
+  { spacing: .395, width: .143, opening: .052, tilt: .029 },
+  { spacing: .382, width: .144, opening: .036, tilt: .021 },
+] as const;
+
+const bell = (x: number, width: number) => Math.exp(-((x / width) ** 2));
+
+function sculpt(x: number, y: number, z: number, jaw: number, face?: PlayerLook['face']): [number, number, number] {
+  const shape = face ? FACES[face.shape] : undefined;
+  const lower = Math.max(0, -y - 0.05);
+  const width = 1 + (shape ? (shape.cheek - 1) * bell(y + .22, .47) + (shape.temple - 1) * bell(y - .48, .37) : 0);
+  const px = x * width * (1 - lower * lower * (.58 - jaw * .3));
+  let pz = z > 0 ? z * (.93 + .07 * Math.abs(y)) + lower * .12 : z * (1.05 + Math.max(0, y) * .05);
+  if (face && shape && z > 0) {
+    const eye = EYE_FORMS[face.eyes].spacing;
+    const socket = bell(Math.abs(x) - eye, .23) * bell(y - shape.eyeY, .16);
+    pz -= socket * .075;
+    pz += bell(Math.abs(x) - eye, .30) * bell(y - shape.eyeY - .22, .115) * (.035 + face.brows * .016);
+    pz += bell(Math.abs(x) - .51, .29) * bell(y + .23, .2) * .055;
+    const noseWidth = .11 + face.nose * .027;
+    pz += bell(x, noseWidth) * (bell(y + .04, .30) * .12 + bell(y + .23, .137) * (.23 + face.nose * .024));
+    pz += bell(Math.abs(x) - noseWidth, .095) * bell(y + .30, .07) * .092;
+    pz += bell(x, .35) * bell(y + .51, .14) * .15;
+    pz += bell(x, .42) * bell(y + .74, .14) * (.10 + jaw * .12);
+    pz -= bell(x, .31) * bell(y + .49, .035) * .024;
+  }
+  const py = y > .6 ? .6 + (y - .6) * .86 : y;
+  return [px, py * (shape?.height ?? 1), pz];
+}
+
+/** Shape the forehead, eyes, nose, cheeks and lower face on one surface. */
+export function headGeometry(jaw: number, compact: boolean, face?: PlayerLook['face'], distant = false): THREE.BufferGeometry {
+  const radial = distant ? 8 : compact ? 14 : face ? 32 : 16;
+  const vertical = distant ? 6 : compact ? 10 : face ? 24 : 12;
+  // Start on a seam facing away from the forehead, with a vertex on the nose bridge.
+  const base = new THREE.SphereGeometry(1, radial, vertical, Math.PI / 2);
   base.deleteAttribute('uv');
   const geometry = mergeVertices(base, 1e-4);
   base.dispose();
   const position = geometry.getAttribute('position');
   for (let index = 0; index < position.count; index++) {
-    let x = position.getX(index), y = position.getY(index), z = position.getZ(index);
-    const low = Math.max(0, -y - 0.05);
-    x *= 1 - low * low * (0.58 - jaw * 0.3);
-    if (z > 0) z = z * (0.93 + 0.07 * Math.abs(y)) + low * 0.12;
-    else z *= 1.05 + Math.max(0, y) * 0.05;
-    if (y > 0.6) y = 0.6 + (y - 0.6) * 0.86;
-    position.setXYZ(index, x, y, z);
+    position.setXYZ(index, ...sculpt(position.getX(index), position.getY(index), position.getZ(index), jaw, face));
   }
   geometry.computeVertexNormals();
   return geometry;
 }
 
-/** Everything above the collar: neck, skull, face, hair, beard and head wear. All of it rides rigidly on the head joint. */
+/** Everything above the collar rides on the head joint. */
 export function buildHead(c: HeadContext): void {
-  const { identity, skin, hair, compact } = c;
-  const W = c.headWidth * 0.52, D = c.headDepth * 0.5;
-  const seed = hash32(`${identity.seed}|face-v2`);
+  const { identity, skin, hair, compact, face, distant } = c;
+  const W = c.headWidth * .52, D = c.headDepth * .5;
+  const shape = FACES[face.shape];
+  const eyes = EYE_FORMS[face.eyes];
+  const seed = face.detailSeed;
   const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
   const ball = (color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, detail = 8) =>
     c.add(new THREE.SphereGeometry(1, compact ? 6 : detail, compact ? 4 : Math.max(5, detail - 2)), color, x, y, z, v(sx, sy, sz));
@@ -63,77 +102,137 @@ export function buildHead(c: HeadContext): void {
     c.add(new THREE.BoxGeometry(sx, sy, sz), color, x, y, z, undefined, new THREE.Euler(rx, ry, rz));
   const tube = (color: string, x: number, y: number, z: number, top: number, bottom: number, height: number, depth = 1, rx = 0, rz = 0) =>
     c.add(new THREE.CylinderGeometry(top, bottom, height, compact ? 6 : 10), color, x, y, z, v(1, 1, depth), new THREE.Euler(rx, 0, rz));
-  /** The upper part of a sphere that sits on the skull like a cap: `down` is how far it reaches (radians from the crown). */
-  const cap = (color: string, down: number, grow = 1, y = 0.018, lift = 0.158) =>
-    c.add(new THREE.SphereGeometry(1, compact ? 8 : 14, compact ? 4 : 6, 0, TAU, 0, down), color, 0, y, -0.012, v(W * 1.07 * grow, lift * grow, D * 1.13 * grow));
-
-  const shade = mixHex(skin, '#3a1f18', 0.16);
-  const lip = mixHex(skin, '#8a3b3b', 0.42);
-  const hairLight = mixHex(hair, '#ffffff', 0.16);
-  const hairDark = mixHex(hair, '#000000', 0.28);
-  const scalp = mixHex(skin, hair, 0.6);
-
-  // Neck and skull. The neck is a touch darker: it sits in the shadow of the jaw.
-  tube(shade, 0, -0.158, -0.004, 0.058, 0.07, 0.13);
-  const jaw = (identity.headShape % 4) / 3;
-  c.add(headGeometry(jaw, compact), skin, 0, -0.004, 0, v(W, 0.156, D));
-
-  // Ears, with the shadow of the inner ear.
-  for (const sign of [-1, 1]) {
-    ball(skin, sign * W * 0.99, -0.012, -0.012, 0.022, 0.042, 0.026);
-    if (!compact) ball(shade, sign * (W * 0.99 + 0.012), -0.014, -0.006, 0.008, 0.022, 0.013, 6);
-  }
-
-  // Eyes: set a little into the face under a lid, with a coloured iris, a pupil and a point of light.
-  const eyeColor = EYES[seed % EYES.length];
-  const eyeY = 0.016, eyeX = 0.047, eyeZ = D * 0.86;
-  const browTilt = ((seed >>> 6) % 5 - 2) * 0.06;
-  const browLift = ((seed >>> 9) % 3) * 0.004;
-  for (const sign of [-1, 1]) {
-    ball('#f6f3ea', sign * eyeX, eyeY, eyeZ, 0.026, 0.016, 0.012, 10);
-    ball(eyeColor, sign * (eyeX - 0.002), eyeY + 0.001, eyeZ + 0.008, 0.013, 0.0135, 0.006, 8);
-    ball('#11161c', sign * (eyeX - 0.002), eyeY + 0.001, eyeZ + 0.0115, 0.0066, 0.0072, 0.004, 6);
-    if (!compact) {
-      ball('#ffffff', sign * (eyeX - 0.002) + 0.005, eyeY + 0.007, eyeZ + 0.0135, 0.0028, 0.0028, 0.002, 5);
-      // Upper lid and the shadow under the brow.
-      c.add(new THREE.SphereGeometry(1, 10, 4, 0, TAU, 0, Math.PI * 0.3), skin, sign * eyeX, eyeY + 0.003, eyeZ - 0.002, v(0.032, 0.026, 0.017), new THREE.Euler(-0.35, 0, 0));
+  const cap: Cap = (color, down, grow = 1, y = .009, lift = .148) => {
+    const geometry = new THREE.SphereGeometry(1, compact ? 8 : 14, compact ? 4 : 6, 0, TAU, 0, down);
+    const points = geometry.getAttribute('position');
+    for (let i = 0; i < points.count; i++) {
+      const x = points.getX(i), z = points.getZ(i), h = points.getY(i);
+      // The hairline is higher at the temples and lower around the nape.
+      const line = (1 - Math.max(0, h)) * (-.13 + .39 * THREE.MathUtils.smoothstep(z, -.45, .8) + Math.abs(x) * .045);
+      points.setY(i, h + line);
+      points.setZ(i, z * (z < 0 ? 1.035 : 1));
     }
-    // Brows taper towards the temple and carry the expression.
-    slab(hairDark, sign * (eyeX + 0.002), 0.049 + browLift, eyeZ + 0.006, 0.05, 0.011, 0.012, 0, sign * -0.25, sign * (0.04 + browTilt));
-    if (!compact) slab(hairDark, sign * (eyeX + 0.029), 0.049 + browLift, eyeZ - 0.004, 0.02, 0.008, 0.01, 0, sign * -0.55, sign * (-0.14 + browTilt));
+    geometry.computeVertexNormals();
+    c.add(geometry, color, 0, y, -.006, v(W * 1.1 * grow, lift * shape.height * grow, D * 1.12 * grow));
+  };
+  const point = (x: number, y: number, depth = 0) => {
+    const z = Math.sqrt(Math.max(0, 1 - x * x - y * y));
+    const [px, py, pz] = sculpt(x, y, z, shape.jaw, face);
+    return v(px * W, py * .156 - .004, pz * D + depth);
+  };
+  const crownPoint: CrownPoint = (angle, polar, thickness) => {
+    const radius = Math.sin(polar);
+    const x = Math.cos(angle) * radius, y = Math.cos(polar), z = Math.sin(angle) * radius;
+    const [px, py, pz] = sculpt(x, y, z, shape.jaw, face);
+    return v(px * W + x * thickness, py * .156 - .004 + y * thickness, pz * D + z * thickness);
+  };
+  const fittedCrown: FittedCrown = (color, front, nape, volume, grain = 0, sweep = 0) => {
+    const geometry = new THREE.SphereGeometry(1, compact ? 12 : 26, compact ? 6 : 12, 0, TAU, 0, Math.PI / 2);
+    const vertices = geometry.getAttribute('position');
+    for (let i = 0; i < vertices.count; i++) {
+      const angle = Math.atan2(vertices.getZ(i), vertices.getX(i));
+      const fraction = Math.acos(THREE.MathUtils.clamp(vertices.getY(i), 0, 1)) / (Math.PI / 2);
+      const edge = THREE.MathUtils.lerp(nape, front, THREE.MathUtils.smoothstep(Math.sin(angle), -.72, .55))
+        + sweep * Math.cos(angle);
+      const texture = grain * Math.sin(angle * 7 + fraction * 10) * Math.sin(fraction * Math.PI);
+      const p = crownPoint(angle, fraction * edge, .004 + volume * (1 - fraction ** 3) + texture);
+      vertices.setXYZ(i, p.x, p.y, p.z);
+    }
+    geometry.computeVertexNormals();
+    c.add(geometry, color, 0, 0, 0);
+  };
+  /** An almond or oval on the face surface, tapered towards its ends. */
+  const patch = (color: string, x: number, y: number, width: number, height: number, depth: number, curve = 0, almond = false) => {
+    const center = point(x, y, depth);
+    const positions: number[] = center.toArray();
+    const order: number[] = [];
+    const segments = compact ? 8 : 12;
+    for (let step = 0; step < segments; step++) {
+      const phase = step / segments * TAU;
+      const u = Math.cos(phase), v = Math.sin(phase);
+      positions.push(...point(x + width * u, y + height * v * (almond ? Math.abs(v) : 1) + curve * u, depth).toArray());
+      order.push(0, step + 1, (step + 1) % segments + 1);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setIndex(order);
+    geometry.computeVertexNormals();
+    c.add(geometry, color, 0, 0, 0);
+  };
+
+  const shade = mixHex(skin, '#3a1f18', .19);
+  const lip = mixHex(skin, '#803b42', .29);
+  const hairLight = mixHex(hair, '#b9a897', .13);
+  const hairDark = mixHex(hair, '#08090d', .28);
+  const scalp = mixHex(skin, hair, .64);
+  c.add(headGeometry(shape.jaw, compact, face, distant), skin, 0, -.004, 0, v(W, .156, D));
+  if (!distant) {
+    for (const sign of [-1, 1]) {
+      ball(skin, sign * W * .94, -.019, -.019, .020, .032, .019);
+      if (!compact) ball(shade, sign * (W * .94 + .009), -.020, -.008, .010, .016, .009, 6);
+      const x = sign * eyes.spacing;
+      const y = shape.eyeY + (sign === 1 ? ((seed >>> 10) % 5 - 2) * .012 : 0);
+      const slant = sign * eyes.tilt;
+      const open = eyes.opening;
+      const irisX = x + (((seed >>> 6) % 5) - 2) * .004;
+      patch(mixHex(skin, '#312323', .44), x, y + .009, eyes.width * 1.09, open * 1.17, .006, slant, true);
+      patch('#c9bbb0', x, y, eyes.width, open, .007, slant, true);
+      patch(EYE_COLORS[seed % EYE_COLORS.length], irisX, y + .002, .057, open * .95, .009);
+      patch('#19161a', irisX, y + .005, .032, open * .66, .010);
+      if (!compact) patch('#e6d9c9', irisX - .014, y + open * .32, .012, .010, .011);
+      const browAngle = slant + sign * (face.brows - 1.5) * .020;
+      patch(hairDark, x + sign * .009, y + .147, eyes.width * 1.23, .020 + face.brows * .005, .007, browAngle, true);
+    }
+    if (!compact) {
+      const noseWidth = .107 + face.nose * .022;
+      const nostril = mixHex(skin, '#432a24', .38);
+      for (const sign of [-1, 1]) {
+        patch(nostril, sign * noseWidth, -.319, .028, .011, .007, sign * -.009, true);
+      }
+    }
+
+    const mouth = .235 + ((seed >>> 18) % 4) * .025;
+    const curve = ((seed >>> 21) % 5 - 2) * .008;
+    patch(lip, 0, -.49, mouth, .049, .005, curve, true);
+    patch(mixHex(skin, '#42232b', .52), 0, -.493, mouth * .91, .012, .007, curve, true);
+
+    const beard = BEARD_STYLES[identity.facialHair];
+    const beardColor = mixHex(hair, '#241a18', .29);
+    if (beard !== 'none') {
+      if (beard !== 'stubble') {
+        patch(beardColor, 0, -.417, mouth * .89, .035, .009, 0, true);
+      }
+      if (beard === 'goatee') {
+        patch(beardColor, 0, -.677, .155, .143, .010);
+      } else if (beard !== 'moustache') {
+        const full = beard === 'full-beard';
+        const color = beard === 'stubble' ? mixHex(skin, beardColor, .43) : beardColor;
+        patch(color, 0, -.730, full ? .470 : .398, full ? .208 : .166, full ? .022 : .010);
+        for (const sign of [-1, 1]) {
+          patch(color, sign * .43, full ? -.50 : -.565, full ? .162 : .129,
+            full ? .268 : .193, full ? .020 : .010, sign * .14, true);
+        }
+      }
+    }
+    const eye = point(eyes.spacing, shape.eyeY, .009);
+    buildFaceGear(c, { ball, slab }, W, D, eye.x, eye.y, eye.z);
+    if (!compact && seed % 7 === 0) {
+      for (let i = 0; i < 5; i++) {
+        patch(shade, .28 + i * .057, -.22 + Math.sin(i * 2) * .05, .014, .012, .006);
+      }
+    }
+  } else if (identity.facialHair >= 4) {
+    ball(mixHex(skin, hair, .79), 0, -.101, D * .38, W * .68, .054, D * .63);
   }
 
-  // Nose: a bridge down from between the brows, a tip and two nostril wings.
-  const noseWidth = 0.02 + ((seed >>> 12) % 4) * 0.0025;
-  const noseLength = 0.036 + ((seed >>> 15) % 3) * 0.004;
-  c.add(new THREE.CylinderGeometry(0.008, noseWidth * 0.7, noseLength + 0.03, compact ? 5 : 8), skin, 0, -0.012, D * 0.97, v(1, 1, 1.1), new THREE.Euler(-0.32, 0, 0));
-  ball(skin, 0, -0.012 - noseLength, D * 0.99 + 0.02, noseWidth, 0.017, 0.022, 8);
-  if (!compact) for (const sign of [-1, 1]) ball(shade, sign * noseWidth * 0.78, -0.016 - noseLength, D * 0.99 + 0.008, 0.008, 0.0075, 0.009, 5);
-
-  // Mouth: two lips with a line between them; some players carry a hint of a smile.
-  const mouthWidth = 0.05 + ((seed >>> 18) % 3) * 0.005;
-  const smile = ((seed >>> 21) % 3) * 0.08;
-  const mouthY = -0.088, mouthZ = D * 0.94 + 0.01;
-  ball(lip, 0, mouthY - 0.005, mouthZ, mouthWidth * 0.5, 0.008, 0.012, 8);
-  ball(lip, 0, mouthY + 0.004, mouthZ - 0.001, mouthWidth * 0.46, 0.0055, 0.011, 8);
-  if (!compact) {
-    slab('#4a2420', 0, mouthY, mouthZ + 0.009, mouthWidth * 0.86, 0.0035, 0.006);
-    for (const sign of [-1, 1]) slab('#4a2420', sign * mouthWidth * 0.47, mouthY + 0.003 + smile * 0.05, mouthZ + 0.006, 0.012, 0.0035, 0.006, 0, sign * -0.5, sign * (0.25 + smile));
-  }
-  // Chin: rounder or squarer with the jaw.
-  ball(skin, 0, -0.128, D * 0.6, W * (0.32 + jaw * 0.1), 0.034, 0.05, 8);
-
-  // Brow ridge and cheekbones give the face planes: the eyes sit in their shadow.
-  slab(skin, 0, 0.036, eyeZ - 0.004, W * 1.46, 0.02, 0.03, -0.3);
-  for (const sign of [-1, 1]) ball(skin, sign * W * 0.6, -0.034, D * 0.6, 0.032, 0.022, 0.034, 8);
-
-  buildBeard(c, { ball, slab }, W, D, mouthY, mouthZ, mouthWidth);
-  buildFaceGear(c, { ball, slab }, W, D, eyeX, eyeY, eyeZ);
-  buildHair(c, { ball, slab, tube, cap }, W, D, { hairLight, hairDark, scalp });
-
-  if (identity.headAccessory !== 'none') {
-    const protective = identity.headAccessory === 'protective-cap';
-    tube(protective ? '#233344' : c.kit.trim, 0, protective ? 0.058 : 0.07, -0.01, W * 1.1, W * 1.12, protective ? 0.13 : 0.03, (D * 1.16) / (W * 1.1));
+  if (identity.headAccessory === 'protective-cap') {
+    cap('#233344', 1.58, 1.10, .010, .153);
+  } else {
+    buildHair(c, { ball, slab, tube, cap, fittedCrown, crownPoint }, W, D, { hairLight, hairDark, scalp });
+    if (identity.headAccessory === 'headband' && identity.hairStyle !== 17) {
+      c.add(new THREE.TorusGeometry(1, .065, 4, compact ? 10 : 20), c.kit.trim, 0, .062, -.003,
+        v(W * 1.10, D * 1.13, .012 / .065), new THREE.Euler(Math.PI / 2 - .12, 0, 0));
+    }
   }
 }
 
@@ -141,39 +240,29 @@ type Ball = (color: string, x: number, y: number, z: number, sx: number, sy: num
 type Slab = (color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, rx?: number, ry?: number, rz?: number) => void;
 type Tube = (color: string, x: number, y: number, z: number, top: number, bottom: number, height: number, depth?: number, rx?: number, rz?: number) => void;
 type Cap = (color: string, down: number, grow?: number, y?: number, lift?: number) => void;
+type CrownPoint = (angle: number, polar: number, thickness: number) => THREE.Vector3;
+type FittedCrown = (color: string, front: number, nape: number, volume: number, grain?: number, sweep?: number) => void;
 
-function buildBeard(c: HeadContext, t: { ball: Ball; slab: Slab }, W: number, D: number, mouthY: number, mouthZ: number, mouthWidth: number): void {
-  const style = BEARD_STYLES[c.identity.facialHair % BEARD_STYLES.length];
-  if (style === 'none') return;
-  const { ball } = t;
-  const hair = c.hair;
-  const stubble = mixHex(c.skin, hair, 0.38);
-  const moustache = () => { for (const sign of [-1, 1]) ball(hair, sign * mouthWidth * 0.27, mouthY + 0.014, mouthZ + 0.004, mouthWidth * 0.3, 0.008, 0.011, 6); };
-  if (style === 'stubble') {
-    // A shadow over jaw and upper lip rather than hair with volume.
-    ball(stubble, 0, -0.098, D * 0.36, W * 0.69, 0.056, D * 0.7, 10);
-    return;
-  }
-  if (style === 'moustache') { moustache(); return; }
-  if (style === 'goatee') {
-    moustache();
-    ball(hair, 0, -0.128, D * 0.6 + 0.012, W * 0.27, 0.032, 0.042, 8);
-    for (const sign of [-1, 1]) ball(hair, sign * mouthWidth * 0.55, mouthY - 0.012, mouthZ - 0.004, 0.007, 0.022, 0.009, 5);
-    return;
-  }
-  const full = style === 'full-beard';
-  // The beard follows the jaw from ear to ear and leaves the lips free.
-  ball(full ? hair : mixHex(c.skin, hair, 0.72), 0, -0.106 - (full ? 0.008 : 0), D * 0.34, W * (full ? 0.8 : 0.72), full ? 0.074 : 0.06, D * (full ? 0.84 : 0.74), 10);
-  for (const sign of [-1, 1]) ball(hair, sign * W * 0.86, -0.045, D * 0.12, 0.014, 0.05, 0.03, 6);
-  moustache();
-}
-
-function buildHair(c: HeadContext, t: { ball: Ball; slab: Slab; tube: Tube; cap: Cap }, W: number, D: number, tone: { hairLight: string; hairDark: string; scalp: string }): void {
-  const { ball, slab, tube, cap } = t;
+function buildHair(
+  c: HeadContext, t: { ball: Ball; slab: Slab; tube: Tube; cap: Cap; fittedCrown: FittedCrown; crownPoint: CrownPoint },
+  W: number, D: number, tone: { hairLight: string; hairDark: string; scalp: string },
+): void {
+  const { ball, slab, tube, cap, fittedCrown, crownPoint } = t;
   const { hair, compact } = c;
   const { hairLight, hairDark, scalp } = tone;
-  const style = HAIR_STYLES[c.identity.hairStyle % HAIR_STYLE_COUNT];
+  const { style, silhouette } = HAIR_CATALOG[c.identity.hairStyle % HAIR_STYLE_COUNT];
   const top = 0.15;
+  if (c.distant) {
+    if (style === 'bald') return;
+    const tall = silhouette === 'tall' || silhouette === 'curl';
+    cap(style === 'buzz' ? scalp : hair, tall ? 1.36 : 1.54, tall ? 1.15 : 1.022, .005, tall ? .170 : .151);
+    if (silhouette === 'bun' || silhouette === 'tail') ball(hair, 0, style === 'bun' ? .105 : -.018, -D * 1.14, .044, .052, .038, 6);
+    if (silhouette === 'long' || silhouette === 'locs' || silhouette === 'braids') ball(hair, 0, -.07, -D * .84, W * .91, .111, D * .50, 6);
+    if (silhouette === 'double') {
+      for (const sign of [-1, 1]) ball(hair, sign * W * .68, .115, -D * .95, .036, .032, .033, 6);
+    }
+    return;
+  }
   /** Short sides: the scalp shows through. */
   const fade = () => cap(scalp, 1.3, 1.005);
   /** Sideburns tie the hair to the face. */
@@ -191,12 +280,15 @@ function buildHair(c: HeadContext, t: { ball: Ball; slab: Slab; tube: Tube; cap:
       sideburns();
       return;
     case 'afro': {
-      ball(hair, 0, 0.075, -0.012, W * 1.42, 0.172, D * 1.5, 12);
-      const bumps = compact ? 6 : 12;
-      for (let i = 0; i < bumps; i++) {
-        const angle = i / bumps * TAU, ring = i % 2 ? 0.105 : 0.135;
-        ball(i % 3 ? hair : hairLight, Math.cos(angle) * ring, 0.12 + (i % 2) * 0.07, Math.sin(angle) * ring - 0.012, 0.062, 0.062, 0.062, 6);
+      const geometry = new THREE.SphereGeometry(1, compact ? 10 : 18, compact ? 7 : 13, 0, TAU, 0, Math.PI * .78);
+      const points = geometry.getAttribute('position');
+      for (let i = 0; i < points.count; i++) {
+        const x = points.getX(i), y = points.getY(i), z = points.getZ(i);
+        const r = 1 + .044 * Math.sin(x * 15 + z * 8) * Math.cos(y * 16 - z * 5);
+        points.setXYZ(i, x * r, y * r, z * r);
       }
+      geometry.computeVertexNormals();
+      c.add(geometry, hair, 0, .063, -.012, new THREE.Vector3(W * 1.32, .170, D * 1.38));
       return;
     }
     case 'quiff':
@@ -315,6 +407,119 @@ function buildHair(c: HeadContext, t: { ball: Ball; slab: Slab; tube: Tube; cap:
       // A thin band holds it off the forehead.
       c.add(new THREE.TorusGeometry(1, 0.07, compact ? 4 : 6, compact ? 10 : 20), c.kit.trim, 0, 0.082, -0.012, new THREE.Vector3(W * 1.1, D * 1.16, 0.014 / 0.07), new THREE.Euler(Math.PI / 2 - 0.22, 0, 0));
       return;
+    case 'curl-fade':
+      fade();
+      cap(hair, 1.08, 1.05, .020, .158);
+      for (let i = 0; i < (compact ? 6 : 11); i++) {
+        const phase = i * 2.4, radius = Math.sqrt((i + .5) / 11);
+        ball(i % 4 ? hair : hairLight, Math.cos(phase) * W * radius * .83, .179 - radius * .036,
+          Math.sin(phase) * D * radius * .80, .035, .031, .033, 7);
+      }
+      return;
+    case 'undercut':
+      fade();
+      cap(hair, 1.14, 1.045);
+      c.add(new THREE.SphereGeometry(1, compact ? 7 : 12, compact ? 4 : 8), hair,
+        W * .28, .135, .020, new THREE.Vector3(W * .79, .048, D * .92), new THREE.Euler(-.14, .35, -.44));
+      return;
+    case 'short-locs':
+      cap(hairDark, 1.40, 1.035);
+      for (let i = 0; i < (compact ? 7 : 12); i++) {
+        const angle = i * 2.39996, spread = .44 + (i % 4) * .17;
+        tube(i % 4 ? hair : hairLight, Math.cos(angle) * W * spread, .144 - spread * .052, Math.sin(angle) * D * spread,
+          .016, .013, .066 + (i % 3) * .013, 1, .28 * Math.sin(angle), -.34 * Math.cos(angle));
+      }
+      return;
+    case 'twin-braids':
+      cap(hair, 1.52, 1.035);
+      for (const sign of [-1, 1]) {
+        const path = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(sign * W * .65, .012, -D * .78),
+          new THREE.Vector3(sign * W * .78, -.075, -D * 1.13),
+          new THREE.Vector3(sign * W * .56, -.158, -D * 1.29),
+          new THREE.Vector3(sign * W * .47, -.232, -D * 1.15),
+        ]);
+        c.add(new THREE.TubeGeometry(path, compact ? 5 : 11, .016, compact ? 4 : 7, false), hair, 0, 0, 0);
+        ball(c.kit.trim, sign * W * .47, -.228, -D * 1.15, .017, .011, .018, 5);
+      }
+      return;
+    case 'low-bun':
+      cap(hair, 1.58, 1.031);
+      ball(hair, 0, .006, -D * 1.13, W * .54, .040, .048, 9);
+      ball(hairLight, 0, -.019, -D * 1.39, .049, .035, .037, 7);
+      return;
+    case 'waves':
+      cap(hair, 1.57, 1.043);
+      for (const sign of [-1, 1]) {
+        const path = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(sign * W * .39, .123, D * .63),
+          new THREE.Vector3(sign * W * .91, .029, D * .40),
+          new THREE.Vector3(sign * W * 1.04, -.077, -D * .12),
+          new THREE.Vector3(sign * W * .91, -.180, -D * .58),
+        ]);
+        c.add(new THREE.TubeGeometry(path, compact ? 6 : 12, .035, compact ? 5 : 7, false), hair, 0, 0, 0);
+      }
+      ball(hair, 0, -.047, -D * .74, W * .96, .142, D * .55, 9);
+      return;
+    case 'textured-crop': {
+      fittedCrown(hair, 1.07, 1.43, .018, .010);
+      const count = compact ? 5 : 12;
+      for (let i = 0; i < count; i++) {
+        const angle = i * 2.39996;
+        const p = crownPoint(angle, .16 + .70 * Math.sqrt((i + 1) / count), .014);
+        ball(i % 4 === 0 ? mixHex(hair, hairLight, .55) : hair, p.x, p.y, p.z, .023, .016, .021, 6);
+      }
+      return;
+    }
+    case 'rope-twists': {
+      fittedCrown(hairDark, 1.15, 1.54, .009, .003);
+      const count = compact ? 6 : 10;
+      for (let i = 0; i < count; i++) {
+        const angle = (i + .5) / count * TAU;
+        const tip = THREE.MathUtils.lerp(1.65, 1.20, (Math.sin(angle) + 1) * .5);
+        const strand = new THREE.CatmullRomCurve3([
+          crownPoint(angle - .16, .61, .012), crownPoint(angle + .06, .87, .026),
+          crownPoint(angle - .08, tip - .15, .020), crownPoint(angle + .09, tip, .015),
+        ]);
+        c.add(new THREE.TubeGeometry(strand, compact ? 5 : 10, .015, compact ? 4 : 6, false),
+          i % 3 ? hair : mixHex(hair, hairLight, .57), 0, 0, 0);
+      }
+      return;
+    }
+    case 'swept-fringe': {
+      fittedCrown(hair, 1.12, 1.57, .017, .002, .11);
+      for (let i = 0; i < (compact ? 3 : 5); i++) {
+        const offset = i * .035;
+        const strand = new THREE.CatmullRomCurve3([
+          crownPoint(2.18 - offset, .55 + offset, .019),
+          crownPoint(1.48 - offset, .82 + offset, .023),
+          crownPoint(.67 - offset, 1.14 + offset, .016),
+        ]);
+        c.add(new THREE.TubeGeometry(strand, compact ? 5 : 9, .013 - i * .001, compact ? 4 : 6, false),
+          i === 1 ? mixHex(hair, hairLight, .65) : hair, 0, 0, 0);
+      }
+      return;
+    }
+    case 'double-buns':
+      fittedCrown(hair, 1.20, 1.68, .012, .002);
+      for (const sign of [-1, 1]) {
+        ball(hairDark, sign * W * .66, .103, -D, .037, .034, .039);
+        ball(hair, sign * W * .79, .135, -D * 1.14, .043, .038, .043, 9);
+        if (!compact) ball(hairLight, sign * W * .88, .142, -D * 1.31, .029, .022, .028, 7);
+      }
+      return;
+    case 'braided-ponytail': {
+      fittedCrown(hair, 1.18, 1.72, .013, .004);
+      ball(hairDark, 0, .061, -D * 1.14, .039, .037, .042);
+      const links = compact ? 5 : 9;
+      for (let i = 0; i < links; i++) {
+        const t = i / (links - 1), taper = 1 - t * .58;
+        ball(i % 2 ? hair : hairLight, (i % 2 ? 1 : -1) * .010 * taper + t * .027,
+          .033 - t * .262, -D * (1.48 + t * .55), .029 * taper, .031, .032 * taper, 7);
+      }
+      ball(c.kit.trim, .027, -.220, -D * 2.03, .015, .010, .015, 5);
+      return;
+    }
   }
 }
 

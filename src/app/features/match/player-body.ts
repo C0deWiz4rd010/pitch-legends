@@ -2,19 +2,11 @@ import * as THREE from 'three';
 import { KitDesign, PlayerVisualIdentity } from '../../models/visual.model';
 import { mixHex } from '../../core/visual-identity';
 import { createLimbSurface } from './limb-surface';
-import { PlayerStyle } from './player-style';
+import { PlayerStyle } from '../../core/player-style';
 import { Surface } from './player-material';
+import { buildKitPanels, ringPoint, ShortsLegProfile, StackRing } from './player-garments';
 
 const TAU = Math.PI * 2;
-
-/** One cross-section of a stacked surface: an off-centre super-ellipse around (x, y, z), skinned to two bones. */
-export interface StackRing {
-  x?: number; y: number; z?: number;
-  /** Half width, and the half depth towards the front (+z) and the back. */
-  hw: number; front: number; back: number;
-  /** Bones of this ring and the weight of the second one. */
-  a: number; b?: number; w?: number;
-}
 
 /**
  * A closed skin through a stack of cross-sections. `power` shapes them: 2 is an ellipse, higher values square the
@@ -22,13 +14,9 @@ export interface StackRing {
  */
 export function stackSurface(rings: readonly StackRing[], radial: number, power = 2, capStart = false, capEnd = false): THREE.BufferGeometry {
   const positions: number[] = [], indices: number[] = [], bones: number[] = [], weights: number[] = [];
-  const exponent = 2 / power;
-  const shape = (value: number) => Math.sign(value) * Math.pow(Math.abs(value), exponent);
   for (const ring of rings) {
     for (let segment = 0; segment < radial; segment++) {
-      const angle = segment / radial * TAU;
-      const cos = shape(Math.cos(angle)), sin = shape(Math.sin(angle));
-      positions.push((ring.x ?? 0) + cos * ring.hw, ring.y, (ring.z ?? 0) + sin * (sin > 0 ? ring.front : ring.back));
+      positions.push(...ringPoint(ring, segment / radial * TAU, power));
       bones.push(ring.a, ring.b ?? ring.a, 0, 0);
       weights.push(1 - (ring.w ?? 0), ring.w ?? 0, 0, 0);
     }
@@ -96,6 +84,9 @@ export interface BodyContext {
   /** Half depth of the shirt at the chest: the print sits just behind it, the crest just in front. */
   shirtDepth: number;
   goalkeeper: boolean;
+  captain: boolean;
+  distant: boolean;
+  software: boolean;
   /** Fewer segments. */
   coarse: boolean;
   /** The figure for the distance: no small parts. */
@@ -103,10 +94,10 @@ export interface BodyContext {
 }
 
 const FRAMES: Record<PlayerStyle['frame'], { shoulders: number; chest: number; waist: number; thigh: number }> = {
-  lean: { shoulders: 0.96, chest: 0.93, waist: 0.9, thigh: 0.92 },
+  lean: { shoulders: 0.94, chest: 0.91, waist: 0.89, thigh: 0.90 },
   balanced: { shoulders: 1, chest: 1, waist: 1, thigh: 1 },
-  powerful: { shoulders: 1.06, chest: 1.09, waist: 1.02, thigh: 1.1 },
-  compact: { shoulders: 1.02, chest: 1.05, waist: 1.08, thigh: 1.07 },
+  powerful: { shoulders: 1.055, chest: 1.11, waist: 1.02, thigh: 1.10 },
+  compact: { shoulders: 1.01, chest: 1.035, waist: 1.085, thigh: 1.13 },
 };
 
 /** Torso, shorts, legs, boots, arms and hands. The skeleton is given; this only dresses it. */
@@ -115,78 +106,109 @@ export function buildBody(c: BodyContext): void {
   const frame = FRAMES[style.frame];
   // Section counts are a budget: every figure is built at kick-off, twenty-two of them.
   const radial = coarse ? 8 : 12;
-  const limb = coarse ? 6 : 10;
+  const limb = c.distant || c.software ? 5 : coarse ? 6 : 10;
   const steps = coarse ? 1 : 2;
+  const sides = ['left', 'right'] as const;
   const H = bind.hips.y, spineY = bind.spine.y, chestY = bind.chest.y;
   const armX = bind.leftArm.x, armY = bind.leftArm.y;
   const D = c.shirtDepth;
-  const v = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
-  // --- Torso: one surface from the hem to the neck, wide at the shoulders and narrow at the waist.
+  // --- Jersey: the armholes share their edges with the sleeves.
   const torsoBones = (y: number): Pick<StackRing, 'a' | 'b' | 'w'> => y < (spineY + chestY) / 2
     ? { a: index.hips, b: index.spine, w: THREE.MathUtils.smoothstep(y, spineY - 0.08, spineY + 0.08) }
     : { a: index.spine, b: index.chest, w: THREE.MathUtils.smoothstep(y, chestY - 0.08, chestY + 0.08) };
   const loose = style.shirt === 'loose';
+  const waist = { hw: 0.147 * frame.waist, front: 0.109, back: 0.117 };
+  const hip = { hw: 0.18 * frame.thigh, front: 0.12 * frame.thigh, back: 0.128 * frame.thigh };
+  const hem = loose
+    ? { y: H - 0.029 * s, hw: Math.max(0.17 * frame.waist, hip.hw + 0.009), front: hip.front + 0.012, back: hip.back + 0.011 }
+    : { y: H + 0.081 * s, ...waist };
   const torso: Omit<StackRing, 'a'>[] = [
-    loose ? { y: H - 0.04, hw: 0.158 * frame.waist, front: 0.118, back: 0.124 } : { y: H + 0.04, hw: 0.139 * frame.waist, front: 0.1, back: 0.108 },
+    hem,
     { y: H + 0.105 * s, hw: 0.13 * frame.waist, front: 0.1, back: 0.112 },
     { y: H + 0.2 * s, hw: armX * 0.76 * frame.chest, front: D - 0.026, back: D - 0.016 },
     { y: H + 0.3 * s, hw: armX * 0.88 * frame.chest, front: (D - 0.01) * frame.chest, back: D - 0.012 },
-    { y: H + 0.385 * s, hw: armX * 0.95 * frame.shoulders, front: (D - 0.004) * frame.chest, back: D - 0.012 },
-    { y: armY - 0.004, hw: armX * 0.98 * frame.shoulders, front: D - 0.03, back: D - 0.024 },
+    { y: H + 0.339 * s, hw: armX * 0.94 * frame.shoulders, front: (D - 0.004) * frame.chest, back: D - 0.012 },
+    { y: armY - 0.014, hw: armX * 0.98 * frame.shoulders, front: D - 0.023, back: D - 0.018 },
     { y: armY + 0.045, hw: armX * 0.6, front: 0.08, back: 0.092 },
-    { y: armY + 0.088, hw: 0.082, front: 0.064, back: 0.074 },
+    { y: armY + 0.088, hw: 0.094, front: 0.086, back: 0.080 },
   ];
-  c.skinned(stackSurface(refine(torso.map((ring) => ({ ...ring, ...torsoBones(ring.y) })), steps).map((ring) => ({ ...ring, ...torsoBones(ring.y) })), radial, 2.25), kit.shirt, Surface.Fabric, true);
-
-  // --- Shorts: a pelvis and two legs that flare a little at the hem.
-  const hip: StackRing[] = [
-    { y: H + 0.078, hw: 0.142 * frame.waist, front: 0.104, back: 0.112, a: index.hips },
-    { y: H - 0.02, hw: 0.165 * frame.thigh, front: 0.12 * frame.thigh, back: 0.128 * frame.thigh, a: index.hips },
-    { y: H - 0.105, hw: 0.168 * frame.thigh, front: 0.118 * frame.thigh, back: 0.122 * frame.thigh, a: index.hips },
+  const control = torso.map(ring => ({ ...ring, ...torsoBones(ring.y) }));
+  const belowArm = refine(control.slice(0, 5), steps).slice(0, -1);
+  const torsoRings = [...belowArm, ...control.slice(4)]
+    .map(ring => ({ ...ring, ...torsoBones(ring.y) }));
+  const build = c.identity.bodyBuild === 'strong' ? 1.1 : c.identity.bodyBuild === 'slim' ? 0.91 : 1;
+  const sleeveWidth = build * (0.55 + 0.45 * frame.shoulders);
+  const sleeveRing = (side: typeof sides[number], drop: number, hw: number, yOffset = 0): StackRing => {
+    const arm = `${side}Arm` as const, forearm = `${side}Forearm` as const;
+    const lean = (bind[forearm].x - bind[arm].x) / (bind[arm].y - bind[forearm].y);
+    return {
+      x: bind[arm].x + lean * drop, y: bind[arm].y - drop + yOffset,
+      hw: hw * sleeveWidth, front: hw * sleeveWidth * 1.02, back: hw * sleeveWidth * 1.02, a: index[arm],
+    };
+  };
+  const sleeveProfile = (side: typeof sides[number]) => [
+    sleeveRing(side, 0.108, 0.084), sleeveRing(side, 0.15, 0.081), sleeveRing(side, 0.172, 0.083),
+    sleeveRing(side, 0.172, 0.043, 0.005),
   ];
-  c.skinned(stackSurface(refine(hip, steps), radial, 2.3, false, true), kit.shorts, Surface.Fabric);
-  if (!loose && !simple) c.skinned(stackSurface([
-    { y: H + 0.086, hw: 0.145 * frame.waist, front: 0.107, back: 0.115, a: index.hips }, { y: H + 0.062, hw: 0.147 * frame.waist, front: 0.108, back: 0.116, a: index.hips },
-  ], radial, 2.3), kit.trim, Surface.Fabric);
+  // A loose hem folds inside before the shorts continue down. A tucked shirt meets the exposed waistband directly.
+  const pelvis = [
+    loose
+      ? { y: hem.y + 0.006 * s, hw: hem.hw - 0.015, front: hem.front - 0.014, back: hem.back - 0.014, a: index.hips }
+      : { y: H + 0.059 * s, ...waist, a: index.hips },
+    { y: H - (loose ? 0.063 : 0.025) * s, ...hip, a: index.hips },
+  ];
+  const shortsLeg = (side: typeof sides[number]): ShortsLegProfile & { sock: StackRing[] } => {
+    const thigh = `${side}Thigh` as const;
+    const shin = `${side}Shin` as const;
+    const kneeY = bind[shin].y, ankleY = bind[`${side}Foot`].y, x = bind[thigh].x;
+    const upper = H - kneeY, lower = kneeY - ankleY;
+    const hem = { x: x * 1.045, y: H - upper * 0.52, hw: 0.109 * frame.thigh, front: 0.117 * frame.thigh, back: 0.112 * frame.thigh, a: index[thigh] };
+    const leg: Omit<StackRing, 'a'>[] = [
+      { y: H - upper * 0.54, hw: 0.102 * frame.thigh, front: 0.109 * frame.thigh, back: 0.102 * frame.thigh },
+      { y: H - upper * 0.66, hw: 0.094 * frame.thigh, front: 0.101 * frame.thigh, back: 0.090 * frame.thigh },
+      { y: H - upper * 0.8, hw: 0.08, front: 0.088, back: 0.074 },
+      { y: kneeY, hw: 0.067, front: 0.075, back: 0.062 },
+      { y: kneeY - lower * 0.16, hw: 0.068, front: 0.06, back: 0.076 },
+      { y: kneeY - lower * 0.38, hw: 0.079 * (0.6 + 0.4 * frame.thigh), front: 0.056, back: 0.096 * (0.6 + 0.4 * frame.thigh) },
+      { y: kneeY - lower * 0.72, hw: 0.05, front: 0.048, back: 0.056 },
+      { y: ankleY + 0.02, hw: 0.041, front: 0.043, back: 0.045 },
+    ];
+    const sections = c.distant ? 1 : coarse ? 2 : 3;
+    const rings = refine(leg.map(ring => ({ ...ring, x, a: index[thigh] })), sections).map(ring => ({
+      ...ring, b: index[shin], w: THREE.MathUtils.smoothstep(kneeY - ring.y, -0.085, 0.085),
+    }));
+    const sockTop = style.socks === 'low' ? kneeY - lower * 0.55 : style.socks === 'over-knee' ? kneeY + upper * 0.12 : kneeY - lower * 0.1;
+    const split = rings.findIndex(ring => ring.y <= sockTop);
+    return {
+      shorts: [{ ...hem, y: H - upper * 0.35, a: index.hips, b: index[thigh], w: 0.93 }, hem],
+      leg: rings.slice(0, split + 1),
+      compressionEnd: style.underShorts ? sections : 0,
+      sock: rings.slice(split).map(ring => ({ ...ring, hw: ring.hw + 0.004, front: ring.front + 0.004, back: ring.back + 0.004 })),
+    };
+  };
+  const legs = [shortsLeg('left'), shortsLeg('right')] as const;
+  const panels = buildKitPanels(torsoRings, [sleeveProfile('left'), sleeveProfile('right')], belowArm.length, radial, {
+    shape: kit.collar, headY: bind.head.y, chest: index.chest, head: index.head, snood: style.snood && !simple,
+  }, {
+    pelvis, legs, crotchDepth: (loose ? 0.065 : 0.103) * s, waistband: !loose && !simple,
+  });
+  c.skinned(panels.shirt, kit.shirt, Surface.Fabric, true);
+  c.skinned(panels.sleeves, kit.sleeve === 'raglan' ? kit.secondary : kit.shirt, Surface.Fabric);
+  c.skinned(panels.collar, kit.trim, Surface.Fabric);
+  c.skinned(panels.neck, mixHex(skin, '#3a1f18', 0.10), Surface.Skin);
+  if (panels.snood) c.skinned(panels.snood, '#1b2028', Surface.Fabric);
+  c.skinned(panels.shorts, kit.shorts, Surface.Fabric);
+  c.skinned(panels.legs, skin, Surface.Skin);
+  if (panels.compression) c.skinned(panels.compression, mixHex(kit.shorts, kit.trim, 0.17), Surface.Fabric);
+  if (panels.waistband) c.skinned(panels.waistband, kit.trim, Surface.Fabric);
 
-  for (const side of ['left', 'right'] as const) {
+  for (const [sideIndex, side] of sides.entries()) {
     const sign = side === 'left' ? 1 : -1;
     const thigh = `${side}Thigh` as const, shin = `${side}Shin` as const, foot = `${side}Foot` as const;
     const arm = `${side}Arm` as const, forearm = `${side}Forearm` as const, hand = `${side}Hand` as const;
-    const legX = bind[thigh].x, kneeY = bind[shin].y, ankleY = bind[foot].y;
-    const upper = H - kneeY, lower = kneeY - ankleY;
-    const legBones = (y: number): Pick<StackRing, 'a' | 'b' | 'w'> => ({ a: index[thigh], b: index[shin], w: THREE.MathUtils.smoothstep(kneeY - y, -0.085, 0.085) });
-
-    // The leg of the shorts.
-    c.skinned(stackSurface(refine([
-      { x: legX, y: H - 0.03, hw: 0.118 * frame.thigh, front: 0.122 * frame.thigh, back: 0.122 * frame.thigh, a: index[thigh] },
-      { x: legX, y: H - upper * 0.36, hw: 0.121 * frame.thigh, front: 0.127 * frame.thigh, back: 0.12 * frame.thigh, a: index[thigh] },
-      { x: legX, y: H - upper * 0.52, hw: 0.124 * frame.thigh, front: 0.13 * frame.thigh, back: 0.122 * frame.thigh, a: index[thigh] },
-    ], 1), limb, 2), kit.shorts, Surface.Fabric);
-
-
-    // The leg itself: quadriceps, knee, a calf that sits at the back, a slim ankle.
-    const leg: Omit<StackRing, 'a'>[] = [
-      { x: legX, y: H - 0.05, hw: 0.104 * frame.thigh, front: 0.108 * frame.thigh, back: 0.104 * frame.thigh },
-      { x: legX, y: H - upper * 0.45, hw: 0.104 * frame.thigh, front: 0.112 * frame.thigh, back: 0.098 * frame.thigh },
-      { x: legX, y: H - upper * 0.8, hw: 0.08, front: 0.088, back: 0.074 },
-      { x: legX, y: kneeY, hw: 0.067, front: 0.075, back: 0.062 },
-      { x: legX, y: kneeY - lower * 0.16, hw: 0.068, front: 0.06, back: 0.076 },
-      { x: legX, y: kneeY - lower * 0.38, hw: 0.079 * (0.6 + 0.4 * frame.thigh), front: 0.056, back: 0.096 * (0.6 + 0.4 * frame.thigh) },
-      { x: legX, y: kneeY - lower * 0.72, hw: 0.05, front: 0.048, back: 0.056 },
-      { x: legX, y: ankleY + 0.02, hw: 0.041, front: 0.043, back: 0.045 },
-    ];
-    const rings = refine(leg.map((ring) => ({ ...ring, ...legBones(ring.y) })), coarse ? 2 : 3).map((ring) => ({ ...ring, ...legBones(ring.y) }));
-    const sockTop = style.socks === 'low' ? kneeY - lower * 0.55 : style.socks === 'over-knee' ? kneeY + upper * 0.12 : kneeY - lower * 0.1;
-    const split = rings.findIndex((ring) => ring.y <= sockTop);
-    c.skinned(stackSurface(rings.slice(0, split + 1), limb), skin, Surface.Skin);
-    if (style.underShorts && !simple) {
-      // Compression shorts follow the leg under them, down to just above the knee.
-      const tight = rings.filter((ring) => ring.y < H - upper * 0.44 && ring.y > H - upper * 0.8).map((ring) => ({ ...ring, hw: ring.hw + 0.006, front: ring.front + 0.006, back: ring.back + 0.006 }));
-      if (tight.length > 1) c.skinned(stackSurface(tight, limb), '#161b22', Surface.Fabric);
-    }
-    const sock = rings.slice(split).map((ring) => ({ ...ring, hw: ring.hw + 0.004, front: ring.front + 0.004, back: ring.back + 0.004 }));
+    const upper = H - bind[shin].y;
+    const { sock } = legs[sideIndex];
     c.skinned(stackSurface(sock, limb), kit.socks, Surface.Fabric);
     if (!simple) {
       // The top of the sock: a turned-over band, thicker when the sock is rolled down.
@@ -207,28 +229,15 @@ export function buildBody(c: BodyContext): void {
 
     buildBoot(c, foot, sign, limb);
 
-    // Shoulder and sleeve, then one surface from the upper arm to the wrist.
-    const build = c.identity.bodyBuild === 'strong' ? 1.1 : c.identity.bodyBuild === 'slim' ? 0.91 : 1;
-    const width = build * (0.55 + 0.45 * frame.shoulders);
-    const sleeveColor = kit.sleeve === 'raglan' ? kit.secondary : kit.shirt;
-    const lean = (bind[forearm].x - bind[arm].x) / (bind[arm].y - bind[forearm].y);
-    const sleeveRing = (drop: number, hw: number): StackRing => ({ x: bind[arm].x + lean * drop - sign * 0.012 * Math.max(0, 1 - drop / 0.08), y: bind[arm].y - drop, hw: hw * width, front: hw * width * 1.02, back: hw * width * 1.02, a: index[arm] });
-    c.skinned(stackSurface(refine([sleeveRing(-0.062, 0.03), sleeveRing(-0.04, 0.074), sleeveRing(0.0, 0.094), sleeveRing(0.07, 0.089), sleeveRing(0.15, 0.081), sleeveRing(0.172, 0.083)], 1), limb, 2, true), sleeveColor, Surface.Fabric);
-    if (!simple) c.skinned(stackSurface([sleeveRing(0.158, 0.086), sleeveRing(0.18, 0.086)], limb), kit.sleeve === 'cuff' ? kit.trim : mixHex(kit.shirt, '#000000', 0.14), Surface.Fabric);
-    const base = style.baseLayer === 'black' ? '#15191f' : style.baseLayer === 'white' ? '#eef1ee' : style.baseLayer === 'trim' ? kit.trim : null;
-    const sleeve = c.identity.longSleeves || c.goalkeeper ? kit.shirt : base ?? skin;
-    c.skinned(createLimbSurface(bind[arm].clone().lerp(bind[forearm], 0.42), bind[forearm], bind[hand], index[arm], index[forearm], width, coarse), sleeve, sleeve === skin ? Surface.Skin : Surface.Fabric);
-
-    // Wrist: tape, sweatbands.
-    if (!simple) {
-      if (c.identity.wristTape === side || c.identity.wristTape === 'both') c.part(new THREE.CylinderGeometry(0.05, 0.048, 0.05, 8), '#eef2ee', hand, 0, 0.04, 0);
-      const banded = style.wrist === 'double-sweatband' || (style.wrist === 'sweatband' && (c.identity.seed % 2 === 0) === (side === 'left'));
-      if (banded) c.part(new THREE.CylinderGeometry(0.054, 0.054, 0.045, 8), style.accent, hand, 0, 0.045, 0, undefined, undefined, Surface.Fabric);
+    // The cuff and captain's band follow the sewn sleeve.
+    if (!simple) c.skinned(stackSurface([sleeveRing(side, 0.154, 0.086), sleeveRing(side, 0.172, 0.086)], 8), kit.sleeve === 'cuff' ? kit.trim : mixHex(kit.shirt, '#000000', 0.14), Surface.Fabric);
+    if (c.captain && side === 'left') {
+      const band = [sleeveRing(side, .118, .092), sleeveRing(side, .145, .092)];
+      c.skinned(stackSurface(band, 8), kit.number, Surface.Fabric);
     }
-    buildHand(c, hand, sign);
+    const base = style.baseLayer === 'black' ? '#15191f' : style.baseLayer === 'white' ? '#eef1ee' : style.baseLayer === 'trim' ? kit.trim : null;
+    buildArm(c, side, arm, forearm, hand, sleeveWidth, base);
   }
-
-  if (style.snood && !simple) c.part(new THREE.CylinderGeometry(0.088, 0.1, 0.085, coarse ? 8 : 12), '#1b2028', 'chest', 0, 0.155, -0.004, v(1, 1, 0.96), undefined, Surface.Fabric);
 }
 
 function buildBoot(c: BodyContext, foot: JointName, sign: number, radial: number): void {
@@ -276,21 +285,36 @@ function buildBoot(c: BodyContext, foot: JointName, sign: number, radial: number
   void sign;
 }
 
-function buildHand(c: BodyContext, hand: JointName, sign: number): void {
-  const { coarse, simple, style } = c;
+function buildArm(
+  c: BodyContext, side: 'left' | 'right', arm: JointName, forearm: JointName, hand: JointName, width: number, base: string | null,
+): void {
+  const { bind, index, identity, coarse, simple, style, kit } = c;
   const keeper = c.goalkeeper;
-  const color = keeper ? ['#f5f1d7', '#e1ff70', '#4ccbd4'][c.identity.goalkeeperGloves % 3] : style.gloves ? '#171b22' : c.skin;
+  const covered = identity.longSleeves || keeper || base !== null;
+  const sleeve = identity.longSleeves || keeper ? kit.shirt : base ?? c.skin;
+  const color = keeper ? ['#f5f1d7', '#e1ff70', '#4ccbd4', '#4ccbd4', '#f5f1d7', '#e1ff70'][identity.goalkeeperGloves] : style.gloves ? '#171b22' : c.skin;
   const surface = keeper || style.gloves ? Surface.Other : Surface.Skin;
-  const grow = keeper ? 1.35 : 1;
-  const ball = (x: number, y: number, z: number, sx: number, sy: number, sz: number) =>
-    c.part(new THREE.SphereGeometry(1, coarse ? 6 : 8, coarse ? 4 : 6), color, hand, x, y, z, new THREE.Vector3(sx * grow, sy * grow, sz * grow), undefined, surface);
-  // Palm, curled fingers and a thumb that points forwards.
-  ball(0, -0.034, 0.004, 0.038, 0.05, 0.024);
+  const glove = identity.goalkeeperGloves % 3;
+  const grow = keeper ? [1.21, 1.38, 1.48][glove] : 1;
+  const taped = !simple && (identity.wristTape === side || identity.wristTape === 'both');
+  const sweatband = !simple && (style.wrist === 'double-sweatband'
+    || (style.wrist === 'sweatband' && (identity.seed % 2 === 0) === (side === 'left')));
+  const band = keeper ? 'glove' : taped || sweatband ? 'tape' : 'none';
+  // Begin inside the upper sleeve, beyond the shoulder's deformation field.
+  const start = bind[arm].clone().lerp(bind[forearm], 0.149 / (bind[arm].y - bind[forearm].y));
+  const mesh = createLimbSurface(start, bind[forearm], bind[hand], { arm: index[arm], forearm: index[forearm], hand: index[hand] }, {
+    width, compact: coarse, longSleeve: covered, band, bandLength: keeper ? [0.031, 0.041, 0.051][glove] : 0.035, handScale: grow,
+  });
+  c.skinned(mesh.arm, sleeve, covered ? Surface.Fabric : Surface.Skin);
+  if (mesh.cuff) c.skinned(mesh.cuff, kit.sleeve === 'cuff' ? kit.trim : mixHex(sleeve, '#101820', 0.19), Surface.Fabric);
+  if (mesh.band) c.skinned(mesh.band, taped ? '#eef2ee' : sweatband ? style.accent : mixHex(color, '#111d28', 0.54), Surface.Fabric);
+  c.skinned(mesh.palm, color, surface);
   if (simple) return;
-  ball(0, -0.082, 0.014, 0.034, 0.034, 0.022);
-  ball(-sign * 0.03, -0.04, 0.024, 0.014, 0.03, 0.016);
-  if (keeper) {
-    c.part(new THREE.CylinderGeometry(0.058, 0.054, 0.05, 8), c.kit.trim, hand, 0, 0.03, 0, undefined, undefined, Surface.Other);
-    c.part(new THREE.BoxGeometry(0.06, 0.05, 0.008), '#1b2028', hand, 0, -0.045, -0.03, undefined, undefined, Surface.Other);
-  }
+
+  const sign = side === 'left' ? 1 : -1;
+  const ball = (x: number, y: number, z: number, sx: number, sy: number, sz: number) =>
+    c.part(new THREE.SphereGeometry(1, 8, 6), color, hand, x * grow, y * grow, z * grow, new THREE.Vector3(sx * grow, sy * grow, sz * grow), undefined, surface);
+  ball(0, -0.073, 0.012, 0.030, 0.025, 0.018);
+  ball(-sign * 0.029, -0.04, 0.02, 0.015, 0.025, 0.014);
+  if (keeper) ball(0, -0.050, -0.020, 0.030, 0.033, 0.010);
 }

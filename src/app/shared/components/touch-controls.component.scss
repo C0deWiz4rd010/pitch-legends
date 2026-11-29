@@ -1,0 +1,83 @@
+:host {
+  --stick-size: calc(clamp(72px, 23dvh, 116px) * var(--touch-scale, 1));
+  --face-width: calc(clamp(48px, 13dvh, 64px) * var(--touch-scale, 1));
+  --face-height: calc(clamp(42px, 11.5dvh, 58px) * var(--touch-scale, 1));
+  --utility-width: calc(clamp(45px, 12dvh, 60px) * var(--touch-scale, 1));
+  --utility-height: calc(clamp(32px, 8.5dvh, 44px) * var(--touch-scale, 1));
+  display: block;
+  pointer-events: none;
+}
+
+.pads { display: flex; align-items: end; justify-content: space-between; gap: 8px; }
+:host(.left-handed) .pads, :host(.left-handed) .touch-actions { flex-direction: row-reverse; }
+.touch-stick {
+  display: grid;
+  place-items: center;
+  width: var(--stick-size);
+  aspect-ratio: 1;
+  flex: none;
+  border: 1px solid #f2ffed73;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 48%, #c4e2cc59 49%, transparent 51%), #0c222b6b;
+  box-shadow: inset 0 0 0 6px #0b1d234f, 0 3px 12px #030f143d;
+  opacity: var(--touch-opacity, .86);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.stick-thumb {
+  width: 38%;
+  aspect-ratio: 1;
+  border: 1px solid #e4f8d8bf;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #a9d5a9, #395f60 70%);
+  box-shadow: 0 2px 5px #020c10a0;
+  translate: calc(var(--stick-x) * var(--stick-size) * .28) calc(var(--stick-y) * var(--stick-size) * .28);
+  pointer-events: none;
+}
+
+.touch-actions { display: flex; align-items: end; gap: 8px; }
+.action-group { display: grid; grid-template-columns: repeat(2, var(--utility-width)); gap: 4px; }
+.action-group.primary { grid-template-columns: repeat(2, var(--face-width)); gap: 5px; }
+button {
+  --tone: #c3e5dc;
+  min-width: 0;
+  height: var(--utility-height);
+  padding: 0 2px;
+  border: 1px solid color-mix(in srgb, var(--tone) 59%, transparent);
+  border-radius: 9px;
+  color: #fff;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--tone) 18%, #102729), #10232de8);
+  box-shadow: inset 0 1px #ffffff22, 0 2px 5px #04101566;
+  font: 750 clamp(10px, 2.7dvh, 13px) system-ui, sans-serif;
+  opacity: var(--touch-opacity, .86);
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+
+.primary button { height: var(--face-height); border-radius: 13px; }
+button[data-tone='green'] { --tone: #b7f56c; }
+button[data-tone='red'] { --tone: #ff9caa; }
+button[data-tone='blue'] { --tone: #9adfff; }
+button[data-tone='yellow'] { --tone: #ffdf81; }
+button[data-tone='purple'] { --tone: #dab9ff; }
+button[data-action='ultimate'] { grid-column: span 2; }
+button:active, .touch-stick:active { opacity: 1; }
+button:active { background: color-mix(in srgb, var(--tone) 62%, #172634); color: #091d1c; }
+button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+:host(.preview) {
+  --preview-scale: min(var(--touch-scale, 1), var(--preview-max-scale, 1.5));
+  --stick-size: calc(56px * var(--preview-scale));
+  --face-width: calc(39px * var(--preview-scale));
+  --face-height: calc(33px * var(--preview-scale));
+  --utility-width: calc(40px * var(--preview-scale));
+  --utility-height: calc(23px * var(--preview-scale));
+}
+:host(.preview) button { padding-inline: 0; font-size: 10px; }
+
+@media (max-height: 360px) {
+  :host(:not(.preview)) { --stick-size: calc(71px * var(--touch-scale, 1)); }
+}

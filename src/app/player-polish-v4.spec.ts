@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { createPlayerVisualIdentity, createClubVisualIdentity } from './core/visual-identity';
 import { KIT_PATTERN_ID, kitPatternMask } from './features/match/player-material';
-import { FAR_FIGURE_DISTANCE, PlayerMarks, breathDue, farFigure, markPlayer, newMarks, soakLimit } from './features/match/player-traces';
+import { PlayerMarks, PlayerTraceHistory, breathDue, figureDetail, markPlayer, newMarks, soakLimit } from './features/match/player-traces';
 import { createProceduralFootballer } from './features/match/three-player.factory';
 
 const kit = createClubVisualIdentity('Polish', 'POL', '#18bb99', '#102844', 3).kits.home;
@@ -55,12 +55,26 @@ describe('Player polish (V6)', () => {
     model.destroy(); other.destroy();
   });
 
-  it('switches to the distant figure with a margin', () => {
-    expect(farFigure(false, FAR_FIGURE_DISTANCE - 1)).toBe(false);
-    expect(farFigure(false, FAR_FIGURE_DISTANCE + 1)).toBe(true);
-    // Once far, he stays far until he is clearly closer.
-    expect(farFigure(true, FAR_FIGURE_DISTANCE - 3)).toBe(true);
-    expect(farFigure(true, FAR_FIGURE_DISTANCE - 6)).toBe(false);
+  it('chooses detail by projected height, with margins and a profile cap', () => {
+    expect(figureDetail('far', 29, true)).toBe('far');
+    expect(figureDetail('far', 30, true)).toBe('medium');
+    expect(figureDetail('medium', 24, true)).toBe('medium');
+    expect(figureDetail('medium', 23, true)).toBe('far');
+    expect(figureDetail('medium', 71, true)).toBe('medium');
+    expect(figureDetail('medium', 72, true)).toBe('near');
+    expect(figureDetail('near', 60, true)).toBe('near');
+    expect(figureDetail('near', 59, true)).toBe('medium');
+    expect(figureDetail('near', 120, false)).toBe('medium');
+  });
+
+  it('samples traces from the replay tick rather than the current stain', () => {
+    const history = new PlayerTraceHistory();
+    const trace = { mud: 0, wet: 0, sweat: 0, seed: .5 };
+    history.record(120, trace);
+    history.record(126, { ...trace, mud: .25 });
+    expect(history.sample(123, trace).mud).toBe(0);
+    expect(history.sample(126, trace).mud).toBe(.25);
+    expect(history.sample(110, trace).mud).toBe(0);
   });
 
   it('leaves mud, rain and sweat on a player', () => {

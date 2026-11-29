@@ -7,7 +7,7 @@ import { GameStateService } from './game-state.service';
 export class ControlHelpService {
   private readonly gs = inject(GameStateService);
   readonly visible = signal(false);
-  readonly chapter = signal<ControlChapter>('pass');
+  readonly chapter = signal<ControlChapter>('basics');
   readonly device = signal<HumanInputDevice>('keyboard');
   private pendingCareer = '';
   private readonly pendingActions = signal<readonly InputAction[]>([]);
@@ -37,10 +37,12 @@ export class ControlHelpService {
     });
   }
 
-  open(chapter: ControlChapter = 'pass'): void {
+  open(chapter: ControlChapter = 'basics', device?: HumanInputDevice): void {
     this.flushProgress();
     const preferred = this.gs.game()?.settings.controlLearning.preferredDevice;
-    if (preferred && preferred !== 'ai') this.device.set(preferred);
+    if (device) this.device.set(device);
+    else if (preferred && preferred !== 'ai') this.device.set(preferred);
+    else if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) this.device.set('touch');
     this.chapter.set(chapter);
     this.visible.set(true);
   }

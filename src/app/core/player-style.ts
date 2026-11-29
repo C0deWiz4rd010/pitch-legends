@@ -1,5 +1,5 @@
-import { PlayerVisualIdentity } from '../../models/visual.model';
-import { hash32 } from '../../core/visual-identity';
+import { PlayerVisualIdentity } from '../models/visual.model';
+import { hash32 } from './visual-identity';
 
 /**
  * The look a player puts together for himself: how he wears his kit and what he adds to it. Every trait is drawn from the

@@ -37,7 +37,7 @@ test('Legends Team, quick five-a-side and a challenge run without touching the c
     return order.findIndex((position) => group[card.player.positionGroup].includes(position));
   }, packCard);
   await page.locator('.slot').nth(slot).click();
-  await page.locator('.picker .card-button').filter({ hasText: packCard.player.lastName }).first().click();
+  await page.locator(`.picker .card-button[data-card-id="${packCard.id}"]`).click();
   await expect.poll(async () => (await readStore(page, LEGENDS))?.squad.slots.includes(packCard.id)).toBe(true);
   await page.getByRole('tab', { name: /übersicht|hub/i }).click();
   await page.getByRole('button', { name: /rivals-spiel|rivals match/i }).click();

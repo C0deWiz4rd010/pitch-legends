@@ -96,6 +96,36 @@ export interface PlayerVisualIdentity {
   portraitSeed: string;
 }
 
+export const PLAYER_HAIR_STYLES = [
+  'bald', 'buzz', 'crop', 'afro', 'quiff', 'bun', 'mohawk', 'curls', 'side-part', 'ponytail',
+  'flat-top', 'dreads', 'spikes', 'long', 'slick-back', 'cornrows', 'curtains', 'band',
+  'curl-fade', 'undercut', 'short-locs', 'twin-braids', 'low-bun', 'waves',
+  'textured-crop', 'rope-twists', 'swept-fringe', 'double-buns', 'braided-ponytail',
+] as const;
+
+export type BodyFrame = 'lean' | 'balanced' | 'powerful' | 'compact';
+export type RunStyle = 'tight' | 'balanced' | 'wide';
+
+export interface PlayerLook {
+  version: 1;
+  face: { shape: number; skin: number; nose: number; eyes: number; brows: number; detailSeed: number };
+  hair: { style: number; color: number; beard: number };
+  body: { frame: BodyFrame; heightCm: number };
+  gear: {
+    shirt: 'tucked' | 'loose';
+    socks: 'high' | 'low' | 'over-knee';
+    longSleeves: boolean;
+    underShorts: boolean;
+    headwear: PlayerVisualIdentity['headAccessory'];
+    tape: PlayerVisualIdentity['wristTape'];
+    boot: 'classic' | 'stripes' | 'two-tone' | 'neon-sole' | 'collar';
+    bootColor: string;
+    gloves: number;
+    facewear: 'none' | 'goggles' | 'nose-strip' | 'eye-black';
+  };
+  motion: { run: RunStyle };
+}
+
 export interface ManagerVisualIdentity {
   seed: number;
   skinTone: number;

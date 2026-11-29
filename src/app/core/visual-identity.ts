@@ -12,6 +12,7 @@ import {
   KitPattern,
   ManagerVisualIdentity,
   PlayerVisualIdentity,
+  PLAYER_HAIR_STYLES,
 } from '../models/visual.model';
 import { Rng } from './util';
 
@@ -87,11 +88,12 @@ export function createPlayerVisualIdentity(playerId: string, salt = 0): PlayerVi
   const rng = new Rng(seed);
   const wristTape = rng.pick(['none', 'none', 'none', 'left', 'right', 'both'] as const);
   const accessoryRoll = rng.int(0, 99);
+  const extendedHair = hash32(`${seed}|extended-hair`);
   return {
     seed,
     skinTone: rng.int(0, 7),
     headShape: rng.int(0, 7),
-    hairStyle: rng.int(0, 17),
+    hairStyle: legacyOrExtendedHair(rng.int(0, 17), extendedHair),
     hairColor: rng.int(0, 7),
     facialHair: rng.int(0, 5),
     bodyBuild: rng.pick(['slim', 'average', 'average', 'strong'] as const),
@@ -103,6 +105,10 @@ export function createPlayerVisualIdentity(playerId: string, salt = 0): PlayerVi
     goalkeeperGloves: rng.int(0, 5),
     portraitSeed: `pitch-legends-${playerId}-${seed.toString(36)}`,
   };
+}
+
+function legacyOrExtendedHair(legacy: number, roll: number): number {
+  return roll % 4 === 0 ? 18 + ((roll >>> 2) % (PLAYER_HAIR_STYLES.length - 18)) : legacy;
 }
 
 export function createManagerVisualIdentity(managerId: string, clubPrimary = '#37d8ff', salt = 0): ManagerVisualIdentity {
@@ -144,6 +150,7 @@ export function ensureGameVisuals(game: GameState): GameState {
     ensureSquadVisuals(team.players);
   }
   ensureSquadVisuals(migrated.transfers.freeAgents);
+  ensureSquadVisuals(migrated.academy?.prospects ?? []);
   migrated.settings.controlLearning = {
     introSeen: migrated.settings.controlLearning?.introSeen ?? false,
     completedActions: migrated.settings.controlLearning?.completedActions ?? [],
@@ -194,8 +201,12 @@ export function mixHex(a: string, b: string, weight = 0.5): string {
 function ensureSquadVisuals(players: Player[]): void {
   const signatures = new Set<string>();
   for (const player of players) {
+    if (isPlayerVisualIdentity(player.visuals)) signatures.add(playerVisualSignature(player.visuals));
+  }
+  for (const player of players) {
+    if (isPlayerVisualIdentity(player.visuals)) continue;
     let salt = 0;
-    let visuals = isPlayerVisualIdentity(player.visuals) ? player.visuals : createPlayerVisualIdentity(player.id);
+    let visuals = createPlayerVisualIdentity(player.id);
     while (signatures.has(playerVisualSignature(visuals))) visuals = createPlayerVisualIdentity(player.id, ++salt);
     player.visuals = visuals;
     signatures.add(playerVisualSignature(visuals));

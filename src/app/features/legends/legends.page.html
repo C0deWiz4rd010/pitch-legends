@@ -96,7 +96,7 @@
         }
         @if (selectedSlot() !== null) {
           <h3>{{ text('SPIELER FÜR DIESE POSITION', 'PLAYERS FOR THIS POSITION') }}</h3>
-          <div class="row picker">@for (card of slotCandidates(); track card.id) { <button type="button" class="card-button" (click)="chooseForSlot(card)"><app-legends-card [card]="card" [seed]="seed()" [compact]="true" /></button> }</div>
+          <div class="row picker">@for (card of slotCandidates(); track card.id) { <button type="button" class="card-button" [attr.data-card-id]="card.id" (click)="chooseForSlot(card)"><app-legends-card [card]="card" [seed]="seed()" [compact]="true" /></button> }</div>
         }
       }
 
@@ -132,7 +132,7 @@
           @for (card of pagedCards(); track card.id) {
             <div class="card-cell">
               <button type="button" class="card-button" [class.marked]="selling().includes(card.id)" [class.locked]="isInSquad(card)" [attr.aria-pressed]="selling().includes(card.id)" (click)="toggleSell(card)">
-                <app-legends-card [card]="card" [seed]="seed()" [duplicate]="duplicateIds().has(card.id)" />
+                <app-legends-card [card]="card" [seed]="seed()" [duplicate]="duplicateIds().has(card.id)" [thumbnail]="true" />
                 <small>{{ isInSquad(card) ? text('IM KADER', 'IN SQUAD') : quickSellValue(card) + ' ' + text('Münzen', 'coins') }}</small>
               </button>
               <small class="level">{{ text('Stufe', 'Level') }} {{ levelOf(card) }}</small>
@@ -140,6 +140,7 @@
                 <button type="button" class="sheet-link" [class.ready]="up.possible" [title]="up.hint" (click)="upgrade(card)">{{ text('Aufstieg', 'Upgrade') }}</button>
               }
               <button type="button" class="sheet-link" (click)="sheetPlayer.set(card.player)">{{ text('Akte', 'Sheet') }}</button>
+              <app-appearance-picker [player]="card.player" [team]="teamForCard(card)" (lookChange)="legends.setAppearance(card.id, $event)" />
             </div>
           }
         </div>
@@ -245,4 +246,4 @@
     </div>
   </div>
 }
-@if (sheetPlayer(); as sheetCardPlayer) { <app-player-detail [external]="sheetCardPlayer" (close)="sheetPlayer.set(null)" /> }
+@if (sheetPlayer(); as sheetCardPlayer) { <app-player-detail [external]="sheetCardPlayer" [externalTeam]="sheetTeam()" (close)="sheetPlayer.set(null)" /> }

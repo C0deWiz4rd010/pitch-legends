@@ -1,0 +1,24 @@
+<div class="pads" [attr.inert]="preview() ? '' : null">
+  <div class="touch-stick" [attr.aria-label]="i18n.pick('Bewegungsstick', 'Movement stick')"
+    (pointerdown)="startStick($event)" (pointermove)="moveStick($event)" (pointerup)="endStick($event)"
+    (pointercancel)="endStick($event)" (lostpointercapture)="endStick($event)">
+    <span class="stick-thumb" aria-hidden="true" [style.--stick-x]="stick()[0]" [style.--stick-y]="stick()[1]"></span>
+  </div>
+  <div class="touch-actions" role="group" [attr.aria-label]="i18n.pick('Spielaktionen', 'Match actions')">
+    @for (group of buttons; track group.id) {
+      <div class="action-group" [class.primary]="group.id === 'ball'">
+        @for (button of group.actions; track button.action) {
+          @if (button.action !== 'ultimate' || ultimate()) {
+            <button type="button" [attr.data-action]="button.action" [attr.data-tone]="button.tone"
+              [attr.aria-label]="i18n.pick(button.name.de, button.name.en)"
+              (pointerdown)="press($event, button.action)" (pointerup)="release($event, button.action)"
+              (pointercancel)="release($event, button.action)" (lostpointercapture)="release($event, button.action)"
+              (click)="activate($event, button.action)">
+              {{ i18n.pick(button.label.de, button.label.en) }}
+            </button>
+          }
+        }
+      </div>
+    }
+  </div>
+</div>

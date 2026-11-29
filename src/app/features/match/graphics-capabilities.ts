@@ -1,13 +1,28 @@
-let softwareAdapter:boolean|undefined;
+export interface GraphicsAdapter {
+  software: boolean;
+  integrated: boolean;
+}
 
-/** Query once before creating the real context, whose antialias option is immutable. */
-export function usesSoftwareGraphics():boolean {
-  if(softwareAdapter!==undefined) return softwareAdapter;
-  const canvas=document.createElement('canvas');
-  const gl=canvas.getContext('webgl2',{antialias:false,powerPreference:'high-performance'});
-  const debug=gl?.getExtension('WEBGL_debug_renderer_info');
-  const name=debug?String(gl!.getParameter(debug.UNMASKED_RENDERER_WEBGL)):'';
-  softwareAdapter=/swiftshader|llvmpipe|software/i.test(name);
-  gl?.getExtension('WEBGL_lose_context')?.loseContext();
-  return softwareAdapter;
+let adapter: GraphicsAdapter | undefined;
+
+export function classifyGraphicsAdapter(renderer: string): GraphicsAdapter {
+  const software = /swiftshader|llvmpipe|softpipe|software|basic render driver|\bwarp\b/i.test(renderer);
+  const integrated = /intel.*(?:\bu?hd\b|iris|uhd graphics)|amd radeon(?:\(tm\))? graphics/i.test(renderer);
+  return { software, integrated };
+}
+
+/** Read the adapter once. The hardware class matters before antialiasing and shader variants are chosen. */
+export function graphicsAdapter(): GraphicsAdapter {
+  if (adapter) return adapter;
+  const gl = document.createElement('canvas').getContext('webgl2', { antialias: false, powerPreference: 'high-performance' });
+  if (!gl) return { software: false, integrated: false };
+  const debug = gl.getExtension('WEBGL_debug_renderer_info');
+  const name = String(gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER));
+  adapter = classifyGraphicsAdapter(name);
+  gl.getExtension('WEBGL_lose_context')?.loseContext();
+  return adapter;
+}
+
+export function usesSoftwareGraphics(): boolean {
+  return graphicsAdapter().software;
 }

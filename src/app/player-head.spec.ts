@@ -29,7 +29,7 @@ describe('Player heads', () => {
     expect(width(1, -0.75)).toBeGreaterThan(width(0, -0.75));
   });
 
-  it('builds eighteen different hair styles, the bald head being the lightest', () => {
+  it('builds all catalogued hair styles, the bald head being the lightest', () => {
     expect(HAIR_STYLES.length).toBe(HAIR_STYLE_COUNT);
     const counts = HAIR_STYLES.map((_, style) => vertices({ hairStyle: style, facialHair: 0 }));
     const bald = counts[HAIR_STYLES.indexOf('bald')];

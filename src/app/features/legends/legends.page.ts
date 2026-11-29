@@ -1,15 +1,16 @@
+import { AppearancePickerComponent } from '../../shared/components/appearance-picker.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { LegendsService } from '../../core/services/legends.service';
 import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
-import { PACKS, TIER_LABELS, TIER_ORDER, quickSellValue } from '../../core/legends/cards';
+import { PACKS, TIER_LABELS, TIER_ORDER, legendsWorld, quickSellValue } from '../../core/legends/cards';
 import {
   DRAFT_ENTRY, DRAFT_REWARDS, DRAFT_ROUNDS, RIVALS_PROMOTION_POINTS, RIVALS_RELEGATION_POINTS, RIVALS_SEASON_MATCHES, SBCS, divisionStrength,
   draftCards, draftChemistry, inSquad, sbcAvailable,
 } from '../../core/legends/legends-engine';
-import { LEGENDS_FORMATIONS, positionFit } from '../../core/legends/squad';
+import { clubTeam, LEGENDS_FORMATIONS, positionFit } from '../../core/legends/squad';
 import { PackResult } from '../../core/legends/legends-engine';
 import { CardTier, LegendsCard, LegendsTask, PackId } from '../../models/legends.model';
 import { UPGRADE_COST, albumProgress, cardLevel, checkUpgrade, upgradableTier } from '../../core/legends/progression';
@@ -22,7 +23,7 @@ type LegendsTab = 'hub' | 'team' | 'packs' | 'collection' | 'tasks' | 'draft';
 
 @Component({
   selector: 'app-legends',
-  imports: [FormsModule, RouterLink, LegendsCardComponent, PlayerDetailComponent],
+  imports: [AppearancePickerComponent, FormsModule, RouterLink, LegendsCardComponent, PlayerDetailComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './legends.page.html',
   styleUrl: './legends.page.scss',
@@ -108,6 +109,16 @@ export class LegendsPage {
   protected text(de: string, en: string): string { return this.i18n.pick(de, en); }
   /** The Legends card whose player sheet is open (read only). */
   protected readonly sheetPlayer = signal<Player | null>(null);
+  protected readonly sheetTeam = computed(() => {
+    const id = this.sheetPlayer()?.id;
+    const card = id ? this.state()?.cards.find(entry => entry.player.id === id) : undefined;
+    return card ? this.teamForCard(card) : undefined;
+  });
+
+  protected teamForCard(card: LegendsCard) {
+    const club = legendsWorld(this.seed()).clubs.find(entry => entry.id === card.clubId);
+    return club ? clubTeam(club) : undefined;
+  }
   protected tierLabel(tier: CardTier): string { return this.text(TIER_LABELS[tier].de, TIER_LABELS[tier].en); }
   protected packName(id: PackId): string { return this.text(PACKS[id].de, PACKS[id].en); }
   protected percent(value: number): string { return `${Math.round(value * 1000) / 10} %`; }

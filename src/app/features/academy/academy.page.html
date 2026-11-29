@@ -20,6 +20,7 @@
             <button type="button" class="btn btn--primary btn--sm" (click)="promote(prospect.id)">{{ text('HOCHZIEHEN', 'PROMOTE') }}</button>
             <button type="button" class="btn btn--ghost btn--sm" (click)="release(prospect.id)">{{ text('ENTLASSEN', 'RELEASE') }}</button>
           </div>
+          <app-appearance-picker class="prospect-look" [player]="prospect" (lookChange)="gs.setAppearance(prospect.id, $event)" />
         </article>
       } @empty {
         <p class="muted">{{ text('Der nächste Jahrgang kommt zum Start der neuen Saison.', 'The next intake arrives at the start of the new season.') }}</p>

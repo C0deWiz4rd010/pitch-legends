@@ -5,23 +5,36 @@
 
       <div class="head">
         <div class="player-visuals">
-          <app-player-portrait [player]="p" [team]="$any(sheetTeam())" [size]="86" />
-          @if (currentKit(); as kit) { <app-player-paper-doll [player]="p" [kit]="kit" [size]="84" /> }
+          <app-player-portrait [player]="p" [team]="sheetTeam() ?? undefined" [size]="106" />
+          @if (currentKit(); as kit) { <app-player-paper-doll [player]="p" [kit]="kit" [size]="98" /> }
         </div>
-        <div class="rating big" [style.background]="ratingColor(p.overall)">{{ p.overall }}</div>
+        <div class="rating big" [style.background]="ratingColor(p.overall)" [attr.aria-label]="i18n.pick('Gesamtstärke ', 'Overall rating ') + p.overall">{{ p.overall }}</div>
         <div class="who">
           <h2>{{ p.firstName }} {{ p.lastName }} <app-rarity-gem [player]="p" /></h2>
           @if (nickname(p); as nick) { <p class="nickname">„{{ nick }}“</p> }
           <div class="tags">
             <span class="chip">{{ p.position }}</span>
             <span class="chip">Lv {{ p.level }}</span>
-            <span class="chip">{{ p.age }}y · {{ p.foot }}</span>
+            <span class="chip">{{ p.age }} {{ i18n.pick('Jahre', 'years') }} · {{ p.foot === 'Left' ? i18n.pick('Linksfuß', 'Left-footed') : p.foot === 'Both' ? i18n.pick('Beidfüßig', 'Two-footed') : i18n.pick('Rechtsfuß', 'Right-footed') }}</span>
             <span class="chip">{{ p.nationality }}</span>
             <span class="chip archetype">{{ p.archetype }}</span>
             @if (p.injuryWeeks > 0) { <span class="chip injury">INJ {{ p.injuryWeeks }}W</span> }
           </div>
         </div>
       </div>
+
+      @if (profileLook(); as look) {
+        <section class="profile-look" aria-labelledby="profile-look-title">
+          <div class="profile-look-header">
+            <h3 id="profile-look-title">{{ i18n.pick('Aussehen', 'Appearance') }}</h3>
+            <span>{{ p.appearanceOverride ? i18n.pick('Eigene Vorlage', 'Custom preset') : i18n.pick('Generierte Figur', 'Generated player') }}</span>
+          </div>
+          <app-player-look-summary [look]="look" />
+          @if (editable()) {
+            <app-appearance-picker [player]="p" [team]="sheetTeam() ?? undefined" (lookChange)="gs.setAppearance(p.id, $event)" />
+          }
+        </section>
+      }
 
       <div class="meta">
         <div class="meta-cell">

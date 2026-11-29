@@ -1,3 +1,4 @@
+import { AppearancePickerComponent } from '../../shared/components/appearance-picker.component';
 import { RarityGemComponent } from '../../shared/components/rarity-gem.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -19,7 +20,7 @@ type AcademyTab = 'intake' | 'scouting';
 
 @Component({
   selector: 'app-academy',
-  imports: [RouterLink, PlayerPortraitComponent, RarityGemComponent],
+  imports: [AppearancePickerComponent, RouterLink, PlayerPortraitComponent, RarityGemComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './academy.page.html',
   styleUrl: './academy.page.scss',

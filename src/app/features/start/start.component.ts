@@ -67,6 +67,13 @@ export class StartComponent {
   readonly hasSave = signal(this.saves.hasSave());
   /** Resolved against the base href, so the art also loads when the game is served from a sub-path. */
   protected readonly stadiumArt = `url(${new URL('assets/pixel/stadium-night.jpg', document.baseURI).href})`;
+  protected readonly menuModes = [
+    { path: '/players', symbol: '✦', de: 'Spielerwerkstatt', en: 'Player studio', hintDe: 'Spieler entdecken, bauen und speichern', hintEn: 'Meet the players, build and save your own' },
+    { path: '/quick', symbol: '↔', de: 'Schnellspiel', en: 'Quick match', hintDe: 'Teams für 11 gegen 11 oder 5 gegen 5 wählen', hintEn: 'Pick teams for 11-a-side or 5-a-side' },
+    { path: '/legends', symbol: '★', de: 'Legends Team', en: 'Legends Team', hintDe: 'Karten sammeln und ein Traumteam aufstellen', hintEn: 'Collect cards and build your dream team' },
+    { path: '/challenges', symbol: '◎', de: 'Herausforderungen', en: 'Challenges', hintDe: 'Pässe, Abschlüsse und Standards trainieren', hintEn: 'Practise passing, finishing and set pieces' },
+    { path: '/meta', symbol: '◇', de: 'Erfolge', en: 'Achievements', hintDe: 'Bestleistungen und Freischaltungen ansehen', hintEn: 'View personal bests and unlocks' },
+  ];
   protected readonly confirmDiscard = signal(false);
   readonly hasLegacySave = this.saves.hasLegacySave();
 
@@ -78,6 +85,11 @@ export class StartComponent {
     { primary: '#a855f7', secondary: '#1f0a2e' },
     { primary: '#2563eb', secondary: '#0b1020' },
   ];
+
+  protected openCareer(title: HTMLElement): void {
+    title.focus({ preventScroll: true });
+    title.scrollIntoView({ block: 'start' });
+  }
 
   constructor() {
     effect(() => {
@@ -182,15 +194,15 @@ export class StartComponent {
       managerPhilosophy: this.managerPhilosophy(),
       startTier: this.startTier(),
     });
-    this.router.navigateByUrl('/');
+    this.router.navigateByUrl('/', { onSameUrlNavigation: 'reload' });
   }
 
   continueGame(): void {
-    if (this.gs.loadFromStorage()) this.router.navigateByUrl('/');
+    if (this.gs.loadFromStorage()) this.router.navigateByUrl('/', { onSameUrlNavigation: 'reload' });
   }
 
   protected restoreBackup(): void {
-    if (this.gs.restoreBackup()) this.router.navigateByUrl('/');
+    if (this.gs.restoreBackup()) this.router.navigateByUrl('/', { onSameUrlNavigation: 'reload' });
     else this.error.set(this.i18n.pick('Die Sicherung ließ sich ebenfalls nicht lesen.', 'The backup could not be read either.'));
   }
 
@@ -219,7 +231,7 @@ export class StartComponent {
       try {
         const state = this.saves.parseImport(String(reader.result));
         this.gs.importState(state);
-        this.router.navigateByUrl('/');
+        this.router.navigateByUrl('/', { onSameUrlNavigation: 'reload' });
       } catch {
         this.error.set('That file could not be read as a Pitch Legends save.');
       }

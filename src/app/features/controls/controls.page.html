@@ -2,8 +2,8 @@
   @if (gs.hasGame()) { <a routerLink="/settings" class="back">← {{ text('Einstellungen', 'Settings') }}</a> }
   @else { <a routerLink="/" class="back">← {{ text('Hauptmenü', 'Main menu') }}</a> }
   <header>
-    <span class="eyebrow">{{ text('GILT FÜR ALLE MODI AUF DIESEM GERÄT', 'APPLIES TO EVERY MODE ON THIS DEVICE') }}</span>
-    <h1>{{ text('STEUERUNG', 'CONTROLS') }}</h1>
+    <div><h1>{{ text('Steuerung', 'Controls') }}</h1><p>{{ text('Passe die Eingabe für alle Spielmodi auf diesem Gerät an.', 'Change your inputs for every mode on this device.') }}</p></div>
+    <button type="button" class="btn btn--primary" (click)="help.open('basics', tab())">{{ text('Spielanleitung öffnen', 'Open quick guide') }}</button>
   </header>
 
   <div class="tabs" role="tablist">
@@ -12,7 +12,7 @@
     <button type="button" role="tab" [attr.aria-selected]="tab() === 'touch'" [class.active]="tab() === 'touch'" (click)="tab.set('touch')">TOUCH</button>
   </div>
 
-  <p class="message" aria-live="polite">{{ message() || text('Wähle eine Belegung, um sie zu ändern. Bereits belegte Tasten tauschen automatisch.', 'Pick a binding to change it. Keys already in use swap automatically.') }}</p>
+  <p class="message" aria-live="polite">{{ message() || (tab() === 'touch' ? text('Änderungen siehst du direkt in der Vorschau.', 'See your changes in the preview as you make them.') : text('Wähle eine Belegung, um sie zu ändern. Bereits belegte Tasten tauschen automatisch.', 'Pick a binding to change it. Keys already in use swap automatically.')) }}</p>
 
   @switch (tab()) {
     @case ('keyboard') {
@@ -49,12 +49,11 @@
           <label><span>{{ text('Abstand vom unteren Rand', 'Distance from bottom edge') }} · {{ touch().lift }} px</span><input type="range" min="0" max="120" step="4" [value]="touch().lift" (input)="touchNumber('lift', $event)" /></label>
           <label class="toggle"><input type="checkbox" [checked]="touch().leftHanded" (change)="setTouch('leftHanded', !touch().leftHanded)" /><span>{{ text('Linkshänder: Tasten links, Stick rechts', 'Left-handed: buttons left, stick right') }}</span></label>
         </div>
-        <div class="preview" [class.left-handed]="touch().leftHanded" [style.--touch-scale]="touch().scale" [style.--touch-opacity]="touch().opacity" [style.--touch-lift.px]="touch().lift" role="img" [attr.aria-label]="text('Vorschau der Touch-Steuerung', 'Touch controls preview')">
-          <div class="stick"><i>+</i></div>
-          <div class="buttons">@for (button of previewButtons; track button) { <b [class]="button">{{ button.toUpperCase() }}</b> }</div>
+        <div class="preview" [style.--touch-lift.px]="touch().lift" role="img" [attr.aria-label]="text('Vorschau der Touch-Steuerung', 'Touch controls preview')">
+          <app-touch-controls [layout]="touch()" [preview]="true" />
         </div>
       </div>
-      <p class="hint">{{ text('Stick und Tasten halten Abstand zu Notch und Home-Leiste. Tricks: Richtung am Stick plus SK. Stellen: LT halten.', 'Stick and buttons keep clear of the notch and home bar. Skill moves: stick direction plus SK. Jockey: hold LT.') }}</p>
+      <p class="hint">{{ text('Stick und Tasten liegen im Querformat direkt auf dem Spielfeld. Über Pause erreichst du Kamera, Taktik und Wechsel.', 'In landscape, the stick and buttons overlay the pitch. Use Pause to reach the camera, tactics and substitutions.') }}</p>
       <button type="button" class="btn btn--ghost" (click)="reset('touch')">{{ text('TOUCH ZURÜCKSETZEN', 'RESET TOUCH') }}</button>
     }
   }

@@ -62,5 +62,31 @@
     }
   </div>
 
+  <details class="figures">
+    <summary>{{ text('Figuren und Aufstellung', 'Players and lineup') }}</summary>
+    <div class="figure-actions">
+      <button type="button" class="btn btn--ghost btn--sm" (click)="randomLooks()">{{ text('Spieler neu generieren', 'Regenerate player looks') }}</button>
+      @if (lookSeed() !== null) {
+        <button type="button" class="btn btn--ghost btn--sm" (click)="resetLooks()">{{ text('Standardkader', 'Standard squads') }}</button>
+        <span role="status">{{ text('Neuer visueller Kader', 'New squad appearance') }} ? {{ lookSeed() }}</span>
+      }
+      <a routerLink="/players">{{ text('Zur Spielerwerkstatt', 'Open player studio') }}</a>
+    </div>
+    @if (library.figures().length) {
+      <div class="figure-slots">
+        @for (slot of slots(); track slot.id) {
+          <label><b>{{ slot.position }}</b>
+            <select #choice [attr.aria-label]="text('Figur für', 'Player for') + ' ' + slot.position"
+              [value]="assignments()[slot.id] ?? ''" (change)="assign(slot.id, choice.value)">
+              <option value="">{{ slot.player.firstName }} {{ slot.player.lastName }}</option>
+              @for (figure of library.figures(); track figure.id) {
+                @if (figure.group === slot.group) { <option [value]="figure.id">{{ figure.firstName }} {{ figure.lastName }}</option> }
+              }
+            </select>
+          </label>
+        }
+      </div>
+    }
+  </details>
   <button type="button" class="btn btn--primary big kick" (click)="kickOff()">▶ {{ text('ANSTOSS', 'KICK OFF') }}</button>
 </section>

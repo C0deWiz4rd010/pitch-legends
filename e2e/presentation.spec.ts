@@ -1,19 +1,12 @@
 import { expect, Page, test } from '@playwright/test';
 import { collectErrors } from './console';
-import { resetStorage } from './storage';
 
 async function createCareer(page: Page): Promise<void> {
   await page.goto('/');
-  await resetStorage(page);
-  await page.reload();
   await page.getByPlaceholder('Alex Stone').fill('Pixel Coach');
   await page.getByPlaceholder('Harbour City').fill('Neon Harbour');
   await page.getByPlaceholder('HBC').fill('NHC');
-  const buttons = page.locator('button');
-  const labels = await buttons.allTextContents();
-  const startIndex = labels.findIndex((label) => /start|karriere|begin/i.test(label));
-  expect(startIndex).toBeGreaterThanOrEqual(0);
-  await buttons.nth(startIndex).click();
+  await page.getByRole('button', { name: /karriere starten|start career/i }).click();
   await expect(page.locator('.match-stage')).toBeVisible();
 }
 
@@ -71,8 +64,45 @@ test('handbook exposes the real pass binding and keeps focus inside its native d
   await page.getByRole('button', { name: /steuerung/i }).first().click();
   const dialog = page.locator('dialog[open]');
   await expect(dialog).toBeVisible();
-  await expect(dialog).toContainText(/J DRÜCKEN = KURZPASS/i);
+  await expect(dialog.getByRole('heading', { name: 'Dein erster Spielzug' })).toBeVisible();
+  const pass = dialog.locator('article').filter({ hasText: 'Kurzpass / Stellungstackling' });
+  await expect(pass.getByAltText('J', { exact: true })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Touch', exact: true }).click();
+  await expect(pass.locator('kbd')).toHaveText('Pass');
+  await expect(dialog.getByRole('img', { name: /vorschau des touch-layouts/i })).toBeVisible();
   expect(await dialog.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+});
+
+test('the main menu takes players to career setup, the studio and the current controls guide', { tag: '@cross' }, async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: /pitch legends/i })).toBeVisible();
+  await expect(page.getByRole('link', { name: /sofort spielen/i })).toHaveAttribute('href', '/play');
+  await expect(page.getByRole('link', { name: /spielerwerkstatt/i })).toHaveAttribute('href', '/players');
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
+  await expect(page.getByRole('heading', { name: 'Deine Karriere' })).toBeFocused();
+  const clubStudio = page.getByRole('region', { name: 'Vereinsstudio' });
+  const designs = clubStudio.locator('app-club-crest, app-mini-kit');
+  await expect(designs).toHaveCount(4);
+  const firstDesign = await designs.evaluateAll(items => items.map(item => item.innerHTML));
+  await clubStudio.getByRole('button', { name: /design würfeln/i }).click();
+  await expect.poll(() => designs.evaluateAll(items => items.map(item => item.innerHTML))).not.toEqual(firstDesign);
+  await page.getByRole('link', { name: 'Steuerung', exact: true }).click();
+  await page.getByRole('button', { name: 'Ändern: Kurzpass / Stellungstackling' }).click();
+  await page.keyboard.press('KeyN');
+  await page.getByRole('button', { name: 'Spielanleitung öffnen' }).click();
+  const dialog = page.getByRole('dialog', { name: 'So spielst du' });
+  await expect(dialog.locator('article').filter({ hasText: 'Kurzpass / Stellungstackling' }).locator('kbd')).toHaveText('N');
+  await dialog.getByRole('button', { name: 'Gamepad', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Taktik', exact: true }).click();
+  await expect(dialog.locator('article').filter({ hasText: 'Quick-Taktik' }).locator('kbd')).toHaveText('Pause → Taktik');
+  await page.keyboard.press('Escape');
+  await page.getByRole('tab', { name: 'TOUCH' }).click();
+  await expect(page.getByRole('img', { name: 'Vorschau der Touch-Steuerung' })).toBeVisible();
+  await page.getByRole('button', { name: 'Spielanleitung öffnen' }).click();
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Touch', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });

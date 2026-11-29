@@ -7,6 +7,8 @@ import {
   BINDABLE_ACTIONS, BUTTON_ACTIONS, BindableAction, ButtonAction, TouchLayout, bindButton, bindKey, buttonFor, buttonLabel, keyLabel, primaryKey,
 } from '../../core/controls/control-prefs';
 import { CONTROL_BINDINGS } from '../../data/control-bindings';
+import { ControlHelpService } from '../../core/services/control-help.service';
+import { TouchControlsComponent } from '../../shared/components/touch-controls.component';
 
 type Tab = 'keyboard' | 'gamepad' | 'touch';
 
@@ -20,7 +22,7 @@ const MOVE_LABELS: Record<string, { de: string; en: string }> = {
 /** Rebind keyboard and gamepad buttons and arrange the touch controls; stored per device, used by every mode. */
 @Component({
   selector: 'app-controls',
-  imports: [RouterLink],
+  imports: [RouterLink, TouchControlsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './controls.page.html',
   styleUrl: './controls.page.scss',
@@ -29,13 +31,13 @@ export class ControlsPage {
   protected readonly gs = inject(GameStateService);
   protected readonly i18n = inject(I18nService);
   protected readonly controls = inject(ControlPrefsService);
+  protected readonly help = inject(ControlHelpService);
   protected readonly tab = signal<Tab>('keyboard');
   protected readonly capturing = signal<BindableAction | null>(null);
   protected readonly message = signal('');
   protected readonly keyboardActions = BINDABLE_ACTIONS;
   protected readonly gamepadActions = BUTTON_ACTIONS;
   protected readonly touch = computed(() => this.controls.prefs().touch);
-  protected readonly previewButtons = ['sw', 'sk', 'lt', 'y', 'x', 'b', 'a', 'rt'];
   private padFrame = 0;
 
   constructor() {

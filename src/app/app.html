@@ -39,7 +39,7 @@
           <strong>{{ gs.playerTeam()?.shortName }}</strong>
         </div>
         <div class="spacer"></div>
-        <button class="control-help" (click)="controlHelp.open('pass')">? <span>{{ i18n.pick('STEUERUNG', 'CONTROLS') }}</span></button>
+        <button class="control-help" (click)="controlHelp.open()">? <span>{{ i18n.pick('STEUERUNG', 'CONTROLS') }}</span></button>
         <div class="stat-pill">
           <span class="k">{{ 'app.week' | t }}</span>
           <span class="v tabular">{{ gs.currentWeek() }}<small>/{{ gs.totalWeeks() }}</small></span>

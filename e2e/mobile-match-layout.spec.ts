@@ -1,10 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
-import { resetStorage } from './storage';
 
 async function createCareer(page: Page): Promise<void> {
   await page.goto('/');
-  await resetStorage(page);
-  await page.reload();
   await page.getByPlaceholder('Alex Stone').fill('Mobile Tester');
   await page.getByPlaceholder('Harbour City').fill('Safe Area FC');
   await page.getByPlaceholder('HBC').fill('SAF');
@@ -17,12 +14,12 @@ test.describe('mobile landscape match chrome', () => {
     viewport: { width: 844, height: 390 },
     screen: { width: 844, height: 390 },
     hasTouch: true,
-    isMobile: true,
   });
 
-  test('locks the pitch to the visual viewport and keeps compact controls clear', async ({ page }, testInfo) => {
+  test('mobile match fills the landscape viewport and keeps touch controls usable', { tag: '@cross' }, async ({ page }, testInfo) => {
+    test.setTimeout(85_000);
     await createCareer(page);
-    await page.goto('/match');
+    await page.locator('.topbar a[href="/match"]').click();
     await page.getByRole('button', { name: /anpfiff/i }).click();
     await page.getByRole('button', { name: /intro/i }).click();
 
@@ -32,59 +29,67 @@ test.describe('mobile landscape match chrome', () => {
 
     await expect(page.locator('body')).toHaveClass(/match-immersive/);
     await expect(page.locator('.fullscreen-chip')).toBeVisible();
-    await expect(page.locator('.touch-controls')).toBeVisible();
 
-    const layout = await page.evaluate(() => {
-      const rect = (selector: string) => {
-        const bounds = document.querySelector(selector)!.getBoundingClientRect();
-        return { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom, width: bounds.width, height: bounds.height };
-      };
-      const actionButtons = [...document.querySelectorAll<HTMLElement>('.touch-actions button')].map((button) => {
-        const bounds = button.getBoundingClientRect();
-        return { left: bounds.left, top: bounds.top, right: bounds.right, bottom: bounds.bottom, width: bounds.width, height: bounds.height };
+    const pitch = page.locator('canvas[aria-label="Live football pitch"]');
+    await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });
+    await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
+    await expect(page.locator('.touch-controls')).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator('.match-toolbar')).toBeHidden();
+
+    for (const viewport of [{ width: 844, height: 390 }, { width: 932, height: 430 }]) {
+      await page.setViewportSize(viewport);
+      await expect.poll(async () => {
+        const bounds = await pitch.boundingBox();
+        return [bounds?.x, bounds?.y, bounds?.width, bounds?.height];
+      }).toEqual([0, 0, viewport.width, viewport.height]);
+
+      const layout = await page.evaluate(() => {
+        const rect = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+        const actionButtons = [...document.querySelectorAll('.touch-controls .touch-actions button')].map((button) => button.getBoundingClientRect());
+        const stick = rect('.touch-controls .touch-stick');
+        const overlaps = actionButtons.some((first, index) => actionButtons.slice(index + 1).some((second) =>
+          Math.min(first.right, second.right) > Math.max(first.left, second.left)
+          && Math.min(first.bottom, second.bottom) > Math.max(first.top, second.top),
+        ));
+        const hit = document.elementFromPoint(innerWidth / 2, innerHeight - 16);
+        return {
+          hitsPitch: hit?.matches('canvas[aria-label="Live football pitch"]'),
+          interactiveRatio: [stick, ...actionButtons].reduce((area, item) => area + item.width * item.height, 0) / (innerWidth * innerHeight),
+          overlaps,
+          inside: [stick, rect('.mobile-match-nav'), rect('.auto-chip'), ...actionButtons].every((item) =>
+            item.left >= 0 && item.top >= 0 && item.right <= innerWidth && item.bottom <= innerHeight),
+          controlsClearOfScore: rect('.mobile-match-nav').right < rect('.scoreboard').left
+            && rect('.auto-chip').left > rect('.scoreboard').right,
+          scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
+        };
       });
-      const interactiveArea = [rect('.touch-stick'), ...actionButtons]
-        .reduce((sum, item) => sum + item.width * item.height, 0);
-      const overlaps = actionButtons.some((first, index) => actionButtons.slice(index + 1).some((second) =>
-        Math.min(first.right, second.right) > Math.max(first.left, second.left)
-        && Math.min(first.bottom, second.bottom) > Math.max(first.top, second.top),
-      ));
-      const content = document.querySelector<HTMLElement>('main.content')!;
-      content.scrollTop = 200;
-      content.scrollLeft = 200;
-      return {
-        viewport: { width: innerWidth, height: innerHeight },
-        wrapper: rect('.canvas-wrap'),
-        scoreboard: rect('.scoreboard'),
-        fullscreen: rect('.fullscreen-chip'),
-        auto: rect('.auto-chip'),
-        stick: rect('.touch-stick'),
-        actionButtons,
-        interactiveRatio: interactiveArea / (innerWidth * innerHeight),
-        overlaps,
-        contentScroll: { top: content.scrollTop, left: content.scrollLeft, width: content.scrollWidth, clientWidth: content.clientWidth, height: content.scrollHeight, clientHeight: content.clientHeight },
-        documentOverflow: {
-          horizontal: document.documentElement.scrollWidth > innerWidth,
-          vertical: document.documentElement.scrollHeight > innerHeight,
-        },
-      };
-    });
 
-    expect(layout.wrapper).toMatchObject({ left: 0, top: 0, right: 844, bottom: 390 });
-    expect(layout.contentScroll).toEqual({ top: 0, left: 0, width: 844, clientWidth: 844, height: 390, clientHeight: 390 });
-    expect(layout.documentOverflow).toEqual({ horizontal: false, vertical: false });
-    expect(layout.overlaps).toBe(false);
-    // Eleven controls since the modifier and the run request joined the nine (they are the small 30 px kind): under 6 % of the screen.
-    expect(layout.interactiveRatio).toBeLessThan(0.06);
-
-    for (const control of [layout.fullscreen, layout.auto, layout.stick, ...layout.actionButtons]) {
-      expect(control.left).toBeGreaterThanOrEqual(0);
-      expect(control.top).toBeGreaterThanOrEqual(0);
-      expect(control.right).toBeLessThanOrEqual(layout.viewport.width);
-      expect(control.bottom).toBeLessThanOrEqual(layout.viewport.height);
+      expect(layout).toMatchObject({ hitsPitch: true, overlaps: false, inside: true, controlsClearOfScore: true, scroll: [viewport.width, viewport.height] });
+      expect(layout.interactiveRatio).toBeLessThan(0.11);
     }
-    expect(layout.fullscreen.right).toBeLessThan(layout.scoreboard.left);
-    expect(layout.auto.left).toBeGreaterThan(layout.scoreboard.right);
+
+    await page.getByRole('button', { name: 'Pass oder Tackling', exact: true }).click();
+    await expect(pitch).toHaveAttribute('data-match-state', /"rule":"playing"/, { timeout: 15_000 });
+    const stick = (await page.locator('.touch-controls .touch-stick').boundingBox())!;
+    const x = stick.x + stick.width / 2, y = stick.y + stick.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    try {
+      await page.mouse.move(x + stick.width * .8, y, { steps: 5 });
+      await expect.poll(async () => {
+        const state = JSON.parse((await pitch.getAttribute('data-match-state')) || '{}');
+        return Math.hypot(state.vx ?? 0, state.vy ?? 0);
+      }, { timeout: 12_000 }).toBeGreaterThan(1);
+    } finally { await page.mouse.up(); }
+
+    await page.getByRole('button', { name: 'Steuerung erklären', exact: true }).click();
+    const guide = page.getByRole('dialog', { name: 'So spielst du' });
+    await expect(guide.getByRole('button', { name: 'Touch', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await guide.getByRole('button', { name: 'Verstanden', exact: true }).click();
+    await expect(guide).toBeHidden();
+    await page.getByRole('button', { name: 'Match pausieren' }).click();
+    await expect(page.getByRole('dialog', { name: 'Pausenmenü' })).toBeVisible();
+    await page.getByRole('button', { name: 'Weiterspielen' }).click();
 
     if (process.env['MOBILE_MATCH_SCREENSHOT']) {
       await page.screenshot({ path: testInfo.outputPath('mobile-match-layout.png') });

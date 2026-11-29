@@ -1,5 +1,5 @@
 @if (phase() === 'match') {
-  <div class="practice-bar"><a [routerLink]="exhibition?.returnUrl ?? '/'">← {{ exhibition ? i18n.pick(exhibition.returnLabel.de, exhibition.returnLabel.en) : i18n.pick('Zur Karriere', 'Career') }}</a><strong>PITCH LEGENDS <b class="arcade-badge">ARCADE 3D</b></strong><span>{{ i18n.pick('WASD bewegen · J passen · L schießen · Shift sprinten · O stellen', 'WASD move · J pass · L shoot · Shift sprint · O jockey') }}</span></div>
+  <div class="practice-bar"><a [routerLink]="exhibition?.returnUrl ?? '/'">← {{ exhibition ? i18n.pick(exhibition.returnLabel.de, exhibition.returnLabel.en) : i18n.pick('Zur Karriere', 'Career') }}</a><strong>PITCH LEGENDS <b class="arcade-badge">ARCADE 3D</b></strong></div>
 }
 @if (phase() === 'preview') {
   <header class="page-head fade-up">
@@ -151,11 +151,10 @@
     </section>
 
     <section class="card control-guide fade-up pass-guide">
-      <p class="eyebrow">{{ i18n.pick('PASSEN · SOFORT LOSLEGEN', 'PASSING · QUICK START') }}</p>
-      <div class="control-grid">
-        <span><kbd>J</kbd> {{ i18n.pick('drücken = Kurzpass', 'tap = short pass') }}</span><span><kbd>J</kbd> {{ i18n.pick('halten = Passkraft', 'hold = pass power') }}</span><span><kbd>K</kbd> {{ i18n.pick('Steilpass in den Lauf', 'through ball into the run') }}</span>
+      <div><p class="eyebrow">{{ i18n.pick('ERSTE SCHRITTE', 'QUICK START') }}</p>
+        <p>{{ i18n.pick('Bewegen, zielen, passen und abschließen. Die Anleitung zeigt deine aktuelle Belegung.', 'Move, aim, pass and finish. The guide shows your current bindings.') }}</p>
       </div>
-      <button class="btn btn--ghost" (click)="openControls()">? {{ i18n.pick('VISUELLES SPIELHANDBUCH', 'VISUAL CONTROLS GUIDE') }}</button>
+      <button type="button" class="btn btn--ghost" (click)="openControls($event)">? {{ i18n.pick('STEUERUNG ERKLÄREN', 'OPEN CONTROLS GUIDE') }}</button>
     </section>
   } @else {
     <section class="card empty"><p>{{ i18n.pick('Die Saison ist beendet.', 'The season is over.') }}</p><a routerLink="/league" class="btn btn--primary">{{ i18n.pick('TABELLE ÖFFNEN', 'OPEN TABLE') }}</a></section>
@@ -221,13 +220,21 @@
         }
         @if (matchPhase() === 'goalReplay') { <button class="replay-skip" (click)="skipReplay()">{{ i18n.pick('REPLAY ÜBERSPRINGEN', 'SKIP REPLAY') }}</button> }
         <button class="auto-chip" [class.on]="autoEnabled()" [attr.aria-pressed]="autoEnabled()" (click)="toggleAuto()">◈ AUTO · {{ autoEnabled() ? i18n.pick('KI STEUERT', 'AI PLAYS') : i18n.pick('AUS', 'OFF') }}</button>
-        <button
-          class="fullscreen-chip"
-          [class.on]="fullscreenActive()"
-          [attr.aria-pressed]="fullscreenActive()"
-          [attr.aria-label]="i18n.pick('Vollbild umschalten', 'Toggle fullscreen')"
-          (click)="toggleImmersive()"
-        >⛶ {{ fullscreenActive() ? i18n.pick('VOLL', 'FULL') : 'FULL' }}</button>
+        @if (phase() === 'match') {
+          <nav class="mobile-match-nav" [attr.aria-label]="i18n.pick('Spielmenü', 'Match menu')">
+            <a [routerLink]="exhibition?.returnUrl ?? '/'" [attr.aria-label]="exhibition ? i18n.pick(exhibition.returnLabel.de, exhibition.returnLabel.en) : i18n.pick('Match verlassen', 'Leave match')">←</a>
+            <button type="button" class="fullscreen-chip" [attr.aria-pressed]="fullscreenActive()"
+              [attr.aria-label]="i18n.pick('Vollbild umschalten', 'Toggle fullscreen')" (click)="toggleImmersive()">⛶</button>
+            @if (playing()) {
+              <button type="button" [attr.aria-label]="i18n.pick('Match pausieren', 'Pause match')" (click)="togglePlay()">Ⅱ</button>
+              <button type="button" [attr.aria-label]="i18n.pick('Steuerung erklären', 'Open controls guide')" (click)="openControls($event)">?</button>
+            }
+          </nav>
+        }
+        @if (phase() === 'match' && playing() && !controlHelp.visible() && !graphicsLoading() && !graphicsError() && !autoEnabled() && selectedMode() === 'play' && matchPhase() !== 'goalReplay') {
+          <app-touch-controls class="touch-controls" [layout]="controlPrefs.prefs().touch" [ultimate]="matchView().hasUltimate"
+            (move)="moveTouch($event)" (action)="setTouchAction($event.action, $event.pressed)" />
+        }
         @if (!playing() && phase() === 'match') {
           <div class="pause-layer" role="dialog" aria-modal="false" [attr.aria-label]="i18n.pick('Pausenmenü', 'Pause menu')">
             <p class="eyebrow">{{ i18n.pick('MATCH PAUSIERT', 'MATCH PAUSED') }}</p>
@@ -239,35 +246,20 @@
               <button class="btn btn--ghost" (click)="cycleCamera()">{{ i18n.pick('KAMERA', 'CAMERA') }}: {{ cameraView() }}</button>
               <button class="btn btn--ghost" (click)="cycleSwitchPolicy()">{{ i18n.pick('SPIELERWAHL', 'SWITCHING') }}: {{ switchLabel() }}</button>
               <button class="btn btn--ghost" [attr.aria-pressed]="showMinimap()" (click)="toggleMinimap()">{{ i18n.pick('MINIKARTE', 'MINIMAP') }}: {{ showMinimap() ? i18n.pick('AN', 'ON') : i18n.pick('AUS', 'OFF') }}</button>
-              <button class="btn btn--ghost" (click)="openControls()">? {{ i18n.pick('STEUERUNG', 'CONTROLS') }}</button>
+              <button class="btn btn--ghost" (click)="openControls($event)">? {{ i18n.pick('STEUERUNG', 'CONTROLS') }}</button>
               <button class="btn btn--ghost" (click)="showAudio.set(true)">{{ i18n.pick('AUDIO', 'AUDIO') }}</button>
               <button class="btn btn--ghost" (click)="askConfirm('simulate')">{{ i18n.pick('REST SIMULIEREN', 'SIMULATE REST') }}</button>
               <button class="btn btn--danger" (click)="askConfirm('forfeit')">{{ i18n.pick('AUFGEBEN', 'FORFEIT') }}</button>
             </div>
           </div>
         }
-        <button class="device-chip" (click)="openControls()">? {{ inputDevice().toUpperCase() }} · {{ assistLabel(assist()).toUpperCase() }}</button>
+        <button class="device-chip" (click)="openControls($event)">? {{ inputDevice().toUpperCase() }} · {{ assistLabel(assist()).toUpperCase() }}</button>
       </div>
-
-      @if (selectedMode() === 'play') {
-        <div class="touch-controls" [class.left-handed]="controlPrefs.prefs().touch.leftHanded" [style.--touch-scale]="controlPrefs.prefs().touch.scale" [style.--touch-opacity]="controlPrefs.prefs().touch.opacity" [style.--touch-lift.px]="controlPrefs.prefs().touch.lift" [attr.aria-label]="i18n.pick('Touch-Steuerung', 'Touch controls')">
-          <div class="touch-stick" role="application" [attr.aria-label]="i18n.pick('Bewegungsstick', 'Movement stick')" (pointerdown)="touchStickStart($event)" (pointermove)="touchStickMove($event)" (pointerup)="touchStickEnd($event)" (pointercancel)="touchStickEnd($event)">
-            <i [style.transform]="'translate(' + touchX() * 30 + 'px,' + touchY() * 30 + 'px)'">+</i>
-          </div>
-          <div class="touch-actions">
-            @for (button of touchButtons; track button.action) {
-              @if (button.action !== 'ultimate' || matchView().hasUltimate) {
-              <button [class]="button.css" [attr.aria-label]="i18n.pick(button.de, button.en)" (pointerdown)="setTouchAction(button.action,true)" (pointerup)="setTouchAction(button.action,false)" (pointercancel)="setTouchAction(button.action,false)">{{ button.label }}</button>
-              }
-            }
-          </div>
-        </div>
-      }
 
       <div class="match-toolbar">
         <button class="btn btn--ghost btn--sm camera-choice" (click)="cycleCamera()">{{ i18n.pick('KAMERA', 'CAMERA') }} · {{ cameraView() }}</button>
         <button class="btn btn--ghost btn--sm" (click)="togglePlay()">{{ playing() ? i18n.pick('PAUSE', 'PAUSE') : i18n.pick('PLAY', 'PLAY') }}</button>
-        <button class="btn btn--ghost btn--sm" (click)="openControls()">? {{ i18n.pick('STEUERUNG', 'CONTROLS') }}</button>
+        <button class="btn btn--ghost btn--sm" (click)="openControls($event)">? {{ i18n.pick('STEUERUNG', 'CONTROLS') }}</button>
         <button class="btn btn--ghost btn--sm" [attr.aria-expanded]="showAudio()" (click)="showAudio.set(!showAudio())">AUDIO</button>
         @if (selectedMode() === 'coach' && autoEnabled()) { <button class="btn btn--ghost btn--sm" (click)="cycleSpeed()">{{ speed() }}× {{ i18n.pick('TEMPO', 'SPEED') }}</button> }
         <button class="btn btn--ghost btn--sm" [class.on]="showTactics()" [attr.aria-expanded]="showTactics()" (click)="showTactics.set(!showTactics())">Q · {{ i18n.pick('TAKTIK', 'TACTICS') }}</button>

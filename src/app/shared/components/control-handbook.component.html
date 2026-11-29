@@ -1,0 +1,65 @@
+<dialog #handbookDialog class="handbook" aria-labelledby="handbook-title" (close)="help.close(true)"
+  (click)="backdropClick($event)" (keydown.escape)="dismiss($event)">
+  <div class="book-shell">
+    <header>
+      <h2 id="handbook-title">{{ text('So spielst du', 'How to play') }}</h2>
+      <button type="button" class="close" (click)="close()" [attr.aria-label]="text('Steuerungshilfe schließen', 'Close controls guide')">×</button>
+    </header>
+
+    <div class="device-tabs" role="group" [attr.aria-label]="text('Eingabegerät', 'Input device')">
+      @for (device of devices; track device) {
+        <button type="button" [attr.aria-pressed]="help.device() === device" (click)="help.setDevice(device)">
+          {{ device === 'keyboard' ? text('Tastatur', 'Keyboard') : device === 'gamepad' ? 'Gamepad' : 'Touch' }}
+        </button>
+      }
+    </div>
+
+    <nav [attr.aria-label]="text('Kapitel', 'Chapters')">
+      @for (chapter of chapters; track chapter.id) {
+        <button type="button" [attr.aria-current]="help.chapter() === chapter.id ? 'true' : null"
+          (click)="help.chapter.set(chapter.id)">{{ i18n.locale() === 'de' ? chapter.de : chapter.en }}</button>
+      }
+    </nav>
+
+    <div class="book-body" #bookBody>
+      @if (help.chapter() === 'basics') {
+        <section class="first-play">
+          <div>
+            <h3>{{ text('Dein erster Spielzug', 'Your first play') }}</h3>
+            <p>{{ text('Lauf dich frei, pass zu einem Mitspieler und schließ vor dem Tor ab. Halte Pass oder Schuss länger, wenn du mehr Kraft brauchst.', 'Move into space, pass to a teammate, then finish in front of goal. Hold Pass or Shoot longer for more power.') }}</p>
+          </div>
+          @if (help.device() === 'touch') {
+            <div class="touch-diagram" role="img" [attr.aria-label]="text('Vorschau des Touch-Layouts mit Stick und Aktionstasten', 'Touch layout preview with stick and action buttons')">
+              <app-touch-controls [layout]="layout()" [preview]="true" />
+            </div>
+          }
+        </section>
+      }
+
+      <div class="binding-list">
+        @for (binding of visibleBindings(); track binding.action) {
+          <article>
+            <div class="glyphs">
+              @for (glyph of glyphs(binding); track $index) {
+                @if (glyph.asset) { <img [src]="glyph.asset" [alt]="glyph.label" /> }
+                @else { <kbd [attr.data-tone]="glyph.tone ?? null">{{ glyph.label }}</kbd> }
+              }
+            </div>
+            <div>
+              <h3>{{ i18n.locale() === 'de' ? binding.title.de : binding.title.en }}</h3>
+              <p>{{ i18n.locale() === 'de' ? binding.description.de : binding.description.en }}</p>
+            </div>
+            @if (help.isCompleted(binding.action)) { <span class="learned-mark" [attr.aria-label]="text('Schon ausgeführt', 'Already performed')">✓</span> }
+          </article>
+        }
+      </div>
+    </div>
+
+    <footer>
+      @if (help.device() !== 'touch') {
+        <span><kbd>{{ help.device() === 'gamepad' ? 'B' : 'Esc' }}</kbd> {{ text('Schließen', 'Close') }}</span>
+      }
+      <button type="button" (click)="close()">{{ text('Verstanden', 'Got it') }}</button>
+    </footer>
+  </div>
+</dialog>

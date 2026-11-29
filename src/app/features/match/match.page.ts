@@ -65,7 +65,8 @@ import { ControlHelpService } from '../../core/services/control-help.service';
 import { PortraitService } from '../../core/services/portrait.service';
 import { BINDABLE_ACTIONS, BUTTON_ACTIONS, ButtonAction, buttonFor, keysFor } from '../../core/controls/control-prefs';
 import { ControlPrefsService } from '../../core/services/control-prefs.service';
-import { PICK_KEYS } from '../../data/control-bindings';
+import { PICK_KEYS, TouchAction } from '../../data/control-bindings';
+import { TouchControlsComponent } from '../../shared/components/touch-controls.component';
 import { weatherFor } from '../../core/football/weather';
 import { ClubCrestComponent } from '../../shared/components/club-crest.component';
 import { MiniKitComponent } from '../../shared/components/mini-kit.component';
@@ -88,7 +89,6 @@ import { CHALLENGES, ChallengeController, ChallengeHud, ChallengeOutcome, loadCh
 import type { ThreePitchRenderer } from './three-pitch.renderer';
 
 type PagePhase = 'preview' | 'intro' | 'simulating' | 'match' | 'halftime' | 'result';
-type TouchAction = 'sprint' | 'pass' | 'through' | 'lob' | 'shoot' | 'skill' | 'switch' | 'jockey' | 'ultimate' | 'modifier' | 'request';
 
 const EMPTY_MATCH_VIEW: MatchViewState = {
   footballMinute: 0,
@@ -112,10 +112,10 @@ const EMPTY_MATCH_VIEW: MatchViewState = {
 @Component({
   selector: 'app-match',
   host: { '[class.practice-mode]': 'practice', '[class.live-match]': "phase() === 'match' || phase() === 'intro'", '[class.intro-mode]': "phase() === 'intro'" },
-  imports: [RouterLink, DecimalPipe, ClubCrestComponent, MiniKitComponent, ManagerPortraitComponent, SubstitutionPanelComponent, ConfirmDialogComponent, HeatmapComponent, ShootoutBoardComponent, FocusMeterComponent, ShootoutPanelComponent, ShotMapComponent, XgTimelineComponent],
+  imports: [RouterLink, DecimalPipe, ClubCrestComponent, MiniKitComponent, ManagerPortraitComponent, SubstitutionPanelComponent, ConfirmDialogComponent, HeatmapComponent, ShootoutBoardComponent, FocusMeterComponent, ShootoutPanelComponent, ShotMapComponent, XgTimelineComponent, TouchControlsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './match.page.html',
-  styleUrls: ['./match.page.scss', './live-match.scss', './match-development.scss'],
+  styleUrls: ['./match.page.scss', './live-match.scss', './mobile-match.scss', './match-development.scss'],
 })
 export class MatchPage implements OnDestroy {
   protected readonly gs = inject(GameStateService);
@@ -243,21 +243,8 @@ export class MatchPage implements OnDestroy {
     { key: 'press', de: 'Pressing', en: 'Press' },
     { key: 'reset', de: 'Standard', en: 'Default' },
   ] as const;
-  protected readonly touchButtons: { action: TouchAction; css: string; label: string; de: string; en: string }[] = [
-    { action: 'switch', css: 'sw', label: 'SW', de: 'Spieler wechseln', en: 'Switch player' },
-    { action: 'skill', css: 'sk', label: 'SK', de: 'Trick', en: 'Skill move' },
-    { action: 'through', css: 'y', label: 'Y', de: 'Steilpass', en: 'Through ball' },
-    { action: 'lob', css: 'x', label: 'X', de: 'Lob oder Flanke', en: 'Lob or cross' },
-    { action: 'shoot', css: 'b', label: 'B', de: 'Schuss', en: 'Shoot' },
-    { action: 'pass', css: 'a', label: 'A', de: 'Pass oder Tackling', en: 'Pass or tackle' },
-    { action: 'sprint', css: 'rt', label: 'RT', de: 'Sprint', en: 'Sprint' },
-    { action: 'jockey', css: 'lt', label: 'LT', de: 'Stellen', en: 'Jockey' },
-    { action: 'ultimate', css: 'ult', label: 'ULT', de: 'Ultimate', en: 'Ultimate' },
-    { action: 'modifier', css: 'md', label: 'MD', de: 'Modifikator: scharf oder Täuschung', en: 'Modifier: sharp or feint' },
-    { action: 'request', css: 'rq', label: 'RUN', de: 'Lauf anfordern', en: 'Request run' },
-  ];
-  protected readonly touchX = signal(0);
-  protected readonly touchY = signal(0);
+  private readonly touchX = signal(0);
+  private readonly touchY = signal(0);
   private readonly touchActions = signal<Record<TouchAction, boolean>>({
     sprint: false,
     pass: false,
@@ -298,8 +285,6 @@ export class MatchPage implements OnDestroy {
   /** Seconds of the walk-on drawn so far; it only counts once the stadium is ready. */
   private introElapsed = 0;
   private gamepadSeen = false;
-  private touchPointer: number | null = null;
-  private touchOrigin = { x: 0, y: 0 };
   private readonly keys = new Set<string>();
   private readonly edgeKeys = new Set<string>();
   private readonly touchEdges = new Set<TouchAction>();
@@ -739,11 +724,14 @@ export class MatchPage implements OnDestroy {
     if (navigator.userActivation?.isActive) void this.enterImmersiveMode(false);
     this.phase.set('match');
     this.playing.set(true);
-    if (!this.practice && this.selectedMode() === 'play' && !this.autoEnabled() && !this.gs.game()?.settings.controlLearning.introSeen) this.controlHelp.open('pass');
+    if (!this.practice && this.selectedMode() === 'play' && !this.autoEnabled() && !this.gs.game()?.settings.controlLearning.introSeen) this.openControls();
   }
 
-  protected openControls(): void {
-    this.controlHelp.open('pass');
+  protected openControls(event?: MouseEvent): void {
+    const trigger = event?.currentTarget;
+    if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
+    const device = this.inputDevice() === 'gamepad' ? 'gamepad' : this.isTouchDevice() ? 'touch' : undefined;
+    this.controlHelp.open('basics', device);
   }
 
   protected async toggleImmersive(): Promise<void> {
@@ -768,7 +756,7 @@ export class MatchPage implements OnDestroy {
         this.renderer = renderer;
         canvas.addEventListener('webglcontextlost', () => this.pauseFor(this.i18n.pick('Grafik unterbrochen. Nach der Wiederherstellung kannst du weiterspielen.', 'Graphics interrupted. You can continue once they are restored.')), { once: true });
         renderer.setCosmetics(this.meta.worn());
-        await renderer.prepare(match, this.phase() === 'intro');
+        await this.zone.runOutsideAngular(() => renderer.prepare(match, this.phase() === 'intro'));
         if (this.disposed || this.arcade !== match || this.renderer !== renderer) return;
       } catch {
         this.graphicsError.set(this.i18n.locale() === 'de' ? 'Die 3D-Grafik konnte nicht gestartet werden. Aktiviere Hardwarebeschleunigung und versuche es erneut.' : 'Could not start 3D graphics. Enable hardware acceleration and try again.');
@@ -871,6 +859,7 @@ export class MatchPage implements OnDestroy {
       }
     }
     if((this.arcade.phase as MatchPhase)==='goalReplay') {
+      this.resetInputs();
       this.raf=requestAnimationFrame(time=>this.loop(time));
       return;
     }
@@ -1332,32 +1321,17 @@ export class MatchPage implements OnDestroy {
 
   protected setTouchAction(action: TouchAction, active: boolean): void {
     this.inputBuffer.set(`touch-${action}`, action === 'switch' ? 'switchPlayer' : action, active, performance.now());
-    if (active) this.touchEdges.add(action);
+    if (active) {
+      this.touchEdges.add(action);
+      this.updateInputDevice('touch');
+    }
     this.touchActions.update((current) => ({ ...current, [action]: active }));
   }
 
-  protected touchStickStart(event: PointerEvent): void {
-    this.touchPointer = event.pointerId;
-    this.touchOrigin = { x: event.clientX, y: event.clientY };
-    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-    this.updateInputDevice('touch');
-  }
-
-  protected touchStickMove(event: PointerEvent): void {
-    if (event.pointerId !== this.touchPointer) return;
-    const dx = event.clientX - this.touchOrigin.x;
-    const dy = event.clientY - this.touchOrigin.y;
-    const length = Math.hypot(dx, dy);
-    const scale = Math.max(40, length);
-    this.touchX.set(dx / scale);
-    this.touchY.set(dy / scale);
-  }
-
-  protected touchStickEnd(event: PointerEvent): void {
-    if (event.pointerId !== this.touchPointer) return;
-    this.touchPointer = null;
-    this.touchX.set(0);
-    this.touchY.set(0);
+  protected moveTouch([x, y]: readonly [number, number]): void {
+    this.touchX.set(x);
+    this.touchY.set(y);
+    if (x || y) this.updateInputDevice('touch');
   }
 
   private readInput(): MatchCommand {

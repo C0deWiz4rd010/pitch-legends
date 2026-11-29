@@ -21,3 +21,10 @@ fieldset button.active { border-color: var(--accent); background: #0d241f; color
   .versus { flex-direction: row; justify-content: center; }
   .kick { align-self: stretch; }
 }
+
+.figures { border: 1px solid var(--border); padding: .65rem; margin-block: .75rem; }
+.figures summary { cursor: pointer; font-weight: 700; }
+.figure-actions { display: flex; gap: .55rem; margin-block: .6rem; flex-wrap: wrap; align-items: center; }
+.figure-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .45rem; }
+.figure-slots label { display: grid; gap: .25rem; min-width: 0; }
+.figure-slots select { display: block; width: 100%; min-width: 0; color: inherit; background: var(--panel, #14243a); font: inherit; }

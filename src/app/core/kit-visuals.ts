@@ -33,10 +33,17 @@ export function createPixelRamp(base: string): PixelRamp {
 }
 
 /** Resolve fixture kits once; the returned choice is deterministic and never mutates a club. */
-export function resolveMatchKits(home: Team, away: Team): MatchKitSelection {
-  const homeKit = home.visuals.kits.home;
-  const candidates = [away.visuals.kits.away, away.visuals.kits.home];
-  const bestAway = [...candidates].sort((a, b) => kitSeparationScore(homeKit, b) - kitSeparationScore(homeKit, a))[0];
+export function resolveMatchKits(home: Team, away: Team, override?: { side: 'home' | 'away'; pattern: KitPattern }): MatchKitSelection {
+  const baseHome = home.visuals.kits.home;
+  const baseAway = [away.visuals.kits.away, away.visuals.kits.home];
+  const best = (kit: KitDesign, candidates: KitDesign[]) =>
+    [...candidates].sort((a, b) => kitSeparationScore(kit, b) - kitSeparationScore(kit, a))[0];
+  let homeKit = override?.side === 'home' ? { ...baseHome, pattern: override.pattern } : baseHome;
+  let bestAway = best(homeKit, override?.side === 'away' ? baseAway.map(kit => ({ ...kit, pattern: override.pattern })) : baseAway);
+  if (override && kitSeparationScore(homeKit, bestAway) < 8) {
+    const fallback = best(baseHome, baseAway);
+    if (kitSeparationScore(baseHome, fallback) >= 8) { homeKit = baseHome; bestAway = fallback; }
+  }
   const emergencyAway = kitSeparationScore(homeKit, bestAway) < 8;
   const awayKit = emergencyAway ? createEmergencyKit(away, [homeKit], false) : bestAway;
   const homeGoalkeeper = readableKeeperKit(home, [homeKit, awayKit], 0);

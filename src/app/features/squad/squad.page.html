@@ -85,7 +85,7 @@
 <div class="list fade-up">
   @for (p of players(); track p.id) {
     <button class="pcard" (click)="select(p.id)" [class.injured]="p.injuryWeeks > 0" [class.picked]="comparing() && compareIds().includes(p.id)" [attr.aria-pressed]="comparing() ? compareIds().includes(p.id) : null">
-      <app-player-portrait class="kit" [player]="p" [size]="40" />
+      <app-player-portrait class="kit" [player]="p" [team]="gs.playerTeam() ?? undefined" [size]="40" [thumbnail]="true" />
 
       <span class="ovr rating" [style.background]="ratingColor(p.overall)">{{ p.overall }}</span>
 

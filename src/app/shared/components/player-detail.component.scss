@@ -35,11 +35,15 @@
 }
 
 .head {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'visual identity rating';
   align-items: center;
-  gap: 14px;
+  gap: 15px;
+  padding-right: 27px;
 }
 .rating.big {
+  grid-area: rating;
   width: 60px;
   height: 60px;
   border-radius: 14px;
@@ -49,8 +53,10 @@
   font-weight: 900;
   color: #04240f;
 }
+.who { grid-area: identity; min-width: 0; }
 .who h2 {
-  font-size: 22px;
+  font-size: clamp(18px, 4vw, 24px);
+  overflow-wrap: anywhere;
 }
 .tags {
   display: flex;
@@ -193,8 +199,12 @@
 
 .rehab-actions { display:grid; gap:4px; }.rehab-actions button { padding:7px 8px; border:1px solid var(--border); background:#11172a; color:var(--text-mute); font:10px var(--font-display); cursor:pointer; }.rehab-actions button.active { color:var(--on-accent); background:var(--accent-3); border-color:var(--accent-3); }
 @media(max-width:620px){.medical-panel{grid-template-columns:58px 1fr}.rehab-actions{grid-column:1/-1;grid-template-columns:repeat(3,1fr)}}
-.player-visuals { display: flex; align-items: end; gap: 5px; padding: 5px; border: 2px solid var(--border); background: #0a1020; image-rendering: pixelated; }
-.player-visuals app-player-portrait { width: 86px; height: 86px; overflow: hidden; }
+.player-visuals { grid-area: visual; display: flex; align-items: end; gap: 4px; padding: 6px; border: 1px solid var(--border); border-radius: 11px; background: linear-gradient(145deg, #1a3d47, #0d202e); }
+.player-visuals app-player-portrait { overflow: hidden; border-radius: 7px; }
+.profile-look { display: grid; gap: 8px; margin-top: 14px; padding: 11px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.profile-look-header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 10px; }
+.profile-look-header h3 { margin: 0; font-size: 14px; }
+.profile-look-header span { color: var(--text-dim); font-size: 11px; }
 .development,
 .personal-goal {
   display: flex;
@@ -311,8 +321,9 @@
 }
 
 @media (max-width: 620px) {
-  .head { align-items: flex-start; flex-wrap: wrap; }
-  .player-visuals { width: 100%; justify-content: center; }
+  .head { grid-template: 'visual visual' 'identity rating' / minmax(0, 1fr) auto; padding-right: 0; gap: 9px; }
+  .player-visuals { justify-content: center; }
+  .rating.big { width: 48px; height: 48px; font-size: 22px; }
   .body {
     grid-template-columns: 1fr;
   }

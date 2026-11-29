@@ -1,6 +1,5 @@
 import { expect, Page, test } from '@playwright/test';
 import { collectErrors } from './console';
-import { resetStorage } from './storage';
 
 // Measure the game without trace screenshot/readback instrumentation. Failure
 // screenshots and the attached numerical report remain available.
@@ -8,8 +7,6 @@ test.use({trace:'off'});
 
 async function createCareer(page: Page): Promise<void> {
   await page.goto('/');
-  await resetStorage(page);
-  await page.reload();
   await page.getByPlaceholder('Alex Stone').fill('Gameplay Tester');
   await page.getByPlaceholder('Harbour City').fill('Turbo Pixels');
   await page.getByPlaceholder('HBC').fill('TRB');
@@ -21,7 +18,7 @@ test('real match accepts the full keyboard flow and keeps smooth frame pacing', 
   test.setTimeout(60_000);
   const errors = collectErrors(page);
   await createCareer(page);
-  await page.goto('/match');
+  await page.locator('.topbar a[href="/match"]').click();
   await page.getByRole('button', { name: /anpfiff/i }).click();
   await page.getByRole('button', { name: /intro/i }).click();
   const handbook = page.locator('dialog[open]');
@@ -34,8 +31,21 @@ test('real match accepts the full keyboard flow and keeps smooth frame pacing', 
   if(profiler){await profiler.send('Profiler.enable');await profiler.send('Profiler.start');}
 
   await page.evaluate(() => {
-    const metrics = { frames: [] as number[], longTasks: [] as number[], stalls: [] as {duration:number;stage:string}[], stage:'movement', last: 0, active: true };
+    const metrics = {
+      frames: [] as number[], longTasks: [] as number[],
+      stalls: [] as { duration: number; at: number; stage: string }[],
+      quality: [] as { at: number; profile: string }[],
+      stage: 'movement', last: 0, active: true,
+    };
     (window as any).__matchQaMetrics = metrics;
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-renderer]');
+    if (canvas) {
+      const record = () => metrics.quality.push({ at: performance.now(), profile: canvas.dataset['quality'] ?? '' });
+      record();
+      const observer = new MutationObserver(record);
+      observer.observe(canvas, { attributes: true, attributeFilter: ['data-quality'] });
+      (window as any).__matchQaQuality = observer;
+    }
     const sample = (time: number) => {
       if (!metrics.active) return;
       if (metrics.last) metrics.frames.push(time - metrics.last);
@@ -45,7 +55,11 @@ test('real match accepts the full keyboard flow and keeps smooth frame pacing', 
     requestAnimationFrame(sample);
     if ('PerformanceObserver' in window) {
       const observer = new PerformanceObserver((list) => {
-        for (const entry of list.getEntries()) if (entry.duration > 50) {metrics.longTasks.push(entry.duration);metrics.stalls.push({duration:entry.duration,stage:metrics.stage});}
+        for (const entry of list.getEntries()) {
+          if (entry.duration <= 50) continue;
+          metrics.longTasks.push(entry.duration);
+          metrics.stalls.push({ duration: entry.duration, at: entry.startTime, stage: metrics.stage });
+        }
       });
       try { observer.observe({ type: 'longtask', buffered: false }); } catch { /* unsupported browser */ }
       (window as any).__matchQaObserver = observer;
@@ -81,12 +95,19 @@ test('real match accepts the full keyboard flow and keeps smooth frame pacing', 
   await expect(page.locator('.sb-score')).not.toContainText("0' ·", { timeout: 10_000 });
 
   const metrics = await page.evaluate(() => {
-    const value = (window as any).__matchQaMetrics as { frames: number[]; longTasks: number[]; stalls:unknown[]; active: boolean };
+    const value = (window as any).__matchQaMetrics as { frames: number[]; longTasks: number[]; stalls: unknown[]; quality: unknown[]; active: boolean };
     value.active = false;
     (window as any).__matchQaObserver?.disconnect();
+    (window as any).__matchQaQuality?.disconnect();
     const sorted = value.frames.slice(5).sort((a, b) => a - b);
     const percentile = (p: number) => sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * p))] ?? 0;
-    return { count: sorted.length, median: percentile(0.5), p95: percentile(0.95), p99: percentile(0.99), longTasks: value.longTasks,stalls:value.stalls };
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-match-state]');
+    return {
+      count: sorted.length, median: percentile(0.5), p95: percentile(0.95), p99: percentile(0.99),
+      longTasks: value.longTasks, stalls: value.stalls, quality: value.quality,
+      graphics: JSON.parse(canvas?.dataset['graphics'] ?? 'null'),
+      match: JSON.parse(canvas?.dataset['performance'] ?? 'null'),
+    };
   });
   await info.attach('frame-pacing.json', {body:JSON.stringify(metrics,null,2),contentType:'application/json'});
   console.log('Match frame pacing:',JSON.stringify(metrics));

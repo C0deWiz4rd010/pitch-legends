@@ -1,17 +1,28 @@
 import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import * as THREE from 'three';
 import { createPracticeTeams } from '../../core/football/practice';
+import { applyExhibitionFigure, regenerateExhibitionLooks } from '../../core/football/exhibition-figures';
+import { LOOK_GROUPS, LookGroup, createPlayerLook, rollPlayerLook } from '../../core/player-appearance';
+import { ExhibitionService } from '../../core/services/exhibition.service';
+import { FIGURE_GROUPS, PlayerLibraryService, StudioFigure, newFigureSeed } from '../../core/services/player-library.service';
+import { PositionGroup } from '../../models/enums';
+import { PlayerLook } from '../../models/visual.model';
+import { STUDIO_FIELDS, STUDIO_GROUP_LABELS, STUDIO_REFERENCES } from './player-studio-fields';
+import { HAIR_CATALOG, HAIR_FAMILIES, HairFamily } from '../../data/player-look-catalog';
 import { createPlayerVisualIdentity } from '../../core/visual-identity';
 import { PortraitService } from '../../core/services/portrait.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { PlayerActionState, PlayerRuntimeSnapshot } from '../../models/match.model';
-import { createAppearanceRecipe, createProceduralFootballer, measureFootSlide, poseFootballer, ProceduralFootballer } from './three-player.factory';
+import { createAppearanceRecipe, createPlayerFootballer, createProceduralFootballer, measureFootSlide, poseFootballer, ProceduralFootballer } from './three-player.factory';
 import { clipsEnabled, loadClipSet, setClipsEnabled } from './animation/clip-store';
 import { ACTION_CONTACT_TICKS } from '../../core/football/action-timing';
 import { checkPose, checkWeights } from './animation/rig-check';
-import { styleTraits } from './player-style';
+import { styleTraits } from '../../core/player-style';
+import { graphicsAdapter } from './graphics-capabilities';
+import { RenderCadence } from './render-cadence';
+import { PlayerLookSummaryComponent } from '../../shared/components/player-look-summary.component';
 
 /** Where the studio puts the ball for an action with a contact: height, distance in front of the figure, and the kind of contact. */
 const STUDIO_CONTACTS: Partial<Record<PlayerActionState, { z: number; y: number; kind: 'foot' | 'head' }>> = {
@@ -54,7 +65,7 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
 ];
 
 @Component({
-  selector: 'app-player-lab', imports: [FormsModule, RouterLink], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-player-lab', imports: [FormsModule, RouterLink, PlayerLookSummaryComponent], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="bar">
       <a routerLink="/">← {{ i18n.pick('Start', 'Home') }}</a>
@@ -80,7 +91,7 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
         </div>
         <p class="hint">{{ i18n.pick('Ziehen dreht die Figur', 'Drag to turn the figure') }}</p>
         <button class="zoom" [attr.aria-pressed]="closeUp()" (click)="closeUp.set(!closeUp())">{{ closeUp() ? i18n.pick('Ganze Figur', 'Whole figure') : i18n.pick('Nahaufnahme', 'Close-up') }}</button>
-        <div class="transport">
+        <div #transport class="transport">
           <button class="play" (click)="paused.set(!paused())">{{ paused() ? '▶ ' + i18n.pick('Abspielen', 'Play') : 'Ⅱ ' + i18n.pick('Pause', 'Pause') }}</button>
           <label class="scrub"><span>{{ moveLabel() }} · {{ cursor().toFixed(2) }} s</span><input [attr.aria-label]="i18n.pick('Bewegungsablauf', 'Timeline')" type="range" min="0" max="2.19" step=".01" [ngModel]="cursor()" (ngModelChange)="seek(+$event)" /></label>
           <div class="speed" role="group" [attr.aria-label]="i18n.pick('Tempo', 'Speed')">
@@ -108,12 +119,129 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
           </div>
         </section>
         <section>
-          <h2>{{ i18n.pick('Sein Stil', 'His style') }}</h2>
-          <p class="note">{{ i18n.pick('Jeder Spieler stellt sich seinen Auftritt selbst zusammen – aus Körperbau, Trageweise und Ausrüstung.', 'Every player puts his own look together – from build, the way he wears the kit and what he adds to it.') }}</p>
+          <h2>{{ i18n.pick('Sichtbares Profil', 'Visible appearance') }}</h2>
+          <app-player-look-summary [look]="recipe().look" />
           <ul class="traits">
             <li class="frame">{{ frameLabel() }}</li>
             @for (trait of traits(); track trait.de) { <li>{{ i18n.pick(trait.de, trait.en) }}</li> }
           </ul>
+        </section>
+        <section class="builder">
+          <h2>{{ i18n.pick('Figur gestalten', 'Build a player') }}</h2>
+          <div class="chips">
+            <button type="button" [disabled]="!unlockedGroups().length" (click)="roll()">{{ i18n.pick('Neue Figur würfeln', 'Roll a new player') }}</button>
+            <button type="button" [attr.aria-pressed]="compare()" (click)="compare.set(!compare())">{{ i18n.pick('Ausgangsfigur zeigen', 'Show original') }}</button>
+          </div>
+          <div class="builder-controls generation-controls">
+            <label>{{ i18n.pick('Frisurenfamilie beim Würfeln', 'Hair family when rolling') }}
+              <select [ngModel]="hairFamily()" (ngModelChange)="hairFamily.set($event)">
+                <option value="any">{{ i18n.pick('Alle Familien', 'All families') }}</option>
+                @for (family of hairFamilies; track family.id) {
+                  <option [value]="family.id">{{ i18n.pick(family.label[0], family.label[1]) }}</option>
+                }
+              </select>
+            </label>
+            <label>{{ i18n.pick('Figuren-Seed', 'Figure seed') }}
+              <input inputmode="numeric" maxlength="10" placeholder="0–4294967295" [ngModel]="seedInput()" (ngModelChange)="seedInput.set($event)" />
+            </label>
+            <button type="button" [disabled]="validSeedInput() === null || !unlockedGroups().length" (click)="applySeed()">{{ i18n.pick('Seed anwenden', 'Apply seed') }}</button>
+          </div>
+          <p class="note">{{ i18n.pick('Der Seed baut die freien Gruppen neu. Speichere deine Figur, um die Feinarbeit zu behalten.', 'The seed rebuilds unlocked groups. Save the player to keep your manual edits.') }}</p>
+          <div class="builder-controls">
+            <label>{{ i18n.pick('Position', 'Position') }}
+              <select [attr.aria-label]="i18n.pick('Position', 'Position')" [ngModel]="role()" (ngModelChange)="role.set($event)">
+                @for (entry of roles; track entry) { <option [value]="entry">{{ roleName(entry) }}</option> }
+              </select>
+            </label>
+            <label>{{ i18n.pick('Licht', 'Lighting') }}
+              <select [attr.aria-label]="i18n.pick('Licht', 'Lighting')" [ngModel]="lighting()" (ngModelChange)="lighting.set($event)">
+                <option value="day">{{ i18n.pick('Tageslicht', 'Daylight') }}</option>
+                <option value="night">{{ i18n.pick('Flutlicht', 'Floodlights') }}</option>
+              </select>
+            </label>
+          </div>
+          <div class="chips" [attr.aria-label]="i18n.pick('Blickwinkel', 'View angle')">
+            <button type="button" (click)="view(0)">{{ i18n.pick('Vorn', 'Front') }}</button>
+            <button type="button" (click)="view(90)">{{ i18n.pick('Seite', 'Side') }}</button>
+            <button type="button" (click)="view(180)">{{ i18n.pick('Hinten', 'Back') }}</button>
+            <button type="button" [attr.aria-pressed]="matchView()" (click)="toggleMatchView()">{{ i18n.pick('Matchdistanz', 'Match distance') }}</button>
+          </div>
+          <details>
+            <summary>{{ i18n.pick('Referenzfiguren', 'Reference players') }}</summary>
+            <div class="chips">
+              @for (figure of referenceLooks; track figure.style) {
+                <button type="button" (click)="showReference($index)">{{ i18n.pick(figure.label[0], figure.label[1]) }}</button>
+              }
+            </div>
+          </details>
+          @for (group of lookGroups; track group) {
+            <details [open]="group === 'face' || group === 'hair'">
+              <summary>{{ i18n.pick(groupLabels[group][0], groupLabels[group][1]) }}</summary>
+              <div class="chips">
+                <button type="button" [disabled]="locks().has(group)" (click)="roll(group)">{{ i18n.pick('Gruppe würfeln', 'Roll group') }}</button>
+                <button type="button" [attr.aria-pressed]="locks().has(group)" (click)="toggleLock(group)">{{ i18n.pick('Beim Würfeln sperren', 'Lock when rolling') }}</button>
+              </div>
+              <div class="builder-controls">
+                @if (group === 'hair') {
+                  <label>{{ i18n.pick('Frisur', 'Haircut') }}
+                    <select [attr.aria-label]="i18n.pick('Frisur', 'Haircut')" [ngModel]="editLook().hair.style" (ngModelChange)="setHairStyle(+$event)">
+                      @for (family of hairFamilies; track family.id) {
+                        <optgroup [attr.label]="i18n.pick(family.label[0], family.label[1])">
+                          @for (cut of family.cuts; track cut.id) { <option [value]="cut.id">{{ i18n.pick(cut.label[0], cut.label[1]) }}</option> }
+                        </optgroup>
+                      }
+                    </select>
+                  </label>
+                }
+                @for (field of fields; track field.label) {
+                  @if (field.group === group) {
+                    <label>{{ i18n.pick(field.label[0], field.label[1]) }}
+                      <select [attr.aria-label]="i18n.pick(field.label[0], field.label[1])" [ngModel]="field.read(editLook())" (ngModelChange)="edit(field.write(editLook(), +$event))">
+                        @for (option of field.options; track $index) {
+                          <option [value]="$index">{{ i18n.pick(option[0], option[1]) }}</option>
+                        }
+                      </select>
+                    </label>
+                  }
+                }
+                @if (group === 'gear') {
+                  <label>{{ i18n.pick('Schuhfarbe', 'Boot color') }}
+                    <input type="color" [ngModel]="editLook().gear.bootColor" (ngModelChange)="setBootColor($event)" />
+                  </label>
+                }
+              </div>
+              @if (group === 'hair' && editLook().gear.headwear === 'protective-cap' && editLook().hair.style > 0) {
+                <p class="note">{{ i18n.pick('Der Kopfschutz verdeckt diese Frisur.', 'The protective cap covers this hair.') }}
+                  <button type="button" (click)="removeProtectiveCap()">{{ i18n.pick('Kopfschutz abnehmen', 'Remove protective cap') }}</button>
+                </p>
+              }
+            </details>
+          }
+          <div class="builder-controls">
+            <label>{{ i18n.pick('Vorname', 'First name') }} <input maxlength="28" [ngModel]="firstName()" (ngModelChange)="firstName.set($event)" /></label>
+            <label>{{ i18n.pick('Nachname', 'Last name') }} <input maxlength="28" [ngModel]="lastName()" (ngModelChange)="lastName.set($event)" /></label>
+          </div>
+          <div class="chips">
+            <button type="button" [disabled]="!firstName().trim() && !lastName().trim()" (click)="saveFigure()">{{ i18n.pick('Figur speichern', 'Save figure') }}</button>
+            @if (editingId()) { <button type="button" (click)="startNew()">{{ i18n.pick('Neue Vorlage', 'New preset') }}</button> }
+            <button type="button" (click)="playDraft()">{{ i18n.pick('Im Trainingsspiel aufstellen', 'Play in practice') }}</button>
+          </div>
+          <p aria-live="polite">{{ status() }}</p>
+          @if (library.storageError()) { <p role="alert">{{ i18n.pick('Bibliothek konnte nicht dauerhaft gespeichert werden.', 'The library could not be saved permanently.') }}</p> }
+          @if (library.figures().length) {
+            <h3>{{ i18n.pick('Meine Figuren', 'My players') }}</h3>
+            @for (figure of library.figures(); track figure.id) {
+              <div class="library-row">
+                <b>{{ figure.firstName }} {{ figure.lastName }}</b><span>{{ roleName(figure.group) }}</span>
+                <div class="chips">
+                  <button type="button" (click)="openFigure(figure)">{{ i18n.pick('Bearbeiten', 'Edit') }}</button>
+                  <button type="button" (click)="duplicate(figure)">{{ i18n.pick('Duplizieren', 'Duplicate') }}</button>
+                  <button type="button" (click)="removeFigure(figure)">{{ i18n.pick('Aus Bibliothek löschen', 'Remove from library') }}</button>
+                </div>
+              </div>
+            }
+            <a routerLink="/quick">{{ i18n.pick('Im Schnellspiel aufstellen', 'Set up a quick match') }}</a>
+          }
         </section>
         <section>
           <h2>{{ i18n.pick('Bewegung', 'Motion') }}</h2>
@@ -179,7 +307,18 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
     .gallery .active { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
     .wide { width:100%; margin-top:.7rem; } .kits { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; } .kits button { display:flex; align-items:center; gap:.5rem; text-align:left; }
     .kits i { width:1rem; height:1rem; border-radius:50%; border:2px solid #ffffff55; flex:none; }
-    .traits { display:flex; flex-wrap:wrap; gap:.35rem; margin:0; padding:0; list-style:none; } .traits li { font-size:.76rem; padding:.3rem .65rem; border-radius:999px; background:var(--raise); border:1px solid var(--line); }
+    .builder details { border: 1px solid var(--line); border-radius: 8px; margin: .55rem 0; padding: .55rem; }
+    .builder summary { cursor: pointer; font-weight: 700; margin-bottom: .45rem; }
+    .builder-controls { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; margin: .55rem 0; }
+    .builder-controls label { display: grid; gap: .25rem; min-width: 0; font-size: .78rem; color: var(--muted); }
+    .builder-controls input, .builder-controls select { width: 100%; min-width: 0; background: var(--raise); color: inherit; border: 1px solid var(--line); padding: .36rem; border-radius: 5px; }
+    .generation-controls label:first-child { grid-column: 1 / -1; }
+    .generation-controls button { align-self: end; }
+    .builder button:disabled { opacity: .45; cursor: default; }
+    .builder .library-row { padding: .45rem 0; border-top: 1px solid var(--line); }
+    .builder .library-row span { font-size: .75rem; margin-left: .45rem; }
+    .builder p:empty { display: none; }
+    .traits { display:flex; flex-wrap:wrap; gap:.35rem; margin:.55rem 0 0; padding:0; list-style:none; } .traits li { font-size:.76rem; padding:.3rem .65rem; border-radius:999px; background:var(--raise); border:1px solid var(--line); }
     .traits .frame { border-color:var(--gold); color:var(--gold); } .note { margin:0 0 .7rem; }
     .chips { display:flex; flex-wrap:wrap; gap:.35rem; } .chips button { border-radius:999px; padding:.35rem .7rem; }
     details { font-size:.8rem; color:var(--muted); } summary { cursor:pointer; color:var(--ink); font-weight:600; padding:.3rem 0; }
@@ -196,8 +335,12 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
 export class PlayerLabPage implements AfterViewInit, OnDestroy {
   private readonly zone = inject(NgZone);
   private readonly portraits = inject(PortraitService);
+  private readonly router = inject(Router);
+  private readonly exhibitions = inject(ExhibitionService);
+  protected readonly library = inject(PlayerLibraryService);
   protected readonly i18n = inject(I18nService);
   private readonly stage = viewChild.required<ElementRef<HTMLCanvasElement>>('stage');
+  private readonly transport = viewChild.required<ElementRef<HTMLElement>>('transport');
   protected readonly teams = createPracticeTeams();
   protected readonly groups = MOVE_GROUPS;
   protected readonly speeds = SPEEDS;
@@ -222,11 +365,54 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
   readonly error = signal('');
   readonly portrait = signal('');
   readonly gallery = signal<{ seed: number; src: string }[]>([]);
-  readonly player = computed(() => this.playerFor(this.seed()));
-  readonly recipe = computed(() => createAppearanceRecipe(this.player().visuals));
-  readonly kit = computed(() => this.awayKit() ? this.teams.away.visuals.kits.home : this.teams.home.visuals.kits.home);
-  /** Goalkeepers wear gloves and their own kit: the figure is rebuilt when the motion changes sides. */
-  private readonly keeper = computed(() => this.action().startsWith('keeper-'));
+  protected readonly roles = FIGURE_GROUPS;
+  protected readonly lookGroups = LOOK_GROUPS;
+  protected readonly groupLabels = STUDIO_GROUP_LABELS;
+  protected readonly fields = STUDIO_FIELDS;
+  protected readonly hairFamilies = (Object.keys(HAIR_FAMILIES) as HairFamily[]).map(id => ({
+    id, label: HAIR_FAMILIES[id], cuts: HAIR_CATALOG.filter(cut => cut.family === id),
+  }));
+  protected readonly hairFamily = signal<HairFamily | 'any'>('any');
+  protected readonly referenceLooks = STUDIO_REFERENCES;
+  protected readonly role = signal<PositionGroup>('MID');
+  protected readonly lighting = signal<'day' | 'night'>('day');
+  protected readonly matchView = signal(false);
+  protected readonly compare = signal(false);
+  protected readonly firstName = signal('');
+  protected readonly lastName = signal('');
+  protected readonly editingId = signal<string | null>(null);
+  protected readonly status = signal('');
+  protected readonly locks = signal<ReadonlySet<LookGroup>>(new Set());
+  protected readonly unlockedGroups = computed(() => LOOK_GROUPS.filter(group => !this.locks().has(group)));
+  protected readonly seedInput = signal('');
+  protected readonly validSeedInput = computed(() => {
+    const input = this.seedInput().trim(), seed = Number(input);
+    return /^\d{1,10}$/.test(input) && seed < 2 ** 32 ? seed : null;
+  });
+  private readonly draft = signal<PlayerLook | null>(null);
+  private readonly draftSeed = signal<number | null>(null);
+  private readonly reference = computed(() => this.playerFor(this.seed()));
+  protected readonly editLook = computed(() => this.draft() ?? createPlayerLook(this.reference().visuals));
+  readonly player = computed(() => {
+    const reference = this.reference();
+    const seed = this.draftSeed();
+    const original = this.compare();
+    const firstName = this.firstName().trim(), lastName = this.lastName().trim();
+    return {
+      ...reference,
+      id: seed === null || original ? reference.id : `studio-build-${seed}`,
+      visuals: seed === null || original ? reference.visuals : createPlayerVisualIdentity(`builder-${seed}`),
+      positionGroup: this.role(),
+      appearanceOverride: original ? undefined : this.draft() ?? undefined,
+      firstName: firstName || lastName ? firstName : reference.firstName,
+      lastName: firstName || lastName ? lastName : reference.lastName,
+    };
+  });
+  readonly recipe = computed(() => createAppearanceRecipe(this.player().visuals, this.player().appearanceOverride));
+  readonly kit = computed(() => {
+    const team = this.awayKit() ? this.teams.away : this.teams.home;
+    return this.role() === 'GK' ? team.visuals.kits.goalkeeper : team.visuals.kits.home;
+  });
   protected readonly moveLabel = computed(() => { const move = MOVES.find((entry) => entry.value === this.action()); return move ? this.i18n.pick(move.de, move.en) : ''; });
   protected readonly traits = computed(() => styleTraits(this.recipe().style));
   protected readonly frameLabel = computed(() => {
@@ -245,26 +431,31 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
   private readonly scene = new THREE.Scene();
   private readonly camera = new THREE.PerspectiveCamera(29, 1, .1, 40);
   private model?: ProceduralFootballer;
+  private keyLight?: THREE.DirectionalLight;
+  private rimLight?: THREE.DirectionalLight;
   private skeleton?: THREE.SkeletonHelper;
   private observer?: ResizeObserver;
-  private raf = 0;
+  private raf: number | null = null;
+  private cadence = new RenderCadence();
+  private software = false;
   private elapsed = 0;
   private last = 0;
   private distance = 0;
   private aspect = 1;
   private drag: { pointer: number; x: number; rotation: number } | null = null;
-  private readonly headPosition = new THREE.Vector3();
+  private readonly previewBounds = new THREE.Box3();
+  private readonly jointPosition = new THREE.Vector3();
+  private transportTop = 0.77;
   private readonly marker = new THREE.Mesh(new THREE.SphereGeometry(.045,8,6),new THREE.MeshBasicMaterial({color:'#ffcb69',wireframe:true,depthTest:false}));
   private readonly ball = new THREE.Mesh(new THREE.IcosahedronGeometry(.11,1),new THREE.MeshStandardMaterial({color:'#f7edd8',roughness:.8}));
   private disposed = false;
   constructor() {
     effect((cleanup) => {
       const player = this.player(), kit = this.kit();
-      this.keeper();
       const request=new AbortController();
       let active = true; cleanup(() => { active = false; request.abort(); });
       if (this.renderer) this.replaceModel();
-      void this.portraits.portrait(player, { ...this.teams.home, visuals: { ...this.teams.home.visuals, kits: { ...this.teams.home.visuals.kits, home: kit } } }, request.signal).then(src => { if (active) this.portrait.set(src); });
+      void this.portraits.portrait(player, { ...this.teams.home, visuals: { ...this.teams.home.visuals, kits: { ...this.teams.home.visuals.kits, home: kit, goalkeeper: kit } } }, request.signal).then(src => { if (active) this.portrait.set(src); });
     });
     effect(() => {
       // The foot-slide readout follows the shown gait and figure.
@@ -273,28 +464,178 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
       if (action !== 'jog' && action !== 'sprint') { this.slideCm.set(null); return; }
       queueMicrotask(() => this.measureSlide());
     });
-    effect((cleanup) => {
+    effect(() => {
       const offset = this.galleryPage() * 16;
-      const request=new AbortController();
-      let active = true; cleanup(() => { active = false; request.abort(); });
-      this.gallery.set(Array.from({length:16},(_,i) => ({seed:offset+i,src:''})));
-      for (let i=0;i<16;i++) {
-        const seed=offset+i;
-        void this.portraits.portrait(this.playerFor(seed),this.teams.home,request.signal).then(src => {
-          if (active) this.gallery.update(rows => rows.map(row => row.seed === seed ? {...row,src} : row));
-        });
-      }
+      this.gallery.set(Array.from({ length: 16 }, (_, index) => {
+        const seed = offset + index;
+        return { seed, src: this.portraits.thumbnail(this.playerFor(seed), this.teams.home) };
+      }));
+    });
+    effect(() => {
+      this.paused();
+      this.action();
+      this.rotation();
+      this.closeUp();
+      this.matchView();
+      this.lighting();
+      this.limp();
+      this.skeletonVisible();
+      this.contactsVisible();
+      this.scheduleFrame();
     });
   }
   protected movesIn(group: MoveGroup): Move[] { return MOVES.filter((move) => move.group === group); }
   selectSeed(value: number): void {
     const seed = Math.max(0,Math.min(127,Math.trunc(Number(value)||0)));
     this.seed.set(seed);
+    this.draft.set(null);
+    this.draftSeed.set(null);
+    this.seedInput.set('');
+    this.editingId.set(null);
+    this.firstName.set('');
+    this.lastName.set('');
+    this.compare.set(false);
     this.galleryPage.set(Math.floor(seed / 16));
   }
   /** A fixed stride through the 128 identities visits every one of them before it repeats. */
   protected randomSeed(): void { this.selectSeed((this.seed() + 37) % 128); }
   private playerFor(seed: number) { return {...this.teams.home.players.find(player => player.positionGroup !== 'GK')!,id:`studio-${seed}`,kitNumber:seed%99+1,visuals:createPlayerVisualIdentity(`studio-${seed}`)}; }
+
+  protected roleName(group: PositionGroup): string {
+    const labels: Record<PositionGroup, [string, string]> = {
+      GK: ['Torwart', 'Goalkeeper'], DEF: ['Abwehr', 'Defence'], MID: ['Mittelfeld', 'Midfield'], ATT: ['Angriff', 'Attack'],
+    };
+    return this.i18n.pick(...labels[group]);
+  }
+
+  protected view(angle: number): void { this.rotation.set(angle); }
+  protected toggleMatchView(): void { this.closeUp.set(false); this.matchView.update(value => !value); }
+
+  protected edit(look: PlayerLook): void {
+    this.compare.set(false);
+    this.draft.set(look);
+  }
+
+  protected setBootColor(bootColor: string): void {
+    const current = this.editLook();
+    this.edit({ ...current, gear: { ...current.gear, bootColor } });
+  }
+
+  protected setHairStyle(style: number): void {
+    const current = this.editLook();
+    if (HAIR_CATALOG[style]) this.edit({ ...current, hair: { ...current.hair, style } });
+  }
+
+  protected removeProtectiveCap(): void {
+    const current = this.editLook();
+    this.edit({ ...current, gear: { ...current.gear, headwear: 'none' } });
+  }
+
+  protected toggleLock(group: LookGroup): void {
+    const locked = new Set(this.locks());
+    if (locked.has(group)) locked.delete(group);
+    else locked.add(group);
+    this.locks.set(locked);
+  }
+
+  protected roll(group?: LookGroup): void {
+    const seed = newFigureSeed();
+    if (!group) this.useDraftSeed(seed);
+    else if (!this.locks().has(group)) this.edit(rollPlayerLook(seed, this.editLook(), [group], { hairFamily: this.selectedHairFamily() }));
+  }
+
+  protected applySeed(): void {
+    const seed = this.validSeedInput();
+    if (seed !== null) this.useDraftSeed(seed);
+  }
+
+  private useDraftSeed(seed: number): void {
+    const groups = this.unlockedGroups();
+    if (!groups.length) return;
+    this.draftSeed.set(seed);
+    this.seedInput.set(String(seed));
+    this.edit(rollPlayerLook(seed, this.editLook(), groups, { hairFamily: this.selectedHairFamily(), varyFromCurrent: false }));
+  }
+
+  private selectedHairFamily(): HairFamily | undefined {
+    const family = this.hairFamily();
+    return family === 'any' ? undefined : family;
+  }
+
+  protected showReference(index: number): void {
+    const figure = STUDIO_REFERENCES[index];
+    if (!figure) return;
+    this.selectSeed(index);
+    this.role.set(figure.role);
+    this.action.set('idle');
+    this.rotation.set(0);
+    const look = this.editLook();
+    this.edit({
+      ...look,
+      face: { ...look.face, shape: figure.shape, skin: figure.skin },
+      hair: { ...look.hair, style: figure.style },
+      body: { ...look.body, frame: figure.frame },
+      gear: { ...look.gear, headwear: index === 5 ? 'protective-cap' : 'none' },
+    });
+  }
+
+  protected startNew(): void {
+    this.editingId.set(null);
+    this.firstName.set('');
+    this.lastName.set('');
+    this.roll();
+  }
+
+  private figureDraft(): Omit<StudioFigure, 'id'> {
+    return { seed: this.draftSeed() ?? this.seed(), firstName: this.firstName(), lastName: this.lastName(), studioReference: this.draftSeed() === null,
+      group: this.role(), look: this.editLook() };
+  }
+
+  protected saveFigure(): void {
+    const saved = this.library.save(this.figureDraft(), this.editingId() ?? undefined);
+    this.editingId.set(saved.id);
+    this.status.set(this.i18n.pick('Figur in der Bibliothek gespeichert.', 'Player saved to your library.'));
+  }
+
+  protected openFigure(figure: StudioFigure): void {
+    if (figure.studioReference) this.selectSeed(figure.seed);
+    this.editingId.set(figure.id);
+    this.draftSeed.set(figure.studioReference ? null : figure.seed);
+    this.seedInput.set(figure.studioReference ? '' : String(figure.seed));
+    this.firstName.set(figure.firstName);
+    this.lastName.set(figure.lastName);
+    this.role.set(figure.group);
+    this.edit(figure.look);
+  }
+
+  protected duplicate(figure: StudioFigure): void {
+    const copy = this.library.duplicate(figure.id);
+    if (copy) this.openFigure(copy);
+  }
+
+  protected removeFigure(figure: StudioFigure): void {
+    this.library.remove(figure.id);
+    if (this.editingId() === figure.id) this.editingId.set(null);
+  }
+
+  protected playDraft(): void {
+    const draft = this.figureDraft();
+    const seed = draft.seed;
+    const {home, away} = createPracticeTeams(seed);
+    regenerateExhibitionLooks(home, seed);
+    regenerateExhibitionLooks(away, seed);
+    const slot = home.formation.slots.find(entry => home.players.some(player => player.id === entry.playerId && player.positionGroup === draft.group));
+    if (!slot || !applyExhibitionFigure(home, slot.id, { ...draft, id: this.editingId() ?? 'studio-draft' })) {
+      this.status.set(this.i18n.pick('Für diese Position ist kein Startplatz verfügbar.', 'There is no starting place for this position.'));
+      return;
+    }
+    this.exhibitions.start({
+      id: `studio-practice-${seed}`, home, away, controlledTeamId: home.id, seed,
+      title: { de: 'Training mit eigener Figur', en: 'Practice with your player' },
+      returnUrl: '/players', returnLabel: { de: 'Spielerwerkstatt', en: 'Player studio' }, autoStart: true, rematch: true,
+    });
+    void this.router.navigateByUrl('/play');
+  }
 
   protected dragStart(event: PointerEvent): void {
     this.drag = { pointer: event.pointerId, x: event.clientX, rotation: this.rotation() };
@@ -312,13 +653,16 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
     void loadClipSet();
     try {
       const canvas=this.stage().nativeElement;
-      this.renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
-      this.renderer.setPixelRatio(Math.min(devicePixelRatio,1.75));
+      const adapter = graphicsAdapter();
+      this.software = adapter.software;
+      this.cadence = new RenderCadence(adapter.software || adapter.integrated ? 1 / 30 : 0);
+      this.renderer=new THREE.WebGLRenderer({canvas,antialias:!this.software,alpha:true});
+      this.renderer.setPixelRatio(Math.min(devicePixelRatio, adapter.software ? .65 : adapter.integrated ? .85 : 1.75));
       this.renderer.outputColorSpace=THREE.SRGBColorSpace;
       this.renderer.toneMapping=THREE.ACESFilmicToneMapping;
       this.scene.add(new THREE.HemisphereLight('#e5f5ff','#3d4a52',2.3));
-      const key=new THREE.DirectionalLight('#ffe9cd',3.2);key.position.set(-3,4,5);this.scene.add(key);
-      const rim=new THREE.DirectionalLight('#75e9d4',2.8);rim.position.set(2.5,2.2,-3);this.scene.add(rim);
+      const key=new THREE.DirectionalLight('#ffe9cd',2.6);key.position.set(-3,4,5);this.scene.add(key);this.keyLight=key;
+      const rim=new THREE.DirectionalLight('#75e9d4',1.7);rim.position.set(2.5,2.2,-3);this.scene.add(rim);this.rimLight=rim;
       const back=new THREE.DirectionalLight('#f1c878',1.2);back.position.set(-2.5,1.5,-3);this.scene.add(back);
       // A turf-coloured stage with a lit rim; a soft blob keeps the figure on the ground.
       const plinth=new THREE.Mesh(new THREE.CylinderGeometry(1.35,1.42,.12,72),new THREE.MeshStandardMaterial({color:'#1f5a4b',roughness:.85}));plinth.position.y=-.07;this.scene.add(plinth);
@@ -327,16 +671,20 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
       const shadow=new THREE.Mesh(new THREE.CircleGeometry(.5,32),new THREE.MeshBasicMaterial({color:'#03120e',transparent:true,opacity:.38,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.002;shadow.scale.set(1,.8,1);this.scene.add(shadow);
       this.ball.position.set(0,.11,.64);this.scene.add(this.ball,this.marker);
       this.replaceModel();
+      const transport = this.transport().nativeElement;
       this.observer=new ResizeObserver(() => {
         const rect=canvas.getBoundingClientRect();
         this.renderer?.setSize(rect.width,rect.height,false);
         this.aspect=rect.width/Math.max(1,rect.height);
+        this.transportTop = (transport.getBoundingClientRect().top - rect.top) / Math.max(1, rect.height);
         this.camera.aspect=this.aspect;this.camera.updateProjectionMatrix();
         this.frameCamera();
+        this.scheduleFrame();
       });
       this.observer.observe(canvas);
+      this.observer.observe(transport);
       canvas.dataset['ready']='true';
-      this.zone.runOutsideAngular(() => { this.raf=requestAnimationFrame(t=>this.frame(t)); });
+      this.scheduleFrame();
     } catch { this.error.set(this.i18n.pick('Die 3D-Ansicht konnte nicht gestartet werden. Bitte prüfe die Grafikbeschleunigung deines Browsers.', 'The 3D view could not be started. Please check the graphics acceleration of your browser.')); }
   }
   /**
@@ -345,10 +693,38 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
    */
   private frameCamera(): void {
     if (this.closeUp() && this.model) {
-      // Head and shoulders, following the head through the motion.
-      const head = this.model.joints.head.getWorldPosition(this.headPosition);
-      this.camera.position.set(head.x * .6, head.y - .04, 2.3 * Math.max(1, .8 / this.aspect));
-      this.camera.lookAt(head.x * .6, head.y - .12, 0);
+      // Fit the kit and both hands in the part of the stage above the playback controls.
+      const { head, hips, leftHand, rightHand, leftForearm, rightForearm } = this.model.joints;
+      const point = this.jointPosition;
+      const bounds = this.previewBounds.makeEmpty();
+      for (const joint of [hips, leftHand, rightHand, leftForearm, rightForearm]) bounds.expandByPoint(joint.getWorldPosition(point));
+      bounds.min.x -= 0.16;
+      bounds.max.x += 0.16;
+      bounds.min.y -= 0.155;
+      bounds.max.y += 0.155;
+      bounds.max.z += 0.12;
+      head.getWorldPosition(point);
+      bounds.min.x = Math.min(bounds.min.x, point.x - 0.15);
+      bounds.max.x = Math.max(bounds.max.x, point.x + 0.15);
+      bounds.max.y = Math.max(bounds.max.y, point.y + 0.17);
+      bounds.max.z = Math.max(bounds.max.z, point.z + 0.16);
+      const top = this.aspect < 0.95 ? 0.20 : 0.13;
+      const bottom = Math.max(top + 0.24, this.transportTop - 0.035);
+      const halfFov = Math.tan(THREE.MathUtils.degToRad(this.camera.fov * 0.5));
+      const distance = Math.max(
+        2.5,
+        (bounds.max.y - bounds.min.y) / (2 * halfFov * (bottom - top)),
+        (bounds.max.x - bounds.min.x) / (2 * halfFov * this.aspect * 0.86),
+      );
+      const x = (bounds.max.x + bounds.min.x) * 0.5;
+      const y = (bounds.max.y + bounds.min.y) * 0.5 - (1 - top - bottom) * distance * halfFov;
+      this.camera.position.set(x, y, bounds.max.z + distance);
+      this.camera.lookAt(x, y, 0);
+      return;
+    }
+    if (this.matchView()) {
+      this.camera.position.set(0, 7.8, 12.8);
+      this.camera.lookAt(0, .6, 0);
       return;
     }
     const diving=this.action()==='keeper-dive';
@@ -382,19 +758,35 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
   private replaceModel(): void {
     this.model?.destroy();
     if (this.skeleton) {this.scene.remove(this.skeleton);this.skeleton.dispose();}
-    this.model=createProceduralFootballer(this.player().visuals,this.kit(),this.player().kitNumber,this.keeper(),this.player().foot === 'Left',false,this.player().lastName);
+    this.model = createPlayerFootballer(this.player(), this.kit(), this.software);
     this.scene.add(this.model.mesh);this.skeleton=new THREE.SkeletonHelper(this.model.mesh);this.scene.add(this.skeleton);
+    this.scheduleFrame();
   }
   seek(seconds:number):void {
     this.paused.set(true);this.elapsed=Math.max(0,Math.min(2.19,seconds));this.cursor.set(this.elapsed);
     this.distance=this.elapsed*(this.action()==='sprint'?7.8:this.action()==='jog'?4:0);
+    this.scheduleFrame();
   }
+
+  private scheduleFrame(): void {
+    if (this.disposed || this.raf !== null || !this.renderer || !this.model) return;
+    this.zone.runOutsideAngular(() => { this.raf = requestAnimationFrame(time => this.frame(time)); });
+  }
+
   private frame(time: number): void {
+    this.raf = null;
     if (this.disposed || !this.model || !this.renderer) return;
-    const dt=Math.min(.05,this.last?(time-this.last)/1000:0);this.last=time;
-    if (!this.paused()) this.elapsed+=dt*this.timeScale();
+    const paused = this.paused();
+    const dt = this.last ? Math.min(.05, (time - this.last) / 1000) : 0;
+    this.last = paused ? 0 : time;
+    const elapsed = !paused && dt ? this.cadence.consume(dt) : 0;
+    if (!paused && dt && !elapsed) {
+      this.scheduleFrame();
+      return;
+    }
     const action=this.action();const speed=action==='sprint'?7.8:action==='jog'?4:0;
-    if (!this.paused()) this.distance+=speed*dt*this.timeScale();
+    this.elapsed += elapsed * this.timeScale();
+    this.distance += speed * elapsed * this.timeScale();
     const tick=this.elapsed*60,started=Math.floor(this.elapsed/2.2)*132;
     if(Math.floor((this.elapsed%2.2)*10)!==Math.floor(this.cursor()*10)) this.cursor.set(this.elapsed%2.2);
     const contactSpec=STUDIO_CONTACTS[action];
@@ -415,12 +807,19 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
     this.ball.visible = !kick || sinceContact < .5;
     this.ball.position.set(0,contactSpec?.z ?? .11,(contactSpec?.y ?? .56)+(kick&&sinceContact>0?Math.min(.5,sinceContact)*3:0)).applyAxisAngle(new THREE.Vector3(0,1,0),this.model.mesh.rotation.y);
     if(keeper) this.ball.position.set(state.actionTarget!.x,state.actionTarget!.z,state.actionTarget!.y).applyAxisAngle(new THREE.Vector3(0,1,0),this.model.mesh.rotation.y);
+    this.model.setDetail(this.matchView() && !this.closeUp() ? 'medium' : 'near');
+    const night = this.lighting() === 'night';
+    this.keyLight?.color.set(night ? '#b9cfff' : '#ffe9cd');
+    this.rimLight?.color.set(night ? '#89aaff' : '#75e9d4');
+    this.renderer.toneMappingExposure = night ? .77 : 1;
     this.renderer.render(this.scene,this.camera);
-    this.raf=requestAnimationFrame(t=>this.frame(t));
+    if (!paused) this.scheduleFrame();
   }
   ngOnDestroy(): void {
     document.body.classList.remove('player-studio');
-    this.disposed=true;cancelAnimationFrame(this.raf);this.observer?.disconnect();this.model?.destroy();this.skeleton?.dispose();
+    this.disposed=true;
+    if (this.raf !== null) cancelAnimationFrame(this.raf);
+    this.observer?.disconnect();this.model?.destroy();this.skeleton?.dispose();
     this.scene.traverse(object=>{if(object instanceof THREE.Mesh){object.geometry.dispose();const materials=Array.isArray(object.material)?object.material:[object.material];materials.forEach(material=>material.dispose());}});
     this.renderer?.dispose();this.renderer?.forceContextLoss();
   }

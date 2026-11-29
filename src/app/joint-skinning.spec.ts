@@ -6,20 +6,37 @@ import { ArcadeMatch } from './core/services/arcade-match';
 import { createLimbSurface } from './features/match/limb-surface';
 
 describe('Continuous joint deformation', () => {
-  it('has open edges only at the sleeve and wrist, with no separate elbow seam', () => {
-    const geometry = createLimbSurface(new Vector3(0,.3,0), new Vector3(0,.15,0), new Vector3(0,-.1,0), 0, 1);
-    const triangles = geometry.index!;
+  it.each([
+    [false, 'none'], [false, 'tape'], [true, 'none'], [true, 'tape'], [true, 'glove'],
+  ] as const)('shares the wrist edges through to the palm (covered: %s, band: %s)', (longSleeve, band) => {
+    const parts = createLimbSurface(
+      new Vector3(0, .3, 0), new Vector3(.02, .15, 0), new Vector3(.05, -.1, 0),
+      { arm: 0, forearm: 1, hand: 2 }, { longSleeve, band, width: 1, compact: false, bandLength: 0.035, handScale: 1 },
+    );
+    const geometry = Object.values(parts).filter(part => part !== undefined);
     const edges = new Map<string, number>();
-    for(let i=0;i<triangles.count;i+=3) {
-      const face=[triangles.getX(i),triangles.getX(i+1),triangles.getX(i+2)];
-      for(let j=0;j<3;j++) {
-        const a=face[j],b=face[(j+1)%3],key=`${Math.min(a,b)}:${Math.max(a,b)}`;
-        edges.set(key,(edges.get(key)??0)+1);
+    for (const panel of geometry) {
+      const triangles = panel.index!;
+      const weights = panel.getAttribute('skinWeight');
+      expect(Array.from(weights.array)).toEqual(Array.from(parts.arm.getAttribute('skinWeight').array));
+      expect(Array.from(panel.getAttribute('normal').array)).toEqual(Array.from(parts.arm.getAttribute('normal').array));
+      for (let i = 0; i < triangles.count; i += 3) {
+        const face = [triangles.getX(i), triangles.getX(i + 1), triangles.getX(i + 2)];
+        for (let j = 0; j < 3; j++) {
+          const a = face[j], b = face[(j + 1) % 3], key = `${Math.min(a, b)}:${Math.max(a, b)}`;
+          edges.set(key, (edges.get(key) ?? 0) + 1);
+        }
       }
     }
-    expect([...edges.values()].filter(count=>count===1)).toHaveLength(16);
-    expect([...edges.values()].every(count=>count===1||count===2)).toBe(true);
-    geometry.dispose();
+    // The sole open ring sits inside the upper sleeve.
+    expect([...edges.values()].filter(count => count === 1)).toHaveLength(12);
+    expect([...edges.values()].every(count => count === 1 || count === 2)).toBe(true);
+    // Away from the wrist, the forearm still has depth when seen edge-on.
+    const positions = parts.arm.getAttribute('position');
+    const forearm = Array.from({ length: positions.count }, (_, i) => i)
+      .filter(i => Math.abs(positions.getY(i) - 0.06) < 0.005);
+    expect(Math.max(...forearm.map(i => positions.getZ(i)))).toBeGreaterThan(0.052);
+    for (const panel of geometry) panel.dispose();
   });
   it('keeps touching surfaces together even when they originally belonged to different bones', () => {
     const geometry = new BufferGeometry();

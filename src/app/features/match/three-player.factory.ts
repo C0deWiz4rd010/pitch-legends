@@ -1,29 +1,28 @@
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { PlayerVisualIdentity, KitDesign } from '../../models/visual.model';
+import { PlayerLook, PlayerVisualIdentity, KitDesign } from '../../models/visual.model';
 import { PlayerRuntimeSnapshot } from '../../models/match.model';
+import { Player } from '../../models/player.model';
+import { HAIR_COLORS, SKIN_COLORS, resolvePlayerLook } from '../../core/player-appearance';
 import { hash32 } from '../../core/visual-identity';
 import { blendJointSkin } from './joint-skinning';
 import { buildHead } from './player-head';
 import { buildBody } from './player-body';
-import { PlayerStyle, createPlayerStyle } from './player-style';
-import { createLimbSurface } from './limb-surface';
+import { PlayerStyle, createPlayerStyle } from '../../core/player-style';
 import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS } from '../../core/football/action-timing';
 import { advanceGait, GaitMemory, newGait, strideFor, turnStepAmount } from './animation/locomotion';
 import { blendSecondsFor, limpLoad } from './animation/kick-phase';
 import { poseBicycleKick, poseFakeShot, poseFlyingHeader, poseKeeperPunch, poseKeeperSmother, poseKick, poseWallJump } from './animation/action-poses';
 import { boneSlot, clipSet, ClipSet, sampleLocomotion, sampleSingle } from './animation/clip-store';
-import { KIT_PATTERN_ID, PlayerTraces, PrintCell, Surface, acquirePrint, createFootballerMaterial } from './player-material';
+import { KIT_PATTERN_ID, PlayerTraces, PrintCell, ShirtCrest, Surface, acquirePrint, createCompactFootballerMaterial, createFootballerMaterial } from './player-material';
 
-const SKIN = ['#f5d0a9', '#e9b989', '#d99a68', '#bf7b50', '#9b5c3d', '#75422f', '#573126', '#35221f'];
-const HAIR = ['#17141d', '#2c1b18', '#4b2e24', '#71462b', '#9b673d', '#c89b62', '#d9c6a2', '#702c32'];
 const TAU = Math.PI * 2;
 /** Size of the head on the body; the head module models it at full size. */
 export const HEAD_SCALE = 0.87;
 
 /** A separate visual seed never advances the match's random number generator. */
 export interface PlayerAppearanceRecipe {
-  version: 1;
+  version: 2;
   seed: number;
   height: number;
   shoulderWidth: number;
@@ -32,25 +31,36 @@ export interface PlayerAppearanceRecipe {
   skin: string;
   hair: string;
   identity: PlayerVisualIdentity;
+  look: PlayerLook;
   /** How he wears his kit and what he adds to it (see player-style). */
   style: PlayerStyle;
 }
 
-export function createAppearanceRecipe(identity: PlayerVisualIdentity): PlayerAppearanceRecipe {
+export function createAppearanceRecipe(identity: PlayerVisualIdentity, override?: PlayerLook, equipmentLook?: string): PlayerAppearanceRecipe {
   const seed = hash32(`${identity.seed}|footballer-3d-v1`);
   const build = identity.bodyBuild === 'strong' ? 1.12 : identity.bodyBuild === 'slim' ? 0.90 : 1;
+  const look = resolvePlayerLook(identity, override, equipmentLook);
+  const faceWidths = [.224, .260, .251, .248, .241, .245, .238, .258];
+  const faceDepths = [.246, .242, .245, .247, .240, .264, .242, .248];
+  const style = createPlayerStyle(identity);
   return {
-    version: 1, seed,
-    height: 1.69 + (seed % 25) / 100,
+    version: 2, seed, look,
+    height: look.body.heightCm / 100,
     shoulderWidth: (0.405 + ((seed >>> 8) % 8) / 1000) * build,
-    headWidth: 0.235 + identity.headShape % 4 * 0.009,
-    headDepth: 0.238 + Math.floor(identity.headShape / 2) * 0.006,
-    skin: SKIN[identity.skinTone % SKIN.length],
-    hair: HAIR[identity.hairColor % HAIR.length],
+    headWidth: faceWidths[look.face.shape],
+    headDepth: faceDepths[look.face.shape],
+    skin: SKIN_COLORS[look.face.skin],
+    hair: HAIR_COLORS[look.hair.color],
     identity: { ...identity },
-    style: createPlayerStyle(identity),
+    style: {
+      ...style, frame: look.body.frame, shirt: look.gear.shirt, socks: look.gear.socks, boots: look.gear.boot,
+      face: look.gear.facewear, baseLayer: look.gear.longSleeves ? 'none' : style.baseLayer, underShorts: look.gear.underShorts,
+      wrist: look.gear.tape !== 'none' ? 'none' : style.wrist,
+    },
   };
 }
+
+export type FootballerDetail = 'near' | 'medium' | 'far';
 
 type Joint = 'hips' | 'spine' | 'chest' | 'head' | 'leftThigh' | 'leftShin' | 'leftFoot' |
   'rightThigh' | 'rightShin' | 'rightFoot' | 'leftArm' | 'leftForearm' | 'leftHand' |
@@ -70,9 +80,10 @@ export interface ProceduralFootballer {
   /** A cheer chosen by the player (Legends Path): the celebration number this figure always uses. */
   cheer?: number;
   /** Switches between the full figure and the simplified one for the distance. */
-  setDetail(near: boolean): void;
+  setDetail(level: FootballerDetail | boolean): void;
   /** What the match has left on him: mud, soaked cloth, sweat. Only drawn. */
   setTraces(traces: PlayerTraces): void;
+  setExpression(jaw: number, brows: number): void;
   destroy(): void;
 }
 
@@ -83,6 +94,7 @@ interface VertexExtra {
   torso?: { id: number; colorB: string; half: number; y0: number; height: number };
   /** Cell of the print atlas this primitive shows (left, bottom, right, top). */
   print?: [number, number, number, number];
+  faceOrigin?: THREE.Vector3;
 }
 
 /** Merge rigid/smooth-skinned primitives into one geometry without material groups. */
@@ -95,22 +107,32 @@ class SkinGeometry {
   private kitA: number[] = [];
   private kitB: number[] = [];
   private printUv: number[] = [];
+  private faceMotion: number[] = [];
 
-  add(geometry: THREE.BufferGeometry, color: string, bone: number, position: THREE.Vector3, scale = new THREE.Vector3(1, 1, 1), rotation = new THREE.Euler(), extra?: VertexExtra): void {
-    const matrix = new THREE.Matrix4().compose(position, new THREE.Quaternion().setFromEuler(rotation), scale);
-    geometry.applyMatrix4(matrix);
+  add(geometry: THREE.BufferGeometry, color: string, bone: number, position?: THREE.Vector3, scale?: THREE.Vector3, rotation?: THREE.Euler, extra?: VertexExtra): void {
+    if (position) {
+      const matrix = new THREE.Matrix4().compose(position, new THREE.Quaternion().setFromEuler(rotation ?? new THREE.Euler()), scale ?? new THREE.Vector3(1, 1, 1));
+      geometry.applyMatrix4(matrix);
+    }
     const flat = geometry.index ? geometry.toNonIndexed() : geometry;
     const p = flat.getAttribute('position');
     const n = flat.getAttribute('normal');
     const indices = flat.getAttribute('skinIndex'), weights = flat.getAttribute('skinWeight');
     const shade = new THREE.Color(color);
     const torso = extra?.torso, second = torso ? new THREE.Color(torso.colorB) : null;
-    const print = extra?.print, uv = print ? flat.getAttribute('uv') : null;
+    const print = extra?.print, faceOrigin = extra?.faceOrigin;
     for (let i = 0; i < p.count; i++) {
       this.kitA.push(torso ? p.getX(i) / torso.half : 0, torso ? (p.getY(i) - torso.y0) / torso.height : 0, torso ? torso.id : 0, extra?.surface ?? Surface.Other);
       this.kitB.push(second?.r ?? 0, second?.g ?? 0, second?.b ?? 0);
-      if (print && uv) this.printUv.push(print[0] + uv.getX(i) * (print[2] - print[0]), print[1] + uv.getY(i) * (print[3] - print[1]));
-      else this.printUv.push(-1, -1);
+      if (print) this.printUv.push(...print);
+      else this.printUv.push(-1, -1, -1, -1);
+      if (faceOrigin) {
+        const x = Math.abs(p.getX(i) - faceOrigin.x), y = p.getY(i) - faceOrigin.y, z = p.getZ(i) - faceOrigin.z;
+        const front = THREE.MathUtils.smoothstep(z, .055, .094);
+        const chin = THREE.MathUtils.smoothstep(-y, .054, .105) * (1 - THREE.MathUtils.smoothstep(x, .038, .087));
+        const brows = THREE.MathUtils.smoothstep(y, .011, .031) * (1 - THREE.MathUtils.smoothstep(y, .047, .074));
+        this.faceMotion.push(front * chin, front * brows);
+      } else this.faceMotion.push(0, 0);
       this.positions.push(p.getX(i), p.getY(i), p.getZ(i));
       this.normals.push(n.getX(i), n.getY(i), n.getZ(i));
       this.colors.push(shade.r, shade.g, shade.b);
@@ -130,7 +152,8 @@ class SkinGeometry {
     geometry.setAttribute('skinWeight', new THREE.Float32BufferAttribute(this.skinWeights, 4));
     geometry.setAttribute('kitA', new THREE.Float32BufferAttribute(this.kitA, 4));
     geometry.setAttribute('kitB', new THREE.Float32BufferAttribute(this.kitB, 3));
-    geometry.setAttribute('printUv', new THREE.Float32BufferAttribute(this.printUv, 2));
+    geometry.setAttribute('printUv', new THREE.Float32BufferAttribute(this.printUv, 4));
+    geometry.setAttribute('faceMotion', new THREE.Float32BufferAttribute(this.faceMotion, 2));
     // Smooth-shaded primitives (head, hair, eyes) repeat vertices once per triangle; indexing shares them and cuts skinning work.
     const indexed = mergeVertices(geometry, 1e-4);
     geometry.dispose();
@@ -142,9 +165,23 @@ class SkinGeometry {
 /** The software renderer draws every player with one plain material; the full renderer gives each his own (see player-material). */
 let compactMaterial: THREE.MeshLambertMaterial | null = null;
 
+export function createPlayerFootballer(player: Player, kit: KitDesign, compact = false, captain = false, detail?: FootballerDetail, crest?: ShirtCrest): ProceduralFootballer {
+  return createProceduralFootballer(player.visuals, kit, player.kitNumber, player.positionGroup === 'GK', player.foot === 'Left',
+    compact, player.lastName || player.firstName, player.appearanceOverride, player.equipment?.look, captain, detail, crest);
+}
+
 /** Seeded low-poly human, in metres, looking along local +Z. */
-export function createProceduralFootballer(identity: PlayerVisualIdentity, kit: KitDesign, kitNumber = 10, goalkeeper = false, leftFooted = false, compact = false, backName = ''): ProceduralFootballer {
-  const recipe = createAppearanceRecipe(identity);
+export function createProceduralFootballer(baseIdentity: PlayerVisualIdentity, kit: KitDesign, kitNumber = 10, goalkeeper = false,
+  leftFooted = false, compact = false, backName = '', override?: PlayerLook, equipmentLook?: string, captain = false,
+  initialDetail: FootballerDetail = compact ? 'medium' : 'near', crest?: ShirtCrest): ProceduralFootballer {
+  const recipe = createAppearanceRecipe(baseIdentity, override, equipmentLook);
+  const { look } = recipe;
+  const identity: PlayerVisualIdentity = {
+    ...baseIdentity, headShape: look.face.shape, skinTone: look.face.skin, hairStyle: look.hair.style,
+    hairColor: look.hair.color, facialHair: look.hair.beard, bootColor: look.gear.bootColor,
+    longSleeves: look.gear.longSleeves, wristTape: look.gear.tape, headAccessory: look.gear.headwear,
+    goalkeeperGloves: look.gear.gloves,
+  };
   const scale = recipe.height / 1.82;
   const hip = 0.94 * scale;
   const thigh = 0.425 * scale;
@@ -178,74 +215,42 @@ export function createProceduralFootballer(identity: PlayerVisualIdentity, kit: 
     bone(`${side}Hand`, `${side}Forearm`, sign * 0.03, -0.23 * scale, 0);
   }
   // Name and number live in one atlas for the whole match; the print is part of the shirt's own geometry.
-  const print: PrintCell | null = compact || !backName ? null : acquirePrint(kit, kitNumber, backName);
+  const print: PrintCell | null = compact || !backName ? null : acquirePrint(kit, kitNumber, backName, crest);
   const front = shoulder * 0.347;
   /** The whole figure as one skinned geometry; `simple` leaves out what cannot be seen from afar. */
-  const buildSkin = (simple: boolean): THREE.BufferGeometry => {
-  const coarse = compact || simple;
+  const buildSkin = (level: FootballerDetail): THREE.BufferGeometry => {
+  const distant = level === 'far';
+  const coarse = compact || level !== 'near';
   const data = new SkinGeometry();
-  // The shirt carries its pattern as coordinates for the shader (the software renderer keeps raised panels instead).
-  const torso = compact ? undefined : { id: KIT_PATTERN_ID[kit.pattern] ?? 0, colorB: kit.secondary, half: shoulder * 0.5, y0: bind.spine.y + 0.095 - 0.385 * scale / 2, height: 0.385 * scale };
+  // Pattern and print coordinates live on the weighted cloth surface.
+  const torso = { id: KIT_PATTERN_ID[kit.pattern] ?? 0, colorB: kit.secondary, half: shoulder * 0.5, y0: bind.spine.y + 0.095 - 0.385 * scale / 2, height: 0.385 * scale };
   const extraFor = (joint: Joint, color: string): VertexExtra => {
     if (color === recipe.skin) return { surface: Surface.Skin };
     if (joint.endsWith('Foot') || joint.endsWith('Hand') || joint === 'head') return { surface: Surface.Other };
     return { surface: Surface.Fabric, torso: (joint === 'spine' || joint === 'chest') && color === kit.shirt ? torso : undefined };
   };
-  const sphere = (joint: Joint, color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, detail = 8) => {
-    data.add(new THREE.SphereGeometry(1, coarse?6:detail, coarse?4:6), color, indices[joint], bind[joint].clone().add(new THREE.Vector3(x, y, z)), new THREE.Vector3(sx, sy, sz), undefined, extraFor(joint, color));
-  };
   const box = (joint: Joint, color: string, x: number, y: number, z: number, sx: number, sy: number, sz: number, angle = 0) => {
     data.add(new THREE.BoxGeometry(sx, sy, sz), color, indices[joint], bind[joint].clone().add(new THREE.Vector3(x, y, z)), undefined, new THREE.Euler(0, 0, angle), extraFor(joint, color));
-  };
-  const cylinder = (joint: Joint, color: string, x: number, y: number, z: number, top: number, bottom: number, height: number, depth = 1) => {
-    data.add(new THREE.CylinderGeometry(top, bottom, height, coarse?6:8), color, indices[joint], bind[joint].clone().add(new THREE.Vector3(x, y, z)), new THREE.Vector3(1, 1, depth), undefined, extraFor(joint, color));
   };
   // Athletic shoulders, tapered jersey and shorts; visible joints are rounded.
   // Torso, shorts, legs, boots, arms and hands: see player-body.
   buildBody({
     part: (geometry, color, joint, x, y, z, partScale, rotation, surface) => data.add(geometry, color, indices[joint], bind[joint].clone().add(new THREE.Vector3(x, y, z)), partScale, rotation, surface === undefined ? extraFor(joint, color) : { surface }),
-    skinned: (geometry, color, surface, shirt) => data.add(geometry, color, 0, new THREE.Vector3(), undefined, undefined, { surface, torso: shirt ? torso : undefined }),
-    bind, index: indices, identity, style: recipe.style, kit, skin: recipe.skin, scale, shoulder, shirtDepth: front, goalkeeper, coarse, simple,
+    skinned: (geometry, color, surface, shirt) => data.add(geometry, color, 0, undefined, undefined, undefined, { surface, torso: shirt ? torso : undefined, print: shirt && !distant ? print?.uv : undefined }),
+    bind, index: indices, identity, style: recipe.style, kit, skin: recipe.skin, scale, shoulder, shirtDepth: front, goalkeeper, captain, coarse, simple: coarse, distant, software: compact,
   });
-  // Neck, skull, face, hair and beard: see player-head.
+  // Skull, face, hair and beard: see player-head.
   // Heroic proportions: the head is built at full size and set on the body a little smaller.
   const headScale = HEAD_SCALE;
   buildHead({
     add: (geometry, color, x, y, z, partScale, rotation) => data.add(geometry, color, indices.head, bind.head.clone().add(new THREE.Vector3(x * headScale, (y + 0.02) * headScale - 0.02, z * headScale)),
-      (partScale ?? new THREE.Vector3(1, 1, 1)).clone().multiplyScalar(headScale), rotation, extraFor('head', color)),
-    identity, style: recipe.style, kit, skin: recipe.skin, hair: recipe.hair, headWidth: recipe.headWidth, headDepth: recipe.headDepth, compact: coarse,
+      (partScale ?? new THREE.Vector3(1, 1, 1)).clone().multiplyScalar(headScale), rotation,
+      level === 'near' ? { ...extraFor('head', color), faceOrigin: bind.head } : extraFor('head', color)),
+    identity, face: look.face, distant, style: recipe.style, kit, skin: recipe.skin, hair: recipe.hair, headWidth: recipe.headWidth, headDepth: recipe.headDepth, compact: coarse,
   });
 
-  // The software renderer has no pattern shader: raised colour panels keep all eight kit patterns visible there.
-  if (compact) for (const zSign of [-1, 1]) {
-    const z = front * zSign;
-    const patch = (x: number, y: number, width: number, height: number, angle = 0) => box('spine', kit.secondary, x, y, z, width, height, 0.008, angle);
-    if (kit.pattern === 'halves') patch(-shoulder * 0.20, 0.086, shoulder * 0.40, 0.29);
-    if (kit.pattern === 'stripes' || kit.pattern === 'pinstripes') {
-      for (const x of [-0.12, 0, 0.12]) patch(x, 0.082, kit.pattern === 'stripes' ? 0.052 : 0.014, 0.29);
-    }
-    if (kit.pattern === 'hoops') for (const y of [-0.035, 0.070, 0.175]) patch(0, y, shoulder * 0.87, 0.037);
-    if (kit.pattern === 'chest-band') patch(0, 0.15, shoulder * 0.91, 0.085);
-    if (kit.pattern === 'sash') patch(0, 0.081, 0.060, 0.375, -0.75);
-    if (kit.pattern === 'chevron') {
-      patch(-0.070, 0.15, 0.19, 0.036, -0.35);
-      patch(0.070, 0.15, 0.19, 0.036, 0.35);
-    }
-  }
-  cylinder('chest', kit.trim, 0, 0.139, 0, 0.083, 0.083, 0.025);
-  if (kit.collar === 'v') {
-    box('chest', kit.trim, -0.031, 0.11, 0.086, 0.075, 0.016, 0.020, -0.75);
-    box('chest', kit.trim, 0.031, 0.11, 0.086, 0.075, 0.016, 0.020, 0.75);
-  } else if (kit.collar === 'polo') {
-    box('chest', kit.trim, -0.057, 0.12, 0.065, 0.063, 0.033, 0.076, 0.2);
-    box('chest', kit.trim, 0.057, 0.12, 0.065, 0.063, 0.033, 0.076, -0.2);
-  }
-  box('spine', kit.trim, 0.105, 0.195, front + 0.013, 0.045, 0.051, 0.013);
-  box('spine', kit.number, -0.104, 0.195, front + 0.013, 0.040, 0.015, 0.013);
-  // The print: a patch just off the back of the shirt that shows its cell of the atlas (and the shirt's pattern under it).
-  if (print) data.add(new THREE.PlaneGeometry(0.30, 0.375), kit.shirt, indices.spine, bind.spine.clone().add(new THREE.Vector3(0, 0.10 * scale, -front - 0.02)), undefined, new THREE.Euler(0, Math.PI, 0), { surface: Surface.Fabric, torso, print: print.uv });
-  // Without a print (software renderer, studio figures without a name) seven-segment numbers are skinned geometry.
-  const digits = print ? '' : String(Math.max(0, kitNumber) % 100);
+  // The software path and previews without a print retain geometric rear numbers at readable sizes.
+  const digits = print || distant ? '' : String(Math.max(0, kitNumber) % 100);
   const segments = ['abcdef', 'bc', 'abdeg', 'abcdg', 'bcfg', 'acdfg', 'acdefg', 'abc', 'abcdefg', 'abcdfg'];
   for (let i = 0; i < digits.length; i++) {
     const x = (i - (digits.length - 1) / 2) * -0.10;
@@ -256,25 +261,26 @@ export function createProceduralFootballer(identity: PlayerVisualIdentity, kit: 
     }
   }
   const geometry = data.finish();
-  const blend = (parent: Joint, child: Joint, length: number, radius: number) =>
-    blendJointSkin(geometry, indices[parent], indices[child], bind[parent], bind[child], length * scale, radius);
+  const blend = (parent: Joint, child: Joint, length: number, radius: number, preserveAuthoredPair = false) =>
+    blendJointSkin(geometry, indices[parent], indices[child], bind[parent], bind[child], length * scale, radius, preserveAuthoredPair);
   blend('hips', 'spine', .10, shoulder);
   blend('spine', 'chest', .08, shoulder);
   for (const side of ['left', 'right'] as const) {
-    blend('chest', `${side}Arm`, .09, .12);
+    // Sewn armholes carry their own transition weights.
+    blend('chest', `${side}Arm`, .09, .12, true);
     blend(`${side}Thigh`, `${side}Shin`, .105, .11);
-    // Groin and ankle: the legs no longer fold open or crack at the boot.
-    blend('hips', `${side}Thigh`, .09, .13);
+    // The shorts author their own hip-to-thigh weights. Keep thigh motion out of the waistband.
     blend(`${side}Shin`, `${side}Foot`, .05, .08);
   }
-  blend('chest', 'head', .06, .1);
+  blend('chest', 'head', .06, .1, true);
   return geometry;
   };
-  const geometry = buildSkin(false);
-  // The figure for the distance is built when it is first needed.
-  let farGeometry: THREE.BufferGeometry | null = null;
+  const initial = compact && initialDetail === 'near' ? 'medium' : initialDetail;
+  const geometries = new Map<FootballerDetail, THREE.BufferGeometry>();
+  const geometry = buildSkin(initial);
+  geometries.set(initial, geometry);
   const own = compact ? null : createFootballerMaterial();
-  const material = own?.material ?? (compactMaterial ??= new THREE.MeshLambertMaterial({ vertexColors: true }));
+  const material = own?.material ?? (compactMaterial ??= createCompactFootballerMaterial());
   own?.traces.set(0, 0, 0, (recipe.seed % 997) / 997);
   const mesh = new THREE.SkinnedMesh(geometry, material);
   mesh.name = `footballer-${recipe.seed}`;
@@ -285,14 +291,21 @@ export function createProceduralFootballer(identity: PlayerVisualIdentity, kit: 
   // Animated bounds can extend beyond the bind pose during diving and jumping.
   mesh.frustumCulled = false;
   return { mesh, joints, recipe, hipHeight: hip, thighLength: thigh, shinLength: shin, footedness: leftFooted ? -1 : 1, goalkeeper,
-    setDetail(near) {
-      if (compact) return;
-      const wanted = near ? geometry : (farGeometry ??= buildSkin(true));
+    setDetail(level) {
+      const requested = typeof level === 'boolean' ? level ? 'near' : 'far' : level;
+      const detail = compact && requested === 'near' ? 'medium' : requested;
+      let wanted = geometries.get(detail);
+      if (!wanted) {
+        wanted = buildSkin(detail);
+        geometries.set(detail, wanted);
+      }
       if (mesh.geometry !== wanted) mesh.geometry = wanted;
     },
     setTraces(traces) { own?.traces.set(traces.mud, traces.wet, traces.sweat, traces.seed); },
+    setExpression(jaw, brows) { own?.expression.set(jaw, brows); },
     destroy() {
-      geometry.dispose(); farGeometry?.dispose(); mesh.skeleton.dispose(); mesh.removeFromParent();
+      for (const geometry of geometries.values()) geometry.dispose();
+      geometries.clear(); mesh.skeleton.dispose(); mesh.removeFromParent();
       own?.material.dispose();
       print?.release();
     },
@@ -450,6 +463,8 @@ export function hurtLeg(model: ProceduralFootballer): 'left' | 'right' { return 
  * `limp` is a render-only 0 to 1 flag (the renderer reads it from the match, the simulation and its hashes never see it):
  * the hurt leg drags, the body drops and leans onto the other leg.
  */
+const GAIT_ACTIONS = new Set(['jog', 'sprint', 'carry', 'press', 'support-press', 'jockey']);
+
 export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntimeSnapshot, tick: number, time: number, reducedMotion = false, chargePower = 0, lookAt?: { x: number; y: number }, limp = 0): void {
   const j = model.joints;
   const memory = poseMemory(model);
@@ -477,6 +492,10 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
   const phase = cycle * TAU;
   const ticks = Math.max(0, tick - state.actionStartedTick);
   const age = ticks / 60;
+  const effort = state.action === 'shot' || state.action === 'keeper-dive' || state.action === 'stumble';
+  const jaw = state.action === 'celebrate' ? .008 * Math.sin(THREE.MathUtils.clamp(age / .9, 0, 1) * Math.PI)
+    : effort ? .003 * (1 - THREE.MathUtils.smoothstep(age, .14, .48)) : 0;
+  model.setExpression(reducedMotion ? 0 : jaw, reducedMotion ? 0 : effort ? jaw * .65 : run * .0015);
   const actionDuration = (ACTION_DURATION_TICKS[state.action] ?? 12) / 60;
   const contactTicks = ACTION_CONTACT_TICKS[state.action] ?? 0;
   const limping = limp > 0 && (state.action === 'idle' || state.action === 'formation' || state.action === 'jog' || state.action === 'sprint' || state.action === 'carry' || state.action === 'press' || state.action === 'support-press' || state.action === 'jockey');
@@ -521,6 +540,17 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
     j[`${side}Forearm`].rotation.x = -0.22 - run * 0.78;
   }
   if (clips && !NO_CLIP_ACTIONS.has(state.action)) applyClipLocomotion(model, memory, clips, speed, forwardVelocity, cycle, time, elapsed, j.spine.rotation.z);
+  if (!reducedMotion && speed > 0.8 && GAIT_ACTIONS.has(state.action)) {
+    const motion = model.recipe.look.motion.run;
+    const spread = motion === 'wide' ? .12 : motion === 'tight' ? -.065 : .025;
+    for (const side of ['left', 'right'] as const) {
+      const sign = side === 'left' ? 1 : -1;
+      j[`${side}Arm`].rotation.z += sign * spread * run;
+      j[`${side}Arm`].rotation.x *= motion === 'wide' ? 1.12 : motion === 'tight' ? .88 : 1;
+    }
+    j.spine.rotation.x += (motion === 'tight' ? .045 : motion === 'wide' ? -.025 : .015) * run;
+    j.head.rotation.x -= .015 * run;
+  }
   if (limping) {
     // The body drops onto the hurt leg while it carries the weight and leans away from it; the head hangs a little.
     const load = limpLoad(cycle, hurt === 'left' ? 0 : 0.5) * Math.max(moving, 0.35);

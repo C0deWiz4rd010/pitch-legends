@@ -1,9 +1,14 @@
+import { inject } from '@angular/core';
 import { Routes } from '@angular/router';
+import { GameStateService } from './core/services/game-state.service';
+import { StartComponent } from './features/start/start.component';
 
 export const routes: Routes = [
   { path: 'players', loadComponent: () => import('./features/match/player-lab.page').then(m => m.PlayerLabPage) },
   { path: 'play', loadComponent: () => import('./features/match/match.page').then((m) => m.MatchPage) },
-  { path: '', loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage) },
+  { path: '', pathMatch: 'full', canMatch: [() => inject(GameStateService).hasGame()],
+    loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage) },
+  { path: '', pathMatch: 'full', component: StartComponent },
   { path: 'squad', loadComponent: () => import('./features/squad/squad.page').then((m) => m.SquadPage) },
   { path: 'tactics', loadComponent: () => import('./features/tactics/tactics.page').then((m) => m.TacticsPage) },
   { path: 'training', loadComponent: () => import('./features/training/training.page').then((m) => m.TrainingPage) },

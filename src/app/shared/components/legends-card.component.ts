@@ -13,7 +13,7 @@ import { PlayerPortraitComponent } from './player-portrait.component';
   host: { '[class]': "'tier-' + card().tier", '[class.compact]': 'compact()', '[attr.aria-label]': 'label()' },
   template: `
     <div class="top"><b>{{ card().player.overall }}</b><span>{{ card().player.position }}</span></div>
-    @if (!compact()) { <app-player-portrait [player]="card().player" [team]="team()" [size]="64" /> }
+    @if (!compact()) { <app-player-portrait [player]="card().player" [team]="team()" [size]="64" [thumbnail]="thumbnail()" /> }
     <strong>{{ card().player.lastName }}</strong>
     @if (!compact() && nickname()) { <em class="nick">„{{ nickname() }}“</em> }
     @if (signature()) { <span class="sig" [title]="signature()">✦</span> }
@@ -44,6 +44,7 @@ export class LegendsCardComponent {
   readonly card = input.required<LegendsCard>();
   readonly seed = input.required<number>();
   readonly compact = input(false);
+  readonly thumbnail = input(false);
   readonly chemistry = input<number | null>(null);
   readonly duplicate = input(false);
   protected readonly club = computed(() => legendsWorld(this.seed()).clubs.find((club) => club.id === this.card().clubId) ?? null);

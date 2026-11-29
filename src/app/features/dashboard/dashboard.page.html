@@ -126,7 +126,7 @@
       <article class="locker card-rise">
         <div class="section-head"><span>{{ text('UMKLEIDEKABINE', 'DRESSING ROOM') }}</span><a routerLink="/squad">{{ text('KADER', 'SQUAD') }} ›</a></div>
         <div class="locker-scene">
-          <div class="portrait-frame"><app-player-portrait [player]="star" [size]="112" /></div>
+          <div class="portrait-frame"><app-player-portrait [player]="star" [team]="gs.playerTeam() ?? undefined" [size]="112" /></div>
           <div class="locker-info">
             <p class="eyebrow">{{ text('STAR-SPIELER', 'STAR PLAYER') }}</p>
             <h2>{{ playerName(star) }}</h2>

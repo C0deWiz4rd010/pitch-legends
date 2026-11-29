@@ -1,5 +1,5 @@
 import { AttributeKey, Foot, Position, PositionGroup } from './enums';
-import { PlayerVisualIdentity } from './visual.model';
+import { PlayerLook, PlayerVisualIdentity } from './visual.model';
 import type { EffectSpec } from '../core/rpg/effects';
 import type { Rarity } from '../data/rarity';
 import type { Nickname } from '../data/nicknames';
@@ -170,6 +170,7 @@ export interface Player {
   foot: Foot;
   kitNumber: number;
   visuals: PlayerVisualIdentity;
+  appearanceOverride?: PlayerLook;
 
   position: Position;
   positionGroup: PositionGroup;

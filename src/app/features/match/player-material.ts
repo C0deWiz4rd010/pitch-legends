@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { KitDesign, KitPattern } from '../../models/visual.model';
+import { drawClubCrest } from '../../core/club-crest-graphics';
+import { contrastRatio, contrastText } from '../../core/visual-identity';
+import { CrestDesign, KitDesign, KitPattern } from '../../models/visual.model';
 
 /** Surface kinds a vertex of a footballer can have; the shader treats cloth and skin differently. */
 export const enum Surface { Other = 0, Fabric = 1, Skin = 2 }
@@ -24,7 +26,7 @@ export function kitPatternMask(pattern: KitPattern, u: number, v: number): boole
   }
 }
 
-const PRINT_CELL_W = 128, PRINT_CELL_H = 160, PRINT_COLUMNS = 8, PRINT_ROWS = 6;
+const PRINT_CELL_W = 128, PRINT_CELL_H = 192, PRINT_COLUMNS = 8, PRINT_ROWS = 8;
 let printCanvas: HTMLCanvasElement | null = null;
 let printTexture: THREE.CanvasTexture | THREE.Texture | null = null;
 const printSlots: boolean[] = new Array(PRINT_COLUMNS * PRINT_ROWS).fill(false);
@@ -50,7 +52,9 @@ export interface PrintCell {
 }
 
 /** Draws name and number into a free cell of the atlas. Returns null without a canvas (tests) or when every cell is taken. */
-export function acquirePrint(kit: KitDesign, kitNumber: number, name: string): PrintCell | null {
+export interface ShirtCrest { design: CrestDesign; shortName: string }
+
+export function acquirePrint(kit: KitDesign, kitNumber: number, name: string, crest?: ShirtCrest): PrintCell | null {
   printAtlas();
   const ctx = printCanvas?.getContext('2d');
   const slot = printSlots.indexOf(false);
@@ -61,18 +65,26 @@ export function acquirePrint(kit: KitDesign, kitNumber: number, name: string): P
   ctx.save();
   ctx.beginPath(); ctx.rect(x, y, PRINT_CELL_W, PRINT_CELL_H); ctx.clip();
   ctx.clearRect(x, y, PRINT_CELL_W, PRINT_CELL_H);
+  if (crest && typeof Path2D !== 'undefined') {
+    ctx.save();
+    ctx.translate(x + 2, y + 1);
+    ctx.scale(.8, .8);
+    drawClubCrest(ctx, crest.design, crest.shortName);
+    ctx.restore();
+  }
+  const back = y + 32;
   ctx.fillStyle = kit.number;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'alphabetic';
   const label = name.toLocaleUpperCase().slice(0, 12);
   ctx.font = `700 ${label.length > 8 ? 17 : 21}px system-ui, sans-serif`;
-  ctx.fillText(label, x + 64, y + 30, PRINT_CELL_W - 8);
+  ctx.fillText(label, x + 64, back + 30, PRINT_CELL_W - 8);
   ctx.font = '800 104px system-ui, sans-serif';
   ctx.lineWidth = 5;
-  ctx.strokeStyle = kit.trim;
+  ctx.strokeStyle = contrastRatio(kit.number, kit.trim) >= 3 ? kit.trim : contrastText(kit.number);
   const digits = String(Math.max(0, kitNumber) % 100);
-  ctx.strokeText(digits, x + 64, y + 138, PRINT_CELL_W - 10);
-  ctx.fillText(digits, x + 64, y + 138, PRINT_CELL_W - 10);
+  ctx.strokeText(digits, x + 64, back + 138, PRINT_CELL_W - 10);
+  ctx.fillText(digits, x + 64, back + 138, PRINT_CELL_W - 10);
   ctx.restore();
   if (printTexture) printTexture.needsUpdate = true;
   const width = printCanvas.width, height = printCanvas.height;
@@ -94,11 +106,12 @@ export function setFootballerRim(color: THREE.ColorRepresentation, strength: num
 export interface PlayerTraces { mud: number; wet: number; sweat: number; seed: number }
 
 const VERTEX_HEAD = /* glsl */ `
-attribute vec4 kitA; attribute vec3 kitB; attribute vec2 printUv;
-varying vec4 vKitA; varying vec3 vKitB; varying vec2 vPrintUv; varying vec3 vBind;
+attribute vec4 kitA; attribute vec3 kitB; attribute vec4 printUv; attribute vec2 faceMotion;
+uniform vec2 playerExpression;
+varying vec4 vKitA; varying vec3 vKitB; varying vec4 vPrintUv; varying vec3 vBind;
 `;
 const FRAGMENT_HEAD = /* glsl */ `
-varying vec4 vKitA; varying vec3 vKitB; varying vec2 vPrintUv; varying vec3 vBind;
+varying vec4 vKitA; varying vec3 vKitB; varying vec4 vPrintUv; varying vec3 vBind;
 uniform sampler2D printAtlas; uniform vec4 playerTrace; uniform vec4 playerRim;
 float kitBand(float d, float reach) { float w = fwidth(d) + 0.0005; return 1.0 - smoothstep(reach - w, reach + w, abs(d)); }
 float kitMask(float id, vec2 p) {
@@ -120,7 +133,18 @@ const FRAGMENT_COLOR = /* glsl */ `
   float isFabric = step(0.5, vKitA.w) * step(vKitA.w, 1.5), isSkin = step(1.5, vKitA.w);
   // The shirt pattern is a mask in the shader, so it follows the cloth instead of floating on it.
   if (vKitA.z > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vKitB, kitMask(vKitA.z, vKitA.xy));
-  if (vPrintUv.x >= 0.0) { vec4 print = texture2D(printAtlas, vPrintUv); diffuseColor.rgb = mix(diffuseColor.rgb, print.rgb, print.a); }
+  if (vPrintUv.x >= 0.0) {
+    vec2 stampCoords = vec2(-vKitA.x * 0.80 + 0.5, (vKitA.y - 0.14) / 0.86);
+    vec2 uv = vec2(stampCoords.x, stampCoords.y * 0.83);
+    if (vBind.z > 0.0) {
+      stampCoords = vec2((vKitA.x - 0.31) / 0.23, (vKitA.y - 0.76) / 0.15);
+      uv = vec2(stampCoords.x * 0.23, 0.84 + stampCoords.y * 0.16);
+    }
+    if (all(greaterThanEqual(stampCoords, vec2(0.0))) && all(lessThanEqual(stampCoords, vec2(1.0)))) {
+      vec4 print = texture2D(printAtlas, mix(vPrintUv.xy, vPrintUv.zw, uv));
+      diffuseColor.rgb = mix(diffuseColor.rgb, print.rgb, print.a);
+    }
+  }
   // A fine weave that only shows from close up.
   float weaveFade = 1.0 - smoothstep(0.0015, 0.006, fwidth(vBind.x) + fwidth(vBind.y));
   diffuseColor.rgb *= 1.0 + isFabric * weaveFade * 0.09 * sin(vBind.x * 900.0) * sin(vBind.y * 900.0);
@@ -146,19 +170,36 @@ const FRAGMENT_RIM = /* glsl */ `
  * The material of one footballer. Every player has his own instance (his traces are uniforms of it), but they all compile to
  * the same program: colours, pattern, print and surface kind are vertex data.
  */
-export function createFootballerMaterial(): { material: THREE.MeshStandardMaterial; traces: THREE.Vector4 } {
+export function createFootballerMaterial(): { material: THREE.MeshStandardMaterial; traces: THREE.Vector4; expression: THREE.Vector2 } {
   const traces = new THREE.Vector4(0, 0, 0, 0);
+  const expression = new THREE.Vector2();
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, flatShading: false });
   material.onBeforeCompile = (shader) => {
     shader.uniforms['printAtlas'] = { value: printAtlas() };
     shader.uniforms['playerTrace'] = { value: traces };
+    shader.uniforms['playerExpression'] = { value: expression };
     shader.uniforms['playerRim'] = RIM;
-    shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vKitA = kitA; vKitB = kitB; vPrintUv = printUv; vBind = position;');
+    shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vKitA = kitA; vKitB = kitB; vPrintUv = printUv; vBind = position; transformed.y -= dot(faceMotion, playerExpression);');
     shader.fragmentShader = FRAGMENT_HEAD + shader.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAGMENT_COLOR)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + FRAGMENT_ROUGHNESS)
       .replace('#include <opaque_fragment>', FRAGMENT_RIM + '\n#include <opaque_fragment>');
   };
-  material.customProgramCacheKey = () => 'footballer-cloth-v1';
-  return { material, traces };
+  material.customProgramCacheKey = () => 'footballer-cloth-v2';
+  return { material, traces, expression };
+}
+
+/** The software path keeps the same shirt pattern on the cloth with a simpler lighting shader. */
+export function createCompactFootballerMaterial(): THREE.MeshLambertMaterial {
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true });
+  const patternFunctions = FRAGMENT_HEAD.slice(FRAGMENT_HEAD.indexOf('float kitBand'), FRAGMENT_HEAD.indexOf('float traceHash'));
+  material.onBeforeCompile = shader => {
+    shader.vertexShader = 'attribute vec4 kitA; attribute vec3 kitB; varying vec4 vKitA; varying vec3 vKitB;\n' +
+      shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vKitA = kitA; vKitB = kitB;');
+    shader.fragmentShader = 'varying vec4 vKitA; varying vec3 vKitB;\n' + patternFunctions +
+      shader.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\n' +
+        'if (vKitA.z > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vKitB, kitMask(vKitA.z, vKitA.xy));');
+  };
+  material.customProgramCacheKey = () => 'footballer-compact-kit-v1';
+  return material;
 }

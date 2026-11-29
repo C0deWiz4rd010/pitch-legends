@@ -1,3 +1,6 @@
+import { AppearancePickerComponent } from './appearance-picker.component';
+import { PlayerLookSummaryComponent } from './player-look-summary.component';
+import { resolvePlayerLook } from '../../core/player-appearance';
 import { ATTRIBUTE_USE, conditionText } from '../../data/cond-labels';
 import { AttributeSources, attributeSources, matchRoleRating } from '../../core/rpg/stat-block';
 import { TalentTreeComponent } from './player-sheet/talent-tree.component';
@@ -12,6 +15,7 @@ import { getSignature } from '../../data/signatures';
 import { dnaOf } from '../../core/rpg/player-dna';
 import { I18nService } from '../../core/services/i18n.service';
 import { Player } from '../../models/player.model';
+import { Team } from '../../models/team.model';
 import { RarityGemComponent } from './rarity-gem.component';
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { ModalDirective } from '../modal.directive';
@@ -46,7 +50,7 @@ export type SheetTab = 'overview' | 'talents' | 'signature' | 'quirks' | 'story'
 
 @Component({
   selector: 'app-player-detail',
-  imports: [RadarChartComponent, DecimalPipe, PlayerPortraitComponent, PlayerPaperDollComponent, ModalDirective, RarityGemComponent, TalentTreeComponent, TrainingPanelComponent, RouterLink],
+  imports: [AppearancePickerComponent, PlayerLookSummaryComponent, RadarChartComponent, DecimalPipe, PlayerPortraitComponent, PlayerPaperDollComponent, ModalDirective, RarityGemComponent, TalentTreeComponent, TrainingPanelComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './player-detail.component.html',
   styleUrl: './player-detail.component.scss',
@@ -61,6 +65,7 @@ export class PlayerDetailComponent {
   readonly playerId = input<string>('');
   /** A player who is not in the managed squad (market, free agents, Legends cards): the sheet is then read only. */
   readonly external = input<Player | null>(null);
+  readonly externalTeam = input<Team>();
   readonly close = output<void>();
 
   protected readonly tab = signal<SheetTab>('overview');
@@ -267,10 +272,19 @@ export class PlayerDetailComponent {
   /** Only players of the managed squad can be changed from the sheet. */
   protected readonly editable = computed(() => !this.external() && this.gs.squad().some((p) => p.id === this.playerId()));
   protected readonly sheetTeam = computed(() => {
+    const externalTeam = this.externalTeam();
+    if (externalTeam) return externalTeam;
     const id = this.player()?.id;
-    return (id ? this.gs.game()?.teams.find((team) => team.players.some((p) => p.id === id)) : undefined) ?? this.gs.playerTeam();
+    return id ? this.gs.game()?.teams.find((team) => team.players.some((p) => p.id === id)) : undefined;
   });
-  protected readonly currentKit = computed(() => this.sheetTeam()?.visuals.kits.home ?? null);
+  protected readonly currentKit = computed(() => {
+    const kits = this.sheetTeam()?.visuals.kits;
+    return (this.player()?.positionGroup === 'GK' ? kits?.goalkeeper : kits?.home) ?? null;
+  });
+  protected readonly profileLook = computed(() => {
+    const player = this.player();
+    return player ? resolvePlayerLook(player.visuals, player.appearanceOverride, player.equipment?.look) : null;
+  });
   protected readonly visibleTabs = computed(() => (this.editable() ? this.tabs : this.tabs.filter((entry) => entry.key !== 'training')));
 
   protected readonly xpPercent = computed(() => {

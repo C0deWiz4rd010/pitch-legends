@@ -6,12 +6,14 @@ test('live handbook pauses play, releases held movement and closes without toggl
   await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });
   await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
   await page.keyboard.down('KeyD');
-  await page.getByRole('button', { name: '? STEUERUNG', exact: true }).click();
+  const openGuide = page.getByRole('button', { name: '? STEUERUNG', exact: true });
+  await openGuide.click();
   const dialog = page.locator('dialog[open]');
   await expect(dialog).toBeVisible();
   await page.keyboard.up('KeyD');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+  await expect(openGuide).toBeFocused();
   await expect(page.locator('.pause-layer')).toHaveCount(0);
   await expect.poll(async () => {
     const state = JSON.parse((await pitch.getAttribute('data-match-state')) || '{}');
