@@ -173,7 +173,7 @@ test('reloads offline once the service worker has cached the game', async ({ pag
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.locator('.hero h1')).toContainText('PITCH');
+  await expect(page.getByRole('heading', { level: 1, name: 'PITCH LEGENDS' })).toBeVisible();
   // Chrome on Linux keeps navigator.onLine true under emulated offline; the notice follows that flag.
   if (await page.evaluate(() => !navigator.onLine)) await expect(page.locator('app-system-notices .notice.offline')).toBeVisible();
   // Lazy routes come from the cache too.
