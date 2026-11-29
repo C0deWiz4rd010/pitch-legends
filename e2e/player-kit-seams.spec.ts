@@ -78,18 +78,31 @@ test('renders small and tall players in posed close-ups and a live match', { tag
     await page.keyboard.press('KeyJ', { delay: 450 });
     await expect(pitch).toHaveAttribute('data-match-state', /"rule":"playing"/);
     await page.keyboard.down('ShiftLeft');
-    // Run across the pitch, away from the opponent at the centre spot.
-    await page.keyboard.down('KeyW');
+    let sprinted = false;
     try {
-      await page.waitForFunction(() => {
-        const state = JSON.parse(document.querySelector('canvas[data-match-state]')?.getAttribute('data-match-state') ?? '{}');
-        return Math.abs(state.vy) > 2;
-      }, undefined, { timeout: 15_000 });
+      // A defender can close one lane after the kickoff. Try another direction before capturing the sprint.
+      for (const key of ['KeyA', 'KeyW', 'KeyS'] as const) {
+        const before = JSON.parse((await pitch.getAttribute('data-match-state')) ?? '{}');
+        await page.keyboard.down(key);
+        try {
+          sprinted = await page.waitForFunction(({ key, tick }) => {
+            const state = JSON.parse(document.querySelector('canvas[data-match-state]')?.getAttribute('data-match-state') ?? '{}');
+            const speed = key === 'KeyA' ? -state.vx * state.attackDirection : key === 'KeyW' ? -state.vy : state.vy;
+            return state.tick > tick && state.rule === 'playing' && speed > 2;
+          }, { key, tick: before.tick }, { timeout: 6_000 }).then(() => true, (error: Error) => {
+            if (error.name !== 'TimeoutError') throw error;
+            return false;
+          });
+          if (sprinted) {
+            await pitch.screenshot({ path: info.outputPath(`${sample.layer.toLowerCase()}-live-match.png`) });
+            break;
+          }
+        } finally { await page.keyboard.up(key); }
+      }
     } finally {
-      await page.keyboard.up('KeyW');
       await page.keyboard.up('ShiftLeft');
     }
-    await pitch.screenshot({ path: info.outputPath(`${sample.layer.toLowerCase()}-live-match.png`) });
+    expect(sprinted).toBe(true);
   }
   expect(errors).toEqual([]);
 });
