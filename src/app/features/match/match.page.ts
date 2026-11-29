@@ -817,6 +817,7 @@ export class MatchPage implements OnDestroy {
       this.raf = requestAnimationFrame((time) => this.loop(time));
       return;
     }
+    let steps = 0, discardedMs = 0, inputAt = Infinity, inputToTick = NaN;
     if (this.playing()) {
       const simulationStarted = performance.now();
       const tacticalTimeScale = this.showTactics() ? 0.15 : 1;
@@ -825,12 +826,17 @@ export class MatchPage implements OnDestroy {
       const impactScale = simulationSpeed === 1 && !this.challenge && !this.arcade.config.camera.reducedMotion ? impactTimeScale((timestamp - this.impactAt) / 1000) : 1;
       this.fixedAccumulator += Math.min(rawDelta, 0.5) * simulationSpeed * tacticalTimeScale * impactScale;
       const input = this.arcade.controllerMode === 'human' ? this.readInput() : EMPTY_MATCH_COMMAND;
-      let steps = 0;
       while (this.fixedAccumulator >= MATCH_TICK && steps < ARCADE_MATCH_TUNING.maxCatchUpSteps) {
         // Two alternating frames: the one no longer displayed is rewritten in place.
         const spare = this.previousRenderState !== this.currentRenderState ? this.previousRenderState ?? undefined : undefined;
         this.previousRenderState = this.currentRenderState ?? this.arcade.renderState();
-        this.arcade.step(MATCH_TICK, this.inputBuffer.consume(input, timestamp));
+        const command = this.inputBuffer.consume(input, timestamp);
+        const eventAt = this.inputBuffer.takeConsumedAt();
+        if (eventAt !== null && eventAt < inputAt) {
+          inputAt = eventAt;
+          inputToTick = Math.max(0, performance.now() - eventAt);
+        }
+        this.arcade.step(MATCH_TICK, command);
         this.challenge?.afterStep();
         this.currentRenderState = this.arcade.renderState(spare);
         for(const actor of this.arcade.actors) if(actor.contact?.tick===this.arcade.tick) {
@@ -846,7 +852,9 @@ export class MatchPage implements OnDestroy {
       if (this.fixedAccumulator > 0.25) {
         // A delayed GPU frame must not strand the player in a pause menu.
         // Discard wall-clock debt, keeping every simulated tick at exactly 60 Hz.
-        this.fixedAccumulator %= MATCH_TICK;
+        const remainder = this.fixedAccumulator % MATCH_TICK;
+        discardedMs = (this.fixedAccumulator - remainder) * 1000;
+        this.fixedAccumulator = remainder;
         this.renderer?.stepDownQuality();
       }
       this.syncMatch(timestamp);
@@ -873,8 +881,8 @@ export class MatchPage implements OnDestroy {
       deltaSeconds: renderDelta,
     });
     const presentedAt = performance.now();
-    const inputAt = this.inputBuffer.takeConsumedAt();
-    if (this.playing() && rawDelta > 0) this.metrics.record(rawDelta * 1000, this.lastSimulationCost, presentedAt - renderStarted, inputAt === null ? NaN : Math.max(0, presentedAt - inputAt));
+    if (this.playing() && rawDelta > 0) this.metrics.record(rawDelta * 1000, this.lastSimulationCost, presentedAt - renderStarted,
+      inputAt === Infinity ? NaN : Math.max(0, presentedAt - inputAt), inputToTick, steps, discardedMs);
     if (timestamp - this.lastMetricsAt > 1000) {
       this.lastMetricsAt = timestamp;
       const canvas = this.canvasRef()?.nativeElement;
@@ -1329,6 +1337,7 @@ export class MatchPage implements OnDestroy {
   }
 
   protected moveTouch([x, y]: readonly [number, number]): void {
+    if (x !== this.touchX() || y !== this.touchY()) this.inputBuffer.noteDirection(performance.now());
     this.touchX.set(x);
     this.touchY.set(y);
     if (x || y) this.updateInputDevice('touch');
@@ -1402,8 +1411,10 @@ export class MatchPage implements OnDestroy {
 
   private captureKeyboard(code: string, active: boolean): void {
     const prefs = this.controlPrefs.prefs();
+    const at = performance.now();
+    if (BINDABLE_ACTIONS.some(action => action.startsWith('move-') && keysFor(prefs, action).includes(code))) this.inputBuffer.noteDirection(at);
     for (const action of BUTTON_ACTIONS) {
-      if (keysFor(prefs, action).includes(code)) this.inputBuffer.set(`key-${code}`, (action === 'switch' ? 'switchPlayer' : action) as BufferedButton, active, performance.now());
+      if (keysFor(prefs, action).includes(code)) this.inputBuffer.set(`key-${code}`, (action === 'switch' ? 'switchPlayer' : action) as BufferedButton, active, at);
     }
   }
 

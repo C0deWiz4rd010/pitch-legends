@@ -127,4 +127,27 @@ describe('Phase 0 – metrics', () => {
     expect(buffer.takeConsumedAt()).toBeNull();
     expect(new Vector3().length()).toBe(0);
   });
+
+  it('records the direction applied to a tick and clears stale events on reset', () => {
+    const buffer = new TickInputBuffer();
+    buffer.noteDirection(100);
+    buffer.consume({ ...EMPTY_MATCH_COMMAND, moveX: 1 }, 115);
+    expect(buffer.takeConsumedAt()).toBe(100);
+    buffer.noteDirection(120);
+    buffer.consume({ ...EMPTY_MATCH_COMMAND, moveX: 1 }, 133);
+    expect(buffer.takeConsumedAt()).toBeNull();
+    buffer.noteDirection(140);
+    buffer.consume(EMPTY_MATCH_COMMAND, 156);
+    buffer.clear();
+    expect(buffer.takeConsumedAt()).toBeNull();
+  });
+
+  it('separates event latency, catch-up steps and discarded time from long frames', () => {
+    const metrics = new MatchMetrics();
+    metrics.record(16, 1, 3, 20, 12, 1);
+    metrics.record(55, 4, 3, 40, 25, 3, 100);
+    expect(metrics.summary()).toMatchObject({
+      inputLatencyP95: 40, inputToTickP95: 25, catchUpFrames: 1, maxSteps: 3, discardedMs: 100, longFrames: 1,
+    });
+  });
 });

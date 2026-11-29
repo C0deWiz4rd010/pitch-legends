@@ -9,6 +9,13 @@ export class TickInputBuffer {
   private readonly queues = new Map<BufferedButton, { active: boolean; at: number }[]>();
   private readonly consumed = new Map<BufferedButton, boolean>();
   private consumedAt = Infinity;
+  private directionAt = Infinity;
+  private moveX = 0;
+  private moveY = 0;
+
+  noteDirection(at: number): void {
+    this.directionAt = Math.min(this.directionAt, at);
+  }
 
   set(source: string, button: BufferedButton, active: boolean, at: number): void {
     const before = this.held(button);
@@ -24,6 +31,12 @@ export class TickInputBuffer {
 
   consume(base: MatchCommand, now: number): MatchCommand {
     const command = { ...base };
+    if (this.directionAt !== Infinity && now - this.directionAt <= 120 && (base.moveX !== this.moveX || base.moveY !== this.moveY)) {
+      this.consumedAt = Math.min(this.consumedAt, this.directionAt);
+    }
+    this.moveX = base.moveX;
+    this.moveY = base.moveY;
+    this.directionAt = Infinity;
     for (const button of BUTTONS) {
       const queue = this.queues.get(button);
       while (queue?.length && now - queue[0].at > 120) {
@@ -38,14 +51,20 @@ export class TickInputBuffer {
     return command;
   }
 
-  /** Timestamp of the oldest button edge consumed since the last call (for input-to-frame latency), or null. */
+  /** Timestamp of the oldest action or observed direction consumed since the last call. */
   takeConsumedAt(): number | null {
     const at = this.consumedAt;
     this.consumedAt = Infinity;
     return at === Infinity ? null : at;
   }
 
-  clear(): void { this.sources.clear(); this.queues.clear(); this.consumed.clear(); }
+  clear(): void {
+    this.sources.clear();
+    this.queues.clear();
+    this.consumed.clear();
+    this.consumedAt = this.directionAt = Infinity;
+    this.moveX = this.moveY = 0;
+  }
   private held(button: BufferedButton): boolean {
     return [...this.sources.values()].some((source) => source.button === button && source.active);
   }
