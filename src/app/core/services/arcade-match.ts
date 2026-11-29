@@ -66,6 +66,7 @@ import { executeFootballAction, scheduleKick, processPendingKick, performKick, c
 import { tieOrder, tryBallControl } from '../football/actions/reception';
 import { resolvePressureTackles, attemptTackle } from '../football/actions/tackle';
 import { performSkill, tryAiSkill, dribbleFoot } from '../football/actions/skill';
+import { directDribbleTouch } from '../football/actions/dribble';
 import { tryHeader, headAtGoal, predictBall, tryAerialStrike, strikeAerial, defensiveHeader } from '../football/actions/aerial';
 import { chooseAiIntent, bestPassOption, betterPlacedTeammate } from '../football/ai/carrier';
 import { handlePostsAndKeeper, keeperReach, keeperGuessesPenalty } from '../football/ai/keeper';
@@ -416,7 +417,7 @@ export class ArcadeMatch {
     this.processPendingKick();
     this.handleActions(input, safeDt);
     this.resolvePressureTackles(safeDt);
-    this.updateBall(safeDt);
+    this.updateBall(safeDt, input);
     this.updatePossessionStats(safeDt);
     this.updateAdvantage(safeDt);
     this.recordTelemetry();
@@ -1241,6 +1242,8 @@ export class ArcadeMatch {
     const aimY = input.aimY;
     const carrier = this.owner();
     const defending = !!carrier && carrier.side !== actor.side;
+    const highCushion = carrier === actor && this.ball.z > T.reception.directHeight
+      && actor.contact?.dribble && actor.contact.z > T.reception.directHeight;
     const winding = this.football.pendingKick;
     if (winding && winding.actorId === actor.player.id && this.isHumanControlled(actor)) {
       // Inside the wind-up: the modifier cancels the kick (a shot becomes a feint), a second shoot press times the finish.
@@ -1265,25 +1268,29 @@ export class ArcadeMatch {
         continue;
       }
       const modifier = input.modifier || this.previousInput.modifier;
+      const waitsForCushion = kind === 'pass' && !modifier && highCushion;
+      const bufferedGroundPass = kind === 'pass' && !modifier && !this.ball.ownerId;
+      const bufferTicks = waitsForCushion ? T.reception.cushionBufferTicks : bufferedGroundPass ? T.reception.directBufferTicks : 11;
       const action = {
-        kind, expiresTick: this.tick + 11, power: this.charge(this.actionHeld[kind], kind === 'shoot' ? 0.9 : 0.8),
+        kind, expiresTick: this.tick + bufferTicks, power: this.charge(this.actionHeld[kind], kind === 'shoot' ? 0.9 : 0.8),
         aimX, aimY, chip: input.lob || this.previousInput.lob, finesse: input.skill || this.previousInput.skill, low: this.actionHeld.shoot < 0.14,
         sharp: modifier && (kind === 'pass' || kind === 'through'), feint: modifier && kind === 'shoot',
         // The screen is mirrored along the pitch when the side attacks from right to left, and with it the sense of the bend.
         curl: clamp(input.curl, -1, 1) * this.currentAttackDirection,
       };
-      if (this.ball.ownerId === actor.player.id) {
+      if (this.ball.ownerId === actor.player.id && !waitsForCushion) {
         this.executeFootballAction(actor, action);
         if (kind === 'pass' && input.sprint) {
           this.football.oneTwoRunnerId = actor.player.id;
           this.football.oneTwoUntilTick = this.tick + 180;
         }
-      } else this.football.queuedAction = action;
+      } else this.football.queuedAction = bufferedGroundPass || waitsForCushion ? { ...action, receiverId: actor.player.id } : action;
       this.actionHeld[kind] = 0;
     }
     if (this.football.queuedAction && this.football.queuedAction.expiresTick < this.tick) this.football.queuedAction = null;
-    if (this.football.queuedAction && this.ball.ownerId === actor.player.id) {
-      this.executeFootballAction(actor, this.football.queuedAction);
+    const queued = this.football.queuedAction;
+    if (queued && this.ball.ownerId === actor.player.id && !(highCushion && queued.kind === 'pass' && !queued.sharp)) {
+      if (!queued.receiverId || queued.receiverId === actor.player.id) this.executeFootballAction(actor, queued);
       this.football.queuedAction = null;
     }
   }
@@ -1391,7 +1398,7 @@ export class ArcadeMatch {
     }
   }
 
-  updateBall(dt: number): void {
+  updateBall(dt: number, input = this.previousInput): void {
     const owner = this.owner();
     this.ball.controlledTouch += dt;
     if(owner?.player.positionGroup==='GK' && owner.action==='keeper-catch') {
@@ -1409,16 +1416,16 @@ export class ArcadeMatch {
       const reach = sprinting ? 2.0 : 1.35;
       if (distance(owner, this.ball) > reach || this.ball.z > 1.4) {
         this.ball.ownerId = null;
+      } else if (this.isHumanControlled(owner)) {
+        if (directDribbleTouch(this, owner, speed, close, reach)) {
+          this.ball.controlledTouch = 0;
+          this.ball.lastTouch = owner.side;
+          this.ball.lastTouchPlayerId = owner.player.id;
+        }
       } else {
         const interval = close ? 0.12 : sprinting ? 0.25 : 0.18;
-        const untilTouch = interval - this.ball.controlledTouch;
-        const early = !close && untilTouch > 0 && this.ball.controlledTouch >= 0.10 && this.isHumanControlled(owner)
-          && len2(
-            this.ball.x - owner.x + (this.ball.vx - owner.vx) * untilTouch,
-            this.ball.y - owner.y + (this.ball.vy - owner.vy) * untilTouch,
-          ) > reach - 0.15;
-        if (untilTouch <= 0 || early) {
-          const lead = close ? 0.35 : early ? 0.45 : sprinting ? 0.95 : 0.5;
+        if (this.ball.controlledTouch >= interval) {
+          const lead = close ? 0.35 : sprinting ? 0.95 : 0.5;
           const targetX = owner.x + owner.facingX * lead;
           const targetY = owner.y + owner.facingY * lead;
           const correction = accelerateTowards(this.ball.vx, this.ball.vy,
@@ -1435,6 +1442,8 @@ export class ArcadeMatch {
       }
     }
     // At most 8 cm per substep: even a full-power shot cannot tunnel through a post.
+    const groundPassFrom = !this.ball.ownerId && this.ball.z <= T.reception.directHeight && this.lastPasser && !this.lastPasser.received
+      && this.lastPasser.side === this.controlledSide && this.config.controllerMode === 'human' ? { x: this.ball.x, y: this.ball.y } : undefined;
     const count = Math.max(1, Math.ceil(len3(this.ball.vx, this.ball.vy, this.ball.vz) * dt / 0.08));
     const h = dt / count;
     let reportedFrameContact=false;
@@ -1453,7 +1462,7 @@ export class ArcadeMatch {
       if (this.rule.phase !== 'playing' && this.rule.phase !== 'advantage') return;
       if (this.handleBoundary()) return;
     }
-    if (!this.ball.ownerId && !this.tryAerialStrike()) this.tryBallControl();
+    if (!this.ball.ownerId && !this.tryAerialStrike()) this.tryBallControl(input, this.ball.z <= T.reception.directHeight ? groundPassFrom : undefined);
   }
 
   handlePostsAndKeeper(): void { return handlePostsAndKeeper(this); }
@@ -1489,7 +1498,7 @@ export class ArcadeMatch {
 
   tieOrder(actor: ArcadeActor): number { return tieOrder(this, actor); }
 
-  tryBallControl(): void { return tryBallControl(this); }
+  tryBallControl(input = this.previousInput, groundPassFrom?: { x: number; y: number }): void { return tryBallControl(this, input, groundPassFrom); }
 
   tryHeader(): void { return tryHeader(this); }
 

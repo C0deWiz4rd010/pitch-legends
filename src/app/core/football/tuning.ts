@@ -43,6 +43,9 @@ export const MATCH_TUNING = {
   reception: {
     /** Interception attempts on a pass in flight happen every this many ticks per defender. */
     interceptShare: 72,
+    directHeight: 0.38,
+    directBufferTicks: 17,
+    cushionBufferTicks: 22,
   },
   restart: {
     /** A human-controlled restart is taken for the player after this many seconds. */

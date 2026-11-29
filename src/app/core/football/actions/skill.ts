@@ -88,3 +88,9 @@ export function dribbleFoot(m: ArcadeMatch, actor: ArcadeActor): 'left' | 'right
   const strong = actor.player.foot === 'Left' ? 'left' : 'right';
   return touch === 2 ? (strong === 'left' ? 'right' : 'left') : strong;
 }
+
+/** The near foot takes a ball to either side; a central ball uses the normal foot preference. */
+export function controlFoot(m: ArcadeMatch, actor: ArcadeActor): 'left' | 'right' {
+  const side = actor.facingX * (m.ball.y - actor.y) - actor.facingY * (m.ball.x - actor.x);
+  return Math.abs(side) > 0.14 ? side > 0 ? 'right' : 'left' : dribbleFoot(m, actor);
+}

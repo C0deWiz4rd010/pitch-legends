@@ -272,6 +272,7 @@ export class MatchPage implements OnDestroy {
   private lastViewSync = 0;
   private lastSimulationCost = 0;
   private lastMetricsAt = 0;
+  private lastDirectPassTick: number | null = null;
   private replayElapsed = 0;
   /** Timestamp of the last big moment (woodwork, flying save) and the events already looked at for one. */
   private impactAt = -Infinity;
@@ -667,6 +668,7 @@ export class MatchPage implements OnDestroy {
     const definition = CHALLENGES.find((candidate) => candidate.id === this.exhibition?.challengeId);
     this.challenge = definition ? new ChallengeController(definition, this.arcade) : null;
     this.challenge?.start();
+    this.lastDirectPassTick = null;
     this.challengeResult.set(null);
     this.prevHome = this.arcade.homeScore;
     this.prevAway = this.arcade.awayScore;
@@ -840,6 +842,7 @@ export class MatchPage implements OnDestroy {
         this.challenge?.afterStep();
         this.currentRenderState = this.arcade.renderState(spare);
         for(const actor of this.arcade.actors) if(actor.contact?.tick===this.arcade.tick) {
+          if (actor.contact.directPass) this.lastDirectPassTick = this.arcade.tick;
           // Placed on the pitch as the camera sees it: left to right along the pitch, flipped with the attack direction.
           const pan=Math.max(-.7,Math.min(.7,(actor.contact.x-FIELD_LENGTH/2)/(FIELD_LENGTH/2)*this.arcade.currentAttackDirection*.7));
           this.audio.contact(actor.contact,Math.hypot(this.arcade.ball.vx,this.arcade.ball.vy),pan);
@@ -889,7 +892,7 @@ export class MatchPage implements OnDestroy {
       if (canvas) {
         canvas.dataset['performance'] = JSON.stringify(this.metrics.summary());
         const actor = this.arcade.actors.find(player => player.player.id === this.arcade!.selectedPlayerId);
-        canvas.dataset['matchState'] = JSON.stringify({ tick: this.arcade.tick, attackDirection: this.arcade.currentAttackDirection, rule: this.arcade.rule.phase, controlledId: actor?.player.id, x: actor?.x, y: actor?.y, vx: actor?.vx, vy: actor?.vy, facingX: actor?.facingX, facingY: actor?.facingY, activePlayers: this.arcade.actors.filter(player => player.active).length });
+        canvas.dataset['matchState'] = JSON.stringify({ tick: this.arcade.tick, attackDirection: this.arcade.currentAttackDirection, rule: this.arcade.rule.phase, controlledId: actor?.player.id, x: actor?.x, y: actor?.y, vx: actor?.vx, vy: actor?.vy, facingX: actor?.facingX, facingY: actor?.facingY, activePlayers: this.arcade.actors.filter(player => player.active).length, lastDirectPassTick: this.lastDirectPassTick, completedPasses: this.arcade.passCompletions[this.arcade.controlledSide] });
         if (this.renderer && 'diagnostics' in this.renderer) canvas.dataset['graphics'] = JSON.stringify(this.renderer.diagnostics());
       }
     }
@@ -1378,7 +1381,9 @@ export class MatchPage implements OnDestroy {
     this.previousLearningPass = pass;
     const sprint = pressed('sprint'), through = pressed('through'), lob = pressed('lob'), shoot = pressed('shoot');
     // While a kick is charged the right stick aims it (and the left one bends it); otherwise it picks a team-mate.
-    const aim = aimFromSticks(pass || through || lob || shoot, pickX, pickY, moveX, moveY);
+    const previous = arcade?.previousInput;
+    const charging = pass || through || lob || shoot || !!(previous?.pass || previous?.through || previous?.lob || previous?.shoot);
+    const aim = aimFromSticks(charging, pickX, pickY, moveX, moveY);
     const command: MatchCommand = {
       moveX,
       moveY,

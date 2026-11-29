@@ -32,6 +32,10 @@ export function actorSnapshot(actor: ArcadeActor): PlayerRuntimeSnapshot {
 /** Allocation-free variant for pooled replay and render frames. */
 export function writeActorSnapshot(actor: ArcadeActor, target: PlayerRuntimeSnapshot): PlayerRuntimeSnapshot {
   target.contact = actor.contact ? Object.assign(target.contact ?? { ...actor.contact }, actor.contact) : undefined;
+  if (target.contact && actor.contact) {
+    target.contact.dribble = actor.contact.dribble;
+    target.contact.directPass = actor.contact.directPass;
+  }
   target.actionTarget = actor.actionTarget ? Object.assign(target.actionTarget ?? { ...actor.actionTarget }, actor.actionTarget) : undefined;
   target.id = actor.player.id;
   target.side = actor.side;

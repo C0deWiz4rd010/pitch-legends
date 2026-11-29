@@ -50,7 +50,8 @@ function receive(name: string, passAt: number, weather: MatchConfig['weather'] =
       moveY: !passAt && i >= 3 ? -1 : 0 });
     return { tick: i + 1, receive: match.ball.lastTouchPlayerId === actor.player.id && (match.ball.ownerId === actor.player.id || match.homeStats.passesAttempted > 0),
       pass: match.homeStats.passesAttempted, gap: Math.hypot(match.ball.x - actor.x, match.ball.y - actor.y),
-      vx: match.ball.vx, vy: match.ball.vy, z: match.ball.z, contact: actor.contact?.tick === match.tick ? actor.contact.kind : null };
+      vx: match.ball.vx, vy: match.ball.vy, z: match.ball.z, contact: actor.contact?.tick === match.tick ? actor.contact.kind : null,
+      direct: actor.contact?.tick === match.tick && actor.contact.directPass === true };
   });
   const first = trace.findIndex(point => point.receive);
   const onward = trace.findIndex(point => point.pass > 0);

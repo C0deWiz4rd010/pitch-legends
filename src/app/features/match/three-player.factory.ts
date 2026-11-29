@@ -613,12 +613,19 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
     if (Math.abs(lateral) > 0.12 && Math.hypot(lookAt.x - state.x, lookAt.y - state.y) < 3) ballSide = lateral > 0 ? 'left' : 'right';
   }
   const ballOther = ballSide === 'right' ? 'left' : 'right';
-  const ballSign = ballSide === 'right' ? 1 : -1;
   if (state.action === 'receive' || state.action === 'close-control' || state.action === 'ball-roll' || state.action === 'drag-back') {
     const envelope=Math.sin(Math.min(age/actionDuration,1)*Math.PI) ** 2;
-    j[`${ballSide}Thigh`].rotation.x -= envelope * 0.38;
-    j[`${ballSide}Foot`].rotation.y = -0.42 * envelope * ballSign;
-    j.spine.rotation.x += 0.12 * envelope;
+    const contact = state.action === 'receive' && state.contact && state.contact.tick >= state.actionStartedTick ? state.contact : undefined;
+    const side = contact?.foot ?? ballSide;
+    if (contact?.kind === 'chest') {
+      j.chest.rotation.x -= envelope * 0.24;
+      j.leftArm.rotation.z += envelope * 0.34;
+      j.rightArm.rotation.z -= envelope * 0.34;
+    } else {
+      j[`${side}Thigh`].rotation.x -= envelope * (contact?.kind === 'thigh' ? 0.68 : 0.38);
+      j[`${side}Foot`].rotation.y = -0.42 * envelope * (side === 'right' ? 1 : -1);
+      j.spine.rotation.x += 0.12 * envelope;
+    }
   }
   if (state.action === 'stumble' || state.action === 'heavy-touch') {
     // A stumble throws the arms out and buckles a knee; a heavy touch is the same, only slighter.

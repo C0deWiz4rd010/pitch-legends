@@ -46,26 +46,77 @@ describe('Spatial football contacts', () => {
     expect(lost).toBeLessThan(15);
   });
   it('executes a buffered first-time pass on arrival and restores the same queued action', () => {
-    const { match } = scene();
+    const { match, actor } = scene();
     Object.assign(match.ball, { x: 41.6, vx: -8 });
     tick(match, { pass: true, aimX: 1 });
     tick(match, { aimX: 1 });
     const save = match.checkpoint();
     const twin = scene().match;
     expect(twin.restore(save)).toBe(true);
-    tick(match, { aimX: 1 }, 10);
-    tick(twin, { aimX: 1 }, 10);
+    for (let i = 0; i < 10 && !match.homeStats.passesAttempted; i++) {
+      tick(match, { aimY: 1 });
+      tick(twin, { aimY: 1 });
+    }
     expect(match.homeStats.passesAttempted).toBe(1);
     expect(match.ball.vx).toBeGreaterThan(8);
+    expect(actor.contact).toMatchObject({ tick: match.tick, kind: 'foot', directPass: true });
+    expect(match.ball.ownerId).toBeNull();
     expect(match.stateHash()).toBe(twin.stateHash());
   });
   it('lets a stale first-time command expire before a later reception', () => {
     const { match, actor } = scene();
     tick(match, { pass: true });
-    tick(match, {}, 15);
+    tick(match, {}, 21);
     Object.assign(match.ball, { x: actor.x + 0.5, vx: 0 });
     tick(match, {}, 8);
     expect(match.homeStats.passesAttempted).toBe(0);
+  });
+  it('steers the first touch from input on the contact tick', () => {
+    const { match, actor } = scene();
+    Object.assign(match.ball, { x: 40.83, y: 34.13, vx: -8 });
+    tick(match, { moveY: -1 });
+    expect(match.ball.ownerId).toBe(actor.player.id);
+    expect(match.ball.vy).toBeLessThan(-1.5);
+    expect(actor.contact).toMatchObject({ tick: match.tick, kind: 'foot' });
+  });
+  it.each([[0.82, 'thigh'], [1.15, 'chest']] as const)('receives a ball at %s m with the %s before the next pass', (z, kind) => {
+    const { match, actor } = scene();
+    tick(match, { pass: true, aimX: 1 });
+    Object.assign(match.ball, { x: actor.x + 0.57, z, vx: -5 });
+    tick(match, { aimX: 1 });
+    expect(match.ball.ownerId).toBe(actor.player.id);
+    expect(actor.contact).toMatchObject({ tick: match.tick, kind });
+    expect(actor.contact?.directPass).toBeUndefined();
+    expect(match.homeStats.passesAttempted).toBe(0);
+    expect(match.football.pendingKick).toBeNull();
+    expect(match.football.queuedAction?.receiverId).toBe(actor.player.id);
+    tick(match, {}, 24);
+    expect(match.homeStats.passesAttempted).toBe(1);
+    expect(actor.contact?.z).toBeLessThanOrEqual(0.38);
+  });
+  it('leaves the buffered pass with its intended player when a different teammate receives', () => {
+    const { match, actor } = scene();
+    tick(match, { pass: true, aimX: 1 });
+    tick(match, { aimX: 1 });
+    const mate = match.actors.find(candidate => candidate.side === 'home' && candidate !== actor && candidate.player.positionGroup !== 'GK')!;
+    Object.assign(mate, { active: true, x: 50, y: 34, vx: 0, vy: 0, intentX: 50, intentY: 34, decisionCooldown: 99, stamina: 100 });
+    mate.player.attributes.dribbling = 99;
+    Object.assign(match.ball, { x: 50.4, y: 34, vx: -2 });
+    tick(match);
+    expect(match.ball.ownerId).toBe(mate.player.id);
+    expect(match.football.queuedAction).toBeNull();
+    expect(match.football.pendingKick).toBeNull();
+    expect(match.homeStats.passesAttempted).toBe(0);
+  });
+  it('records the contact point when a ground pass crosses just inside reach between ticks', () => {
+    const { match, actor } = scene();
+    const passer = match.actors.find(candidate => candidate.side === actor.side && candidate !== actor)!;
+    match.lastPasser = { at: match.elapsed, id: passer.player.id, side: actor.side };
+    Object.assign(match.ball, { x: 39.75, y: 34.94, vx: 30, lastTouchPlayerId: passer.player.id });
+    tick(match);
+    expect(match.ball.ownerId).toBe(actor.player.id);
+    expect(actor.contact?.x).toBeCloseTo(40, 5);
+    expect(actor.contact?.y).toBeCloseTo(34.94, 5);
   });
   it('reflects a fast shot at a post before checking whether a goal was scored', () => {
     const { match } = scene();

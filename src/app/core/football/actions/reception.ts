@@ -1,6 +1,8 @@
+import { MatchCommand } from '../../../models/match.model';
 import { hash32 } from '../../visual-identity';
 import { playerName } from '../../ratings';
 import { clamp } from '../../util';
+import { ACTION_CONTACT_TICKS } from '../action-timing';
 import { turnTowards } from '../movement';
 import { ArcadeActor, distance, len2 } from '../match-types';
 import { passLanePressure } from '../pitch-analysis';
@@ -8,16 +10,21 @@ import { HK } from '../../rpg/effects';
 import { partnerBonus } from '../../rpg/partners';
 import { ARCADE_MATCH_TUNING, MATCH_TUNING as T } from '../tuning';
 import type { ArcadeMatch } from '../../services/arcade-match';
+import { controlFoot } from './skill';
 
 export function tieOrder(m: ArcadeMatch, actor: ArcadeActor): number {
   return hash32(`${m.tick}|${actor.player.id}`);
 }
 
-export function tryBallControl(m: ArcadeMatch): void {
+export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFrom?: { x: number; y: number }): void {
   if (m.ball.z > 1.4) { m.tryHeader(); return; }
   const speed = len2(m.ball.vx, m.ball.vy);
   let candidate: ArcadeActor | undefined;
   let candidateScore = Number.POSITIVE_INFINITY;
+  let contactX = m.ball.x, contactY = m.ball.y;
+  const stepX = groundPassFrom ? m.ball.x - groundPassFrom.x : 0;
+  const stepY = groundPassFrom ? m.ball.y - groundPassFrom.y : 0;
+  const stepLengthSquared = stepX * stepX + stepY * stepY;
   const striker = m.football.pendingKick?.actorId;
   for (const actor of m.actors) {
     if (!actor.active || (m.ball.controlledTouch < 0.14 && actor.player.id === m.ball.lastTouchPlayerId)) continue;
@@ -30,13 +37,22 @@ export function tryBallControl(m: ArcadeMatch): void {
     const controlRadius = m.ball.z > 0.75 ? 0.7 : intended ? 1.05 : 0.95;
     // Chest and thigh control up to 1.4 m; very hard balls at that height cannot be killed.
     if (m.ball.z > 0.75 && speed > 17) continue;
-    const controlDistance = distance(actor, m.ball);
+    let x = m.ball.x, y = m.ball.y;
+    let controlDistance = distance(actor, m.ball);
+    if (controlDistance >= controlRadius && groundPassFrom && stepLengthSquared > 0) {
+      // A pass can graze the control circle between two ticks even when both sampled positions are outside.
+      const at = clamp(((actor.x - groundPassFrom.x) * stepX + (actor.y - groundPassFrom.y) * stepY) / stepLengthSquared, 0, 1);
+      x = groundPassFrom.x + at * stepX;
+      y = groundPassFrom.y + at * stepY;
+      controlDistance = len2(actor.x - x, actor.y - y);
+    }
     if (controlDistance >= controlRadius) continue;
     const score = controlDistance - (intended ? ARCADE_MATCH_TUNING.intendedReceiverControlBias : 0);
     // Equal distances are settled by a fixed pseudo-random order, not by the order of the player list.
     if (score < candidateScore - 1e-9 || (candidate && Math.abs(score - candidateScore) <= 1e-9 && m.tieOrder(actor) < m.tieOrder(candidate))) {
       candidate = actor;
       candidateScore = score;
+      contactX = x; contactY = y;
     }
   }
   if (!candidate) return;
@@ -53,10 +69,16 @@ export function tryBallControl(m: ArcadeMatch): void {
     m.setRestart('freeKick', m.opposite(candidate.side), candidate.x, candidate.y, true);
     return;
   }
+  m.ball.x = contactX;
+  m.ball.y = contactY;
   const aerialPenalty = m.ball.z > 0.75 ? 10 + speed * 0.5 : 0;
   const fromPartner = m.lastPasser && !m.lastPasser.received && m.lastPasser.side === candidate.side ? m.actors.find((other) => other.player.id === m.lastPasser!.id) : undefined;
   const partnerTouch = fromPartner ? partnerBonus(m.partnerStrength(fromPartner, candidate)).firstTouchAdd : 0;
-  const firstTouch = m.hook(candidate, HK.firstTouch, m.stat(candidate,'dribbling') + candidate.stamina * 0.25 - speed * 1.4 - aerialPenalty + partnerTouch);
+  const controlled = m.isHumanControlled(candidate);
+  const pressure = controlled ? clamp((4 - m.closestOpponent(candidate)) / 3, 0, 1) : 0;
+  const incomingFacing = controlled && speed > 1 ? -(m.ball.vx * candidate.facingX + m.ball.vy * candidate.facingY) / speed : 0;
+  const body = incomingFacing >= 0 ? incomingFacing * 5 : incomingFacing * 8;
+  const firstTouch = m.hook(candidate, HK.firstTouch, m.stat(candidate,'dribbling') + candidate.stamina * 0.25 - speed * 1.4 - aerialPenalty + partnerTouch + body - pressure * 9);
   const weatherPenalty = m.config.weather === 'rain' ? 8 : m.config.weather === 'storm' ? 11 : m.config.weather === 'snow' ? 9 : 0;
   const humanReceiver = m.config.controllerMode === 'human' && candidate.side === m.controlledSide;
   const intendedAiReceiverBonus = !humanReceiver && candidate.player.id === m.intendedReceiverId
@@ -67,35 +89,22 @@ export function tryBallControl(m: ArcadeMatch): void {
     : ARCADE_MATCH_TUNING.aiFirstTouchAssist + intendedAiReceiverBonus;
   const homeTouch = candidate.side === 'home' ? ARCADE_MATCH_TUNING.homeComposure * 50 : 0;
   if (m.rng.bool(clamp((firstTouch + assistBonus + homeTouch - weatherPenalty) / 100, 0.18, 0.96))) {
-    const incomingX = m.ball.vx, incomingY = m.ball.vy;
+    const queued = m.football.queuedAction;
+    const canUseQueue = queued && queued.expiresTick >= m.tick && candidate.side === m.controlledSide
+      && (!queued.receiverId || candidate.player.id === queued.receiverId)
+      && (m.config.autoSwitch !== 'manual' || candidate.player.id === m.selectedPlayerId);
+    const aimLength = canUseQueue && queued.kind === 'pass' ? len2(queued.aimX, queued.aimY) : 0;
+    const redirect = canUseQueue && aimLength > 0 && speed > 0 ? (m.ball.vx * queued.aimX + m.ball.vy * queued.aimY) / (speed * aimLength) : 0;
+    const oneTouch = controlled && canUseQueue && queued.kind === 'pass' && !queued.sharp && m.ball.z <= T.reception.directHeight
+      && firstTouch - weatherPenalty >= 37 && speed <= 19 - (1 - redirect) * 2.5 - pressure * 3 && !m.football.pendingKick;
+    const foot = controlled ? controlFoot(m, candidate) : 'right';
     m.ball.ownerId = candidate.player.id;
-    m.ball.vx = candidate.vx;
-    m.ball.vy = candidate.vy;
-    m.ball.vz = -0.5;
-    m.ball.controlledTouch = 0.18;
-    // The controlled receiver takes the ball where the stick points: body and ball turn into the touch, a poor touch runs away.
-    const stick = humanReceiver && candidate.player.id === m.selectedPlayerId ? len2(m.previousInput.moveX, m.previousInput.moveY) : 0;
-    if (stick > 0.3) {
-      const wx = m.previousInput.moveX * m.currentAttackDirection / stick, wy = m.previousInput.moveY / stick;
-      const quality = clamp(firstTouch / 100, 0.2, 1);
-      const carry = Math.max(len2(candidate.vx, candidate.vy), 2.2);
-      const turned = turnTowards(candidate.facingX, candidate.facingY, wx, wy, 1.2);
-      candidate.facingX = turned.x; candidate.facingY = turned.y;
-      candidate.vx = candidate.vx * 0.5 + wx * carry * 0.5;
-      candidate.vy = candidate.vy * 0.5 + wy * carry * 0.5;
-      if (m.previousInput.sprint && !m.football.queuedAction && speed > 4) {
-        // Let the ball run: with sprint held the receiver does not kill the ball but lets it roll on in the direction of the
-        // run; a better first touch keeps more of the incoming pace, and the ball is left alone for a moment.
-        const keep = clamp(0.45 + quality * 0.4, 0.45, 0.85);
-        const run = Math.min(speed * keep, 6.5);
-        const bx = incomingX / speed * 0.55 + wx * 0.45, by = incomingY / speed * 0.55 + wy * 0.45, bl = len2(bx, by) || 1;
-        m.ball.vx = bx / bl * run;
-        m.ball.vy = by / bl * run;
-        m.ball.controlledTouch = 0;
-      } else {
-        m.ball.vx = candidate.vx + wx * (1 + (1 - quality) * 2.2);
-        m.ball.vy = candidate.vy + wy * (1 + (1 - quality) * 2.2);
-      }
+    if (controlled && !oneTouch) cushion(m, candidate, input, foot, speed, firstTouch - weatherPenalty, pressure, !!canUseQueue);
+    else if (!controlled) {
+      m.ball.vx = candidate.vx;
+      m.ball.vy = candidate.vy;
+      m.ball.vz = -0.5;
+      m.ball.controlledTouch = 0.18;
     }
     m.ball.lastTouch = candidate.side;
     m.ball.lastTouchPlayerId = candidate.player.id;
@@ -124,9 +133,17 @@ export function tryBallControl(m: ArcadeMatch): void {
       candidate.decisionCooldown = Math.max(candidate.decisionCooldown, settle);
     }
     if (candidate.side === m.controlledSide && m.config.controllerMode==='human') candidate.decisionCooldown=Math.max(candidate.decisionCooldown,.30);
-    if (candidate.side === m.controlledSide && (m.config.autoSwitch!=='manual'||candidate.player.id===m.selectedPlayerId) && m.football.queuedAction && m.football.queuedAction.expiresTick >= m.tick) {
-      m.executeFootballAction(candidate, m.football.queuedAction);
-      m.football.queuedAction = null;
+    if (queued?.receiverId || canUseQueue) m.football.queuedAction = null;
+    if (oneTouch) {
+      // The first contact is the kick. Start the existing pass pose at its contact phase.
+      m.setAction(candidate, 'pass', true);
+      candidate.actionStartedTick -= ACTION_CONTACT_TICKS.pass!;
+      m.pass(candidate, false, false, queued.power, queued.aimX, queued.aimY, undefined, false, queued.curl);
+      if (candidate.contact) { candidate.contact.foot = foot; candidate.contact.directPass = true; }
+    } else if (canUseQueue) {
+      if (controlled && queued.kind === 'pass' && !queued.sharp && m.ball.z > T.reception.directHeight) {
+        m.football.queuedAction = { ...queued, receiverId: candidate.player.id, expiresTick: m.tick + T.reception.cushionBufferTicks };
+      } else m.executeFootballAction(candidate, queued);
     }
     const giveAndGo = m.football.oneTwoReturn;
     if (giveAndGo && giveAndGo.receiverId === candidate.player.id && !m.isHumanControlled(candidate)) {
@@ -138,6 +155,7 @@ export function tryBallControl(m: ArcadeMatch): void {
       }
     }
   } else {
+    if (m.football.queuedAction?.receiverId === candidate.player.id) m.football.queuedAction = null;
     m.ball.lastTouchPlayerId = candidate.player.id;
     m.ball.lastTouch = candidate.side;
     m.ball.controlledTouch = 0;
@@ -149,4 +167,32 @@ export function tryBallControl(m: ArcadeMatch): void {
     m.ball.vy = m.ball.vy * 0.48 + sideY * heavyKick;
     m.setAction(candidate, 'heavy-touch');
   }
+}
+
+function cushion(m: ArcadeMatch, actor: ArcadeActor, input: MatchCommand, foot: 'left' | 'right', speed: number, firstTouch: number, pressure: number, queued: boolean): void {
+  const ball = m.ball;
+  const stick = len2(input.moveX, input.moveY);
+  const running = len2(actor.vx, actor.vy);
+  const nx = stick > 0.3 ? input.moveX * m.currentAttackDirection / stick : running > 0.6 ? actor.vx / running : actor.facingX;
+  const ny = stick > 0.3 ? input.moveY / stick : running > 0.6 ? actor.vy / running : actor.facingY;
+  const kind = ball.z >= 0.98 ? 'chest' : ball.z > 0.62 ? 'thigh' : 'foot';
+  const quality = clamp(firstTouch / 100, 0.2, 1);
+  const along = ball.vx * nx + ball.vy * ny;
+  const runOn = kind === 'foot' && input.sprint && stick > 0.3 && !queued && speed > 4 && along > speed * 0.35 && pressure < 0.6;
+  const lead = runOn ? 0.95 : 0.36 + Math.min(running, 6) * 0.045;
+  const settle = kind === 'foot' ? 0.21 : 0.32;
+  const dx = actor.x + nx * lead - ball.x, dy = actor.y + ny * lead - ball.y;
+  const limit = Math.min(1, (kind === 'foot' ? 4.4 : 2.9) * settle / (len2(dx, dy) || 1));
+  const keep = (1 - quality) * (runOn ? 0.15 : 0.08);
+  ball.vx = actor.vx + dx * limit / settle + ball.vx * keep;
+  ball.vy = actor.vy + dy * limit / settle + ball.vy * keep;
+  ball.vz = kind === 'chest' ? -2.4 : kind === 'thigh' ? -1.8 : -0.35;
+  ball.controlledTouch = 0;
+  if (stick > 0.3) {
+    const turned = turnTowards(actor.facingX, actor.facingY, nx, ny, 1.1);
+    actor.facingX = turned.x;
+    actor.facingY = turned.y;
+  }
+  m.setAction(actor, 'receive', true);
+  actor.contact = { tick: m.tick, x: ball.x, y: ball.y, z: ball.z, kind, foot, dribble: true };
 }

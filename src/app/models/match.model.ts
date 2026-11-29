@@ -313,10 +313,12 @@ export interface FootballContact {
   x: number;
   y: number;
   z: number;
-  kind: 'foot' | 'head' | 'hand';
+  kind: 'foot' | 'thigh' | 'chest' | 'head' | 'hand';
   foot: 'left' | 'right';
   /** Close-control touches while dribbling are presented quieter than strikes. */
   dribble?: boolean;
+  /** A buffered pass redirected the incoming ball at this contact. */
+  directPass?: boolean;
 }
 
 export interface PlayerRuntimeSnapshot {
@@ -447,7 +449,7 @@ export interface MatchCheckpoint {
     football?: {
       selectionUntilTick: number;
       switchCandidate?: {id:string;sinceTick:number} | null;
-      queuedAction: { kind: 'pass' | 'through' | 'lob' | 'shoot'; expiresTick: number; power: number; aimX: number; aimY: number; finesse: boolean; low: boolean; chip?: boolean; sharp?: boolean; feint?: boolean; curl?: number } | null;
+      queuedAction: { kind: 'pass' | 'through' | 'lob' | 'shoot'; expiresTick: number; power: number; aimX: number; aimY: number; finesse: boolean; low: boolean; chip?: boolean; sharp?: boolean; feint?: boolean; curl?: number; receiverId?: string } | null;
       offsideCandidates: string[];
       oneTwoRunnerId: string | null;
       oneTwoUntilTick: number;

@@ -395,3 +395,21 @@ Alles, was in den Einträgen oben als „nicht umgesetzt“ oder „offen“ sta
   Die Wende gilt als abgeschlossen, sobald das Tempo wieder mindestens die Hälfte des Referenzwerts erreicht und die Bewegungsrichtung höchstens 15° vom Zielwinkel abweicht. In den acht kontrollierten Szenarien mit Ball blieb er beim Spieler. Ein eigener Test prüft den Ballverlust außerhalb der Reichweite und ein weiterer das deterministische Fortsetzen eines Checkpoints mitten in der Wende. Die zwölf automatisch simulierten Referenzmatches lieferten weiterhin dieselben Hashes. Die drei Referenzläufe mit direkter Steuerung haben neue Hashes.
 - Die Browserdiagnose erfasst die Zeit von gepufferten Eingabekanten bis zum Simulationsschritt und bis zur Rückkehr aus dem Render-Aufruf. Sie zeigt außerdem Nachholschritte, verworfene Simulationszeit und lange Frames. Im 11-gegen-11 mit Chrome im Profil „Hoch“ lagen P95 und P99 der Bildabstände vorher und danach bei 17,0 ms und 17,1 ms. Der abschließende Produktionslauf erfasste 301 Frames ohne einen Frame über 50 ms und ohne verworfene Simulationszeit. Der gemessene Render-Aufruf schwankte stärker (P95 3,6 ms im Ausgangslauf und 7,0 ms im abschließenden Lauf). Für Schlüsse zu dieser Schwankung sind wiederholte Traces nötig. Die Eingabezeiten beziehen sich auf die Software im Browser. Die Displaylatenz und die Bedienung an physischer Mobil- und Gamepad-Hardware bleiben offen.
 - Beide Browser-Checks liefen mit demselben Produktionsbuild in Chrome, Firefox und WebKit. Der Dribbel-Parcours prüft Antritt, 90°-Knick, Kehrtwende und Stopp. Der Karrieretest prüft 22 aktive Spieler und einen Seitwärtslauf aus dem Anstoßpulk. In Chrome lief zusätzlich der Touch-Steuerungstest im simulierten Querformat.
+
+## Gameplay · Dribbling, Annahme und Direktpässe (2026-11-29)
+
+- `npm run ball:check` vergleicht neun feste Spielszenen auf 60 Hz jeweils zweimal. `node tmp/ball-check.mjs --json` exportiert Bewegungen und Ballkontakte je Tick. Die Ausgangsmessung ist auf `8878b18` reproduzierbar. Die Läufe umfassen Ballführung im Joggen, Sprint und beim Abschirmen, Drehung bei der Annahme auf trockenem und nassem Rasen, hoch ankommende Bälle und zwei Zeitpunkte für einen vorbereiteten Direktpass.
+
+  | Messung | Ausgangsstand | Nach der Anpassung |
+  | --- | ---: | ---: |
+  | Durchschnittlicher Ballabstand beim Andribbeln | 0,901 m | 0,684 m |
+  | Größter Ballabstand im 90°-Knick mit enger Führung | 0,456 m | 0,391 m |
+  | Größter Weg des Balls pro Tick im Sprint-Dribbling | 0,204 m | 0,190 m |
+  | Annahme bis zum vorbereiteten Direktpass | 50 ms | 0 ms |
+  | Passfreigabe 14 Ticks vor der Annahme | Befehl verfallen | Pass beim ersten Kontakt |
+  | Ballabstand beim Erreichen der Lauflinie im diagonalen Zuspiel | 4,122 m | 0,671 m, Pass angenommen |
+
+- Tempo, Dribblingwert und Gegnerabstand bestimmen die Stärke und den Abstand der Kontakte. In freier Sprintspur bleibt mehr Raum zum Vorlegen. Die 16 Bewegungsfälle aus `movement:check` ergeben weiterhin identische Bewegungskurven und in den acht Läufen mit Ball bleibt der Besitz erhalten.
+- Bei der Annahme wirken Eingabe im Kontakt-Tick, Anlaufrichtung, Gegnerdruck und Wetter. Hohe Zuspiele werden mit Oberschenkel oder Brust abgefangen, bevor ein gepufferter Flachpass ausgelöst wird. Der geplante Flachpass ist bis zu 17 Ticks an den vorgesehenen Empfänger gebunden. Ein kontrollierbarer flacher Ball kann am Kontakt umgelenkt werden. Die normale Ausholphase für Pässe aus eigenem Ballbesitz beträgt weiterhin drei Ticks.
+- Die Passhilfe berechnet die Zielposition vom Ball aus, schätzt Laufweg und Flugzeit und bewertet den Korridor zum voraussichtlichen Treffpunkt. Manuell gezielte Bälle behalten die gewählte Richtung. Ein knapp erreichbarer Flachpass kann auch zwischen zwei Simulationspositionen aufgenommen werden. Alle zwölf automatisch simulierten Referenzmatches behalten ihre Zustandshashes. Die drei direkt gesteuerten Referenzmatches haben neue Hashes.
+- Der Browser-Test lädt einen Spielstand mit gepuffertem Pass und prüft die direkte Weiterleitung auf dem gerenderten Platz. Er ist in Chrome, Firefox und WebKit grün. Der strikte 11-gegen-11-Lauf in Chrome erfasste 301 Frames mit einem P95-Bildabstand von 16,8 ms ohne Frame über 50 ms. Die vollständige lokale Unit-Suite bestand 723 Tests.

@@ -28,7 +28,7 @@ export function isOffsidePosition(target: ArcadeActor, passer: ArcadeActor, acto
 }
 
 /** Number of opponents within 2.2 m of the straight pass corridor. */
-export function passLanePressure(from: ArcadeActor, to: { x: number; y: number }, actors: readonly ArcadeActor[]): number {
+export function passLanePressure(from: Pick<ArcadeActor, 'x' | 'y' | 'side'>, to: { x: number; y: number }, actors: readonly ArcadeActor[]): number {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length2 = dx * dx + dy * dy || 1;

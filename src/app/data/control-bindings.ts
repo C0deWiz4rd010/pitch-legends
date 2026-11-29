@@ -61,7 +61,7 @@ export const CONTROL_BINDINGS: readonly ControlBinding[] = [
   },
   {
     action: 'pass', chapter: 'pass', title: { de: 'Kurzpass / Stellungstackling', en: 'Short pass / standing tackle' },
-    description: { de: 'Kurz antippen für einen schnellen Pass. Halten lädt die Passkraft, loslassen spielt den Ball. Sprint plus Pass startet einen Doppelpasslauf. Ohne Ball löst Drücken ein Stellungstackling aus.', en: 'Tap for a quick pass. Hold to build power and release to play the ball. Sprint plus pass starts a give-and-go. Off the ball, pressing triggers a standing tackle.' },
+    description: { de: 'Tippe kurz vor einem flachen Zuspiel, um direkt weiterzuspielen. Halten lädt die Passkraft, loslassen spielt den Ball. Sprint plus Pass startet einen Doppelpasslauf. Gegen den Ball löst Drücken ein Stellungstackling aus.', en: 'Tap just before a low pass arrives to play it first time. Hold to build power and release to play the ball. Sprint plus pass starts a give-and-go. When defending, pressing triggers a standing tackle.' },
     keyboard: [{ label: 'J', asset: `${ASSET}key-j.png` }], gamepad: [{ label: 'A', asset: `${ASSET}gamepad-a.png` }],
   },
   {
