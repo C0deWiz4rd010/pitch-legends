@@ -11,6 +11,7 @@
     "test:e2e": "playwright test",
     "balance:check": "esbuild tools/balance-check.ts --bundle --platform=node --format=esm --outfile=tmp/balance-check.mjs && node tmp/balance-check.mjs 500",
     "movement:check": "esbuild tools/movement-check.ts --bundle --platform=node --format=esm --outfile=tmp/movement-check.mjs && node tmp/movement-check.mjs",
+    "ball:check": "esbuild tools/ball-check.ts --bundle --platform=node --format=esm --outfile=tmp/ball-check.mjs && node tmp/ball-check.mjs",
     "rpg:baseline": "esbuild tools/rpg-baseline.ts --bundle --platform=node --format=esm --outfile=tmp/rpg-baseline.mjs && node tmp/rpg-baseline.mjs",
     "version:check": "node tools/check-version.mjs",
     "styles:check": "node tools/check-styles.mjs",
