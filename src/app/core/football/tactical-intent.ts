@@ -33,6 +33,7 @@ interface TeamFrame {
   pressers: ArcadeActor[];
   /** Man-marking duty: defender id to the one opponent he picks up (no opponent has two markers). */
   marks: Map<string, ArcadeActor>;
+  boxRuns: Map<string, { depth: number; y: number }>;
   deepest: number;
   secondDeepest: number;
   /** Mean formation depth of the defenders: where the back line stands before the ball moves it. */
@@ -53,6 +54,7 @@ function slotOf(team: Team, actor: ArcadeActor, direction: 1 | -1) {
 function fillFrame(frame: TeamFrame, actors: readonly ArcadeActor[], team: Team, ball: ArcadeBall, side: string, direction: 1 | -1, tick: number): TeamFrame {
   frame.actors = actors; frame.tick = tick; frame.side = side;
   frame.opponents.length = 0; frame.teammates.length = 0; frame.pressers.length = 0; frame.marks.clear();
+  frame.boxRuns.clear();
   let deepest = -Infinity, secondDeepest = -Infinity;
   for (const other of actors) {
     if (!other.active) continue;
@@ -68,6 +70,7 @@ function fillFrame(frame: TeamFrame, actors: readonly ArcadeActor[], team: Team,
   let defSum = 0, defCount = 0;
   for (const mate of frame.teammates) if (mate.player.positionGroup === 'DEF') { defSum += direction > 0 ? mate.homeX : FIELD_LENGTH - mate.homeX; defCount++; }
   frame.defHome = defCount ? defSum / defCount : 22 * FIELD_LENGTH / 105;
+  assignBoxRuns(frame, ball, team, direction);
   // Nearest to the ball first, minus his pressing instruction; a small insertion sort on parallel arrays.
   const scores = frame.scores;
   let anyMarker = false;
@@ -98,11 +101,38 @@ function fillFrame(frame: TeamFrame, actors: readonly ArcadeActor[], team: Team,
 
 /** The frame of this tick; a call without a tick (tests, tools) never leaves a frame behind to be reused. */
 function frameFor(actors: readonly ArcadeActor[], team: Team, ball: ArcadeBall, side: string, direction: 1 | -1, tick: number): TeamFrame {
-  const frame = FRAMES[side] ??= { actors, tick: -1, side, opponents: [], teammates: [], pressers: [], marks: new Map(), deepest: 0, secondDeepest: 0, defHome: 0, scores: [] };
+  const frame = FRAMES[side] ??= { actors, tick: -1, side, opponents: [], teammates: [], pressers: [], marks: new Map(), boxRuns: new Map(), deepest: 0, secondDeepest: 0, defHome: 0, scores: [] };
   if (tick > 0 && frame.tick === tick && frame.actors === actors) return frame;
   fillFrame(frame, actors, team, ball, side, direction, tick);
   if (tick <= 0) frame.tick = -1;
   return frame;
+}
+
+function assignBoxRuns(frame: TeamFrame, ball: ArcadeBall, team: Team, direction: 1 | -1): void {
+  const depth = direction > 0 ? ball.x : FIELD_LENGTH - ball.x;
+  const flank = ball.y - FIELD_WIDTH / 2;
+  if (!ball.ownerId || ball.lastTouch !== frame.side || depth < FIELD_LENGTH * 0.79 || Math.abs(flank) < FIELD_WIDTH * 0.26) return;
+  const flankSide = Math.sign(flank);
+  const stations = [
+    { depth: FIELD_LENGTH * 0.925, y: FIELD_WIDTH * (0.5 + 0.063 * flankSide) },
+    { depth: FIELD_LENGTH * 0.91, y: FIELD_WIDTH * (0.5 - 0.078 * flankSide) },
+    { depth: FIELD_LENGTH * 0.825, y: FIELD_WIDTH / 2 },
+  ];
+  for (const station of stations) {
+    const x = direction > 0 ? station.depth : FIELD_LENGTH - station.depth;
+    let runner: ArcadeActor | undefined;
+    let best = Infinity;
+    for (const mate of frame.teammates) {
+      if (mate.player.id === ball.ownerId || frame.boxRuns.has(mate.player.id) || mate.player.positionGroup === 'DEF') continue;
+      const instruction = slotOf(team, mate, direction).instruction;
+      if (instruction.stayInPosition || instruction.duty === 'defend') continue;
+      const gap = len2(mate.x - x, mate.y - station.y);
+      if (gap >= best || gap > FIELD_LENGTH * 0.28) continue;
+      best = gap;
+      runner = mate;
+    }
+    if (runner) frame.boxRuns.set(runner.player.id, station);
+  }
 }
 
 /** Pure team shape: decisions share positional information and obey individual duties. */
@@ -268,6 +298,8 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     if (protecting && actor.player.positionGroup !== 'ATT') depth -= 4 * sx;
     if (t.buildUp === 'play-out-of-defence' && ballDepth<40*sx) {depth=Math.min(depth,ballDepth+12*sx);y=FIELD_WIDTH/2+(actor.homeY-FIELD_WIDTH/2)*1.1;}
     if (t.buildUp === 'long-ball' && actor.player.positionGroup === 'ATT') depth=Math.max(depth,72*sx);
+    const boxRun = reads ? frame.boxRuns.get(actor.player.id) : undefined;
+    if (boxRun) { depth = boxRun.depth; y = boxRun.y; }
     const lastLine = Math.max(ballDepth,opponents.length > 1 ? frame.secondDeepest : FIELD_LENGTH);
     depth=Math.min(depth,Math.max(FIELD_LENGTH/2-.5,lastLine-1.1+lineOvershoot(actor,instruction.forwardRuns,instruction.stayInPosition,tick)*sx));
     // Local separation keeps teammates from offering exactly the same pass.

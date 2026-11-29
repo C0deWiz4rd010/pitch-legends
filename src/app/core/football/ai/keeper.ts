@@ -17,7 +17,8 @@ export function handlePostsAndKeeper(m: ArcadeMatch): void {
     && distance(actor, m.ball) < m.keeperReach(actor));
   if (!keeper || (m.ball.lastTouchPlayerId === keeper.player.id && m.ball.controlledTouch < 0.35)) return;
   // Back-pass rule: a deliberate pass from a team-mate may not be handled.
-  if (!m.activeShot && m.ball.lastTouch === keeper.side && m.lastPasser?.side === keeper.side && m.lastPasser.id !== keeper.player.id) return;
+  if (!m.activeShot && m.lastPasser?.side === keeper.side && m.lastPasser.id === m.ball.lastTouchPlayerId
+    && m.lastPasser.id !== keeper.player.id) return;
   const shot = m.activeShot;
   if (shot?.checkedKeeper) return;
   const reaction = m.hook(keeper, HK.keeperReaction, m.stat(keeper,'goalkeeping') / 100);
@@ -194,6 +195,21 @@ export function keeperDistribute(m: ArcadeMatch, keeper: ArcadeActor, direction:
     else { m.pass(keeper, false, true, 0.85, direction, 0); m.setAction(keeper, 'keeper-kick'); }
   } else return;
   m.football.keeperHold = null;
+}
+
+/** A deliberate back-pass stays at the keeper's feet. Take a safe short outlet or clear into space. */
+export function keeperPlayAtFeet(m: ArcadeMatch, keeper: ArcadeActor, direction: 1 | -1): void {
+  keeper.intentX = keeper.x;
+  keeper.intentY = keeper.y;
+  const option = m.bestPassOption(keeper, direction);
+  const target = option?.target;
+  if (target && closestOpponentDistance(target, m.actors) > 3 && !m.isOffside(target, keeper)) {
+    m.scheduleKick(keeper, { type: 'pass', through: false, lob: false, power: 0.42,
+      aimX: target.x - keeper.x, aimY: target.y - keeper.y, forcedId: target.player.id }, 'pass');
+  } else {
+    const wing = keeper.y < FIELD_WIDTH / 2 ? -0.55 : 0.55;
+    m.scheduleKick(keeper, { type: 'pass', through: false, lob: true, power: 0.85, aimX: direction, aimY: wing }, 'lob');
+  }
 }
 
 /** A team-mate within throwing range gets the ball from the hand, flat and safe; anybody further away the long kick. */

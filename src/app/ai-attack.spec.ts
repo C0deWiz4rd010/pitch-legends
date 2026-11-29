@@ -21,6 +21,20 @@ function scene() {
 }
 
 describe('AI attack', () => {
+  it('recycles under pressure through the keeper, who plays the back-pass with his feet', () => {
+    const { match, shooter, keeper: opponent, direction, place } = scene();
+    const keeper = match.actors.find(actor => actor.side === shooter.side && actor.player.positionGroup === 'GK')!;
+    for (const actor of match.actors) actor.active = actor === shooter || actor === keeper || actor === opponent;
+    place(shooter, FIELD_LENGTH - 22, FIELD_WIDTH / 2);
+    place(keeper, FIELD_LENGTH - 6, FIELD_WIDTH / 2);
+    place(opponent, FIELD_LENGTH - 25.5, FIELD_WIDTH / 2);
+    expect(match.bestPassOption(shooter, direction)?.target).toBe(keeper);
+    Object.assign(match.ball, { ownerId: keeper.player.id, x: keeper.x, y: keeper.y });
+    match.chooseAiIntent(keeper);
+    expect(match.football.keeperHold?.id).toBeUndefined();
+    expect(match.football.pendingKick).toMatchObject({ actorId: keeper.player.id, type: 'pass' });
+    expect(keeper.action).toBe('pass');
+  });
   it('shoots into the bigger gap the keeper leaves', () => {
     const { match, shooter, keeper, place } = scene();
     place(shooter, 18, FIELD_WIDTH / 2);

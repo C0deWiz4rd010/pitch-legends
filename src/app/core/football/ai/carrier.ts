@@ -4,7 +4,7 @@ import { clamp } from '../../util';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, distance, len2 } from '../match-types';
 import { closestOpponentDistance, passLanePressure } from '../pitch-analysis';
 import { keeperPositionIntent } from '../keeper-ai';
-import { keeperClaimTarget, keeperDistribute, keeperIsAlone } from './keeper';
+import { keeperClaimTarget, keeperDistribute, keeperIsAlone, keeperPlayAtFeet } from './keeper';
 import { actionValue, dribbleSuccess, expectedThreat, passCompletion } from '../xt';
 import { MATCH_TUNING as T } from '../tuning';
 import { attackStyle, planShot, wantsOneTwo } from './attack';
@@ -41,7 +41,8 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
     const captain = team.tactics.captainId === actor.player.id;
     const patience = team.tactics.tempo === 'slow' ? .16 : team.tactics.tempo === 'fast' ? .40 : .26;
     if (actor.player.positionGroup === 'GK') {
-      keeperDistribute(m, actor, direction, pressureDistance);
+      if (m.football.keeperHold?.id === actor.player.id) keeperDistribute(m, actor, direction, pressureDistance);
+      else keeperPlayAtFeet(m, actor, direction);
     } else if (goalDistance < shotRange && shootingLane && shotValue >= shotThreshold && !m.betterPlacedTeammate(actor, shotValue, style.unselfish)) {
       const plan = planShot(m, actor, goalDistance);
       const finesse = plan.kind === 'finesse', low = plan.kind === 'placed', chip = plan.kind === 'chip', driven = plan.kind === 'power' && m.stat(actor, 'shooting') > 66;
@@ -58,7 +59,9 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
       const bias = .003 + (team.tactics.tempo === 'slow' ? .003 : team.tactics.tempo === 'fast' ? -.003 : 0) - (captain ? .001 : 0);
       const passes = !!option && option.value > dribble + bias;
       if (pressured || passes || (shotValue >= shotThreshold && goalDistance < shotRange)) {
-        const cross = goalDistance < 26 && Math.abs(actor.y-FIELD_WIDTH/2) > Math.min(16, FIELD_WIDTH/4);
+        const cutback = option && goalDistance < 16 * FIELD_LENGTH / 105
+          && (actor.x - option.target.x) * direction > 1 && Math.abs(option.target.y - FIELD_WIDTH / 2) < FIELD_WIDTH * 0.19;
+        const cross = !cutback && goalDistance < 26 && Math.abs(actor.y-FIELD_WIDTH/2) > Math.min(16, FIELD_WIDTH/4);
         if (cross) {
           const driven = m.rng.bool(.3);
           if (m.crossRunner(actor, 0, 0)) {
@@ -168,21 +171,29 @@ function computeShapeContext(m: ArcadeMatch, side: Side): ShapeContext {
 /** The team-mate whose pass gains most threat once the chance of losing the ball is counted, or null when nobody is a sound option. */
 export function bestPassOption(m: ArcadeMatch, actor: ArcadeActor, direction: 1 | -1): { target: ArcadeActor; value: number } | null {
   const here = expectedThreat(actor.x, actor.y, direction);
+  const ownDepth = direction > 0 ? actor.x : FIELD_LENGTH - actor.x;
+  const canRecycle = actor.player.positionGroup !== 'GK' && ownDepth < FIELD_LENGTH * 0.39 && m.closestOpponent(actor) < 4;
   let best: { target: ArcadeActor; value: number } | null = null;
+  let backPass: { target: ArcadeActor; value: number } | null = null;
   for (const mate of m.actors) {
-    if (!mate.active || mate.side !== actor.side || mate === actor || mate.player.positionGroup === 'GK') continue;
+    if (!mate.active || mate.side !== actor.side || mate === actor) continue;
+    const keeper = mate.player.positionGroup === 'GK';
+    if (keeper && (!canRecycle || (actor.x - mate.x) * direction < 3)) continue;
     const gap = distance(actor, mate);
     if (gap < 4 || gap > 36) continue;
     const lane = m.passLanePressure(actor, mate);
     if (lane >= 1) continue;
     // The receiver is judged where he will be a moment later.
     const there = expectedThreat(clamp(mate.x + mate.vx * 0.6, 1, FIELD_LENGTH - 1), clamp(mate.y + mate.vy * 0.6, 1, FIELD_WIDTH - 1), direction);
-    const completion = passCompletion(lane, gap, closestOpponentDistance(mate, m.actors));
+    const receiverSpace = closestOpponentDistance(mate, m.actors);
+    const completion = passCompletion(lane, gap, receiverSpace);
     // A target who looks offside is still found now and then (attackers hover on the line), at a price.
     const value = actionValue(completion, there - here, here) - (m.isOffside(mate, actor) ? T.ai.offsidePassCost : 0);
-    if (!best || value > best.value) best = { target: mate, value };
+    if (keeper) {
+      if (receiverSpace >= 6) backPass = { target: mate, value };
+    } else if (!best || value > best.value) best = { target: mate, value };
   }
-  return best;
+  return !best || (backPass && backPass.value > best.value + 0.006) ? backPass : best;
 }
 
 /** A clearly better chance for a free team-mate turns a speculative shot into a cut-back. */
