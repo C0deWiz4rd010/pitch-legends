@@ -1,9 +1,12 @@
-import { LegendsCard, LegendsState, PackId } from '../../models/legends.model';
+import type { AttributeKey, PositionGroup } from '../../models/enums';
+import { AlbumCard, LegendsCard, LegendsState, PackId } from '../../models/legends.model';
 import { MatchResult } from '../../models/match.model';
-import { computeOverall } from '../ratings';
+import { computeOverall, groupForPosition } from '../ratings';
 import { clamp } from '../util';
 import { hash32 } from '../visual-identity';
 import { TIER_ORDER, TIER_RANGES, TIER_RARITY, legendsWorld, tierForOverall } from './cards';
+import { signaturePower } from '../rpg/signatures';
+import { roleActionCount } from '../rpg/role-contributions';
 import { dnaForRarity } from '../rpg/player-dna';
 
 /**
@@ -37,23 +40,58 @@ export function levelBonus(level: number): number {
   return Math.floor(level / 2);
 }
 
+const CARD_FOCUS: Record<PositionGroup, readonly AttributeKey[]> = {
+  GK: ['goalkeeping', 'passing'], DEF: ['defending', 'physical'],
+  MID: ['passing', 'dribbling'], ATT: ['shooting', 'pace'],
+};
+
+export function cardDevelopment(state: Pick<LegendsState, 'cardXp'>, card: LegendsCard) {
+  const xp = cardXp(state, card);
+  const level = cardLevelFor(xp);
+  return { xp, level, nextXp: CARD_LEVEL_XP[level + 1] ?? null, bonus: levelBonus(level), attributes: CARD_FOCUS[card.player.positionGroup] };
+}
+
 /**
  * Experience for the cards that played a match of the squad: showing up, goals, the man of the match. Cards of the
  * draft are not part of the collection and earn nothing. Returns the cards that gained a level.
  */
 export function awardCardXp(state: LegendsState, result: MatchResult, cards: readonly LegendsCard[]): LegendsCard[] {
+  return settleCardXp(state, result, cards).filter((entry) => entry.level > entry.previousLevel).map((entry) => entry.card);
+}
+
+export function settleCardXp(state: LegendsState, result: MatchResult, cards: readonly LegendsCard[]) {
   const xp = (state.cardXp ??= {});
-  const levelled: LegendsCard[] = [];
+  const seen = new Set<string>();
   const won = result.homeScore > result.awayScore;
-  for (const card of cards) {
-    const goals = result.contributions[card.player.id]?.goals ?? 0;
-    const assists = result.contributions[card.player.id]?.assists ?? 0;
-    const gain = 12 + goals * 6 + assists * 3 + (won ? 4 : 0) + (result.manOfTheMatchId === card.player.id ? 20 : 0);
-    const before = cardLevelFor(xp[card.baseId] ?? 0);
-    xp[card.baseId] = (xp[card.baseId] ?? 0) + gain;
-    if (cardLevelFor(xp[card.baseId]) > before) levelled.push(card);
-  }
-  return levelled;
+  return cards.flatMap((card) => {
+    const playerId = card.player.id;
+    const played = result.participation?.[playerId];
+    if (seen.has(card.baseId) || result.participation && !played?.minutes) return [];
+    seen.add(card.baseId);
+    const goals = result.contributions[playerId]?.goals ?? 0;
+    const assists = result.contributions[playerId]?.assists ?? 0;
+    const minutes = played?.minutes ?? 90;
+    const share = clamp(minutes / 90, 0, 1);
+    const group = groupForPosition(played?.position ?? card.player.position);
+    const actions = played ? roleActionCount(group, played) : 0;
+    const gain = Math.max(1, Math.round((12 + (won ? 4 : 0)) * share)) + goals * 6 + assists * 3
+      + Math.min(10, actions * 2) + (result.manOfTheMatchId === playerId ? 20 : 0);
+    const before = xp[card.baseId] ?? 0;
+    const earned = Math.min(gain, Math.max(0, CARD_LEVEL_XP[CARD_MAX_LEVEL] - before));
+    if (!earned) return [];
+    xp[card.baseId] = before + earned;
+    return [{ card, gain: earned, minutes, previousLevel: cardLevelFor(before), level: cardLevelFor(before + earned) }];
+  });
+}
+
+export const MATCHES_PER_TOKEN = 3;
+
+export function earnRivalsToken(state: LegendsState): number {
+  const matches = (state.tokenMatches ?? 0) + 1;
+  state.tokenMatches = matches % MATCHES_PER_TOKEN;
+  const token = Number(matches >= MATCHES_PER_TOKEN);
+  state.tokens = (state.tokens ?? 0) + token;
+  return token;
 }
 
 // ── Upgrading a card ────────────────────────────────────────────────────────
@@ -74,23 +112,28 @@ function inSquadOrBench(state: LegendsState, id: string): boolean {
 
 /** The spare copies of a card: same player, not in the squad. */
 export function spareCopies(state: LegendsState, card: LegendsCard): LegendsCard[] {
-  return state.cards.filter((other) => other.baseId === card.baseId && other.id !== card.id && !inSquadOrBench(state, other.id));
+  return state.cards.filter((other) => other.baseId === card.baseId && other.id !== card.id &&
+    TIER_ORDER.indexOf(other.tier) <= TIER_ORDER.indexOf(card.tier) && !inSquadOrBench(state, other.id))
+    .sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier) || a.player.overall - b.player.overall || a.id.localeCompare(b.id));
 }
 
 export type UpgradeCheck =
   | { ok: true; via: 'duplicates' | 'tokens'; duplicates: number; tokens: number }
-  | { ok: false; reason: 'card' | 'top-tier' | 'level' | 'material' };
+  | { ok: false; reason: 'card' | 'top-tier' | 'level' | 'material' | 'changed' };
 
 /** Whether a card can go up a tier now and what it would cost: duplicates first, upgrade tokens from tasks when there are none. */
-export function checkUpgrade(state: LegendsState, cardId: string): UpgradeCheck {
+export type UpgradePayment = 'duplicates' | 'tokens';
+export interface UpgradeSelection { tier: LegendsCard['tier']; via: UpgradePayment; copyIds: string[] }
+
+export function checkUpgrade(state: LegendsState, cardId: string, via?: UpgradePayment): UpgradeCheck {
   const card = state.cards.find((candidate) => candidate.id === cardId);
   if (!card) return { ok: false, reason: 'card' };
   const tier = upgradableTier(card);
   if (!tier) return { ok: false, reason: 'top-tier' };
   const cost = UPGRADE_COST[tier];
   if (cardLevel(state, card) < cost.level) return { ok: false, reason: 'level' };
-  if (spareCopies(state, card).length >= cost.duplicates) return { ok: true, via: 'duplicates', duplicates: cost.duplicates, tokens: 0 };
-  if ((state.tokens ?? 0) >= cost.tokens) return { ok: true, via: 'tokens', duplicates: 0, tokens: cost.tokens };
+  if (via !== 'tokens' && spareCopies(state, card).length >= cost.duplicates) return { ok: true, via: 'duplicates', duplicates: cost.duplicates, tokens: 0 };
+  if (via !== 'duplicates' && (state.tokens ?? 0) >= cost.tokens) return { ok: true, via: 'tokens', duplicates: 0, tokens: cost.tokens };
   return { ok: false, reason: 'material' };
 }
 
@@ -113,18 +156,53 @@ function liftInto(card: LegendsCard, tier: LegendsCard['tier']): void {
 }
 
 /** Takes the cost and moves the card up a tier: stronger, with the rarity (signatures, quirks) of the new tier. */
-export function upgradeCard(state: LegendsState, cardId: string): UpgradeCheck {
-  const check = checkUpgrade(state, cardId);
+export function previewUpgrade(state: LegendsState, card: LegendsCard) {
+  const tier = upgradableTier(card);
+  if (!tier) return null;
+  const cost = UPGRADE_COST[tier];
+  const copies = spareCopies(state, card);
+  const consumed = copies.slice(0, cost.duplicates);
+  const next = TIER_ORDER[TIER_ORDER.indexOf(tier) + 1];
+  const after = structuredClone(card);
+  liftInto(after, next);
+  return {
+    cost, copies, consumed, next, overall: after.player.overall,
+    signatures: card.player.dna?.signatures?.map((signature) => signature.name) ?? [],
+    payment: (via: UpgradePayment): UpgradeSelection => ({ tier, via, copyIds: via === 'duplicates' ? consumed.map((copy) => copy.id) : [] }),
+  };
+}
+
+export function upgradeCard(state: LegendsState, cardId: string, selection?: UpgradeSelection): UpgradeCheck {
+  const check = checkUpgrade(state, cardId, selection?.via);
   if (!check.ok) return check;
   const card = state.cards.find((candidate) => candidate.id === cardId)!;
+  const copyIds = spareCopies(state, card).slice(0, check.duplicates).map((copy) => copy.id);
+  if (selection && (selection.tier !== card.tier || selection.copyIds.join('|') !== copyIds.join('|'))) {
+    return { ok: false, reason: 'changed' };
+  }
+  rememberAlbumCards(state);
   if (check.via === 'duplicates') {
-    const gone = new Set(spareCopies(state, card).slice(0, check.duplicates).map((copy) => copy.id));
-    state.cards = state.cards.filter((candidate) => !gone.has(candidate.id));
+    const removed = new Set(copyIds);
+    state.cards = state.cards.filter((candidate) => !removed.has(candidate.id));
   } else state.tokens = (state.tokens ?? 0) - check.tokens;
   const next = TIER_ORDER[TIER_ORDER.indexOf(card.tier) + 1];
+  const previous = card.player.dna;
+  const upgraded = dnaForRarity(card.player, TIER_RARITY[next]);
+  if (previous) {
+    const ratio = signaturePower(upgraded.rarity) / signaturePower(previous.rarity);
+    upgraded.signatures = previous.signatures?.length
+      ? previous.signatures.map((signature) => ({ ...signature, power: Math.round(signature.power * ratio * 1000) / 1000 }))
+      : upgraded.signatures;
+    const quirks = [...(previous.quirks ?? []), ...(upgraded.quirks ?? [])];
+    upgraded.quirks = quirks.filter((entry, index) => quirks.findIndex((other) => other.id === entry.id) === index)
+      .slice(0, Math.max(previous.quirks?.length ?? 0, upgraded.quirks?.length ?? 0));
+    upgraded.chronicle = previous.chronicle;
+    upgraded.nickname = previous.nickname ?? upgraded.nickname;
+  }
   card.tier = next;
   liftInto(card, next);
-  card.player.dna = dnaForRarity(card.player, TIER_RARITY[next]);
+  card.player.dna = upgraded;
+  rememberAlbumCards(state, [card]);
   return check;
 }
 
@@ -137,10 +215,24 @@ export interface AlbumSet {
   need: number;
   reward: { coins: number; pack: PackId | null };
   /** How many the collection has towards it. */
-  have: (cards: readonly LegendsCard[], seed: number) => number;
+  have: (cards: readonly AlbumCard[], seed: number) => number;
 }
 
-const distinct = (cards: readonly LegendsCard[], keep: (card: LegendsCard) => boolean = () => true) => new Set(cards.filter(keep).map((card) => card.baseId)).size;
+function albumCard(card: LegendsCard): AlbumCard {
+  return { baseId: card.baseId, tier: card.tier, leagueId: card.leagueId, nation: card.nation, position: card.player.position };
+}
+
+function albumCards(state: LegendsState, owned = state.cards): AlbumCard[] {
+  const found = new Map<string, AlbumCard>();
+  for (const entry of [...(state.albumCards ?? []), ...owned.map(albumCard)]) found.set(`${entry.tier}|${entry.baseId}`, entry);
+  return [...found.values()];
+}
+
+export function rememberAlbumCards(state: LegendsState, cards = state.cards): void {
+  state.albumCards = albumCards(state, cards);
+}
+
+const distinct = (cards: readonly AlbumCard[], keep: (card: AlbumCard) => boolean = () => true) => new Set(cards.filter(keep).map((card) => card.baseId)).size;
 
 export const ALBUM_SETS: AlbumSet[] = [
   { id: 'bronze-30', name: ['Bronze-Sammlung', 'Bronze collection'], text: ['30 verschiedene Bronze-Karten', '30 different bronze cards'], need: 30, reward: { coins: 1000, pack: null }, have: (cards) => distinct(cards, (card) => card.tier === 'bronze') },
@@ -152,7 +244,7 @@ export const ALBUM_SETS: AlbumSet[] = [
   { id: 'nations-12', name: ['Weltenbummler', 'Globetrotter'], text: ['Karten aus 12 verschiedenen Nationen', 'Cards from 12 different nations'], need: 12, reward: { coins: 2000, pack: null }, have: (cards) => new Set(cards.map((card) => card.nation)).size },
   { id: 'positions-3', name: ['Voller Kader', 'Full squad'], text: ['Von jeder der zehn Positionen drei verschiedene Spieler', 'Three different players of each of the ten positions'], need: 10, reward: { coins: 0, pack: 'gold' }, have: (cards) => {
     const byPosition = new Map<string, Set<string>>();
-    for (const card of cards) byPosition.set(card.player.position, (byPosition.get(card.player.position) ?? new Set()).add(card.baseId));
+    for (const card of cards) byPosition.set(card.position, (byPosition.get(card.position) ?? new Set()).add(card.baseId));
     return [...byPosition.values()].filter((players) => players.size >= 3).length;
   } },
 ];
@@ -165,9 +257,11 @@ export interface AlbumEntry {
 }
 
 export function albumProgress(state: LegendsState): AlbumEntry[] {
+  const cards = albumCards(state);
   return ALBUM_SETS.map((set) => {
-    const have = Math.min(set.need, set.have(state.cards, state.seed));
-    return { set, have, complete: have >= set.need, claimed: !!state.albumClaimed?.includes(set.id) };
+    const claimed = !!state.albumClaimed?.includes(set.id);
+    const have = claimed ? set.need : Math.min(set.need, set.have(cards, state.seed));
+    return { set, have, complete: have >= set.need, claimed };
   });
 }
 

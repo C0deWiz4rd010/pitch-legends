@@ -7,7 +7,7 @@ import { defaultTactics } from '../../models/tactics.model';
 import { Team, defaultFacilities } from '../../models/team.model';
 import { computeOverall, groupForPosition } from '../ratings';
 import { clamp } from '../util';
-import { cardLevelFor, levelBonus } from './progression';
+import { cardDevelopment } from './progression';
 import { createClubVisualIdentity, hash32 } from '../visual-identity';
 
 export const LEGENDS_FORMATIONS = FORMATION_TEMPLATES.map((template) => ({ id: template.id, name: template.name }));
@@ -85,10 +85,11 @@ export function autoBuild(cards: LegendsCard[], formationId: string): LegendsSqu
 }
 
 /** Chemistry sharpens or blunts every attribute by up to three points. */
-function withChemistry(player: Player, chemistry: number, levelPoints = 0): Player {
-  const copy = structuredClone(player);
-  const bonus = Math.round((chemistry - 5) * 0.6) + levelPoints;
-  for (const key of Object.keys(copy.attributes) as Array<keyof Player['attributes']>) copy.attributes[key] = clamp(copy.attributes[key] + bonus, 1, 99);
+function withChemistry(card: LegendsCard, chemistry: number, xp?: Record<string, number>): Player {
+  const copy = structuredClone(card.player);
+  const { bonus: levelBonus, attributes } = cardDevelopment({ cardXp: xp }, card);
+  const bonus = Math.round((chemistry - 5) * 0.6);
+  for (const key of Object.keys(copy.attributes) as Array<keyof Player['attributes']>) copy.attributes[key] = clamp(copy.attributes[key] + bonus + (attributes.includes(key) ? levelBonus : 0), 1, 99);
   copy.overall = computeOverall(copy.attributes, copy.positionGroup);
   return copy;
 }
@@ -103,13 +104,13 @@ export function cardsToTeam(options: { id: string; name: string; short: string; 
   view.starters.forEach((entry, index) => {
     if (!entry.card) return;
     // A card that has played a lot is a little sharper: its level gives up to two points.
-    const player = withChemistry(entry.card.player, entry.chemistry, levelBonus(cardLevelFor(options.cardXp?.[entry.card.baseId] ?? 0)));
+    const player = withChemistry(entry.card, entry.chemistry, options.cardXp);
     player.kitNumber = kitFor(player.positionGroup === 'GK' ? 1 : index + 2);
     formation.slots[index].playerId = player.id;
     players.push(player);
   });
   for (const card of view.bench) {
-    const player = structuredClone(card.player);
+    const player = withChemistry(card, 5, options.cardXp);
     player.kitNumber = kitFor(12 + players.length);
     players.push(player);
   }

@@ -1,3 +1,4 @@
+import { MetaService, ProfileProgress } from './meta.service';
 import { estimateTraining } from '../rpg/training-rules';
 import { ensureGameDna } from '../rpg/player-dna';
 import { Injectable, inject } from '@angular/core';
@@ -40,6 +41,7 @@ export function exportFileName(managerName: string, season: number): string {
 @Injectable({ providedIn: 'root' })
 export class SaveService {
   readonly store = inject(PersistentStore);
+  private readonly meta = inject(MetaService);
 
   /** Reads the career. A damaged save is never dropped: it is kept as a backup and reported. */
   load(): LoadResult {
@@ -70,7 +72,7 @@ export class SaveService {
     if (!raw) return { status: 'empty' };
     const result = this.parseRaw(raw);
     if (result.status !== 'ok') return { ...result, hasBackup: false };
-    void this.store.set(CAREER_KEY, JSON.stringify(result.state));
+    void this.persistTogether([{ key: CAREER_KEY, value: JSON.stringify(result.state) }]);
     return result;
   }
 
@@ -84,19 +86,23 @@ export class SaveService {
     return this.store.get(CORRUPT_BACKUP_KEY);
   }
 
-  save(state: GameState, extra: StoreOperation[] = []): Promise<SaveResult> {
+  save(state: GameState, extra: StoreOperation[] = [], progress?: ProfileProgress): Promise<SaveResult> {
     let json: string;
     try {
       json = JSON.stringify(state);
     } catch (error) {
       return Promise.resolve({ ok: false, reason: 'unknown', message: String(error) });
     }
-    return this.store.batch([{ key: CAREER_KEY, value: json }, ...extra]);
+    return this.persistTogether([{ key: CAREER_KEY, value: json }, ...extra], progress);
+  }
+
+  persistTogether(operations: readonly StoreOperation[], progress?: ProfileProgress): Promise<SaveResult> {
+    return this.meta.recordTogether(progress?.events ?? [], operations, progress?.receipt);
   }
 
   /** Deletes the career and its checkpoint; backups stay until a new career has been saved. */
   clear(): Promise<SaveResult> {
-    return this.store.remove(CAREER_KEY, V5_STORAGE_KEY, V4_STORAGE_KEY, CORRUPT_BACKUP_KEY);
+    return this.persistTogether([CAREER_KEY, V5_STORAGE_KEY, V4_STORAGE_KEY, CORRUPT_BACKUP_KEY].map((key) => ({ key, value: null })));
   }
 
   hasSave(): boolean {

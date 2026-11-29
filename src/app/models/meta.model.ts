@@ -37,6 +37,8 @@ export interface MetaState {
   /** Cosmetic id per slot that is shown in matches. */
   equipped: Partial<Record<CosmeticSlot, string>>;
   records: HallRecords;
+  /** Recently settled career fixtures and Legends callbacks, keyed by the source action. */
+  receipts?: string[];
 }
 
 export function emptyRecords(): HallRecords {

@@ -61,6 +61,8 @@ const LADDERS: Ladder[] = [
   { key: 'draft', group: 'collection', counter: 'draftWins', targets: [1, 8, 30], name: ['Draft-König', 'Draft king'], text: ['Gewinne {n} Draft-Runden.', 'Win {n} draft rounds.'] },
   { key: 'division', group: 'collection', counter: 'divisionDepth', targets: [3, 6, 9], name: ['Rivals-Aufstieg', 'Rivals climb'], text: ['Erreiche in Division Rivals mindestens Division {d}.', 'Reach division {d} or better in Division Rivals.'] },
   { key: 'album', group: 'collection', counter: 'albumSets', targets: [1, 4, 8], name: ['Albumfüller', 'Album filler'], text: ['Schließe {n} Albumsätze ab.', 'Complete {n} album sets.'] },
+  { key: 'draftcup', group: 'collection', counter: 'draftRunBest', targets: [4], name: ['Turniersieger', 'Tournament champion'], text: ['Gewinne {n} Runden in einem Draft.', 'Win {n} rounds in one draft.'] },
+  { key: 'cardlevel', group: 'collection', counter: 'cardLevelMax', targets: [2, 5], name: ['Kartenentwickler', 'Card developer'], text: ['Entwickle eine Karte bis Stufe {n}.', 'Develop a card to level {n}.'] },
   { key: 'lwins', group: 'collection', counter: 'legendsWins', targets: [1, 15, 60], name: ['Legends-Sieger', 'Legends winner'], text: ['Gewinne {n} Spiele mit deinem Legends Team.', 'Win {n} matches with your Legends team.'] },
 ];
 
@@ -105,7 +107,7 @@ export const ACHIEVEMENTS: AchievementDef[] = LADDERS.flatMap((ladder) =>
 );
 
 /** Counters that only ever go up to their largest value, not add up (a record or the size of a collection). */
-export const MAX_COUNTERS: ReadonlySet<string> = new Set(['winStreak', 'cardsMax', 'goldMax', 'legendMax', 'divisionDepth']);
+export const MAX_COUNTERS: ReadonlySet<string> = new Set(['winStreak', 'cardsMax', 'goldMax', 'legendMax', 'divisionDepth', 'cardLevelMax', 'draftRunBest']);
 
 export function achievementById(id: string): AchievementDef | undefined {
   return ACHIEVEMENTS.find((candidate) => candidate.id === id);

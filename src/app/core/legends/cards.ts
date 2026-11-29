@@ -131,10 +131,10 @@ export interface PackDefinition {
 }
 
 export const PACKS: Record<PackId, PackDefinition> = {
-  bronze: { id: 'bronze', de: 'Bronze-Pack', en: 'Bronze pack', price: 750, size: 5, odds: { bronze: 0.8, silver: 0.18, gold: 0.02, legend: 0 }, guarantee: null },
-  silver: { id: 'silver', de: 'Silber-Pack', en: 'Silver pack', price: 2500, size: 5, odds: { bronze: 0.25, silver: 0.62, gold: 0.12, legend: 0.01 }, guarantee: { tier: 'silver', count: 2 } },
-  gold: { id: 'gold', de: 'Gold-Pack', en: 'Gold pack', price: 7500, size: 6, odds: { bronze: 0, silver: 0.55, gold: 0.41, legend: 0.04 }, guarantee: { tier: 'gold', count: 1 } },
-  premium: { id: 'premium', de: 'Premium-Pack', en: 'Premium pack', price: 15000, size: 8, odds: { bronze: 0, silver: 0.35, gold: 0.55, legend: 0.1 }, guarantee: { tier: 'gold', count: 3 } },
+  bronze: { id: 'bronze', de: 'Bronze-Pack', en: 'Bronze pack', price: 2000, size: 5, odds: { bronze: 0.8, silver: 0.18, gold: 0.02, legend: 0 }, guarantee: null },
+  silver: { id: 'silver', de: 'Silber-Pack', en: 'Silver pack', price: 4100, size: 5, odds: { bronze: 0.25, silver: 0.62, gold: 0.12, legend: 0.01 }, guarantee: { tier: 'silver', count: 2 } },
+  gold: { id: 'gold', de: 'Gold-Pack', en: 'Gold pack', price: 9600, size: 6, odds: { bronze: 0, silver: 0.55, gold: 0.41, legend: 0.04 }, guarantee: { tier: 'gold', count: 1 } },
+  premium: { id: 'premium', de: 'Premium-Pack', en: 'Premium pack', price: 19000, size: 8, odds: { bronze: 0, silver: 0.35, gold: 0.55, legend: 0.1 }, guarantee: { tier: 'gold', count: 3 } },
 };
 
 export function drawTier(rng: Rng, odds: Record<CardTier, number>): CardTier {

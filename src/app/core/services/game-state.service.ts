@@ -1,3 +1,4 @@
+import type { ProfileProgress } from './meta.service';
 import { PlayerLook } from '../../models/visual.model';
 import { setPlayerAppearance } from '../player-appearance';
 import { Injectable, computed, inject, signal } from '@angular/core';
@@ -217,12 +218,12 @@ export class GameStateService {
    * Writes the pending career together with other values in one transaction – used to store a finished match
    * and drop its checkpoint at once, so a crash can never leave both or neither behind.
    */
-  persistWith(operations: StoreOperation[]): Promise<SaveResult> {
+  persistWith(operations: StoreOperation[], progress?: ProfileProgress): Promise<SaveResult> {
     if (this.saveTimer !== null) clearTimeout(this.saveTimer);
     this.saveTimer = null;
     const state = this.pendingSave;
     this.pendingSave = null;
-    return state ? this.saves.save(state, operations) : this.saves.store.batch(operations);
+    return state ? this.saves.save(state, operations, progress) : this.saves.persistTogether(operations, progress);
   }
 
   /** Saves the current career right now, whatever the autosave setting says. */

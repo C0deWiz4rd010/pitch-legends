@@ -62,7 +62,7 @@ describe('Legends Team', () => {
     const state = fresh();
     expect(buyPack(state, 'premium')).toEqual({ ok: false, reason: 'coins' });
     expect(buyPack(state, 'silver').ok).toBe(true);
-    expect(state.coins).toBe(2500);
+    expect(state.coins).toBe(5000 - PACKS.silver.price);
     const before = state.cards.length;
     const result = openPack(state, 'silver')!;
     expect(result.cards).toHaveLength(5);

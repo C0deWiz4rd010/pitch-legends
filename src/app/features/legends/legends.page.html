@@ -10,6 +10,7 @@
         <p><small>{{ text('Münzen', 'Coins') }}</small><b>{{ s.coins }}</b></p>
         <p><small>Packs</small><b>{{ s.packs.length }}</b></p>
         <p><small>{{ text('Karten', 'Cards') }}</small><b>{{ s.cards.length }}</b></p>
+        <p><small>{{ text('Marken', 'Tokens') }}</small><b>{{ tokens() }}</b></p>
       </div>
     }
   </header>
@@ -29,7 +30,11 @@
       }
     </nav>
     @if (message()) { <p class="message" role="status">{{ message() }}</p> }
-    @if (legends.storageError()) { <p class="message warn" role="alert">{{ text('Speichern fehlgeschlagen: Der Browserspeicher ist voll.', 'Saving failed: browser storage is full.') }}</p> }
+    @if (legends.storageError()) {
+      <p class="message warn" role="alert">{{ text('Der Fortschritt dieser Sitzung konnte noch nicht gespeichert werden.', 'The progress in this session has not been saved yet.') }}
+        <button type="button" class="btn btn--ghost btn--sm" (click)="legends.retrySave()">{{ text('Erneut speichern', 'Retry save') }}</button>
+      </p>
+    }
 
     @switch (tab()) {
       @case ('hub') {
@@ -38,8 +43,21 @@
             <h2>{{ report.won ? text('SIEG', 'WIN') : report.goalsFor === report.goalsAgainst ? text('UNENTSCHIEDEN', 'DRAW') : text('NIEDERLAGE', 'DEFEAT') }} · {{ report.goalsFor }}:{{ report.goalsAgainst }} {{ text('gegen', 'vs') }} {{ report.opponent }}</h2>
             @if (report.rivals; as rivals) {
               <p>+{{ rivals.coins }} {{ text('Münzen', 'coins') }}
+                @if (rivals.token) { · +{{ rivals.token }} {{ text('Aufstiegsmarke', 'upgrade token') }} }
                 @if (rivals.seasonEnded) { · {{ rivals.promoted ? text('AUFSTIEG!', 'PROMOTED!') : rivals.relegated ? text('Abstieg', 'Relegated') : text('Klassenerhalt', 'Division held') }} · {{ packName(rivals.rewardPack!) }} }
               </p>
+            }
+            @if (report.development?.length) {
+              <details class="card-xp-report">
+                <summary>{{ text('Kartenfortschritt', 'Card progression') }}</summary>
+                <ul>
+                  @for (entry of report.development; track $index) {
+                    <li>{{ entry.name }} · {{ entry.minutes.toFixed(0) }} {{ text('Min.', 'min') }} · +{{ entry.gain }} XP
+                      @if (entry.level > entry.previousLevel) { · {{ text('Stufe', 'Level') }} {{ entry.previousLevel }} → {{ entry.level }} }
+                    </li>
+                  }
+                </ul>
+              </details>
             }
             <button type="button" class="btn btn--ghost btn--sm" (click)="legends.lastReport.set(null)">OK</button>
           </article>
@@ -55,6 +73,7 @@
               <em class="down" [style.left.%]="relegationPoints / (rivalsMatches * 3) * 100" [title]="text('Abstieg', 'Relegation')"></em>
             </div>
             <small>{{ text('Aufstieg ab', 'Promotion from') }} {{ promotionPoints }} · {{ text('Abstieg bis', 'Relegation up to') }} {{ relegationPoints }} {{ text('Punkte', 'points') }} · {{ text('Beste Division', 'Best division') }} {{ s.rivals.bestDivision }}</small>
+            <p>{{ text('Nächste Aufstiegsmarke', 'Next upgrade token') }} · {{ s.tokenMatches ?? 0 }}/{{ matchesPerToken }} {{ text('Rivals-Spiele', 'Rivals matches') }}</p>
             <button type="button" class="btn btn--primary" [disabled]="!view() || view()!.starters.filter(entry => entry.card).length < 11" (click)="legends.playRivals()">▶ {{ text('RIVALS-SPIEL', 'RIVALS MATCH') }}</button>
           </article>
           <article class="card squad-summary">
@@ -130,15 +149,13 @@
         <p class="muted hint">{{ text('Karte antippen, um sie zum Verkauf zu markieren. Kaderspieler sind geschützt.', 'Tap a card to mark it for sale. Squad players are protected.') }}</p>
         <div class="grid">
           @for (card of pagedCards(); track card.id) {
-            <div class="card-cell">
+            <div class="card-cell" [attr.data-card-id]="card.id">
               <button type="button" class="card-button" [class.marked]="selling().includes(card.id)" [class.locked]="isInSquad(card)" [attr.aria-pressed]="selling().includes(card.id)" (click)="toggleSell(card)">
                 <app-legends-card [card]="card" [seed]="seed()" [duplicate]="duplicateIds().has(card.id)" [thumbnail]="true" />
                 <small>{{ isInSquad(card) ? text('IM KADER', 'IN SQUAD') : quickSellValue(card) + ' ' + text('Münzen', 'coins') }}</small>
               </button>
               <small class="level">{{ text('Stufe', 'Level') }} {{ levelOf(card) }}</small>
-              @if (upgradeOf(card); as up) {
-                <button type="button" class="sheet-link" [class.ready]="up.possible" [title]="up.hint" (click)="upgrade(card)">{{ text('Aufstieg', 'Upgrade') }}</button>
-              }
+              <button type="button" class="sheet-link" (click)="developmentId.set(card.id)">{{ text('Entwicklung', 'Development') }}</button>
               <button type="button" class="sheet-link" (click)="sheetPlayer.set(card.player)">{{ text('Akte', 'Sheet') }}</button>
               <app-appearance-picker [player]="card.player" [team]="teamForCard(card)" (lookChange)="legends.setAppearance(card.id, $event)" />
             </div>
@@ -166,8 +183,9 @@
             </article>
           }
         </div>
-        <p class="muted">{{ text('Aufstiegsmarken', 'Upgrade tokens') }}: <b>{{ tokens() }}</b> · {{ text('Aufgaben bringen Marken: täglich eine, wöchentlich zwei.', 'Tasks give tokens: one for a daily, two for a weekly one.') }}</p>
+        <p class="muted">{{ text('Aufstiegsmarken', 'Upgrade tokens') }}: <b>{{ tokens() }}</b> · {{ text('Je drei Rivals-Spiele gibt es eine Marke, auch nach einem Wochenwechsel. Tages- und Wochenaufgaben sowie einmalige Bauaufgaben bringen weitere Marken.', 'Every three Rivals matches earn a token, even across different weeks. Daily, weekly and one-off squad challenges award extra tokens.') }}</p>
         <h2 class="section">ALBUM</h2>
+        <p class="muted">{{ text('Entdeckte Karten bleiben im Album verzeichnet, auch nach Verkauf, Tausch oder Aufstieg.', 'Discovered cards stay in the album after sales, exchanges and upgrades.') }}</p>
         <div class="sbc-grid">
           @for (entry of album(); track entry.set.id) {
             <article class="card sbc" [class.done]="entry.claimed">
@@ -185,7 +203,7 @@
             <article class="card sbc" [class.done]="sbcDone(sbc.id)">
               <h3>{{ text(sbc.de, sbc.en) }}</h3>
               <p>{{ text(sbc.descriptionDe, sbc.descriptionEn) }}</p>
-              <small>{{ text('Belohnung', 'Reward') }}: {{ packName(sbc.reward) }} · {{ sbc.repeatable ? text('wiederholbar', 'repeatable') : text('einmalig', 'once') }}</small>
+              <small>{{ text('Belohnung', 'Reward') }}: {{ packName(sbc.reward) }} · {{ sbc.repeatable ? text('wiederholbar', 'repeatable') : text('einmalig · +1 Marke', 'once · +1 token') }}</small>
               <button type="button" class="btn btn--ghost btn--sm" [disabled]="sbcDone(sbc.id)" (click)="prepareSbc(sbc.id)">{{ sbcDone(sbc.id) ? '✓' : text('AUTO-FÜLLEN', 'AUTO FILL') }}</button>
             </article>
           }
@@ -193,6 +211,7 @@
         @if (sbcSelection(); as selection) {
           <article class="card sbc-confirm">
             <h3>{{ text('Diese Karten werden eingetauscht', 'These cards will be exchanged') }}</h3>
+            <p>{{ text('Sofortverkaufswert der Auswahl', 'Quick-sell value of the selection') }} · {{ sbcValue() }} {{ text('Münzen', 'coins') }}. {{ text('Startelf und Bank sind geschützt.', 'Starting eleven and bench are protected.') }}</p>
             <div class="row">@for (card of sbcCards(); track card.id) { <app-legends-card [card]="card" [seed]="seed()" [compact]="true" /> }</div>
             <div class="pack-actions"><button type="button" class="btn btn--ghost btn--sm" (click)="sbcSelection.set(null)">{{ text('ABBRECHEN', 'CANCEL') }}</button><button type="button" class="btn btn--primary btn--sm" (click)="submitSbc()">{{ text('EINREICHEN', 'SUBMIT') }}</button></div>
           </article>
@@ -200,6 +219,14 @@
       }
 
       @case ('draft') {
+        @if (draftResults().length) {
+          <article class="card">
+            <h2>{{ text('DRAFT-ERGEBNISSE', 'DRAFT RESULTS') }}</h2>
+            @for (round of draftResults(); track round.round) {
+              <p class="history"><span>{{ text('Runde', 'Round') }} {{ round.round }}</span>{{ round.goalsFor }}:{{ round.goalsAgainst }} · {{ round.opponent }} · {{ round.won ? text('Weiter', 'Advanced') : text('Ausgeschieden', 'Eliminated') }}</p>
+            }
+          </article>
+        }
         @if (!s.draft || s.draft.rewardClaimed) {
           <article class="card draft-intro">
             <h2>{{ text('DRAFT-TURNIER', 'DRAFT TOURNAMENT') }}</h2>
@@ -246,4 +273,45 @@
     </div>
   </div>
 }
+<dialog class="development-dialog" appModal [appModalOpen]="development() !== null" (dismiss)="developmentId.set(null)" (cancel)="$event.preventDefault(); developmentId.set(null)">
+  @if (development(); as view) {
+    <header>
+      <div><h2>{{ playerName(view.card.player) }}</h2><p>{{ tierLabel(view.card.tier) }} · {{ text('Kartenentwicklung', 'Card development') }}</p></div>
+      <button type="button" class="btn btn--ghost btn--sm" (click)="developmentId.set(null)">{{ text('Schließen', 'Close') }}</button>
+    </header>
+    <p><b>{{ text('Stufe', 'Level') }} {{ view.progress.level }}</b> · {{ view.progress.xp }} XP
+      @if (view.progress.nextXp !== null) { / {{ view.progress.nextXp }} XP } @else { · {{ text('Höchststufe', 'Max level') }} }
+    </p>
+    <p>{{ text('Spielbonus', 'Match bonus') }} +{{ view.progress.bonus }} ·
+      @for (key of view.progress.attributes; track key; let last = $last) { {{ attributeLabel(key) }}{{ last ? '' : ', ' }} }
+    </p>
+    <h3>{{ text('Kopien mit gemeinsamem XP-Stand', 'Copies sharing this XP') }}</h3>
+    <ul>
+      @for (variant of view.variants; track variant.card.id) {
+        <li>{{ tierLabel(variant.card.tier) }} · {{ variant.card.player.overall }} OVR · #{{ variant.card.acquiredAt + 1 }}
+          @if (variant.card.id === view.card.id) { · {{ text('ausgewählt', 'selected') }} }
+          @if (variant.protected) { · {{ text('im Kader geschützt', 'protected in squad') }} }
+        </li>
+      }
+    </ul>
+    @if (view.signatures.length) {
+      <h3>{{ text('Signaturen', 'Signatures') }}</h3>
+      <p>@for (signature of view.signatures; track signature.id; let last = $last) { {{ text(signature.name[0], signature.name[1]) }}{{ last ? '' : ' · ' }} }</p>
+    }
+    @if (view.upgrade; as up) {
+      <h3>{{ tierLabel(view.card.tier) + ' → ' + tierLabel(up.next) }} · {{ view.card.player.overall + ' → ' + up.overall }} OVR</h3>
+      <p>{{ text('Der Aufstieg ist dauerhaft. XP und Signaturen bleiben erhalten.', 'The upgrade is permanent. XP and signatures are retained.') }}</p>
+      <p>{{ text('Ab Stufe', 'From level') }} {{ up.cost.level }} · {{ up.copies.length }}/{{ up.cost.duplicates }} {{ text('freie Kopien', 'available copies') }} · {{ tokens() }}/{{ up.cost.tokens }} {{ text('Marken', 'tokens') }}</p>
+      @if (view.canUseCopies) {
+        <p>{{ text('Beim Kopien-Aufstieg verbraucht', 'Consumed when upgrading with copies') }} ·
+          @for (copy of up.consumed; track copy.id; let last = $last) { {{ tierLabel(copy.tier) }} {{ copy.player.overall }} OVR · #{{ copy.acquiredAt + 1 }}{{ last ? '' : ', ' }} }
+        </p>
+      }
+      <div class="pack-actions">
+        <button type="button" class="btn btn--primary btn--sm" [disabled]="!view.canUseCopies" (click)="upgrade('duplicates')">{{ text('Kopien verbrauchen', 'Consume copies') }}</button>
+        <button type="button" class="btn btn--ghost btn--sm" [disabled]="!view.canUseTokens" (click)="upgrade('tokens')">{{ text('Marken einsetzen', 'Spend tokens') }}</button>
+      </div>
+    }
+  }
+</dialog>
 @if (sheetPlayer(); as sheetCardPlayer) { <app-player-detail [external]="sheetCardPlayer" [externalTeam]="sheetTeam()" (close)="sheetPlayer.set(null)" /> }

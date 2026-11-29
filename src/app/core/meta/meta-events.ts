@@ -14,6 +14,7 @@ export type MetaEvent =
   | { type: 'press' }
   | { type: 'academy-promoted' }
   | { type: 'legends-match'; mode: 'rivals' | 'draft'; goalsFor: number; goalsAgainst: number; won: boolean }
+  | { type: 'legends-card-level'; level: number }
   | { type: 'legends-pack' }
   | { type: 'legends-sbc' }
   | { type: 'legends-draft'; winsInRun: number }
@@ -100,10 +101,14 @@ export function applyMetaEvent(meta: MetaState, event: MetaEvent): MetaOutcome {
       if (event.won && event.goalsFor - event.goalsAgainst >= 4) add(meta, 'bigWins', 1);
       meta.xp += matchXp(event.goalsFor, event.goalsAgainst);
       break;
+    case 'legends-card-level':
+      raise(meta, 'cardLevelMax', event.level);
+      break;
     case 'legends-pack': add(meta, 'packsOpened', 1); meta.xp += 5; break;
     case 'legends-sbc': add(meta, 'sbcs', 1); meta.xp += 25; break;
     case 'legends-draft':
       records.draftWins = Math.max(records.draftWins, event.winsInRun);
+      raise(meta, 'draftRunBest', records.draftWins);
       break;
     case 'legends-division':
       records.legendsDivision = Math.min(records.legendsDivision, event.division);

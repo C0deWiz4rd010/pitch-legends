@@ -8,22 +8,24 @@ import { I18nService } from '../../core/services/i18n.service';
 import { PACKS, TIER_LABELS, TIER_ORDER, legendsWorld, quickSellValue } from '../../core/legends/cards';
 import {
   DRAFT_ENTRY, DRAFT_REWARDS, DRAFT_ROUNDS, RIVALS_PROMOTION_POINTS, RIVALS_RELEGATION_POINTS, RIVALS_SEASON_MATCHES, SBCS, divisionStrength,
-  draftCards, draftChemistry, inSquad, sbcAvailable,
+  draftCards, draftChemistry, draftRounds, inSquad, sbcAvailable,
 } from '../../core/legends/legends-engine';
 import { clubTeam, LEGENDS_FORMATIONS, positionFit } from '../../core/legends/squad';
 import { PackResult } from '../../core/legends/legends-engine';
 import { CardTier, LegendsCard, LegendsTask, PackId } from '../../models/legends.model';
-import { UPGRADE_COST, albumProgress, cardLevel, checkUpgrade, upgradableTier } from '../../core/legends/progression';
+import { MATCHES_PER_TOKEN, UpgradePayment, albumProgress, cardDevelopment, cardLevel, checkUpgrade, previewUpgrade } from '../../core/legends/progression';
 import { LegendsCardComponent } from '../../shared/components/legends-card.component';
 import { PlayerDetailComponent } from '../../shared/components/player-detail.component';
 import { Player } from '../../models/player.model';
-import { groupForPosition } from '../../core/ratings';
+import { ModalDirective } from '../../shared/modal.directive';
+import { ATTRIBUTE_LABELS, AttributeKey } from '../../models/enums';
+import { playerName, groupForPosition } from '../../core/ratings';
 
 type LegendsTab = 'hub' | 'team' | 'packs' | 'collection' | 'tasks' | 'draft';
 
 @Component({
   selector: 'app-legends',
-  imports: [AppearancePickerComponent, FormsModule, RouterLink, LegendsCardComponent, PlayerDetailComponent],
+  imports: [AppearancePickerComponent, FormsModule, RouterLink, LegendsCardComponent, PlayerDetailComponent, ModalDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './legends.page.html',
   styleUrl: './legends.page.scss',
@@ -44,6 +46,8 @@ export class LegendsPage {
   protected readonly promotionPoints = RIVALS_PROMOTION_POINTS;
   protected readonly relegationPoints = RIVALS_RELEGATION_POINTS;
   protected readonly quickSellValue = quickSellValue;
+  protected readonly playerName = playerName;
+  protected readonly matchesPerToken = MATCHES_PER_TOKEN;
   protected readonly tabs: Array<{ key: LegendsTab; de: string; en: string }> = [
     { key: 'hub', de: 'ÜBERSICHT', en: 'HUB' },
     { key: 'team', de: 'TEAM', en: 'TEAM' },
@@ -67,6 +71,24 @@ export class LegendsPage {
   protected readonly draftSlot = computed(() => this.state()?.draft?.picks.findIndex((pick) => !pick.chosenId) ?? -1);
 
   protected readonly state = this.legends.state;
+  protected readonly developmentId = signal<string | null>(null);
+  protected readonly development = computed(() => {
+    const state = this.state();
+    const card = state?.cards.find((entry) => entry.id === this.developmentId());
+    if (!state || !card) return null;
+    const progress = cardDevelopment(state, card);
+    return {
+      card,
+      progress,
+      variants: state.cards.filter((entry) => entry.baseId === card.baseId).map((entry) => ({
+        card: entry, protected: inSquad(state, entry.id),
+      })),
+      signatures: card.player.dna?.signatures ?? [],
+      upgrade: previewUpgrade(state, card),
+      canUseCopies: checkUpgrade(state, card.id, 'duplicates').ok,
+      canUseTokens: checkUpgrade(state, card.id, 'tokens').ok,
+    };
+  });
   protected readonly seed = computed(() => this.state()?.seed ?? 0);
   protected readonly view = this.legends.squad;
   protected readonly packCounts = computed(() => {
@@ -99,6 +121,10 @@ export class LegendsPage {
       .slice(0, 18);
   });
   protected readonly draftInfo = computed(() => { const draft = this.state()?.draft; return draft ? draftChemistry(draft) : null; });
+  protected readonly draftResults = computed(() => {
+    const state = this.state();
+    return state?.draft ? draftRounds(state, state.draft) : [];
+  });
   protected readonly draftSquad = computed(() => { const draft = this.state()?.draft; return draft ? draftCards(draft) : []; });
 
   constructor() {
@@ -179,7 +205,7 @@ export class LegendsPage {
 
   protected sellValue(): number {
     const cards = this.state()?.cards ?? [];
-    return this.selling().reduce((sum, id) => sum + quickSellValue(cards.find((card) => card.id === id)!), 0);
+    return cards.filter((card) => this.selling().includes(card.id)).reduce((sum, card) => sum + quickSellValue(card), 0);
   }
 
   protected chooseForSlot(card: LegendsCard): void {
@@ -205,7 +231,7 @@ export class LegendsPage {
   }
 
   protected rewardLabel(task: LegendsTask): string {
-    return [task.reward.coins ? `${task.reward.coins} ${this.text('Münzen', 'coins')}` : '', task.reward.pack ? this.packName(task.reward.pack) : ''].filter(Boolean).join(' + ');
+    return [this.text(`+${task.period === 'weekly' ? 2 : 1} Marken`, `+${task.period === 'weekly' ? 2 : 1} tokens`), task.reward.coins ? `${task.reward.coins} ${this.text('Münzen', 'coins')}` : '', task.reward.pack ? this.packName(task.reward.pack) : ''].filter(Boolean).join(' + ');
   }
 
   /** The level of a card (0 to 5), from the experience of the player behind it. */
@@ -214,21 +240,25 @@ export class LegendsPage {
     return state ? cardLevel(state, card) : 0;
   }
 
-  /** What an upgrade of the card would need right now: null when the card is already at the top. */
-  protected upgradeOf(card: LegendsCard): { possible: boolean; hint: string } | null {
-    const state = this.state();
-    const tier = state ? upgradableTier(card) : null;
-    if (!state || !tier) return null;
-    const cost = UPGRADE_COST[tier];
-    const check = checkUpgrade(state, card.id);
-    if (check.ok) return { possible: true, hint: check.via === 'duplicates' ? this.text(`${check.duplicates} Zweitkarte(n)`, `${check.duplicates} spare copy(ies)`) : this.text(`${check.tokens} Marken`, `${check.tokens} tokens`) };
-    return { possible: false, hint: this.text(`Stufe ${cost.level} und ${cost.duplicates} Zweitkarte(n) oder ${cost.tokens} Marken`, `Level ${cost.level} and ${cost.duplicates} spare copy(ies) or ${cost.tokens} tokens`) };
+  protected attributeLabel(key: AttributeKey): string {
+    const de: Partial<Record<AttributeKey, string>> = {
+      pace: 'Tempo', defending: 'Defensive', physical: 'Physis', passing: 'Passen',
+      dribbling: 'Dribbling', shooting: 'Schuss', goalkeeping: 'Torwart',
+    };
+    return this.text(de[key] ?? ATTRIBUTE_LABELS[key], ATTRIBUTE_LABELS[key]);
   }
 
-  protected upgrade(card: LegendsCard): void {
-    const result = this.legends.upgrade(card.id);
-    this.message.set(result.ok ? this.text('Die Karte ist eine Stufe aufgestiegen.', 'The card moved up a tier.') : this.text('Dafür fehlt noch etwas.', 'Something is still missing.'));
-    if (result.ok) this.legends.reportCollection();
+  protected upgrade(via: UpgradePayment): void {
+    const view = this.development();
+    if (!view?.upgrade) return;
+    const result = this.legends.upgrade(view.card.id, view.upgrade.payment(via));
+    if (result.ok) this.selling.update((ids) => ids.filter((id) => this.state()?.cards.some((card) => card.id === id)));
+    this.message.set(result.ok ? this.text('Kartenaufstieg abgeschlossen.', 'Card upgrade complete.')
+      : this.text('Die verfügbaren Materialien haben sich geändert.', 'The available materials have changed.'));
+  }
+
+  protected sbcValue(): number {
+    return this.sbcCards().reduce((sum, card) => sum + quickSellValue(card), 0);
   }
 
   protected readonly album = computed(() => { const state = this.state(); return state ? albumProgress(state) : []; });
@@ -237,7 +267,6 @@ export class LegendsPage {
   protected claimAlbum(id: string): void {
     const reward = this.legends.claimAlbum(id);
     this.message.set(reward ? this.text('Albumbelohnung erhalten.', 'Album reward collected.') : this.text('Der Satz ist noch nicht komplett.', 'The set is not complete yet.'));
-    if (reward) this.legends.reportCollection();
   }
 
   protected claim(task: LegendsTask): void {

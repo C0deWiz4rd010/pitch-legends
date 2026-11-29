@@ -1261,14 +1261,12 @@ export class MatchPage implements OnDestroy {
     if (this.practice) { this.reset(); this.kickOff(); this.skipIntro(); return; }
     this.committing.set(true);
     this.commitRejected.set(false);
-    const committed = await this.season.commitWeek(result);
+    const committed = await this.season.commitWeek(result, () => this.checkpoints.takeClearOperations());
     if (!committed) {
       this.committing.set(false);
       this.commitRejected.set(true);
       return;
     }
-    // The finished match and the removal of its checkpoint reach the disk in one transaction.
-    await this.gs.persistWith(this.checkpoints.takeClearOperations());
     this.reset();
     if (playerId && this.gs.squad().some((player) => player.id === playerId)) {
       await this.router.navigate(['/squad'], { queryParams: { player: playerId } });

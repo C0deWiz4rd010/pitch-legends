@@ -1,3 +1,4 @@
+import type { Position } from './enums';
 import { Player } from './player.model';
 
 /** Card quality, derived from overall rating; legends are rare boosted specials. */
@@ -67,6 +68,23 @@ export interface DraftState {
   wins: number;
   eliminated: boolean;
   rewardClaimed: boolean;
+  results?: DraftRoundResult[];
+}
+
+export interface DraftRoundResult {
+  round: number;
+  opponent: string;
+  goalsFor: number;
+  goalsAgainst: number;
+  won: boolean;
+}
+
+export interface AlbumCard {
+  baseId: string;
+  tier: CardTier;
+  leagueId: string;
+  nation: string;
+  position: Position;
 }
 
 export type LegendsTaskKind = 'win-rivals' | 'play' | 'goals' | 'open-pack' | 'draft-win' | 'sbc' | 'clean-sheet';
@@ -107,6 +125,7 @@ export interface LegendsState {
   cardSerial: number;
   rivals: RivalsState;
   draft: DraftState | null;
+  draftSerial?: number;
   tasks: LegendsTask[];
   completedSbcs: string[];
   history: LegendsHistoryEntry[];
@@ -116,4 +135,7 @@ export interface LegendsState {
   tokens?: number;
   /** Album sets whose reward was taken. */
   albumClaimed?: string[];
+  albumCards?: AlbumCard[];
+  /** Rivals matches played towards the next permanent upgrade token. */
+  tokenMatches?: number;
 }

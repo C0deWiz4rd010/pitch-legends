@@ -1,11 +1,17 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CosmeticSlot, MetaState, emptyMeta, emptyRecords } from '../../models/meta.model';
-import { PersistentStore } from '../storage/persistent-store';
+import { PersistentStore, SaveResult, StoreOperation } from '../storage/persistent-store';
 import { MetaEvent, applyMetaEvent } from '../meta/meta-events';
 import { equipCosmetic, pathProgress, rewardsOfLevel, wornCosmetics } from '../meta/legend-path';
 import { ACHIEVEMENTS } from '../meta/achievements';
 
 export const META_STORAGE_KEY = 'pitch-legends:meta:v1';
+const RECEIPT_LIMIT = 4096;
+
+export interface ProfileProgress {
+  events: readonly MetaEvent[];
+  receipt: string;
+}
 
 export interface MetaToast {
   id: number;
@@ -26,6 +32,7 @@ export function parseMeta(raw: string | null | undefined): MetaState {
     meta.unlocked = Object.fromEntries(Object.entries(parsed.unlocked ?? {}).filter(([id, order]) => ACHIEVEMENTS.some((def) => def.id === id) && typeof order === 'number'));
     meta.equipped = (parsed.equipped ?? {}) as MetaState['equipped'];
     meta.records = { ...emptyRecords(), ...(parsed.records ?? {}) };
+    if (Array.isArray(parsed.receipts)) meta.receipts = parsed.receipts.filter((entry) => typeof entry === 'string').slice(-RECEIPT_LIMIT);
     return meta;
   } catch {
     return emptyMeta();
@@ -42,16 +49,24 @@ export class MetaService {
   readonly worn = computed(() => wornCosmetics(this.stateSignal()));
   readonly toasts = signal<MetaToast[]>([]);
   private toastSerial = 0;
+  private readonly pending = new Map<string, StoreOperation>();
 
   /** Tells the meta layer what happened. Returns nothing the caller has to act on; unlocks show up as toasts. */
   record(event: MetaEvent): void {
-    const meta = structuredClone(this.stateSignal());
-    const outcome = applyMetaEvent(meta, event);
+    void this.recordTogether([event]);
+  }
+
+  /** Settles profile facts and their source save in the same transaction. */
+  recordTogether(events: readonly MetaEvent[], operations: readonly StoreOperation[] = [], receipt?: string): Promise<SaveResult> {
+    const current = this.stateSignal();
+    if (!events.length || receipt && current.receipts?.includes(receipt)) return this.persistTogether(operations);
+    const meta = structuredClone(current);
+    const outcomes = events.map((event) => applyMetaEvent(meta, event));
+    if (receipt) meta.receipts = [...(meta.receipts ?? []), receipt].slice(-RECEIPT_LIMIT);
     this.stateSignal.set(meta);
-    void this.store.set(META_STORAGE_KEY, JSON.stringify(meta));
     const toasts: MetaToast[] = [
-      ...outcome.unlocked.map((def) => ({ id: ++this.toastSerial, kind: 'achievement' as const, title: def.name, text: def.text })),
-      ...outcome.levels.map((level) => ({
+      ...outcomes.flatMap((outcome) => outcome.unlocked).map((def) => ({ id: ++this.toastSerial, kind: 'achievement' as const, title: def.name, text: def.text })),
+      ...outcomes.flatMap((outcome) => outcome.levels).map((level) => ({
         id: ++this.toastSerial,
         kind: 'level' as const,
         title: [`Legenden-Weg: Level ${level}`, `Legends Path: level ${level}`] as [string, string],
@@ -62,6 +77,19 @@ export class MetaService {
       })),
     ];
     if (toasts.length) this.toasts.update((list) => [...list, ...toasts].slice(-6));
+    return this.persistTogether([...operations, { key: META_STORAGE_KEY, value: JSON.stringify(meta) }]);
+  }
+
+  /** Keep failed combinations intact until a later write or an explicit retry succeeds. */
+  persistTogether(operations: readonly StoreOperation[] = []): Promise<SaveResult> {
+    for (const operation of operations) this.pending.set(operation.key, operation);
+    const pending = [...this.pending.values()];
+    return this.store.batch(pending).then((result) => {
+      if (result.ok) for (const operation of pending) {
+        if (this.pending.get(operation.key) === operation) this.pending.delete(operation.key);
+      }
+      return result;
+    });
   }
 
   /** Wears a cosmetic, or takes it off with `null`. False when it is still locked. */
@@ -69,7 +97,7 @@ export class MetaService {
     const meta = structuredClone(this.stateSignal());
     if (!equipCosmetic(meta, slot, id)) return false;
     this.stateSignal.set(meta);
-    void this.store.set(META_STORAGE_KEY, JSON.stringify(meta));
+    void this.persistTogether([{ key: META_STORAGE_KEY, value: JSON.stringify(meta) }]);
     return true;
   }
 
@@ -81,6 +109,6 @@ export class MetaService {
   reset(): void {
     const meta = emptyMeta();
     this.stateSignal.set(meta);
-    void this.store.set(META_STORAGE_KEY, JSON.stringify(meta));
+    void this.persistTogether([{ key: META_STORAGE_KEY, value: JSON.stringify(meta) }]);
   }
 }

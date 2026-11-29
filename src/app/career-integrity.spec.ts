@@ -3,7 +3,9 @@ import { vi } from 'vitest';
 import { createNewGame } from './data/generators';
 import { GameStateService } from './core/services/game-state.service';
 import { MatchEngineService } from './core/services/match-engine.service';
-import { SaveService } from './core/services/save.service';
+import { META_STORAGE_KEY, MetaService } from './core/services/meta.service';
+import { MATCH_CHECKPOINT_KEY } from './core/services/match-checkpoint.service';
+import { CAREER_KEY, SaveService } from './core/services/save.service';
 import { SeasonService } from './core/services/season.service';
 import { resolveTravelEvent } from './core/travel-engine';
 import { emptyTeamMatchStats, MatchResult } from './models/match.model';
@@ -91,6 +93,21 @@ describe('Career season integrity', () => {
     expect((await Promise.all([season.commitWeek(result), season.commitWeek(result)])).sort()).toEqual([false, true]);
     expect(gs.currentWeek()).toBe(2);
     expect(gs.game()!.results.filter((stored) => stored.fixtureId === result.fixtureId)).toHaveLength(1);
+  });
+
+  it('persists the result, profile receipt and checkpoint removal together and ignores a replay from a backup', async () => {
+    gs.patchSettings((settings) => { settings.autoSave = true; });
+    await gs.saveNow();
+    const backup = structuredClone(gs.game()!);
+    await saves.store.set(MATCH_CHECKPOINT_KEY, 'pending');
+    const result = season.simulatePlayerMatch()!;
+    expect(await season.commitWeek(result, () => [{ key: MATCH_CHECKPOINT_KEY, value: null }])).toBe(true);
+    expect(JSON.parse(saves.store.get(CAREER_KEY)!).results[0].fixtureId).toBe(result.fixtureId);
+    expect(JSON.parse(saves.store.get(META_STORAGE_KEY)!).counters.matches).toBe(1);
+    expect(saves.store.get(MATCH_CHECKPOINT_KEY)).toBeNull();
+    gs.importState(backup);
+    expect(await season.commitWeek(result)).toBe(true);
+    expect(TestBed.inject(MetaService).state().counters['matches']).toBe(1);
   });
 
   it('rejects a stale season result even when its opponents match the new fixture', async () => {

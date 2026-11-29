@@ -98,3 +98,19 @@ input, select { padding: 8px; background: var(--ink-950); color: var(--text); bo
   .task { grid-template-columns: 1fr auto; }
   .task i { grid-column: 1 / -1; }
 }
+
+.development-dialog {
+  width: min(36rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  padding: 1rem;
+  border: 2px solid var(--border);
+  background: var(--ink-900);
+  color: var(--text);
+}
+.development-dialog::backdrop { background: #000b; }
+.development-dialog header { display: flex; align-items: flex-start; justify-content: space-between; gap: .6rem; }
+.development-dialog p, .development-dialog li { margin-block: .4rem; }
+.development-dialog h2, .development-dialog h3 { margin: .6rem 0 .3rem; }
+.development-dialog .pack-actions, .wallet { flex-wrap: wrap; }
+.card-xp-report { margin-block: .5rem; }

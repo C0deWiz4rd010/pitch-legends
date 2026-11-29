@@ -1,7 +1,7 @@
 import { SAVE_VERSION } from './models/game.model';
 import { TestBed } from '@angular/core/testing';
 import { IDBFactory, IDBObjectStore } from 'fake-indexeddb';
-import { INDEXED_DB, IDB_NAME, PersistentStore, StorageArea } from './core/storage/persistent-store';
+import { INDEXED_DB, IDB_NAME, PENDING_BATCH_KEY, PersistentStore, StorageArea } from './core/storage/persistent-store';
 import { CAREER_KEY, CORRUPT_BACKUP_KEY, LAST_GOOD_BACKUP_KEY, SaveService, exportFileName, migrationBackupKey } from './core/services/save.service';
 import { GameStateService } from './core/services/game-state.service';
 import { MATCH_CHECKPOINT_KEY, MatchCheckpointService } from './core/services/match-checkpoint.service';
@@ -96,12 +96,42 @@ describe('Platform: IndexedDB saves, failures and recovery', () => {
     const store = await openStore(factory);
     const write = store.set(CAREER_KEY, 'career-in-flight');
     store.persistPendingSync();
-    expect(localStorage.getItem(CAREER_KEY)).toBe('career-in-flight');
+    expect(JSON.parse(localStorage.getItem(PENDING_BATCH_KEY)!)).toEqual([{ key: CAREER_KEY, value: 'career-in-flight' }]);
     await write;
     localStorage.clear();
     // Once committed, nothing is pending any more.
     store.persistPendingSync();
+    expect(localStorage.getItem(PENDING_BATCH_KEY)).toBeNull();
+  });
+
+  it('recovers a paired profile, career and checkpoint change together after interruption', async () => {
+    const factory = new IDBFactory();
+    const store = await openStore(factory);
+    const profile = 'pitch-legends:meta:v1';
+    await store.batch([
+      { key: CAREER_KEY, value: 'career-old' },
+      { key: profile, value: 'profile-old' },
+      { key: MATCH_CHECKPOINT_KEY, value: 'checkpoint-old' },
+    ]);
+    vi.spyOn(IDBObjectStore.prototype, 'put').mockImplementation(() => { throw new DOMException('Write interrupted', 'AbortError'); });
+    const write = store.batch([
+      { key: CAREER_KEY, value: 'career-new' },
+      { key: profile, value: 'profile-new' },
+      { key: MATCH_CHECKPOINT_KEY, value: null },
+    ]);
+    store.persistPendingSync();
     expect(localStorage.getItem(CAREER_KEY)).toBeNull();
+    expect(JSON.parse(localStorage.getItem(PENDING_BATCH_KEY)!)).toHaveLength(3);
+    expect((await write).ok).toBe(false);
+    expect(await onDisk(factory, 'career', CAREER_KEY)).toBe('career-old');
+    expect(await onDisk(factory, 'prefs', profile)).toBe('profile-old');
+
+    vi.restoreAllMocks();
+    const recovered = await openStore(factory);
+    expect(recovered.get(CAREER_KEY)).toBe('career-new');
+    expect(recovered.get(profile)).toBe('profile-new');
+    expect(recovered.get(MATCH_CHECKPOINT_KEY)).toBeNull();
+    expect(localStorage.getItem(PENDING_BATCH_KEY)).toBeNull();
   });
 
   it('rolls a localStorage batch back when the quota is hit', async () => {

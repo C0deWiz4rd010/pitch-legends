@@ -12,6 +12,7 @@ import { Injectable, InjectionToken, inject, signal } from '@angular/core';
  */
 
 export const STORE_PREFIX = 'pitch-legends:';
+export const PENDING_BATCH_KEY = `${STORE_PREFIX}pending-write:v1`;
 export const IDB_NAME = 'pitch-legends';
 export const IDB_VERSION = 1;
 export const STORAGE_AREAS = ['career', 'legends', 'checkpoints', 'backups', 'prefs'] as const;
@@ -81,6 +82,7 @@ export class PersistentStore {
   /** Values handed to IndexedDB that have not committed yet, with the batch that wrote them last. */
   private readonly pending = new Map<string, { value: string | null; batch: number }>();
   private batchCounter = 0;
+  private mirror?: { raw: string; waiting: Map<string, number> };
 
   /** Tells the other tabs of this browser when a career was written, so two tabs do not overwrite each other unnoticed. */
   private readonly channel: BroadcastChannel | null = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('pitch-legends-store');
@@ -189,7 +191,15 @@ export class PersistentStore {
         return { ok: false, reason: failureOf(error), message: String((error as Error)?.message ?? error) };
       }
     }).then((result) => {
-      for (const { key } of operations) if (this.pending.get(key)?.batch === batchId) this.pending.delete(key);
+      for (const { key } of operations) {
+        if (this.pending.get(key)?.batch === batchId) this.pending.delete(key);
+        if (result.ok && (this.mirror?.waiting.get(key) ?? Infinity) <= batchId) this.mirror?.waiting.delete(key);
+      }
+      if (this.mirror?.waiting.size === 0) {
+        const storage = localStorageOrNull();
+        if (storage?.getItem(PENDING_BATCH_KEY) === this.mirror.raw) storage.removeItem(PENDING_BATCH_KEY);
+        this.mirror = undefined;
+      }
       return this.report(operations, result);
     });
     this.writes = write;
@@ -198,17 +208,19 @@ export class PersistentStore {
 
   /**
    * Browsers may drop an IndexedDB transaction that is still running when the page goes away (Firefox does).
-   * On leaving, every value not yet committed is copied synchronously to localStorage, which the next start
-   * imports and prefers. Pending deletions are not mirrored; stale checkpoints are discarded on load anyway.
+   * On leaving, write combinations (such as career, checkpoint and profile) as one recovery record.
+   * If localStorage cannot fit that record, the previously committed IndexedDB values still form a complete set.
    */
   persistPendingSync(): void {
     if (!this.pending.size) return;
     const storage = localStorageOrNull();
     if (!storage) return;
-    for (const [key, { value }] of this.pending) {
-      if (value === null) continue;
-      try { storage.setItem(key, value); } catch { /* nothing more can be done while the page unloads */ }
-    }
+    const operations = [...this.pending].map(([key, { value }]) => ({ key, value }));
+    try {
+      const raw = JSON.stringify(operations);
+      storage.setItem(PENDING_BATCH_KEY, raw);
+      this.mirror = { raw, waiting: new Map([...this.pending].map(([key, { batch }]) => [key, batch])) };
+    } catch { /* The last complete disk state is still available. */ }
   }
 
   /** Resolves once every write issued so far has reached the disk (or failed). */
@@ -276,7 +288,7 @@ export class PersistentStore {
   }
 
   private async open(): Promise<void> {
-    if (!this.factory) return;
+    if (!this.factory) { this.recoverLocalBatch(); return; }
     let db: IDBDatabase;
     try {
       db = await Promise.race([
@@ -284,6 +296,7 @@ export class PersistentStore {
         new Promise<never>((_, reject) => setTimeout(() => reject(new Error('IndexedDB open timed out')), OPEN_TIMEOUT_MS)),
       ]);
     } catch {
+      this.recoverLocalBatch();
       return; // localStorage stays the backend.
     }
     try {
@@ -296,6 +309,7 @@ export class PersistentStore {
       for (const [key, value] of loaded.flat()) if (typeof value === 'string') this.cache.set(key, value);
     } catch {
       db.close();
+      this.recoverLocalBatch();
       return;
     }
     this.db = db;
@@ -326,9 +340,28 @@ export class PersistentStore {
     if (!storage) return;
     const keys = this.keysOf(storage);
     if (!keys.length) return;
-    const operations = keys.map((key) => ({ key, value: storage.getItem(key) }))
-      .filter((operation): operation is { key: string; value: string } => operation.value !== null);
-    const result = await this.batch(operations);
+    const operations = new Map<string, StoreOperation>();
+    for (const key of keys) if (key !== PENDING_BATCH_KEY) operations.set(key, { key, value: storage.getItem(key) });
+    for (const operation of this.recoveryOperations(storage)) operations.set(operation.key, operation);
+    const result = await this.batch([...operations.values()]);
     if (result.ok) for (const key of keys) storage.removeItem(key);
+  }
+
+  private recoveryOperations(storage: Storage): StoreOperation[] {
+    try {
+      const parsed: unknown = JSON.parse(storage.getItem(PENDING_BATCH_KEY) ?? '[]');
+      return Array.isArray(parsed) ? parsed.filter((op): op is StoreOperation =>
+        typeof op?.key === 'string' && op.key.startsWith(STORE_PREFIX) && op.key !== PENDING_BATCH_KEY &&
+        (typeof op.value === 'string' || op.value === null)) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private recoverLocalBatch(): void {
+    const storage = localStorageOrNull();
+    if (!storage?.getItem(PENDING_BATCH_KEY)) return;
+    const operations = this.recoveryOperations(storage);
+    if (this.writeLocal(operations).ok) storage.removeItem(PENDING_BATCH_KEY);
   }
 }

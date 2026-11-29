@@ -6,7 +6,7 @@ import { Rng } from '../util';
 import { hash32 } from '../visual-identity';
 import { PACKS, TIER_ORDER, createCard, drawTier, legendsWorld, packTiers, quickSellValue } from './cards';
 import { autoBuild, cardsToTeam, slotPositions, squadView } from './squad';
-import { WeeklySbc, draftOpponentStrength, suggestWeekly, weeklySbc } from './progression';
+import { WeeklySbc, draftOpponentStrength, earnRivalsToken, rememberAlbumCards, suggestWeekly, weeklySbc } from './progression';
 
 export const LEGENDS_VERSION = 1;
 export const RIVALS_SEASON_MATCHES = 10;
@@ -46,6 +46,7 @@ export function createLegendsState(clubName: string, seed: number, now = Date.no
     history: [],
   };
   ensureTasks(state, now);
+  rememberAlbumCards(state);
   return state;
 }
 
@@ -72,6 +73,7 @@ export function openPack(state: LegendsState, packId: PackId): PackResult | null
   const cards = tiers.map((tier) => createCard(state.seed, state.cardSerial++, tier));
   const duplicates = cards.filter((card) => owned.has(card.baseId) || cards.some((other) => other !== card && other.baseId === card.baseId && cards.indexOf(other) < cards.indexOf(card))).map((card) => card.id);
   state.cards.push(...cards);
+  rememberAlbumCards(state, cards);
   progressTask(state, 'open-pack', 1);
   return { cards: cards.sort((a, b) => TIER_ORDER.indexOf(a.tier) - TIER_ORDER.indexOf(b.tier) || a.player.overall - b.player.overall), duplicates };
 }
@@ -82,6 +84,7 @@ export function inSquad(state: LegendsState, cardId: string): boolean {
 
 export function sellCards(state: LegendsState, cardIds: string[]): number {
   let total = 0;
+  rememberAlbumCards(state);
   for (const id of cardIds) {
     const card = state.cards.find((candidate) => candidate.id === id);
     if (!card || inSquad(state, id)) continue;
@@ -95,8 +98,9 @@ export function sellCards(state: LegendsState, cardIds: string[]): number {
 /** Duplicates that are not part of the squad: the copy with the higher overall is kept. */
 export function surplusDuplicates(state: LegendsState): string[] {
   const groups = new Map<string, LegendsCard[]>();
-  for (const card of state.cards) groups.set(card.baseId, [...(groups.get(card.baseId) ?? []), card]);
+  for (const card of state.cards) groups.set(`${card.baseId}|${card.tier}`, [...(groups.get(`${card.baseId}|${card.tier}`) ?? []), card]);
   const surplus: string[] = [];
+  // A stronger or differently upgraded variant is part of the collection in its own right.
   for (const group of groups.values()) {
     if (group.length < 2) continue;
     const keep = group.find((card) => inSquad(state, card.id)) ?? [...group].sort((a, b) => b.player.overall - a.player.overall)[0];
@@ -155,7 +159,7 @@ export function rivalsOpponent(state: LegendsState): Team {
   return team;
 }
 
-export interface RivalsOutcome { coins: number; seasonEnded: boolean; promoted: boolean; relegated: boolean; rewardPack: PackId | null }
+export interface RivalsOutcome { coins: number; token: number; seasonEnded: boolean; promoted: boolean; relegated: boolean; rewardPack: PackId | null }
 
 export function applyRivalsResult(state: LegendsState, goalsFor: number, goalsAgainst: number, opponentName: string, now = Date.now()): RivalsOutcome {
   const rivals = state.rivals;
@@ -171,7 +175,7 @@ export function applyRivalsResult(state: LegendsState, goalsFor: number, goalsAg
   progressTask(state, 'goals', goalsFor);
   if (won) progressTask(state, 'win-rivals', 1);
   if (goalsAgainst === 0) progressTask(state, 'clean-sheet', 1);
-  const outcome: RivalsOutcome = { coins, seasonEnded: false, promoted: false, relegated: false, rewardPack: null };
+  const outcome: RivalsOutcome = { coins, token: earnRivalsToken(state), seasonEnded: false, promoted: false, relegated: false, rewardPack: null };
   if (rivals.played >= RIVALS_SEASON_MATCHES) {
     outcome.seasonEnded = true;
     outcome.rewardPack = rivals.division <= 3 ? 'gold' : rivals.division <= 6 ? 'silver' : 'bronze';
@@ -196,12 +200,13 @@ export function startDraft(state: LegendsState, weekKey: string): { ok: boolean;
   if (state.draft && !state.draft.rewardClaimed) return { ok: false, reason: 'running' };
   if (state.coins < DRAFT_ENTRY) return { ok: false, reason: 'coins' };
   state.coins -= DRAFT_ENTRY;
-  const id = `draft-${weekKey}-${hash32(`${state.seed}|draft|${state.cardSerial}|${state.history.length}`).toString(36)}`;
+  const serial = state.draftSerial = (state.draftSerial ?? 0) + 1;
+  const id = `draft-${weekKey}-${state.createdAt}-${serial}-${state.seed}`;
   const rng = new Rng(hash32(id));
   const formationId = rng.pick(['4-3-3', '4-4-2', '4-2-3-1', '3-5-2']);
   const positions = slotPositions(formationId);
   const draft: DraftState = {
-    id, week: weekKey, formationId, round: 0, wins: 0, eliminated: false, rewardClaimed: false,
+    id, week: weekKey, formationId, round: 0, wins: 0, eliminated: false, rewardClaimed: false, results: [],
     picks: positions.map((position, slotIndex) => ({
       slotIndex,
       chosenId: null,
@@ -254,14 +259,27 @@ export function draftOpponent(state: LegendsState): Team | null {
   return team;
 }
 
-export function applyDraftResult(state: LegendsState, won: boolean, goalsFor: number, goalsAgainst: number, opponentName: string, now = Date.now()): void {
+export function applyDraftResult(state: LegendsState, won: boolean, goalsFor: number, goalsAgainst: number, opponentName: string, now = Date.now(), expectedId?: string): boolean {
   const draft = state.draft;
-  if (!draft || draft.round < 1 || draft.round > DRAFT_ROUNDS || draft.eliminated) return;
-  state.history.unshift({ id: `${draft.id}-r${draft.round}`, mode: 'draft', at: now, opponent: opponentName, goalsFor, goalsAgainst, coins: 0 });
+  if (!draft || draft.round < 1 || draft.round > DRAFT_ROUNDS || draft.eliminated) return false;
+  const id = `${draft.id}-r${draft.round}`;
+  if (expectedId && expectedId !== id) return false;
+  const results = draft.results ??= draftRounds(state, draft);
+  results.push({ round: draft.round, opponent: opponentName, goalsFor, goalsAgainst, won });
+  state.history.unshift({ id, mode: 'draft', at: now, opponent: opponentName, goalsFor, goalsAgainst, coins: 0 });
+  state.history = state.history.slice(0, 40);
   progressTask(state, 'play', 1);
   progressTask(state, 'goals', goalsFor);
   if (won) { draft.wins++; draft.round++; progressTask(state, 'draft-win', 1); } else draft.eliminated = true;
-  if (draft.round > DRAFT_ROUNDS) draft.round = DRAFT_ROUNDS + 1;
+  return true;
+}
+
+export function draftRounds(state: LegendsState, draft: DraftState) {
+  return draft.results ?? state.history.flatMap((entry) => {
+    if (entry.mode !== 'draft' || !entry.id.startsWith(`${draft.id}-r`)) return [];
+    const round = Number(entry.id.slice(draft.id.length + 2));
+    return [{ round, opponent: entry.opponent, goalsFor: entry.goalsFor, goalsAgainst: entry.goalsAgainst, won: round <= draft.wins }];
+  }).sort((a, b) => a.round - b.round);
 }
 
 export function claimDraftReward(state: LegendsState): { coins: number; pack: PackId | null } | null {
@@ -354,7 +372,7 @@ export const SBCS: SbcDefinition[] = [
   { id: 'bronze-swap', de: 'Bronze-Tausch', en: 'Bronze swap', descriptionDe: '11 Bronze-Karten', descriptionEn: '11 bronze cards', size: 11, repeatable: true, reward: 'silver', check: (cards) => cards.every((card) => card.tier === 'bronze') },
   { id: 'nation-mix', de: 'Nationen-Mix', en: 'Nation mix', descriptionDe: '11 Karten, mindestens 4 Nationen, Ø-Wertung ≥ 64', descriptionEn: '11 cards, at least 4 nations, average ≥ 64', size: 11, repeatable: false, reward: 'gold', check: (cards) => new Set(cards.map((card) => card.nation)).size >= 4 && average(cards) >= 64 },
   { id: 'league-loyalty', de: 'Ligatreue', en: 'League loyalty', descriptionDe: '11 Karten aus derselben Liga, Ø-Wertung ≥ 66', descriptionEn: '11 cards from one league, average ≥ 66', size: 11, repeatable: false, reward: 'gold', check: (cards) => new Set(cards.map((card) => card.leagueId)).size === 1 && average(cards) >= 66 },
-  { id: 'gold-upgrade', de: 'Gold-Upgrade', en: 'Gold upgrade', descriptionDe: '5 Gold-Karten', descriptionEn: '5 gold cards', size: 5, repeatable: true, reward: 'premium', check: (cards) => cards.every((card) => card.tier === 'gold') },
+  { id: 'gold-upgrade', de: 'Gold-Upgrade', en: 'Gold upgrade', descriptionDe: '5 Gold-Karten', descriptionEn: '5 gold cards', size: 5, repeatable: false, reward: 'premium', check: (cards) => cards.every((card) => card.tier === 'gold') },
 ];
 
 /** The fixed challenges and this week's: the weekly one is new for every week and can be done once. */
@@ -410,7 +428,9 @@ export function submitSbc(state: LegendsState, sbcId: string, cardIds: string[],
   if (!sbcAvailable(state, sbc)) return { ok: false, reason: 'done' };
   const cards = cardIds.map((id) => state.cards.find((card) => card.id === id)).filter((card): card is LegendsCard => !!card && !inSquad(state, card.id));
   if (new Set(cardIds).size !== sbc.size || cards.length !== sbc.size || !sbc.check(cards)) return { ok: false, reason: 'invalid' };
+  rememberAlbumCards(state);
   state.cards = state.cards.filter((card) => !cardIds.includes(card.id));
+  if (!sbc.repeatable) state.tokens = (state.tokens ?? 0) + 1;
   state.packs.push(sbc.reward);
   if (!state.completedSbcs.includes(sbc.id)) state.completedSbcs.push(sbc.id);
   progressTask(state, 'sbc', 1);

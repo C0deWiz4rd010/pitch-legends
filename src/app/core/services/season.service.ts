@@ -34,7 +34,8 @@ import { archiveEntry, buildSeasonReview } from '../career/season-review';
 import { applyMatchToRoom, ensureRoom, moraleBaseline, weeklyRoom } from '../career/dressing-room';
 import { weeklyPress } from '../career/press-conference';
 import { takeRpgBaseline } from '../career/rpg-recap';
-import { MetaService } from './meta.service';
+import type { StoreOperation } from '../storage/persistent-store';
+import type { MetaEvent } from '../meta/meta-events';
 import { coolRivalries, derbyHeat, derbySpirit, gateFactor, heatOf, rivalryBetween, warmRivalry } from '../career/rivalry';
 import { paySupplier, syncEquipment } from '../career/supplier';
 import { coolLinks, duoPartners, recordTogether } from '../rpg/partners';
@@ -60,7 +61,6 @@ export class SeasonService {
   private readonly engine = inject(MatchEngineService);
   private readonly rpg = inject(RpgService);
   private readonly training = inject(TrainingService);
-  private readonly meta = inject(MetaService);
 
   /** Simulate the player's upcoming fixture and return the result (not yet committed). */
   simulatePlayerMatch(): MatchResult | null {
@@ -75,8 +75,8 @@ export class SeasonService {
   }
 
   /** Commit the watched player result, simulate the rest of the week, then advance. Cup ties do not advance the week. */
-  async commitWeek(playerResult: MatchResult): Promise<boolean> {
-    if (isCupFixtureId(playerResult.fixtureId)) return this.commitCupTie(playerResult);
+  async commitWeek(playerResult: MatchResult, checkpoint?: () => StoreOperation[]): Promise<boolean> {
+    if (isCupFixtureId(playerResult.fixtureId)) return this.commitCupTie(playerResult, checkpoint);
     const current = this.gs.game();
     if (!current || !this.validResult(current, playerResult)) return false;
     const pendingFixture = current.league.fixtures.find(
@@ -104,6 +104,7 @@ export class SeasonService {
     }));
     // A concurrent click, imported career or new season must not consume this result.
     if (!this.unchanged(current, week) || this.gs.game()!.league.fixtures.find((fixture) => fixture.id === pendingFixture.id)?.played !== false) return false;
+    const events: MetaEvent[] = [];
     let committed = false;
     this.gs.mutate((draft) => {
       const playerFixture = draft.league.fixtures.find(
@@ -113,7 +114,7 @@ export class SeasonService {
       playerFixture.homeScore = committedResult.homeScore;
       playerFixture.awayScore = committedResult.awayScore;
       playerFixture.played = true;
-      this.applyResult(draft, committedResult, true, 'league');
+      this.applyResult(draft, committedResult, true, 'league', events);
 
       for (const result of otherResults) {
         const fixture = draft.league.fixtures.find((candidate) => candidate.id === result.fixtureId && !candidate.played);
@@ -142,11 +143,17 @@ export class SeasonService {
       prepareTravelEvent(draft);
       committed = true;
     });
+    if (committed) await this.persistProgress(current, pendingFixture.id, events, checkpoint);
     return committed;
   }
 
+  private persistProgress(game: GameState, event: string, events: MetaEvent[], checkpoint?: () => StoreOperation[]) {
+    const receipt = `career:${game.world.seed}:${game.createdAt}:${game.league.season}:${event}`;
+    return this.gs.persistWith(checkpoint?.() ?? [], { events, receipt });
+  }
+
   /** The player's cup tie: stores it, plays the other ties of the round and draws the next one. */
-  private async commitCupTie(playerResult: MatchResult): Promise<boolean> {
+  private async commitCupTie(playerResult: MatchResult, checkpoint?: () => StoreOperation[]): Promise<boolean> {
     const current = this.gs.game();
     if (!current || !this.validResult(current, playerResult)) return false;
     const tie = openCupTie(current.cup, current.clubId, current.league.currentWeek);
@@ -154,14 +161,16 @@ export class SeasonService {
     if (playerResult.homeScore === playerResult.awayScore && !playerResult.shootout) return false;
     const week = current.league.currentWeek;
     if (!this.unchanged(current, week)) return false;
+    const events: MetaEvent[] = [];
     let committed = false;
     this.gs.mutate((draft) => {
-      const stored = this.settleCupTie(draft, { ...playerResult, week }, true);
+      const stored = this.settleCupTie(draft, { ...playerResult, week }, true, events);
       if (!stored) return;
       this.playCupRound(draft, week);
       prepareAiLineups(draft);
       committed = true;
     });
+    if (committed) await this.persistProgress(current, tie.id, events, checkpoint);
     return committed;
   }
 
@@ -222,7 +231,7 @@ export class SeasonService {
     this.updateCupObjective(draft);
   }
 
-  private settleCupTie(draft: GameState, result: MatchResult, isPlayerMatch: boolean): CupTie | null {
+  private settleCupTie(draft: GameState, result: MatchResult, isPlayerMatch: boolean, events?: MetaEvent[]): CupTie | null {
     const tie = recordCupResult(draft.cup, result);
     if (!tie) return null;
     const round = draft.cup.rounds.find((candidate) => candidate.round === tie.round);
@@ -232,7 +241,7 @@ export class SeasonService {
     }
     const home = draft.teams.find((team) => team.id === tie.homeTeamId);
     if (home) book(draft, home, 'gate', gateIncome(home, tierOfTeam(draft, home.id)) * 0.8);
-    this.applyResult(draft, result, isPlayerMatch, 'cup');
+    this.applyResult(draft, result, isPlayerMatch, 'cup', events);
     if (isPlayerMatch || tie.homeTeamId === draft.clubId || tie.awayTeamId === draft.clubId) {
       const won = tie.winnerId === draft.clubId;
       const opponent = draft.teams.find((team) => team.id === (tie.homeTeamId === draft.clubId ? tie.awayTeamId : tie.homeTeamId));
@@ -249,7 +258,7 @@ export class SeasonService {
     return draft.settings.locale === 'en' ? CUP_ROUND_LABELS[key].en : CUP_ROUND_LABELS[key].de;
   }
 
-  private applyResult(draft: GameState, result: MatchResult, isPlayerMatch: boolean, competition: 'league' | 'cup'): void {
+  private applyResult(draft: GameState, result: MatchResult, isPlayerMatch: boolean, competition: 'league' | 'cup', events: MetaEvent[] = []): void {
     const home = draft.teams.find((t) => t.id === result.homeTeamId);
     const away = draft.teams.find((t) => t.id === result.awayTeamId);
     if (!home || !away) return;
@@ -266,7 +275,7 @@ export class SeasonService {
     applySignatureProgress(away, result);
     // A level gained by one of the managed club's players is worth a line in the news.
     for (const up of levelUps) this.pushNews(draft, 'star', 'news.levelup.title', 'news.levelup.body', { player: playerName(up.player), level: up.level });
-    if (levelUps.length) this.meta.record({ type: 'level-ups', count: levelUps.length, highest: Math.max(...levelUps.map((up) => up.level)) });
+    if (levelUps.length) events.push({ type: 'level-ups', count: levelUps.length, highest: Math.max(...levelUps.map((up) => up.level)) });
     // A derby draws a bigger crowd the hotter the rivalry is, and every derby changes the heat.
     const rivalry = rivalryBetween(draft, home.id, away.id);
     if (rivalry && home.rivalTeamIds.includes(away.id)) warmRivalry(draft, home.id, away.id, derbyHeat(result.homeScore, result.awayScore));
@@ -287,7 +296,7 @@ export class SeasonService {
       const goalsFor = own === home ? result.homeScore : result.awayScore;
       const goalsAgainst = own === home ? result.awayScore : result.homeScore;
       applyBoardDelta(draft.board, boardMatchDelta(teamStrength(own), teamStrength(opponent), own === home, goalsFor, goalsAgainst) * (competition === 'cup' ? 0.6 : 1));
-      this.applyPlayerRewards(draft, home, away, result, competition);
+      this.applyPlayerRewards(draft, home, away, result, competition, events);
       for (const beat of recordMatchStory(draft, own, result)) this.storyNews(draft, beat);
       this.updateObjectives(draft, result, home.id === draft.clubId ? homeGrowth : awayGrowth);
       this.matchStories(draft, result, own, opponent, goalsFor, goalsAgainst);
@@ -372,7 +381,7 @@ export class SeasonService {
     return levelsGained;
   }
 
-  private applyPlayerRewards(draft: GameState, home: Team, away: Team, result: MatchResult, competition: 'league' | 'cup'): void {
+  private applyPlayerRewards(draft: GameState, home: Team, away: Team, result: MatchResult, competition: 'league' | 'cup', events: MetaEvent[]): void {
     const club = draft.teams.find((t) => t.id === draft.clubId);
     if (!club) return;
     const isHome = club.id === home.id;
@@ -392,7 +401,7 @@ export class SeasonService {
     }
     applyMatchToRoom(draft, won ? 'win' : drew ? 'draw' : 'loss');
     this.recordChemistry(draft, club);
-    this.meta.record({
+    events.push({
       type: 'career-match', goalsFor, goalsAgainst, league: competition === 'league',
       derby: club.rivalTeamIds.includes((isHome ? away : home).id),
       hattricks: club.players.filter((player) => (result.contributions[player.id]?.goals ?? 0) >= 3).length,
@@ -593,11 +602,13 @@ export class SeasonService {
    * new fixtures and cup draw. A sacked manager continues at `takeOfferId`.
    */
   startNextSeason(takeOfferId?: string): void {
-    if (!this.gs.seasonOver()) return;
+    const previousSeason = this.gs.game();
+    if (!previousSeason || !this.gs.seasonOver()) return;
+    const events: MetaEvent[] = [];
     this.gs.mutate((draft) => {
       const review = buildSeasonReview(draft);
       const ownRow = review.leagues.flatMap((league) => league.table).find((row) => row.teamId === draft.clubId);
-      this.meta.record({ type: 'career-season', points: ownRow?.points ?? 0, goalsFor: ownRow?.goalsFor ?? 0, champion: review.leagues.some((league) => league.championId === draft.clubId), promoted: review.clubPromoted });
+      events.push({ type: 'career-season', points: ownRow?.points ?? 0, goalsFor: ownRow?.goalsFor ?? 0, champion: review.leagues.some((league) => league.championId === draft.clubId), promoted: review.clubPromoted });
       draft.archive = [...(draft.archive ?? []), archiveEntry(draft, review)].slice(-30);
       for (const entry of review.objectives) if (entry.met && !entry.objective.completed) {
         const objective = draft.objectives.find((candidate) => candidate.id === entry.objective.id);
@@ -678,6 +689,7 @@ export class SeasonService {
       prepareAiLineups(draft);
       prepareTravelEvent(draft);
     });
+    void this.persistProgress(previousSeason, 'season-end', events);
   }
 
   /** The manager moves to another club; that club's manager takes the old post. */

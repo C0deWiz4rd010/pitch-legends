@@ -192,3 +192,22 @@ Drei deterministische Karrieren liefen je zehn volle Saisons mit Schnellsimulati
 | 27112026 | 1 | Verhandlung | 60,3 → 61,3 | 86.040 CR | 11.754 |
 
 Die Kader lagen an allen Saisonwechseln zwischen 16 und 26 Spielern. Der Median der Spielermoral lag an den Saisonenden bei 70. Ein separater Vergleich bestätigte, dass Personalkosten und Ausbauvorhaben den erwarteten Wochensaldo eines Zweitligisten anders beeinflussen als den eines Erstligisten mit größerem Stadion.
+
+## Umsetzung der Etappe 5
+
+- In der Kartensammlung zeigt **Entwicklung** die gemeinsam über `baseId` geführten XP, die nächste Schwelle, geschützte Varianten und die betroffenen Attribute. Rivals vergibt XP für Einsatzzeit und positionsbezogene Beiträge, auch nach Einwechslungen. Die Stufen 2 und 4 geben je einen Punkt auf zwei rollentypische Attribute.
+- Vor dem Aufstieg zeigt die Vorschau die neue Wertung, die genaue Kopienauswahl und den Markenbedarf. Startelf, Bank und höherwertige Kopien sind geschützt. Der Aufstieg behält Kartenidentität, Erfahrung, Signaturvarianten und Signaturstufen bei. Drei absolvierte Rivals-Partien ergeben unabhängig von Wochenwechseln eine Aufstiegsmarke.
+- Das Album behält einmal entdeckte Varianten auch nach Verkauf, Tausch und Aufstieg. Ältere Spielstände übernehmen vorhandene Karten und beanspruchte Sätze. Bauaufgaben zeigen den Sofortverkaufswert der Auswahl. Einmalige Aufgaben gewähren eine Marke, und die Premium-Bauaufgabe ist einmalig verfügbar.
+- Der Draft hält Ergebnisse je Runde im Durchlauf fest und nutzt eigene Karten. Ein wiederholter Ergebnisaufruf vergibt keine weiteren Münzen, XP oder Aufgabenpunkte. Das Profil würdigt entwickelte Karten und den siegreichen Draft-Durchlauf. Profilerfolge und Kosmetik bleiben ohne Einfluss auf Matchwerte.
+- Rivals, Draft, Packöffnungen und Bauaufgaben verbuchen ihren Fortschritt zusammen mit dem Profil. Die Karriere legt abgerechnete Spieltage, Profilfortschritt und das Entfernen des Checkpoints in dieselbe Transaktion. Belege schützen auch beim erneuten Laden einer Sicherung vor doppeltem Profilfortschritt.
+
+### Stichprobe zur Packwirtschaft
+
+Für jeden Packtyp wurden 600 deterministische Ziehungen über die Seeds `101010`, `20260809` und `27112026` verglichen. Der Auszahlungswert ist die Summe der Sofortverkaufswerte aller gezogenen Karten. Einzelne hochwertige Ziehungen können weiter über dem Preis liegen.
+
+| Pack | Alter Preis | Neuer Preis | Mittlerer Sofortverkaufswert | Ziehungen mit mindestens dem Kaufpreis vorher → nachher |
+| --- | ---: | ---: | ---: | ---: |
+| Bronze | 750 | 2.000 | 1.499 | 600 → 61 |
+| Silber | 2.500 | 4.100 | 3.036 | 301 → 100 |
+| Gold | 7.500 | 9.600 | 7.152 | 190 → 110 |
+| Premium | 15.000 | 19.000 | 14.056 | 229 → 95 |
