@@ -21,6 +21,7 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
   const speed = len2(m.ball.vx, m.ball.vy);
   let candidate: ArcadeActor | undefined;
   let candidateScore = Number.POSITIVE_INFINITY;
+  let candidateIntercepts = false;
   let contactX = m.ball.x, contactY = m.ball.y;
   const stepX = groundPassFrom ? m.ball.x - groundPassFrom.x : 0;
   const stepY = groundPassFrom ? m.ball.y - groundPassFrom.y : 0;
@@ -30,11 +31,13 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     if (!actor.active || (m.ball.controlledTouch < 0.14 && actor.player.id === m.ball.lastTouchPlayerId)) continue;
     // A player who has committed to a strike at this ball (volley, side volley, scissor kick, diving header) hits it; he does not kill it first.
     if (striker === actor.player.id) continue;
+    if (Math.abs(actor.x - m.ball.x) > 1.05 + Math.abs(stepX) || Math.abs(actor.y - m.ball.y) > 1.05 + Math.abs(stepY)) continue;
     const intended = actor.player.id === m.intendedReceiverId;
-    // A defender gets exactly one try at a pass in flight, and not every defender goes for it; no tick-parity gate any more.
     const interceptsFlight = !intended && !!m.lastPasser && !m.lastPasser.received && actor.side !== m.lastPasser.side;
     if (interceptsFlight && m.football.interceptTried?.includes(actor.player.id)) continue;
-    const controlRadius = m.ball.z > 0.75 ? 0.7 : intended ? 1.05 : 0.95;
+    // A stretching defender covers less ground when the ball comes from behind or arrives at pace.
+    const controlRadius = interceptsFlight ? interceptionReach(m, actor, speed)
+      : m.ball.z > 0.75 ? 0.7 : intended ? 1.05 : 0.95;
     // Chest and thigh control up to 1.4 m; very hard balls at that height cannot be killed.
     if (m.ball.z > 0.75 && speed > 17) continue;
     let x = m.ball.x, y = m.ball.y;
@@ -52,16 +55,13 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     if (score < candidateScore - 1e-9 || (candidate && Math.abs(score - candidateScore) <= 1e-9 && m.tieOrder(actor) < m.tieOrder(candidate))) {
       candidate = actor;
       candidateScore = score;
+      candidateIntercepts = interceptsFlight;
       contactX = x; contactY = y;
     }
   }
   if (!candidate) return;
   if (!m.legalRestartTouch(candidate)) return;
-  if (m.lastPasser && !m.lastPasser.received && candidate.side !== m.lastPasser.side && candidate.player.id !== m.intendedReceiverId) {
-    (m.football.interceptTried ??= []).push(candidate.player.id);
-    // Some defenders read the pass too late; the share is a fixed seeded draw per pass and defender.
-    if (hash32(`${m.lastPasser.at}|${candidate.player.id}`) % 100 >= T.reception.interceptShare) return;
-  }
+  if (candidateIntercepts) (m.football.interceptTried ??= []).push(candidate.player.id);
   if (m.pendingOffsideTargetId === candidate.player.id || m.football.offsideCandidates.includes(candidate.player.id)) {
     m.stats(candidate.side).offsides++;
     m.events.push({ minute: m.footballMinute, type: 'foul', side: candidate.side, playerId: candidate.player.id, messageKey: 'match.offside', params: { player: playerName(candidate.player) } });
@@ -167,6 +167,14 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     m.ball.vy = m.ball.vy * 0.48 + sideY * heavyKick;
     m.setAction(candidate, 'heavy-touch');
   }
+}
+
+function interceptionReach(m: ArcadeMatch, actor: ArcadeActor, speed: number): number {
+  const ball = m.ball;
+  const facingBall = speed > 0.1 ? -(actor.facingX * ball.vx + actor.facingY * ball.vy) / speed : 0;
+  const reach = clamp(0.78 + facingBall * 0.14 + (m.stat(actor, 'defending') - 70) * 0.004
+    - Math.max(0, speed - 10) * 0.012, 0.48, 1.05);
+  return reach * (ball.z > 0.75 ? 0.72 : 1);
 }
 
 function cushion(m: ArcadeMatch, actor: ArcadeActor, input: MatchCommand, foot: 'left' | 'right', speed: number, firstTouch: number, pressure: number, queued: boolean): void {

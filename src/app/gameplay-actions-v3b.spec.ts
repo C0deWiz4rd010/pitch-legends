@@ -296,7 +296,7 @@ describe('Phase 8 follow-up – talent actions in the match', () => {
 });
 
 describe('Phase 8 follow-up – fouls', () => {
-  it('protects a keeper who has the ball in his own area: going in on him is mostly a foul', () => {
+  it('protects a keeper holding the ball in his own area', () => {
     let fouls = 0;
     for (let seed = 1; seed <= 60; seed++) {
       const match = scene(seed);
@@ -306,6 +306,7 @@ describe('Phase 8 follow-up – fouls', () => {
       Object.assign(keeper, { x: 100, y: FIELD_WIDTH / 2, facingX: -1, facingY: 0, decisionCooldown: 99 });
       Object.assign(attacker, { x: 99, y: FIELD_WIDTH / 2, facingX: 1, facingY: 0, tackleCooldown: 0 });
       giveBall(match, keeper);
+      match.football.keeperHold = { id: keeper.player.id, sinceTick: match.tick };
       const before = match.homeStats.fouls;
       internals(match).attemptTackle(attacker, false);
       if (match.homeStats.fouls > before) fouls++;

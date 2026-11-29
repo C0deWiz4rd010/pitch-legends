@@ -988,8 +988,17 @@ export class ArcadeMatch {
   }
 
   interceptTime(actor: ArcadeActor): number {
-    const projected = { x: this.ball.x + this.ball.vx * 0.35, y: this.ball.y + this.ball.vy * 0.35 };
-    return distance(actor, projected) / Math.max(1, this.maxSpeed(actor, false));
+    const speed = Math.max(1, this.maxSpeed(actor, false));
+    let time = distance(actor, this.ball) / speed;
+    for (let sample = 0; sample < 2; sample++) {
+      const lead = clamp(time, 0.06, 0.65) * 0.86;
+      const x = clamp(this.ball.x + this.ball.vx * lead, 0, FIELD_LENGTH);
+      const y = clamp(this.ball.y + this.ball.vy * lead, 0, FIELD_WIDTH);
+      const gap = len2(x - actor.x, y - actor.y);
+      const heading = ((x - actor.x) * actor.facingX + (y - actor.y) * actor.facingY) / Math.max(0.1, gap);
+      time = gap / speed + (1 - heading) * 0.1;
+    }
+    return time;
   }
 
   isHumanControlled(actor: ArcadeActor): boolean {
@@ -1055,7 +1064,8 @@ export class ArcadeMatch {
         .map((actor) => {
           const dx = actor.x - this.ball.x;
           const dy = actor.y - this.ball.y;
-          const directional = direction > 0.25 ? (dx * input.aimX * this.currentAttackDirection + dy * input.aimY) / Math.max(1, len2(dx, dy)) : 0;
+          const directional = direction > 0.25
+            ? (dx * input.aimX * this.currentAttackDirection + dy * input.aimY) / (Math.max(1, len2(dx, dy)) * direction) : 0;
           return { actor, score: this.interceptTime(actor) - directional * 0.22 };
         })
         .sort((a, b) => a.score - b.score)
@@ -1448,7 +1458,7 @@ export class ArcadeMatch {
     }
     // At most 8 cm per substep: even a full-power shot cannot tunnel through a post.
     const groundPassFrom = !this.ball.ownerId && this.ball.z <= T.reception.directHeight && this.lastPasser && !this.lastPasser.received
-      && this.lastPasser.side === this.controlledSide && this.config.controllerMode === 'human' ? { x: this.ball.x, y: this.ball.y } : undefined;
+      ? { x: this.ball.x, y: this.ball.y } : undefined;
     const count = Math.max(1, Math.ceil(len3(this.ball.vx, this.ball.vy, this.ball.vz) * dt / 0.08));
     const h = dt / count;
     let reportedFrameContact=false;

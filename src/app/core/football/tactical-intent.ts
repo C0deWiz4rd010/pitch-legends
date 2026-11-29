@@ -182,6 +182,13 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     const rank = frame.pressers.indexOf(actor);
     if (rank < count && rank >= 0 && (t.pressing !== 'low' || ballDepth < 60 * sx || !owner)) {
       const cover = rank === 0 ? 0 : -direction * (2.5 + rank) * sx;
+      if (owner && reads && rank === 1) {
+        const outlet = coverOutlet(owner, opponents, direction);
+        if (outlet) {
+          return { x: clamp(owner.x + (outlet.x - owner.x) * 0.38, 1, FIELD_LENGTH - 1),
+            y: clamp(owner.y + (outlet.y - owner.y) * 0.38, 1, FIELD_WIDTH - 1), action: 'support-press' };
+        }
+      }
       return {x:clamp(ball.x+ball.vx*.22+cover,1,FIELD_LENGTH-1),y:clamp(ball.y+ball.vy*.22+(rank===0?0:(actor.y<ball.y?-1:1)*2.8*sy),1,FIELD_WIDTH-1),action:rank===0?'press':'support-press'};
     }
     depth += clamp((ballDepth-FIELD_LENGTH/2)*.35,-13*sx,9*sx);
@@ -310,6 +317,20 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     y=clamp(y,actor.homeY-6*sy,actor.homeY+6*sy);
   }
   return {x:clamp(direction>0?depth:FIELD_LENGTH-depth,1,FIELD_LENGTH-1),y:clamp(y,3,FIELD_WIDTH-3),action};
+}
+
+function coverOutlet(carrier: ArcadeActor, opponents: readonly ArcadeActor[], direction: 1 | -1): ArcadeActor | undefined {
+  let outlet: ArcadeActor | undefined;
+  let danger = 0;
+  for (const opponent of opponents) {
+    if (opponent === carrier || opponent.player.positionGroup === 'GK') continue;
+    const gap = len2(opponent.x - carrier.x, opponent.y - carrier.y);
+    const gain = (carrier.x - opponent.x) * direction;
+    if (gap < 4 || gap > FIELD_LENGTH * 0.25 || gain <= 2) continue;
+    const score = gain - gap * 0.35 - Math.abs(opponent.y - FIELD_WIDTH / 2) * 0.2;
+    if (score > danger) { danger = score; outlet = opponent; }
+  }
+  return outlet;
 }
 
 /**

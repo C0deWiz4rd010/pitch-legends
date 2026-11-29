@@ -36,10 +36,11 @@ export function attemptTackle(m: ArcadeMatch, actor: ArcadeActor, sliding: boole
   if (gap > (sliding ? T.tackle.slideLungeReach : reach)) return;
   // The standing tackle of a player running beside the carrier is a shoulder charge.
   if (!sliding && runningAlongside(actor, owner)) { shoulderCharge(m, actor, owner); return; }
+  const wasJockeying = actor.action === 'jockey' || (m.isHumanControlled(actor) && m.previousInput.jockey);
   actor.tackleCooldown = sliding ? 1.15 : 0.45;
   m.setAction(actor, sliding ? 'slide' : 'standing-tackle');
   // A keeper who has the ball in his own area is protected: going in on him is mostly a foul.
-  if (owner.player.positionGroup === 'GK' && m.inOwnPenaltyArea(owner) && m.rng.bool(0.8)) {
+  if (m.football.keeperHold?.id === owner.player.id && m.inOwnPenaltyArea(owner) && m.rng.bool(0.8)) {
     m.callFoul(actor, owner, sliding, len2(actor.vx - owner.vx, actor.vy - owner.vy));
     return;
   }
@@ -58,7 +59,7 @@ export function attemptTackle(m: ArcadeMatch, actor: ArcadeActor, sliding: boole
   const shieldingBase = behind && len2(owner.vx, owner.vy) < m.maxSpeed(owner, false) * 0.95 ? 0.12 * m.stat(owner,'physical') / 80 : 0;
   // A carrier who actively shields (held button) is protected on top of that.
   const shielding = m.hook(owner, HK.shielding, shieldingBase + (m.isHumanControlled(owner) && m.previousInput.jockey ? 0.14 : 0));
-  const jockeyBonus = (actor.action === 'jockey' ? 0.06 : 0) + (actor.side === 'home' ? ARCADE_MATCH_TUNING.homeComposure * 0.3 : 0);
+  const jockeyBonus = (!sliding && wasJockeying ? 0.06 : 0) + (actor.side === 'home' ? ARCADE_MATCH_TUNING.homeComposure * 0.3 : 0);
   const winChance = clamp(m.hook(actor, HK.tackleWin, 0.28 + m.stat(actor,'defending') / 170 - m.stat(owner,'dribbling') / 260 + approach * 0.12 + (sliding ? 0.08 : 0) + (kaiser ? 0.05 : 0) - shielding + jockeyBonus), 0.12, 0.82);
   const ballReach = distance(actor, m.ball) <= (sliding ? 1.9 : 1.15) && m.ball.z < .65;
   if (ballReach && m.rng.bool(winChance)) {

@@ -133,6 +133,20 @@ describe('Spatial football contacts', () => {
     expect(actor.contact?.x).toBeCloseTo(40, 5);
     expect(actor.contact?.y).toBeCloseTo(34.94, 5);
   });
+  it('lets a defender facing a pass reach it when a defender facing away cannot', () => {
+    for (const facingX of [-1, 1]) {
+      const { match } = scene();
+      for (const actor of match.actors) actor.active = false;
+      const defender = match.actors.find(actor => actor.side === 'away' && actor.player.positionGroup === 'DEF')!;
+      const passer = match.actors.find(actor => actor.side === 'home')!;
+      Object.assign(defender, { active: true, x: 44, y: 34, facingX, facingY: 0, stamina: 100 });
+      defender.player.attributes.defending = 80;
+      match.lastPasser = { at: match.elapsed, id: passer.player.id, side: passer.side };
+      Object.assign(match.ball, { x: 44, y: 34.82, vx: 8, lastTouch: passer.side, lastTouchPlayerId: passer.player.id });
+      match.tryBallControl();
+      expect(match.ball.lastTouchPlayerId).toBe(facingX < 0 ? defender.player.id : passer.player.id);
+    }
+  });
   it('reflects a fast shot at a post before checking whether a goal was scored', () => {
     const { match } = scene();
     Object.assign(match.ball, { x: FIELD_LENGTH - 0.5, y: 34 + GOAL_WIDTH / 2, vx: 42, z: 0.5 });
