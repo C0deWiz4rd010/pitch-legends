@@ -14,19 +14,18 @@ test('standalone 3D football renders and accepts movement without creating a car
   await page.keyboard.press('KeyJ');
   await expect(pitch).toHaveAttribute('data-match-state', /"rule":"playing"/, { timeout: 15_000 });
   const before = JSON.parse((await pitch.getAttribute('data-match-state'))!);
-  await page.keyboard.down('KeyD');
+  await page.keyboard.down('KeyW');
   await page.keyboard.down('ShiftLeft');
-  // Passing may select a different receiver. Verify actual controlled velocity,
-  // rather than comparing the positions of two different footballers.
-  await expect.poll(async () => {
-    const state = JSON.parse((await pitch.getAttribute('data-match-state'))!);
-    return state.tick > before.tick + 10 && state.vx > 1;
-  }, { timeout: 15_000 }).toBe(true);
-  await page.keyboard.up('ShiftLeft');
-  await page.keyboard.up('KeyD');
-  const after = JSON.parse((await pitch.getAttribute('data-match-state'))!);
-  expect(after.tick).toBeGreaterThan(before.tick);
-  expect(after.vx).toBeGreaterThan(1);
+  // Sprint out of the kick-off crowd. Read velocity while the keys are held because the player starts braking on release.
+  try {
+    await expect.poll(async () => {
+      const state = JSON.parse((await pitch.getAttribute('data-match-state'))!);
+      return state.tick > before.tick + 10 && state.vy < -1;
+    }, { timeout: 15_000 }).toBe(true);
+  } finally {
+    await page.keyboard.up('ShiftLeft');
+    await page.keyboard.up('KeyW');
+  }
   const graphics = JSON.parse((await pitch.getAttribute('data-graphics'))!);
   expect(graphics.drawCalls).toBeGreaterThan(20);
   expect(graphics.drawCalls).toBeLessThan(250);
