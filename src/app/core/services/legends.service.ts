@@ -11,7 +11,7 @@ import { playerName } from '../ratings';
 import { MatchResult } from '../../models/match.model';
 import {
   DRAFT_ROUNDS, RivalsOutcome, applyDraftResult, applyRivalsResult, buyPack, claimDraftReward, claimTask, createLegendsState, draftOpponent,
-  draftPick, draftTeam, ensureTasks, openPack, ownTeam, PackResult, rivalsOpponent, sellCards, setFormation, setSlot, startDraft,
+  draftPick, draftTeam, ensureTasks, openPack, ownTeam, PackResult, repairDraftPositions, rivalsOpponent, sellCards, setFormation, setSlot, startDraft,
   submitSbc, suggestSbc, surplusDuplicates, weekKey, sbcList,
 } from '../legends/legends-engine';
 import { autoBuild, squadView } from '../legends/squad';
@@ -76,6 +76,7 @@ export class LegendsService {
       if (parsed?.version !== 1 || !Array.isArray(parsed.cards) || !parsed.squad) return null;
       ensureTasks(parsed);
       ensureCardDna(parsed);
+      repairDraftPositions(parsed);
       return parsed;
     } catch {
       return null;
@@ -190,7 +191,8 @@ export class LegendsService {
       home, away, controlledTeamId: home.id, knockout: true,
       seed: hash32(`${id}|match`),
       title: { de: `Draft-Turnier · Runde ${round}/4`, en: `Draft tournament · round ${round}/4` },
-      returnUrl: '/legends', returnLabel: { de: 'Legends Team', en: 'Legends Team' },
+      returnUrl: this.router.createUrlTree(['/legends'], { queryParams: { tab: 'draft' } }),
+      returnLabel: { de: 'Zum Draft', en: 'Back to Draft' },
       onResult: (result) => {
         if (validMatch(result, id, home.id, away.id)) this.finishDraft(result, state, id, away.name);
       },

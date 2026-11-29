@@ -147,9 +147,10 @@ export class SeasonService {
     return committed;
   }
 
-  private persistProgress(game: GameState, event: string, events: MetaEvent[], checkpoint?: () => StoreOperation[]) {
+  private async persistProgress(game: GameState, event: string, events: MetaEvent[], checkpoint?: () => StoreOperation[]): Promise<void> {
     const receipt = `career:${game.world.seed}:${game.createdAt}:${game.league.season}:${event}`;
-    return this.gs.persistWith(checkpoint?.() ?? [], { events, receipt });
+    this.gs.queueProgress({ events, receipt }, checkpoint);
+    if (this.gs.game()?.settings.autoSave) await this.gs.flushSave();
   }
 
   /** The player's cup tie: stores it, plays the other ties of the round and draws the next one. */

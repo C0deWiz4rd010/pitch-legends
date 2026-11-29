@@ -662,7 +662,7 @@ export class MatchPage implements OnDestroy {
       auras: settings?.auras ?? 'on',
       derby: !!home.rivalTeamIds?.includes(away.id),
       bigMatch: this.knockout(),
-    }, this.gs.manager()?.perks.tactics ?? 0);
+    }, this.managerPerk(this.controlledTeam()?.id ?? home.id)?.tacticsRank);
     this.autoEnabled.set(this.arcade.controllerMode === 'auto');
     const definition = CHALLENGES.find((candidate) => candidate.id === this.exhibition?.challengeId);
     this.challenge = definition ? new ChallengeController(definition, this.arcade) : null;
@@ -1261,7 +1261,9 @@ export class MatchPage implements OnDestroy {
     if (this.practice) { this.reset(); this.kickOff(); this.skipIntro(); return; }
     this.committing.set(true);
     this.commitRejected.set(false);
-    const committed = await this.season.commitWeek(result, () => this.checkpoints.takeClearOperations());
+    const checkpoints = this.checkpoints;
+    const fixtureId = result.fixtureId;
+    const committed = await this.season.commitWeek(result, () => checkpoints.takeClearOperations(fixtureId));
     if (!committed) {
       this.committing.set(false);
       this.commitRejected.set(true);

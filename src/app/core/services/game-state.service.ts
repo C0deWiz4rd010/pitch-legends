@@ -20,6 +20,7 @@ export class GameStateService {
   private readonly saves = inject(SaveService);
   private readonly state = signal<GameState | null>(null);
   private pendingSave: GameState | null = null;
+  private readonly pendingProgress: { progress: ProfileProgress; clearCheckpoint?: () => StoreOperation[] }[] = [];
   private saveTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor() {
@@ -195,6 +196,7 @@ export class GameStateService {
     const next: GameState = { ...current, settings, updatedAt: Date.now() };
     this.state.set(next);
     if (next.settings.autoSave) this.scheduleSave(next);
+    else this.cancelPendingAutosave();
   }
 
   /** Bursts of mutations (season simulation, bulk edits) serialise the career once. */
@@ -203,10 +205,22 @@ export class GameStateService {
     if (this.saveTimer === null) this.saveTimer = setTimeout(() => this.flushSave(), 150);
   }
 
-  private discardPendingSave(): void {
+  private cancelPendingAutosave(): GameState | null {
     if (this.saveTimer !== null) clearTimeout(this.saveTimer);
     this.saveTimer = null;
+    const scheduled = this.pendingSave;
     this.pendingSave = null;
+    return scheduled;
+  }
+
+  private discardPendingSave(): void {
+    this.cancelPendingAutosave();
+    this.pendingProgress.length = 0;
+  }
+
+  /** Profile rewards follow the career snapshot, including when the player saves manually. */
+  queueProgress(progress: ProfileProgress, clearCheckpoint?: () => StoreOperation[]): void {
+    this.pendingProgress.push({ progress, clearCheckpoint });
   }
 
   /** Persists a pending autosave immediately. */
@@ -218,19 +232,22 @@ export class GameStateService {
    * Writes the pending career together with other values in one transaction – used to store a finished match
    * and drop its checkpoint at once, so a crash can never leave both or neither behind.
    */
-  persistWith(operations: StoreOperation[], progress?: ProfileProgress): Promise<SaveResult> {
-    if (this.saveTimer !== null) clearTimeout(this.saveTimer);
-    this.saveTimer = null;
-    const state = this.pendingSave;
-    this.pendingSave = null;
-    return state ? this.saves.save(state, operations, progress) : this.saves.persistTogether(operations, progress);
+  persistWith(operations: StoreOperation[]): Promise<SaveResult> {
+    const state = this.cancelPendingAutosave();
+    return state ? this.saveCareer(state, operations) : this.saves.persistTogether(operations);
+  }
+
+  private saveCareer(state: GameState, operations: StoreOperation[] = []): Promise<SaveResult> {
+    const pending = this.pendingProgress.splice(0);
+    const checkpoints = pending.flatMap(({ clearCheckpoint }) => clearCheckpoint?.() ?? []);
+    return this.saves.save(state, [...operations, ...checkpoints], pending.map(({ progress }) => progress));
   }
 
   /** Saves the current career right now, whatever the autosave setting says. */
   saveNow(): Promise<SaveResult> {
-    this.discardPendingSave();
+    this.cancelPendingAutosave();
     const state = this.state();
-    return state ? this.saves.save(state) : Promise.resolve({ ok: true });
+    return state ? this.saveCareer(state) : Promise.resolve({ ok: true });
   }
 
   /** Convenience lookup helpers. */

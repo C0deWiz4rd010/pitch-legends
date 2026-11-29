@@ -210,11 +210,27 @@ export function startDraft(state: LegendsState, weekKey: string): { ok: boolean;
     picks: positions.map((position, slotIndex) => ({
       slotIndex,
       chosenId: null,
-      options: Array.from({ length: 5 }, (_, option) => createCard(state.seed, hash32(`${id}|${slotIndex}|${option}`), drawTier(rng, DRAFT_ODDS), { position: position as Position, prefix: `draft-${slotIndex}-${option}` })),
+      options: Array.from({ length: 5 }, (_, option) => createCard(state.seed, hash32(`${id}|${slotIndex}|${option}`), drawTier(rng, DRAFT_ODDS), { position, prefix: `draft-${slotIndex}-${option}` })),
     })),
   };
   state.draft = draft;
   return { ok: true };
+}
+
+/** Older drafts could generate goalkeepers for outfield slots missing from the pack position pool. */
+export function repairDraftPositions(state: LegendsState): void {
+  const draft = state.draft;
+  if (!draft) return;
+  const positions = slotPositions(draft.formationId);
+  for (const pick of draft.picks) {
+    const position = positions[pick.slotIndex];
+    if (!position || position === 'GK') continue;
+    for (const card of pick.options) {
+      if (card.player.position !== 'GK') continue;
+      const repaired = createCard(state.seed, card.acquiredAt, card.tier, { position });
+      card.player = { ...repaired.player, id: card.player.id };
+    }
+  }
 }
 
 export function draftPick(state: LegendsState, slotIndex: number, cardId: string): boolean {

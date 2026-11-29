@@ -86,7 +86,7 @@ export class SaveService {
     return this.store.get(CORRUPT_BACKUP_KEY);
   }
 
-  save(state: GameState, extra: StoreOperation[] = [], progress?: ProfileProgress): Promise<SaveResult> {
+  save(state: GameState, extra: StoreOperation[] = [], progress: readonly ProfileProgress[] = []): Promise<SaveResult> {
     let json: string;
     try {
       json = JSON.stringify(state);
@@ -96,8 +96,8 @@ export class SaveService {
     return this.persistTogether([{ key: CAREER_KEY, value: json }, ...extra], progress);
   }
 
-  persistTogether(operations: readonly StoreOperation[], progress?: ProfileProgress): Promise<SaveResult> {
-    return this.meta.recordTogether(progress?.events ?? [], operations, progress?.receipt);
+  persistTogether(operations: readonly StoreOperation[], progress: readonly ProfileProgress[] = []): Promise<SaveResult> {
+    return this.meta.recordProgress(progress, operations);
   }
 
   /** Deletes the career and its checkpoint; backups stay until a new career has been saved. */

@@ -1,6 +1,8 @@
 import { expect, Page, test } from '@playwright/test';
+import { createNewGame } from '../src/app/data/generators';
+import type { MetaState } from '../src/app/models/meta.model';
 import type { GameState } from '../src/app/models/game.model';
-import { readStore, resetStorage } from './storage';
+import { readStore, resetStorage, seedStore } from './storage';
 
 async function openTraining(page: Page): Promise<void> {
   await page.goto('/');
@@ -90,4 +92,47 @@ test('an optional practice grade updates the forecast and only settles when the 
   await expect.poll(async () => (await career())?.trainingWeek.slotsUsed).toBe(1);
   expect((await career())?.trainingWeek.completedSessions[0].plan.practiceScore).toBe(6);
   await expect(page.locator('.session-card.completed')).toContainText(/note S|grade S/i);
+});
+
+test('manual career saving keeps training and a match in sync with the profile', async ({ page }) => {
+  test.setTimeout(90_000);
+  page.setDefaultTimeout(15_000);
+  const careerKey = 'pitch-legends:save:v6';
+  const metaKey = 'pitch-legends:meta:v1';
+  const game = createNewGame({ managerName: 'Manual Save QA', clubName: 'Continuity FC', seed: 3107 });
+  game.settings.autoSave = false;
+  await page.goto('/');
+  await resetStorage(page);
+  await seedStore(page, careerKey, game);
+  await page.goto('/training');
+  const train = async () => {
+    await page.locator('.program-action button').click();
+    await page.locator('.target-player:not([disabled])').first().click();
+    await page.locator('.execute-button').click();
+    await expect(page.locator('.session-card.completed')).toHaveCount(1);
+  };
+
+  await train();
+  await page.reload();
+  await expect(page.locator('.training-workspace')).toBeVisible();
+  await expect(page.locator('.session-card.completed')).toHaveCount(0);
+  expect((await readStore<MetaState>(page, metaKey))?.counters['trainings'] ?? 0).toBe(0);
+
+  await train();
+  await page.locator('nav a[href="/match"]').first().click();
+  await page.getByRole('button', { name: 'SIM', exact: true }).click();
+  await page.getByRole('button', { name: /anpfiff|kick off/i }).click();
+  await expect(page.locator('.report-tabs')).toBeVisible({ timeout: 45_000 });
+  await page.getByRole('button', { name: /karriere fortsetzen|continue career/i }).click();
+  await expect(page.locator('.match-stage')).toBeVisible({ timeout: 20_000 });
+  const unsaved = await readStore<GameState>(page, careerKey);
+  expect(unsaved?.results).toHaveLength(0);
+  expect((await readStore<MetaState>(page, metaKey))?.counters['matches'] ?? 0).toBe(0);
+  await page.locator('nav a[href="/settings"]').first().click();
+  await page.getByRole('button', { name: /jetzt speichern|save now/i }).click();
+  await expect.poll(async () => (await readStore<GameState>(page, careerKey))?.results.length).toBe(1);
+  await page.reload();
+  const profile = await readStore<MetaState>(page, metaKey);
+  expect(profile?.counters['trainings']).toBe(1);
+  expect(profile?.counters['matches']).toBe(1);
 });

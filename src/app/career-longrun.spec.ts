@@ -159,7 +159,8 @@ describe('Career long run: ten seasons without a human', () => {
     expect(mostOpen).toBeLessThanOrEqual(3);
     // Requests are rare: well under three a season on average, and never in clusters.
     expect(requestsMade).toBeLessThanOrEqual(30);
-    // The meta layer followed the whole decade: every season and every match of the managed club was counted, once.
+    // This run uses manual saving. Settle the decade before checking its profile progress.
+    expect((await gs.saveNow()).ok).toBe(true);
     const meta = TestBed.inject(MetaService).state();
     expect(meta.counters['seasons']).toBe(10);
     expect(meta.counters['matches']).toBeGreaterThanOrEqual(150);

@@ -2,10 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import { PACKS, TIER_ORDER, createCard, packTiers, tierForOverall } from './core/legends/cards';
 import {
   DRAFT_ROUNDS, RIVALS_SEASON_MATCHES, applyDraftResult, applyRivalsResult, buyPack, claimDraftReward, claimTask, createLegendsState,
-  dayKey, draftPick, draftTeam, ensureTasks, openPack, ownTeam, progressTask, rivalsOpponent, sellCards, setSlot, startDraft, submitSbc,
+  dayKey, draftPick, draftTeam, ensureTasks, openPack, ownTeam, progressTask, repairDraftPositions, rivalsOpponent, sellCards, setSlot, startDraft, submitSbc,
   suggestSbc, surplusDuplicates, weekKey,
 } from './core/legends/legends-engine';
-import { playerChemistry, squadView } from './core/legends/squad';
+import { playerChemistry, slotPositions, squadView } from './core/legends/squad';
 import { LEGENDS_STORAGE_KEY, LegendsService } from './core/services/legends.service';
 import { CardTier, LegendsState } from './models/legends.model';
 
@@ -118,7 +118,9 @@ describe('Legends Team', () => {
     expect(startDraft(state, '2026-W40')).toEqual({ ok: false, reason: 'running' });
     const draft = state.draft!;
     expect(draft.picks).toHaveLength(11);
+    const positions = slotPositions(draft.formationId);
     for (const pick of draft.picks) {
+      expect(pick.options.every((card) => card.player.position === positions[pick.slotIndex])).toBe(true);
       const choice = pick.options.find((card) => draftPick(state, pick.slotIndex, card.id));
       expect(choice).toBeTruthy();
     }
@@ -130,6 +132,27 @@ describe('Legends Team', () => {
     expect(claimDraftReward(state)).toEqual({ coins: 6000, pack: 'premium' });
     expect(state.coins).toBe(coins + 6000);
     expect(claimDraftReward(state)).toBeNull();
+  });
+
+  it('repairs a blocked draft while preserving its picks and card identities', () => {
+    const state = fresh();
+    expect(startDraft(state, '2026-W40').ok).toBe(true);
+    const draft = state.draft!;
+    for (const pick of draft.picks) {
+      expect(pick.options.some((card) => draftPick(state, pick.slotIndex, card.id))).toBe(true);
+    }
+    const pick = draft.picks.find(({ slotIndex }) => slotPositions(draft.formationId)[slotIndex] === 'LCB')!;
+    const chosen = pick.options.find((card) => card.id === pick.chosenId)!;
+    const expected = structuredClone(chosen);
+    chosen.player.position = 'GK';
+    chosen.player.positionGroup = 'GK';
+    expect(draftTeam(state)!.players.filter((player) => player.positionGroup === 'GK')).toHaveLength(2);
+    repairDraftPositions(state);
+    repairDraftPositions(state);
+    expect(chosen).toEqual(expected);
+    expect(pick.chosenId).toBe(expected.id);
+    expect(draft.round).toBe(1);
+    expect(draftTeam(state)!.players.filter((player) => player.positionGroup === 'GK')).toHaveLength(1);
   });
 
   it('renews daily and weekly tasks by date and pays them once', () => {

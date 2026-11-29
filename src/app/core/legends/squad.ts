@@ -1,6 +1,7 @@
 import { autoFillLineup } from '../../data/generators';
 import { createFormation, FORMATION_TEMPLATES } from '../../data/formations';
 import { emptyTeamFinance } from '../../models/career.model';
+import type { Position } from '../../models/enums';
 import { LegendsCard, LegendsSquad, LegendsState } from '../../models/legends.model';
 import { Player } from '../../models/player.model';
 import { defaultTactics } from '../../models/tactics.model';
@@ -12,7 +13,7 @@ import { createClubVisualIdentity, hash32 } from '../visual-identity';
 
 export const LEGENDS_FORMATIONS = FORMATION_TEMPLATES.map((template) => ({ id: template.id, name: template.name }));
 
-export function slotPositions(formationId: string): string[] {
+export function slotPositions(formationId: string): Position[] {
   const template = FORMATION_TEMPLATES.find((candidate) => candidate.id === formationId) ?? FORMATION_TEMPLATES[0];
   return template.slots.map((slot) => slot.position);
 }

@@ -37,13 +37,12 @@ export class MatchCheckpointService {
         !value.ball ||
         !Array.isArray(value.actors) ||
         !value.safeSnapshot ||
-        !value.runtime ||
-        (fixtureId && value.fixtureId !== fixtureId)
+        !value.runtime
       ) {
         this.clear();
         return null;
       }
-      return value as MatchCheckpoint;
+      return fixtureId && value.fixtureId !== fixtureId ? null : value as MatchCheckpoint;
     } catch {
       this.clear();
       return null;
@@ -82,7 +81,9 @@ export class MatchCheckpointService {
    * Drops any outstanding checkpoint and returns the operations that delete the stored one,
    * to be written in the same transaction as the career that records the finished match.
    */
-  takeClearOperations(): StoreOperation[] {
+  takeClearOperations(fixtureId?: string): StoreOperation[] {
+    // A deferred manual save may follow the start of a different match.
+    if (fixtureId && (this.pending ?? this.load())?.fixtureId !== fixtureId) return [];
     this.cancelPending();
     return [MATCH_CHECKPOINT_KEY, LEGACY_MATCH_CHECKPOINT_KEY].map((key) => ({ key, value: null }));
   }

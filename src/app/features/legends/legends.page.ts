@@ -1,7 +1,7 @@
 import { AppearancePickerComponent } from '../../shared/components/appearance-picker.component';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { LegendsService } from '../../core/services/legends.service';
 import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
@@ -57,7 +57,9 @@ export class LegendsPage {
     { key: 'draft', de: 'DRAFT', en: 'DRAFT' },
   ];
 
-  protected readonly tab = signal<LegendsTab>('hub');
+  protected readonly tab = signal<LegendsTab>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'draft' ? 'draft' : 'hub',
+  );
   protected readonly clubName = signal('');
   protected readonly message = signal('');
   protected readonly selectedSlot = signal<number | null>(null);
@@ -129,7 +131,6 @@ export class LegendsPage {
 
   constructor() {
     if (this.legends.hasClub()) this.legends.refreshTasks();
-    if (this.legends.lastReport()) this.tab.set('hub');
   }
 
   protected text(de: string, en: string): string { return this.i18n.pick(de, en); }

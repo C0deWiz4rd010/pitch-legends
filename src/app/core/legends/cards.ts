@@ -67,7 +67,9 @@ function basePlayer(seed: number, tier: CardTier, index: number, position?: Posi
   const rng = new Rng(hash32(`${seed}|base|${tier}|${index}|${position ?? ''}`));
   const total = POSITIONS.reduce((sum, entry) => sum + entry.weight, 0);
   let roll = rng.next() * total;
-  const slot = position ? POSITIONS.find((entry) => entry.position === position) ?? POSITIONS[0] : POSITIONS.find((entry) => (roll -= entry.weight) <= 0) ?? POSITIONS[0];
+  const slot = position
+    ? POSITIONS.find((entry) => entry.position === position) ?? { position, alts: [] }
+    : POSITIONS.find((entry) => (roll -= entry.weight) <= 0) ?? POSITIONS[0];
   const [min, max] = TIER_RANGES[tier];
   const target = tier === 'legend' ? rng.int(83, 87) : rng.int(min, max);
   const player = generatePlayer(rng, slot.position, slot.alts, target, rng.int(1, 40), `legends-${tier}-${index}`, seed);

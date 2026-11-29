@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import type { UrlTree } from '@angular/router';
 import { MatchResult, MatchWeather } from '../../models/match.model';
 import { Team } from '../../models/team.model';
 
@@ -11,7 +12,7 @@ export interface ExhibitionRequest {
   seed: number;
   title: { de: string; en: string };
   /** Where the "continue" button leads after the match. */
-  returnUrl: string;
+  returnUrl: string | UrlTree;
   returnLabel: { de: string; en: string };
   knockout?: boolean;
   weather?: MatchWeather;

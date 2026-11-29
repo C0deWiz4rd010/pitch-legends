@@ -410,6 +410,13 @@ export class TrainingPage {
     let result: TrainingExecutionResult = { ok: false, errors: ['plan-invalid'], sessions: [] };
     this.gs.mutate((draft) => result = this.training.executePlan(draft, this.plans()));
     if (result.ok) {
+      const state = this.gs.game()!;
+      for (const session of result.sessions) {
+        this.gs.queueProgress({
+          events: [{ type: 'training' }],
+          receipt: `career:${state.world.seed}:${state.createdAt}:${state.trainingWeek.season}:training:${state.trainingWeek.week}:${session.plan.slot}`,
+        });
+      }
       this.plans.set([]);
       this.revealedIds.set(new Set());
       this.feedback.set(this.text('Wochenplan erfolgreich ausgeführt.', 'Weekly plan completed successfully.'));

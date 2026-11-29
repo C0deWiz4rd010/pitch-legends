@@ -10,7 +10,7 @@ const RECEIPT_LIMIT = 4096;
 
 export interface ProfileProgress {
   events: readonly MetaEvent[];
-  receipt: string;
+  receipt?: string;
 }
 
 export interface MetaToast {
@@ -58,11 +58,23 @@ export class MetaService {
 
   /** Settles profile facts and their source save in the same transaction. */
   recordTogether(events: readonly MetaEvent[], operations: readonly StoreOperation[] = [], receipt?: string): Promise<SaveResult> {
+    return this.recordProgress([{ events, receipt }], operations);
+  }
+
+  /** Records all facts covered by a single source save, keeping each receipt independently idempotent. */
+  recordProgress(progress: readonly ProfileProgress[], operations: readonly StoreOperation[]): Promise<SaveResult> {
     const current = this.stateSignal();
-    if (!events.length || receipt && current.receipts?.includes(receipt)) return this.persistTogether(operations);
-    const meta = structuredClone(current);
-    const outcomes = events.map((event) => applyMetaEvent(meta, event));
-    if (receipt) meta.receipts = [...(meta.receipts ?? []), receipt].slice(-RECEIPT_LIMIT);
+    let meta: MetaState | undefined;
+    const outcomes: ReturnType<typeof applyMetaEvent>[] = [];
+    for (const { events, receipt } of progress) {
+      const receipts = (meta ?? current).receipts;
+      if (!events.length || (receipt && receipts?.includes(receipt))) continue;
+      meta ??= structuredClone(current);
+      for (const event of events) outcomes.push(applyMetaEvent(meta, event));
+      if (receipt) (meta.receipts ??= []).push(receipt);
+    }
+    if (!meta) return this.persistTogether(operations);
+    if (meta.receipts) meta.receipts = meta.receipts.slice(-RECEIPT_LIMIT);
     this.stateSignal.set(meta);
     const toasts: MetaToast[] = [
       ...outcomes.flatMap((outcome) => outcome.unlocked).map((def) => ({ id: ++this.toastSerial, kind: 'achievement' as const, title: def.name, text: def.text })),

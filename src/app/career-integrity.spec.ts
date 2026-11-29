@@ -110,6 +110,38 @@ describe('Career season integrity', () => {
     expect(TestBed.inject(MetaService).state().counters['matches']).toBe(1);
   });
 
+  it('defers profile progress and checkpoint removal until a manual career save', async () => {
+    const meta = TestBed.inject(MetaService);
+    const game = gs.game()!;
+    const progress = {
+      events: [{ type: 'training' as const }],
+      receipt: 'training-from-this-career',
+    };
+    gs.queueProgress(progress);
+    gs.queueProgress(progress);
+    await saves.store.set(MATCH_CHECKPOINT_KEY, 'pending');
+    const clear = vi.fn(() => [{ key: MATCH_CHECKPOINT_KEY, value: null }]);
+    const result = season.simulatePlayerMatch()!;
+
+    expect(game.settings.autoSave).toBe(false);
+    expect(await season.commitWeek(result, clear)).toBe(true);
+    await gs.flushSave();
+    expect(gs.currentWeek()).toBe(2);
+    expect(JSON.parse(saves.store.get(CAREER_KEY)!).results).toHaveLength(0);
+    expect(meta.state().counters['matches']).toBeUndefined();
+    expect(meta.state().counters['trainings']).toBeUndefined();
+    expect(saves.store.get(MATCH_CHECKPOINT_KEY)).toBe('pending');
+    expect(clear).not.toHaveBeenCalled();
+
+    expect((await gs.saveNow()).ok).toBe(true);
+    expect(JSON.parse(saves.store.get(CAREER_KEY)!).results[0].fixtureId).toBe(result.fixtureId);
+    expect(JSON.parse(saves.store.get(META_STORAGE_KEY)!).counters).toMatchObject({ matches: 1, trainings: 1 });
+    expect(saves.store.get(MATCH_CHECKPOINT_KEY)).toBeNull();
+    expect(clear).toHaveBeenCalledTimes(1);
+    expect((await gs.saveNow()).ok).toBe(true);
+    expect(meta.state().counters).toMatchObject({ matches: 1, trainings: 1 });
+  });
+
   it('rejects a stale season result even when its opponents match the new fixture', async () => {
     const result = season.simulatePlayerMatch()!;
     gs.mutate((draft) => { draft.league.fixtures.forEach((fixture) => { fixture.played = true; }); });
