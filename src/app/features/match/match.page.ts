@@ -1025,8 +1025,8 @@ export class MatchPage implements OnDestroy {
   }
 
   /**
-   * New goals, cards, substitutions and injuries become captions, one after the other. The loop does not run this during a
-   * goal replay, so the scorer's caption comes up once the replay is over.
+   * Goals, cards, substitutions and injuries are queued as captions. Signature activations get a brief caption
+   * when the picture is otherwise clear. The scorer's caption waits until the goal replay is over.
    */
   private queueLowerThirds(timestamp: number): void {
     const match = this.arcade;

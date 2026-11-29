@@ -1,6 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ANTICIPATION_DRILL, anticipationUnlocked, centreBackFocus } from '../../core/rpg/centre-back-development';
+import {
+  PRACTICE_ROUNDS,
+  PracticeLane,
+  practiceFor,
+  practiceGrade,
+  practiceMultiplier,
+  practiceRounds,
+} from '../../core/rpg/optional-training';
 import { acuteChronicRatio, loadZone, LoadZone } from '../../core/rpg/training-rules';
 import { TrainingTemplate } from '../../core/rpg/weekly-training';
 import { playerName } from '../../core/ratings';
@@ -23,6 +31,7 @@ import {
 } from '../../models/game.model';
 import { Player } from '../../models/player.model';
 import { PlayerPortraitComponent } from '../../shared/components/player-portrait.component';
+import { ModalDirective } from '../../shared/modal.directive';
 import { ratingColor } from '../../shared/rating-color';
 
 type TrainingTab = 'programs' | 'schedule' | 'players';
@@ -30,7 +39,7 @@ type PlayerFilter = 'ALL' | PositionGroup;
 
 @Component({
   selector: 'app-training',
-  imports: [PlayerPortraitComponent, RouterLink],
+  imports: [ModalDirective, PlayerPortraitComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './training.page.html',
   styleUrl: './training.page.scss',
@@ -56,6 +65,24 @@ export class TrainingPage {
   /** Players whose result card has been turned over. */
   protected readonly revealedIds = signal<ReadonlySet<string>>(new Set());
   protected readonly dragging = signal<string | null>(null);
+  protected readonly practiceFor = practiceFor;
+  protected readonly practiceGrade = practiceGrade;
+  protected readonly practiceLanes = [0, 1, 2] as const;
+  protected readonly practiceLaneNames = [
+    ['Links', 'Left'],
+    ['Mitte', 'Centre'],
+    ['Rechts', 'Right'],
+  ] as const;
+  protected readonly practiceCount = PRACTICE_ROUNDS;
+  protected readonly practice = signal<{
+    plan: TrainingSessionPlan;
+    seed: number;
+    exercise: NonNullable<ReturnType<typeof practiceFor>>;
+    rounds: ReturnType<typeof practiceRounds>;
+  } | null>(null);
+  protected readonly practiceStep = signal(0);
+  protected readonly practiceScore = signal(0);
+  protected readonly practiceAnswer = signal<PracticeLane | null>(null);
 
   protected readonly team = computed(() => this.gs.playerTeam());
   protected readonly trainingGround = computed(() => this.team()?.facilities.trainingGround ?? 1);
@@ -331,6 +358,49 @@ export class TrainingPage {
     return this.selectedPlan()?.targetIds.includes(playerId) ?? false;
   }
 
+  protected startPractice(plan: TrainingSessionPlan): void {
+    const exercise = practiceFor(plan);
+    const session = this.sessionPreview(plan);
+    if (!exercise || !session?.valid) return;
+    this.practiceStep.set(0);
+    this.practiceScore.set(0);
+    this.practiceAnswer.set(null);
+    this.practice.set({ plan, seed: session.seed, exercise, rounds: practiceRounds(exercise, session.seed, plan.targetIds[0]) });
+  }
+
+  protected answerPractice(lane: PracticeLane): void {
+    const round = this.practice()?.rounds[this.practiceStep()];
+    if (!round || this.practiceAnswer() !== null) return;
+    this.practiceAnswer.set(lane);
+    if (lane === round.best) this.practiceScore.update((score) => score + 1);
+  }
+
+  protected nextPracticeRound(): void {
+    if (this.practiceAnswer() === null) return;
+    this.practiceStep.update((step) => step + 1);
+    this.practiceAnswer.set(null);
+  }
+
+  protected closePractice(): void {
+    this.practice.set(null);
+  }
+
+  protected applyPractice(): void {
+    const practice = this.practice();
+    if (!practice || this.practiceStep() !== PRACTICE_ROUNDS) return;
+    const plan = this.planFor(practice.plan.slot);
+    const session = plan ? this.sessionPreview(plan) : undefined;
+    if (plan === practice.plan && session?.valid && session.seed === practice.seed) {
+      const practiceScore = Math.max(this.practiceScore(), plan.practiceScore ?? 0);
+      this.updatePlan(plan.slot, (current) => ({ ...current, practiceScore }));
+    }
+    this.closePractice();
+  }
+
+  protected practiceBonus(plan: TrainingSessionPlan, practiceScore = plan.practiceScore): number {
+    return Math.round((practiceMultiplier({ ...plan, practiceScore }) - 1) * 100);
+  }
+
   protected execute(): void {
     const currentPreview = this.preview();
     if (!currentPreview.valid) {
@@ -421,7 +491,15 @@ export class TrainingPage {
   }
 
   private updatePlan(slot: number, update: (plan: TrainingSessionPlan) => TrainingSessionPlan): void {
-    this.plans.update((plans) => plans.map((plan) => plan.slot === slot ? update(plan) : plan));
+    this.plans.update((plans) => plans.map((plan) => {
+      if (plan.slot !== slot) return plan;
+      const next = update(plan);
+      if (next.drillId !== plan.drillId || next.scope !== plan.scope || next.intensity !== plan.intensity ||
+          next.targetIds.length !== plan.targetIds.length || next.targetIds.some((id, index) => id !== plan.targetIds[index])) {
+        delete next.practiceScore;
+      }
+      return next;
+    }));
     this.feedback.set('');
   }
 }

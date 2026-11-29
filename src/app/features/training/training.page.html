@@ -83,7 +83,7 @@
             <button class="session-card completed" type="button">
               <span class="session-number">0{{ slot + 1 }}</span>
               <i>{{ drill(result.plan.drillId)?.icon }}</i>
-              <div><b>{{ drillName(drill(result.plan.drillId)!) }}</b><small>✓ {{ text('ABGESCHLOSSEN', 'COMPLETED') }} · {{ result.players.length }} {{ text('SPIELER', 'PLAYERS') }}</small></div>
+              <div><b>{{ drillName(drill(result.plan.drillId)!) }}</b><small>✓ {{ text('ABGESCHLOSSEN', 'COMPLETED') }} · {{ result.players.length }} {{ text('SPIELER', 'PLAYERS') }}@if (result.plan.practiceScore !== undefined) { · {{ text('Note', 'Grade') }} {{ practiceGrade(result.plan.practiceScore) }} }</small></div>
             </button>
           } @else if (planFor(slot); as plan) {
             <button class="session-card" [class.active]="selectedSlot() === slot" [class.drop]="dragging()" [class.invalid]="!sessionPreview(plan)?.valid" type="button" (click)="chooseSlot(slot)" (dragover)="allowDrop($event)" (drop)="dropOnSlot($event, slot)">
@@ -121,6 +121,18 @@
             <label><span>{{ text('INTENSITÄT', 'INTENSITY') }}</span><select [disabled]="drill(plan.drillId)?.focus === 'recovery'" [value]="plan.intensity" (change)="setIntensity($any($event.target).value)">@for (value of intensities; track value) { <option [value]="value">{{ intensityLabel(value) }}</option> }</select></label>
           </div>
           @if (sessionPreview(plan); as session) {
+            @if (practiceFor(plan)) {
+              <div class="practice-actions">
+                <button type="button" class="btn btn--ghost" [disabled]="!session.valid" (click)="startPractice(plan)">
+                  {{ text('Praxisdrill spielen', 'Play practice drill') }}
+                </button>
+                @if (plan.practiceScore !== undefined) {
+                  <span role="status">{{ text('Note', 'Grade') }} {{ practiceGrade(plan.practiceScore) }} · +{{ practiceBonus(plan) }} %</span>
+                } @else {
+                  <span>{{ text('Optional · bis zu 20 % Bonus', 'Optional · up to 20% bonus') }}</span>
+                }
+              </div>
+            }
             <div class="forecast-grid">
               <div><span>XP</span><b>{{ session.players.length ? session.players[0].xpMin + '–' + session.players[0].xpMax : '—' }}</b><small>{{ text('PRO SPIELER', 'PER PLAYER') }}</small></div>
               <div><span>{{ text('FITNESS', 'FITNESS') }}</span><b>{{ session.players.length ? session.players[0].fitnessDelta : '—' }}</b><small>{{ intensityLabel(plan.intensity) }}</small></div>
@@ -183,3 +195,44 @@
 
   <div class="mobile-execute"><button class="btn btn--primary" [disabled]="!preview().valid" (click)="execute()">▶ {{ text('PLAN AUSFÜHREN', 'EXECUTE PLAN') }} · {{ plans().length }}</button></div>
 </section>
+
+<dialog class="practice-dialog" appModal [appModalOpen]="practice() !== null"
+  aria-labelledby="practice-heading" (dismiss)="closePractice()" (cancel)="$event.preventDefault(); closePractice()">
+  @if (practice(); as activity) {
+    <h2 id="practice-heading">{{ text(activity.exercise.title[0], activity.exercise.title[1]) }}</h2>
+    @if (activity.rounds[practiceStep()]; as round) {
+      <p>{{ text(activity.exercise.instruction[0], activity.exercise.instruction[1]) }}</p>
+      <p>{{ text('Situation', 'Situation') }} {{ practiceStep() + 1 }}/{{ practiceCount }}</p>
+      <div class="practice-lanes">
+        @for (lane of practiceLanes; track lane) {
+          <button type="button" class="btn btn--ghost" [attr.aria-disabled]="practiceAnswer() !== null"
+            [class.practice-correct]="practiceAnswer() !== null && round.best === lane"
+            (click)="answerPractice(lane)">
+            <strong>{{ text(practiceLaneNames[lane][0], practiceLaneNames[lane][1]) }}</strong>
+            <span>{{ text(round.lanes[lane][0], round.lanes[lane][1]) }}</span>
+          </button>
+        }
+      </div>
+      <p role="status" class="practice-feedback">
+        @if (practiceAnswer() === round.best) {
+          {{ text('Richtig!', 'Correct!') }}
+        } @else if (practiceAnswer() !== null) {
+          {{ text('Beste Wahl', 'Best choice') }} · {{ text(practiceLaneNames[round.best][0], practiceLaneNames[round.best][1]) }}
+        }
+      </p>
+    } @else {
+      <p role="status">{{ practiceScore() }}/{{ practiceCount }} {{ text('richtig', 'correct') }} · {{ text('Note', 'Grade') }} {{ practiceGrade(practiceScore()) }}</p>
+      <p>+{{ practiceBonus(activity.plan, practiceScore()) }} % {{ text('auf XP, Wachstumschance und Meisterschaft der Einheit.', 'to session XP, growth chance and mastery.') }}</p>
+    }
+    <footer>
+      <button type="button" class="btn btn--ghost" (click)="closePractice()">{{ text('Schließen', 'Close') }}</button>
+      @if (practiceStep() === practiceCount) {
+        <button type="button" class="btn btn--primary" (click)="applyPractice()">{{ text('Ergebnis übernehmen', 'Apply result') }}</button>
+      } @else {
+        <button type="button" class="btn btn--primary" [attr.aria-disabled]="practiceAnswer() === null" (click)="nextPracticeRound()">
+          {{ practiceStep() + 1 === practiceCount ? text('Auswertung', 'See result') : text('Weiter', 'Next') }}
+        </button>
+      }
+    </footer>
+  }
+</dialog>

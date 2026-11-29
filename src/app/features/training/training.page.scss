@@ -99,3 +99,19 @@
 @keyframes reveal-pop { from { transform: scale(.6); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .week-results article .reveal, .reveal-in { animation: none; } }
 
+
+.practice-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.practice-actions span { color: var(--muted); font-size: 12px; }
+.practice-dialog { width: min(560px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 20px; color: var(--text); background: var(--bg-900); border: 1px solid var(--border); border-radius: 12px; }
+.practice-dialog::backdrop { background: rgb(0 0 0 / 70%); }
+.practice-dialog h2 { margin: 0; }
+.practice-dialog p { margin: 10px 0; }
+.practice-lanes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+.practice-lanes button { display: grid; align-content: start; gap: 5px; min-width: 0; text-align: start; white-space: normal; overflow-wrap: anywhere; }
+.practice-lanes button.practice-correct { color: var(--accent); border-color: var(--accent); }
+.practice-feedback { min-height: 1.4em; }
+.practice-dialog footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.practice-dialog footer [aria-disabled='true'] { opacity: .5; }
+@media (max-width: 470px) {
+  .practice-lanes { grid-template-columns: 1fr; }
+}

@@ -81,6 +81,8 @@ export interface TrainingSessionPlan {
   targetIds: string[];
   /** Result of the optional self-played drill; scales XP, growth and mastery. Omitted counts as B. */
   grade?: TrainingGrade;
+  /** Correct decisions in the optional individual practice. */
+  practiceScore?: number;
 }
 
 export type TrainingGrade = 'S' | 'A' | 'B' | 'C';

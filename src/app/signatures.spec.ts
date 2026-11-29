@@ -9,6 +9,8 @@ import { createNewGame } from './data/generators';
 import { ARCHETYPES_BY_GROUP } from './data/talents';
 import { Rarity } from './data/rarity';
 import { SIGNATURES, getSignature, signaturesFor } from './data/signatures';
+import { playerName } from './core/ratings';
+import { lowerThirdFor } from './features/match/lower-third';
 import { MatchConfig } from './models/match.model';
 import { Player, PlayerArchetype, SignatureState } from './models/player.model';
 
@@ -133,7 +135,11 @@ describe('Signature abilities', () => {
       advance(60 * 12);
       internals.fireSignature('ballWon', actor, null);
       expect(flags()).toBeTruthy();
-      expect(match.events.some((event) => event.messageKey === 'match.signature' && event.playerId === actor.player.id)).toBe(true);
+      const emitted = match.events.filter((event) => event.messageKey === 'match.signature' && event.playerId === actor.player.id);
+      expect(emitted).toHaveLength(2);
+      expect(lowerThirdFor(emitted[0], {
+        pick: (_de, en) => en, teamName: () => '', score: '0:0', shots: [],
+      })).toMatchObject({ kind: 'signature', side: 'home', title: playerName(actor.player), detail: withSignature('comet').name[1] });
     });
 
     it('honours the extra condition of an event trigger', () => {

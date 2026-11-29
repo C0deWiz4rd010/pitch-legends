@@ -3,12 +3,12 @@ import { inheritQuirk, tameQuirks } from '../rpg/quirks';
 import { buildStatBlock, resolveHook } from '../rpg/stat-block';
 import { Injectable, inject } from '@angular/core';
 import { ANTICIPATION_DRILL } from '../rpg/centre-back-development';
+import { practiceMultiplier } from '../rpg/optional-training';
 import { draftTrainingTemplate, TrainingTemplate } from '../rpg/weekly-training';
 import { addPositionExperience, hasYouthMentor } from '../rpg/youth-development';
 import { AttributeKey } from '../../models/enums';
 import {
   GameState,
-  TrainingGrade,
   TrainingIntensity,
   TrainingPlayerResult,
   TrainingScope,
@@ -22,7 +22,6 @@ import { applyAttributeGrowth, previewAttributeGrowth } from '../rpg/attribute-g
 import {
   BASE_MASTERY,
   CORE_ATTRIBUTE,
-  GRADE_MULTIPLIER,
   INTENSITY_MASTERY,
   LoadZone,
   MENTORING_XP,
@@ -408,7 +407,7 @@ export class TrainingService {
   }
 
   private masteryGain(plan: TrainingSessionPlan, breakthrough: boolean): number {
-    const grade = GRADE_MULTIPLIER[plan.grade ?? 'B'];
+    const grade = practiceMultiplier(plan);
     return Math.round(BASE_MASTERY * INTENSITY_MASTERY[plan.intensity] * grade * (breakthrough ? 2 : 1) * (plan.scope === 'unit' ? 0.7 : 1));
   }
 
@@ -423,7 +422,7 @@ export class TrainingService {
     const planMultiplier = this.planMultiplier(player, drill.focus);
     const personalityMultiplier = player.personality === 'professional' ? 1.08 : player.personality === 'volatile' ? 0.94 : 1;
     return 30 * (1 + team.facilities.trainingGround * 0.18) * coachingAbility * backroom * (1 + coachingRank * 0.04) * planMultiplier *
-      personalityMultiplier * INTENSITY_XP[plan.intensity] * (plan.scope === 'unit' ? 0.55 : 1) * GRADE_MULTIPLIER[plan.grade ?? 'B'] * (mentored ? MENTORING_XP : 1);
+      personalityMultiplier * INTENSITY_XP[plan.intensity] * (plan.scope === 'unit' ? 0.55 : 1) * practiceMultiplier(plan) * (mentored ? MENTORING_XP : 1);
   }
 
   /** The goalkeeping coach helps keepers, the youth coach the under-22s. */
@@ -435,8 +434,7 @@ export class TrainingService {
 
   private growthChance(player: Player, focus: AttributeKey, facility: number, plan: TrainingSessionPlan, youthDevelopment: number, staffBonus = 0): number {
     const chance = 0.18 + facility * 0.06 + Math.max(-.03, Math.min(.08, (youthDevelopment - 55) / 400)) + staffBonus + (this.planMultiplier(player, focus) > 1 ? 0.08 : 0);
-    const grade: TrainingGrade = plan.grade ?? 'B';
-    return Math.min(0.72, chance * (plan.scope === 'unit' ? 0.65 : 1) * (grade === 'B' ? 1 : GRADE_MULTIPLIER[grade]));
+    return Math.min(0.72, chance * (plan.scope === 'unit' ? 0.65 : 1) * practiceMultiplier(plan));
   }
 
   /** Base 5 %, better grounds and a driven character make it likelier. */

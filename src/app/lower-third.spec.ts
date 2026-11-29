@@ -37,6 +37,17 @@ describe('Lower thirds', () => {
     expect(lowerThirdFor(event({ type: 'injury', params: { player: 'Vieweg' } }), context())).toMatchObject({ kind: 'injury', title: 'Vieweg' });
   });
 
+  it('localizes activation cues and ignores regular or incomplete commentary', () => {
+    const signature = event({ type: 'commentary', messageKey: 'match.signature', params: { player: 'Kok', nameDe: 'Spürhund', nameEn: 'Hound' } });
+    expect(lowerThirdFor(signature, context())).toMatchObject({ kind: 'signature', title: 'Kok', detail: 'Spürhund' });
+    expect(lowerThirdFor(signature, context([], 'en'))).toMatchObject({ kicker: "Signature activated · 34'", detail: 'Hound' });
+    expect(lowerThirdFor(event({ type: 'commentary', messageKey: 'match.ultimate', params: { player: 'Franco' } }), context())).toMatchObject({
+      kind: 'signature', title: 'Franco', detail: 'Ultimate aktiviert',
+    });
+    expect(lowerThirdFor(event({ type: 'commentary', messageKey: 'match.signature' }), context())).toBeNull();
+    expect(lowerThirdFor(event({ type: 'commentary', messageKey: 'match.kickoff' }), context())).toBeNull();
+  });
+
   it('shows nothing for the rest of the match events', () => {
     for (const type of ['kickoff', 'shot', 'save', 'foul', 'chance'] as const) expect(lowerThirdFor(event({ type }), context())).toBeNull();
   });
@@ -71,6 +82,44 @@ describe('Lower third queue', () => {
     expect(queue.current?.title).toBe('Scorer');
     queue.advance(10_500 + up - 1, false);
     expect(queue.current?.title).toBe('Scorer');
+  });
+
+  it('drops extra or late signature cues and shows the next fresh activation after the interval', () => {
+    const queue = new LowerThirdQueue();
+    const signature = (title: string): LowerThird => ({ ...banner(title), kind: 'signature' });
+    queue.push(signature('First'));
+    queue.push(signature('Same frame'));
+    queue.advance(0, false);
+    expect(queue.current?.title).toBe('First');
+    expect(queue.advance(2_600, false)).toBe(true);
+    expect(queue.current).toBeNull();
+    queue.push(signature('Too soon'));
+    expect(queue.advance(4_000, false)).toBe(false);
+    expect(queue.advance(15_000, false)).toBe(false);
+    queue.push(signature('During replay'));
+    expect(queue.advance(15_100, true)).toBe(false);
+    expect(queue.advance(15_200, false)).toBe(false);
+    queue.push(signature('Fresh'));
+    expect(queue.advance(15_300, false)).toBe(true);
+    expect(queue.current?.title).toBe('Fresh');
+  });
+
+  it('gives match incidents priority before painting a signature and while one is visible', () => {
+    const queue = new LowerThirdQueue();
+    const signature: LowerThird = { ...banner('Signature'), kind: 'signature' };
+    queue.push(signature);
+    queue.push(banner('Goal'));
+    queue.push(signature);
+    queue.advance(0, false);
+    expect(queue.current?.title).toBe('Goal');
+    queue.advance(up, false);
+    expect(queue.advance(up + gap, false)).toBe(false);
+    queue.push(signature);
+    queue.advance(8_000, false);
+    expect(queue.current?.kind).toBe('signature');
+    queue.push({ ...banner('Defender'), kind: 'red' });
+    expect(queue.advance(8_500, false)).toBe(true);
+    expect(queue.current?.kind).toBe('red');
   });
 
   it('starts empty again after clear', () => {
