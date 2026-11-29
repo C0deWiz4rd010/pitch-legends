@@ -37,7 +37,7 @@ import { tacticalIntent } from '../football/tactical-intent';
 import { ReplayRing } from '../football/replay-ring';
 import { clamp, Rng, round } from '../util';
 import { createInjury, isPlayerAvailable } from '../injury-engine';
-import { accelerateTowards, turnFacing, turnTowards } from '../football/movement';
+import { accelerateTowards, steerPlayerVelocity, turnFacing, turnTowards } from '../football/movement';
 import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS, actionIsPlaying, isLocomotionAction } from '../football/action-timing';
 import { BALL_RADIUS, collideGoalFrame, integrateBall } from '../football/ball-physics';
 import { ActiveShot, ArcadeActor, ArcadeBall, FIELD_LENGTH, FIELD_WIDTH, FULL_PITCH, GOAL_HEIGHT, GOAL_WIDTH, MATCH_TICK, PITCH, PitchGeometry, SMALL_PITCH, applyPitch, distance, oppositeSide, len2, len3 } from '../football/match-types';
@@ -1087,7 +1087,7 @@ export class ArcadeMatch {
       const gx = goalX - carrier.x, gy = FIELD_WIDTH / 2 - carrier.y, gl = len2(gx, gy) || 1;
       const holdX = carrier.x + gx / gl * 1.9, holdY = carrier.y + gy / gl * 1.9;
       const { facingX, facingY } = actor;
-      this.moveActor(actor, worldX * 0.6 + (holdX - actor.x) * 0.9, input.moveY * 0.6 + (holdY - actor.y) * 0.9, false, dt, 0.78);
+      this.moveActor(actor, worldX * 0.6 + (holdX - actor.x) * 0.9, input.moveY * 0.6 + (holdY - actor.y) * 0.9, false, dt, 0.78, true);
       // Side-steps and backward steps keep the body facing the ball.
       const facing = turnTowards(facingX, facingY, carrier.x - actor.x, carrier.y - actor.y, 12 * dt);
       actor.facingX = facing.x; actor.facingY = facing.y;
@@ -1099,10 +1099,13 @@ export class ArcadeMatch {
     const shielding = !!input.jockey && this.ball.ownerId === actor.player.id;
     const moving = len2(worldX, input.moveY) > 0.1;
     const close = shielding && moving;
-    this.moveActor(actor, worldX, input.moveY, input.sprint && !shielding, dt, close ? T.dribble.closeSpeed : shielding ? 0.62 : 1);
+    this.moveActor(actor, worldX, input.moveY, input.sprint && !shielding, dt, close ? T.dribble.closeSpeed : shielding ? 0.62 : 1, true);
     if (close) turnFacing(actor, worldX, input.moveY, T.dribble.closeTurn * dt);
     // A shielding carrier who stands shows the wide, low stance of a defender with his back to the opponent.
-    this.setAction(actor, close ? 'close-control' : shielding ? 'jockey' : !moving ? 'idle' : input.sprint ? 'sprint' : this.ball.ownerId === actor.player.id ? 'carry' : 'jog');
+    const speed = len2(actor.vx, actor.vy);
+    const sprinting = moving && input.sprint || !moving && actor.action === 'sprint' && speed > 3.8;
+    this.setAction(actor, close ? 'close-control' : shielding ? 'jockey' : speed < 0.15 && !moving ? 'idle'
+      : sprinting ? 'sprint' : this.ball.ownerId === actor.player.id ? 'carry' : 'jog');
     if (input.skill && !this.previousInput.skill) this.performSkill(actor, worldX, input.moveY);
   }
 
@@ -1112,7 +1115,7 @@ export class ArcadeMatch {
     (this.football.recoveryUntil ??= {})[actor.player.id] = this.tick + ticks;
   }
 
-  moveActor(actor: ArcadeActor, dx: number, dy: number, sprint: boolean, dt: number, speedScale = 1): void {
+  moveActor(actor: ArcadeActor, dx: number, dy: number, sprint: boolean, dt: number, speedScale = 1, direct = false): void {
     const recoveringUntil = this.football.recoveryUntil?.[actor.player.id];
     if (recoveringUntil !== undefined && recoveringUntil > this.tick) speedScale *= T.recovery.speed;
     const previousX = actor.x;
@@ -1122,35 +1125,39 @@ export class ArcadeMatch {
     const ny = magnitude > 0.001 ? dy / magnitude : 0;
     const ownsBall = this.ball.ownerId === actor.player.id;
     const targetSpeed = magnitude > 0.05 ? this.maxSpeed(actor, sprint) * Math.min(1, magnitude) * speedScale : 0;
-    const targetVx = nx * targetSpeed;
-    const targetVy = ny * targetSpeed;
     const fitnessPenalty = actor.stamina < 40 ? 0.78 + actor.stamina * 0.0055 : 1;
     const attrs = actor.attrs!;
     const accelerationBase = ARCADE_MATCH_TUNING.acceleration * (0.88 + attrs.pace * 0.0012 + attrs.dribbling * 0.0005) * fitnessPenalty;
     const acceleration = (actor.stats!.hookMask & HOOK_BIT.acceleration) !== 0 ? this.hook(actor, HK.acceleration, accelerationBase) : accelerationBase;
     const braking = ARCADE_MATCH_TUNING.braking * (0.9 + attrs.dribbling * 0.0015);
-    const counterSteering = actor.vx * targetVx + actor.vy * targetVy < 0;
-    const rate = targetSpeed === 0 || counterSteering ? braking : acceleration;
-    if (counterSteering && targetSpeed > 0 && (recoveringUntil === undefined || recoveringUntil <= this.tick)) {
-      // Turning back at speed: the standing leg has to plant first, shorter for a good dribbler.
-      const speedSquared = actor.vx * actor.vx + actor.vy * actor.vy;
-      if (speedSquared > T.turn.minSpeed * T.turn.minSpeed && actor.vx * targetVx + actor.vy * targetVy < -0.5 * Math.sqrt(speedSquared) * targetSpeed) {
-        this.startRecovery(actor, Math.round(T.turn.plantTicks - attrs.dribbling * T.turn.plantPerDribbling));
+    if (direct) steerPlayerVelocity(actor, nx, ny, targetSpeed, acceleration, braking, sprint, ownsBall, dt);
+    else {
+      const targetVx = nx * targetSpeed;
+      const targetVy = ny * targetSpeed;
+      const forward = actor.vx * targetVx + actor.vy * targetVy;
+      const counterSteering = forward < 0;
+      const rate = targetSpeed === 0 || counterSteering ? braking : acceleration;
+      if (counterSteering && (recoveringUntil === undefined || recoveringUntil <= this.tick)) {
+        // AI movement keeps its existing plant and recovery behavior.
+        const speedSquared = actor.vx * actor.vx + actor.vy * actor.vy;
+        if (speedSquared > T.turn.minSpeed * T.turn.minSpeed && forward < -0.5 * Math.sqrt(speedSquared) * targetSpeed) {
+          this.startRecovery(actor, Math.round(T.turn.plantTicks - attrs.dribbling * T.turn.plantPerDribbling));
+        }
       }
+      // Inline form of accelerateTowards: no temporary object for every player and tick.
+      const changeX = targetVx - actor.vx;
+      const changeY = targetVy - actor.vy;
+      const changeLength = Math.sqrt(changeX * changeX + changeY * changeY);
+      const budget = rate * dt;
+      const scale = changeLength > budget ? budget / changeLength : 1;
+      actor.vx += changeX * scale;
+      actor.vy += changeY * scale;
     }
-    // Inline form of accelerateTowards: no temporary object for every player and tick.
-    const changeX = targetVx - actor.vx;
-    const changeY = targetVy - actor.vy;
-    const changeLength = Math.sqrt(changeX * changeX + changeY * changeY);
-    const budget = rate * dt;
-    const scale = changeLength > budget ? budget / changeLength : 1;
-    actor.vx += changeX * scale;
-    actor.vy += changeY * scale;
     if (magnitude > 0.08) {
       // Momentum: the faster a player runs, the wider the turn.
       const speedRatio = clamp(len2(actor.vx, actor.vy) / ARCADE_MATCH_TUNING.sprintMax, 0, 1);
       const turnRate = (11 + attrs.dribbling / 24) * (1 - speedRatio * 0.4) * dt / (sprint ? 1.18 : 1);
-      turnFacing(actor, nx, ny, turnRate);
+      turnFacing(actor, nx, ny, turnRate, direct ? Math.min(1, 22 * dt) : 1);
     }
     actor.x = clamp(actor.x + actor.vx * dt, 0.8, FIELD_LENGTH - 0.8);
     actor.y = clamp(actor.y + actor.vy * dt, 0.8, FIELD_WIDTH - 0.8);
@@ -1404,8 +1411,14 @@ export class ArcadeMatch {
         this.ball.ownerId = null;
       } else {
         const interval = close ? 0.12 : sprinting ? 0.25 : 0.18;
-        if (this.ball.controlledTouch >= interval) {
-          const lead = close ? 0.35 : sprinting ? 0.95 : 0.5;
+        const untilTouch = interval - this.ball.controlledTouch;
+        const early = !close && untilTouch > 0 && this.ball.controlledTouch >= 0.10 && this.isHumanControlled(owner)
+          && len2(
+            this.ball.x - owner.x + (this.ball.vx - owner.vx) * untilTouch,
+            this.ball.y - owner.y + (this.ball.vy - owner.vy) * untilTouch,
+          ) > reach - 0.15;
+        if (untilTouch <= 0 || early) {
+          const lead = close ? 0.35 : early ? 0.45 : sprinting ? 0.95 : 0.5;
           const targetX = owner.x + owner.facingX * lead;
           const targetY = owner.y + owner.facingY * lead;
           const correction = accelerateTowards(this.ball.vx, this.ball.vy,

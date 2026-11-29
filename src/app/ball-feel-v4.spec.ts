@@ -55,16 +55,19 @@ describe('Close control', () => {
 });
 
 describe('Turn inertia', () => {
-  it('plants the standing leg on a turn back at full speed, shorter for a good dribbler', () => {
+  it('brakes through zero before driving in the opposite direction at full sprint', () => {
     const { match, actor } = scene();
     tick(match, { moveX: 1, sprint: true }, 90);
-    expect(speedOf(actor)).toBeGreaterThan(MATCH_TUNING.turn.minSpeed);
-    tick(match, { moveX: -1, sprint: true });
-    const until = match.football.recoveryUntil?.[actor.player.id] ?? 0;
-    const expected = Math.round(MATCH_TUNING.turn.plantTicks - actor.attrs!.dribbling * MATCH_TUNING.turn.plantPerDribbling);
-    expect(until - match.tick).toBe(expected);
-    expect(expected).toBeGreaterThanOrEqual(4);
-    expect(expected).toBeLessThanOrEqual(10);
+    const startingSpeed = actor.vx;
+    expect(startingSpeed).toBeGreaterThan(6);
+    const velocities = Array.from({ length: 36 }, () => {
+      tick(match, { moveX: -1, sprint: true });
+      return actor.vx;
+    });
+    expect(velocities[0]).toBeGreaterThan(startingSpeed - 1);
+    expect(velocities[0]).toBeLessThan(startingSpeed);
+    expect(velocities[velocities.findIndex(vx => vx < 0) - 1]).toBeCloseTo(0, 8);
+    expect(velocities.at(-1)).toBeLessThan(-3);
   });
 
   it('leaves jogging turns and gentle changes of direction alone', () => {

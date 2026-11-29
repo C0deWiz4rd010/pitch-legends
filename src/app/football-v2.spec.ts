@@ -35,9 +35,12 @@ describe('Football 2.0 movement and contact', () => {
     const actor = match.actors.find(item => item.player.id === match.selectedPlayerId)!;
     advance(match, 20, { moveX: -1 });
     expect(actor.facingX).toBeLessThan(-0.99);
-    expect(Math.abs(actor.facingY)).toBeLessThan(0.01);
+    expect(Math.abs(actor.facingY)).toBeLessThan(0.02);
     expect(actor.x).toBeLessThan(40);
     expect(Math.hypot(actor.facingX, actor.facingY)).toBeCloseTo(1, 8);
+    advance(match, 1, { moveX: -1 });
+    expect(actor.facingX).toBe(-1);
+    expect(actor.facingY).toBe(0);
   });
 
   it('reaches ninety percent jogging speed within 280 ms and brakes without sliding', () => {

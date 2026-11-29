@@ -20,9 +20,9 @@ const GOLDEN: Record<string, string> = {
   'auto-rain': 'a496d0c6',
   'auto-small': '22c8fe62',
   'auto-snow': 'e055feaf',
-  'play-assisted': '5b034e88',
-  'play-balanced': '89ccf5a3',
-  'play-manual': '0e5bd5f5',
+  'play-assisted': 'cd0f7f78',
+  'play-balanced': '36eb215e',
+  'play-manual': 'f0963a2d',
 };
 
 type Case = { name: string; config: Partial<MatchConfig>; scripted?: boolean; smallSided?: boolean; ticks?: number };
