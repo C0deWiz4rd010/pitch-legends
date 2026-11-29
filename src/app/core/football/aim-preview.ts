@@ -1,5 +1,5 @@
 import { BALL_RADIUS, integrateBall } from './ball-physics';
-import { CURL_DEADZONE, crossLaunch, passLaunch, passPlan } from './actions/pass';
+import { CURL_DEADZONE, crossLaunch, crossRunner, passLaunch, passPlan } from './actions/pass';
 import { MATCH_TICK } from './match-types';
 import { MATCH_TUNING as T } from './tuning';
 import { HK } from '../rpg/effects';
@@ -35,9 +35,9 @@ export function aimPreview(m: ArcadeMatch): FlightPath | null {
   const power = m.charge(m.actionHeld.lob, 0.8);
   const curl = Math.abs(input.curl) > CURL_DEADZONE ? Math.max(-1, Math.min(1, input.curl)) * direction : 0;
   let dx: number, dy: number, length: number, speed: number, vz: number, spin: number, topspin: number;
-  const runner = m.inCrossingZone(actor) ? m.crossRunner(actor, aimX, aimY) : undefined;
+  const runner = m.inCrossingZone(actor) ? crossRunner(m, actor, aimX, aimY, false, power) : undefined;
   if (runner) {
-    ({ dx, dy, length, speed, vz } = crossLaunch(actor, runner, false, power));
+    ({ dx, dy, length, speed, vz } = crossLaunch(m.ball, runner, false, power));
     const inward = Math.sign(m.attackDirection(actor.side) * (m.pitch.width / 2 - actor.y)) || 1;
     spin = m.hook(actor, HK.curve, 3 * (curl || inward));
     topspin = 0;

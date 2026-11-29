@@ -1242,6 +1242,9 @@ export class ArcadeMatch {
     const aimY = input.aimY;
     const carrier = this.owner();
     const defending = !!carrier && carrier.side !== actor.side;
+    if (carrier && this.football.queuedAction?.receiverId && this.football.queuedAction.receiverId !== carrier.player.id) {
+      this.football.queuedAction = null;
+    }
     const highCushion = carrier === actor && this.ball.z > T.reception.directHeight
       && actor.contact?.dribble && actor.contact.z > T.reception.directHeight;
     const winding = this.football.pendingKick;
@@ -1284,7 +1287,9 @@ export class ArcadeMatch {
           this.football.oneTwoRunnerId = actor.player.id;
           this.football.oneTwoUntilTick = this.tick + 180;
         }
-      } else this.football.queuedAction = bufferedGroundPass || waitsForCushion ? { ...action, receiverId: actor.player.id } : action;
+      } else if (!carrier || waitsForCushion) {
+        this.football.queuedAction = { ...action, receiverId: actor.player.id };
+      }
       this.actionHeld[kind] = 0;
     }
     if (this.football.queuedAction && this.football.queuedAction.expiresTick < this.tick) this.football.queuedAction = null;

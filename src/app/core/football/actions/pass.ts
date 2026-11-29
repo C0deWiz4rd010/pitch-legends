@@ -16,13 +16,13 @@ export function inCrossingZone(m: ArcadeMatch, actor: ArcadeActor): boolean {
 
 /** Delivery to the best-placed runner in the box, timed to arrive at head height (high) or at the feet (driven). */
 /** Where a cross is aimed (ahead of the runner), how fast it leaves and how high. Pure: the aim preview uses it too. */
-export function crossLaunch(actor: ArcadeActor, runner: ArcadeActor, driven: boolean, power: number): { dx: number; dy: number; length: number; speed: number; vz: number } {
-  const rough = distance(actor, runner);
+export function crossLaunch(origin: Pick<ArcadeActor, 'x' | 'y'>, runner: ArcadeActor, driven: boolean, power: number): { dx: number; dy: number; length: number; speed: number; vz: number } {
+  const rough = distance(origin, runner);
   const speed = driven ? clamp(14 + rough * 0.35 + power * 4, 16, 26) : clamp(12 + rough * 0.3 + power * 5, 14, 24);
   const flight = rough / speed;
   const targetX = clamp(runner.x + runner.vx * flight * 0.8, 1, FIELD_LENGTH - 1);
   const targetY = clamp(runner.y + runner.vy * flight * 0.8, 1, FIELD_WIDTH - 1);
-  const dx = targetX - actor.x, dy = targetY - actor.y, length = len2(dx, dy) || 1;
+  const dx = targetX - origin.x, dy = targetY - origin.y, length = len2(dx, dy) || 1;
   const time = length / speed;
   // High crosses arrive at about 1.8 m (header height); driven crosses skim the grass.
   const vz = driven ? 0.6 : clamp((1.7 + 4.905 * time * time) / time, 3, 11);
@@ -33,9 +33,9 @@ export function cross(m: ArcadeMatch, actor: ArcadeActor, driven: boolean, power
   if (m.ball.ownerId !== actor.player.id) return false;
   const direction = m.attackDirection(actor.side);
   const teammates = m.actors.filter(candidate => candidate.active && candidate.side === actor.side && candidate.player.id !== actor.player.id);
-  const runner = m.crossRunner(actor, aimX, aimY);
+  const runner = crossRunner(m, actor, aimX, aimY, driven, power);
   if (!runner) return false;
-  const { dx, dy, length, speed, vz } = crossLaunch(actor, runner, driven, power);
+  const { dx, dy, length, speed, vz } = crossLaunch(m.isHumanControlled(actor) ? m.ball : actor, runner, driven, power);
   const pressure = clamp((5 - m.closestOpponent(actor)) / 5, 0, 1);
   const error = m.rng.normal(0, m.hook(actor, HK.passError, (100 - m.stat(actor,'passing')) / 100 * 0.07 + pressure * 0.04));
   const cos = Math.cos(error), sin = Math.sin(error);
@@ -51,7 +51,9 @@ export function cross(m: ArcadeMatch, actor: ArcadeActor, driven: boolean, power
 }
 
 /** The team-mate a cross is aimed at. The stick chooses: a direction picks the runner that way, pulling back looks for the cut-back at the edge of the box. */
-export function crossRunner(m: ArcadeMatch, actor: ArcadeActor, aimX: number, aimY: number): ArcadeActor | undefined {
+export function crossRunner(m: ArcadeMatch, actor: ArcadeActor, aimX: number, aimY: number, driven = false, power = 0.7): ArcadeActor | undefined {
+  const human = m.isHumanControlled(actor);
+  if (human && m.config.assist === 'manual' && len2(aimX, aimY) > 0.35) return undefined;
   const direction = m.attackDirection(actor.side);
   const goalX = direction > 0 ? FIELD_LENGTH : 0;
   const aim = len2(aimX, aimY);
@@ -62,9 +64,14 @@ export function crossRunner(m: ArcadeMatch, actor: ArcadeActor, aimX: number, ai
       && candidate.player.positionGroup !== 'GK' && Math.abs(candidate.y - FIELD_WIDTH / 2) < 17
       && (cutBack ? Math.abs(goalX - candidate.x) > 9 && Math.abs(goalX - candidate.x) < 30 : Math.abs(goalX - candidate.x) < 18))
     .map(candidate => {
-      const gap = distance(actor, candidate) || 1;
-      const alignment = stick && !cutBack ? ((candidate.x - actor.x) * aimX + (candidate.y - actor.y) * aimY) / (gap * aim) : 0;
-      return { candidate, score: m.passLanePressure(actor, candidate) * 1.4 + Math.abs(candidate.y - FIELD_WIDTH / 2) * 0.05
+      const launch = human ? crossLaunch(m.ball, candidate, driven, power) : undefined;
+      const dx = launch?.dx ?? candidate.x - actor.x, dy = launch?.dy ?? candidate.y - actor.y;
+      const gap = len2(dx, dy) || 1;
+      const alignment = stick && !cutBack ? (dx * aimX + dy * aimY) / (gap * aim) : 0;
+      const lane = launch ? passLanePressure({ x: m.ball.x, y: m.ball.y, side: actor.side },
+        { x: m.ball.x + dx, y: m.ball.y + dy }, m.actors) : m.passLanePressure(actor, candidate);
+      return { candidate, score: lane * (human && !driven ? 0.55 : 1.4) + Math.abs(candidate.y - FIELD_WIDTH / 2) * 0.05
+        + (human ? Math.abs(gap - (12 + power * 27)) * 0.04 : 0)
         + Math.abs(goalX - candidate.x) * 0.04 - Math.max(0, candidate.vx * direction) * 0.08 + (m.isOffside(candidate, actor) ? T.ai.offsideRiskPenalty : 0) - alignment * 1.6 };
     })
     .sort((a, b) => a.score - b.score)[0]?.candidate;

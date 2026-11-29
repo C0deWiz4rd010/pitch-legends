@@ -155,7 +155,7 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
       }
     }
   } else {
-    if (m.football.queuedAction?.receiverId === candidate.player.id) m.football.queuedAction = null;
+    m.football.queuedAction = null;
     m.ball.lastTouchPlayerId = candidate.player.id;
     m.ball.lastTouch = candidate.side;
     m.ball.controlledTouch = 0;

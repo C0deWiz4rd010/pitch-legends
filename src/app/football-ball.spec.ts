@@ -108,6 +108,21 @@ describe('Spatial football contacts', () => {
     expect(match.football.pendingKick).toBeNull();
     expect(match.homeStats.passesAttempted).toBe(0);
   });
+  it.each(['keyboard', 'gamepad', 'touch'] as const)('does not transfer a buffered through pass after a %s player switch', (device) => {
+    const { match, actor } = scene();
+    const mate = match.actors.find(candidate => candidate.side === actor.side && candidate !== actor && candidate.player.positionGroup !== 'GK')!;
+    match.config.playerLockId = null;
+    match.config.autoSwitch = 'manual';
+    Object.assign(mate, { active: true, x: 44, y: 34, vx: 0, vy: 0, decisionCooldown: 99, stamina: 100 });
+    tick(match, { device, through: true });
+    tick(match, { device, aimX: 1 });
+    expect(match.football.queuedAction?.receiverId).toBe(actor.player.id);
+    match.selectedPlayerId = mate.player.id;
+    Object.assign(match.ball, { x: 44.2, vx: 0, ownerId: mate.player.id });
+    tick(match, { device });
+    expect(match.football.queuedAction).toBeNull();
+    expect(match.football.pendingKick).toBeNull();
+  });
   it('records the contact point when a ground pass crosses just inside reach between ticks', () => {
     const { match, actor } = scene();
     const passer = match.actors.find(candidate => candidate.side === actor.side && candidate !== actor)!;
