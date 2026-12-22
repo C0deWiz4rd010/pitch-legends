@@ -44,10 +44,20 @@ Plan: [PITCH_LEGENDS_4_0_PLAN.md](PITCH_LEGENDS_4_0_PLAN.md)
 
 Das Zeitlimit von 600 ms pro Spiel verfehlt dieser Laptop auch mit dem alten Stand (654 ms alt, 660 ms neu, direkt verglichen).
 
-## I. Pilotfigur (wartet auf Entscheidung)
+## I. Pilotfigur (Entscheidung am 22.12.2026: weiter damit)
 
 - `tools/blender/build_footballer.py` baut die Figur vollständig per Skript in Blender 4.5 LTS; kein fremder Körper, keine Lizenz nötig.
 - `node tools/pilot-viewer.mjs [--shots]` erzeugt die Vergleichsseite `tmp/pilot/index.html` und Bilder neben der heutigen Figur.
 - Nahmodell 24.957 Dreiecke (809 KB), Spielmodell 9.024 Dreiecke (298 KB; Ziel 9.000). Beide nutzen das heutige Skelett mit 16 Knochen,
   den heutigen Stoff-Shader und den heutigen Trikotdruck; alle Posen des Spiels laufen unverändert.
 - Noch nicht im Spiel eingebaut: Vielfalt von Körper, Gesicht und Frisur, Mimik, Finger- und Zehenbewegung, 22 Figuren gleichzeitig.
+
+## J. Skelett
+
+- 33 statt 16 Knochen (geplant waren 31; die Finger haben ein zweites Gelenk bekommen, weil eine Faust sonst wie eine Klappe aussieht).
+- Die 16 bisherigen Knochen sind unverändert. Die 17 neuen hängen als Helfer daran und werden aus der fertigen Pose abgeleitet
+  (`features/match/footballer/helper-bones.ts`): obere Wirbelsäule, Hals, Kiefer, Augen, Schlüsselbeine, Unterarmdrehung, Finger, Daumen, Zehen.
+  Fuß, Hand und Kopf bleiben dadurch genau dort, wo Posen und IK sie hinstellen.
+- Das Trikot wird mit angehobenen Armen modelliert und in die Ruhehaltung zurückgerechnet; vorher waren Ärmel und Rumpf verwachsen.
+- Größte Kantendehnung über zwölf Posen: 13,3 vor der Korrektur, danach 4,5 (Grenze der Projekttests: 4,6; heutige Figur in denselben Posen: 3,8).
+- Offen: Korrekturformen für Schulter, Hüfte und Knie; `tools/bake-animations.mjs` bleibt unverändert, solange Clips die Helfer nicht selbst bewegen.

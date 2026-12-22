@@ -28,12 +28,13 @@ if (process.argv.includes('--shots')) {
     views: [['stand', 0, 'body'], ['stand', -quarter, 'body'], ['stand', 2 * quarter, 'body'], ['stand', quarter / 2, 'body']],
     motion: [['sprint', quarter, 'body'], ['shot', quarter, 'body'], ['strike', quarter / 2, 'body'], ['tackle', quarter, 'body'], ['slide', quarter, 'body'], ['cheer', 0, 'body']],
     detail: [['stand', 0, 'faceNow'], ['stand', 0, 'face'], ['stand', 0, 'hand'], ['stand', 0, 'boots']],
+    joints: [['cheer', 0, 'front'], ['cheer', quarter / 2, 'fist'], ['throw', quarter, 'body'], ['dive', 0, 'body'], ['bicycle', quarter, 'body'], ['sprint', quarter / 2, 'hand']],
     game: [['stand', quarter / 2, 'body', 'game'], ['sprint', quarter, 'body', 'game']],
   };
   for (const [name, shots] of Object.entries(sheets)) {
     const images = [];
-    for (const [pose, turn, view, level = 'near'] of shots) {
-      await page.evaluate((options) => window.pilot.set(options), { pose, turn, view, level });
+    for (const [pose, turn, view, level = 'near', helpers = true] of shots) {
+      await page.evaluate((options) => window.pilot.set(options), { pose, turn, view, level, helpers });
       images.push((await page.screenshot({ type: 'jpeg', quality: 90 })).toString('base64'));
     }
     const sheet = await browser.newPage({ viewport: { width: shots.length > 4 ? 1500 : shots.length === 2 ? 1200 : 1600, height: 400 } });
@@ -41,6 +42,7 @@ if (process.argv.includes('--shots')) {
     await sheet.screenshot({ path: `${dir}/${name}.jpg`, type: 'jpeg', quality: 88, fullPage: true });
     await sheet.close();
   }
+  console.log(JSON.stringify(await page.evaluate(() => window.pilot.check()), null, 1));
   await browser.close();
 }
 console.log(`${dir}/index.html`);

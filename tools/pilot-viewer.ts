@@ -10,6 +10,8 @@ import { createPlayerVisualIdentity } from '../src/app/core/visual-identity';
 import { ACTION_CONTACT_TICKS } from '../src/app/core/football/action-timing';
 import { acquirePrint, createFootballerMaterial, KIT_PATTERN_ID, Surface } from '../src/app/features/match/player-material';
 import { createProceduralFootballer, poseFootballer, ProceduralFootballer } from '../src/app/features/match/three-player.factory';
+import { HELPER_BONES, HelperBones, poseHelperBones } from '../src/app/features/match/footballer/helper-bones';
+import { checkPose, checkWeights } from '../src/app/features/match/animation/rig-check';
 import { installClipSet } from '../src/app/features/match/animation/clip-store';
 import clipIndex from '../public/assets/anim/clips.json';
 import { PlayerActionState, PlayerRuntimeSnapshot } from '../src/app/models/match.model';
@@ -80,8 +82,13 @@ async function loadPilot(data: string, reference: ProceduralFootballer): Promise
   mesh.add(joints.hips);
   mesh.bind(new THREE.Skeleton(bones));
   mesh.castShadow = true; mesh.frustumCulled = false;
-  return { ...reference, mesh, joints, hipHeight: joints.hips.position.y, thighLength: -joints.leftShin.position.y, shinLength: -joints.leftFoot.position.y,
+  const all = joints as unknown as Record<string, THREE.Bone>, helpers = {} as HelperBones;
+  // Poses reset and remember every bone in `joints`; the helpers are kept apart.
+  for (const name of HELPER_BONES) { helpers[name] = all[name]; delete all[name]; }
+  const pilot: ProceduralFootballer = { ...reference, mesh, joints, hipHeight: joints.hips.position.y, thighLength: -joints.leftShin.position.y, shinLength: -joints.leftFoot.position.y,
     setDetail() {}, setTraces() {}, setExpression() {}, destroy() {} };
+  helpersOf.set(pilot, helpers);
+  return pilot;
 }
 
 interface Pose { label: string; action: PlayerActionState; ticks: number; speed?: number; distance?: number; ball?: { x: number; y: number; z?: number } }
@@ -96,6 +103,9 @@ const POSES: Record<string, Pose> = {
   slide: { label: 'Grätsche', action: 'slide', ticks: contact('slide') + 5, ball: { x: -.15, y: .95 } },
   header: { label: 'Kopfball', action: 'header', ticks: 9, ball: { x: 0, y: .5, z: 2 } },
   cheer: { label: 'Jubel', action: 'celebrate', ticks: 60 },
+  dive: { label: 'Hechtsprung', action: 'keeper-dive', ticks: 16, ball: { x: 1.4, y: .4, z: 1.2 } },
+  throw: { label: 'Einwurf', action: 'keeper-throw', ticks: 8 },
+  bicycle: { label: 'Fallrückzieher', action: 'bicycle-kick', ticks: 12, ball: { x: 0, y: .3, z: 1.8 } },
 };
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -128,7 +138,8 @@ const look: PlayerLook = {
   gear: { ...base.gear, shirt: 'loose', socks: 'high', longSleeves: false, underShorts: false, headwear: 'none', tape: 'none', boot: 'stripes', bootColor: '#f2542d', facewear: 'none' },
 };
 const current = createProceduralFootballer(identity, kit, 10, false, false, false, 'HEUTE', look);
-let time = 0;
+const helpersOf = new Map<ProceduralFootballer, HelperBones>();
+let time = 0, helpersOn = true;
 
 function show(model: ProceduralFootballer, pose: Pose): void {
   const speed = pose.speed ?? 0;
@@ -137,6 +148,31 @@ function show(model: ProceduralFootballer, pose: Pose): void {
   // Two frames far apart settle the cross-fade between poses.
   time += 10; poseFootballer(model, state, 1000, time, true, 0, pose.ball);
   time += 1; poseFootballer(model, state, 1000, time, true, 0, pose.ball);
+  const helpers = helpersOf.get(model);
+  if (!helpers) return;
+  const fist = pose.action === 'celebrate' ? .95 : speed > 5 ? .7 : pose.action.startsWith('keeper-') ? 0 : .3;
+  poseHelperBones(model.joints, helpers, { leftGrip: fist, rightGrip: fist, mouth: pose.action === 'celebrate' ? .8 : pose.action === 'shot' ? .25 : 0,
+    gaze: pose.ball && { x: pose.ball.x, y: pose.ball.z ?? .11, z: pose.ball.y } });
+  // For comparison: the figure as it moves with the 16 known bones only.
+  if (!helpersOn) for (const bone of Object.values(helpers)) bone.quaternion.identity();
+}
+
+function worstEdges(model: ProceduralFootballer, pose: Pose): string[] {
+  const geometry = model.mesh.geometry, rest = geometry.getAttribute('position'), index = geometry.getIndex()!;
+  show(model, pose);
+  model.mesh.updateMatrixWorld(true); model.mesh.skeleton.update();
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), rows: { ratio: number; text: string }[] = [];
+  for (let i = 0; i < index.count; i++) {
+    const p = index.getX(i), q = index.getX(i % 3 === 2 ? i - 2 : i + 1);
+    a.fromBufferAttribute(rest, p); b.fromBufferAttribute(rest, q);
+    const before = a.distanceTo(b), text = a.clone().add(b).multiplyScalar(.5).toArray().map((n) => n.toFixed(2)).join(' ');
+    if (before < .02) continue;
+    model.mesh.getVertexPosition(p, a); model.mesh.getVertexPosition(q, b);
+    rows.push({ ratio: a.distanceTo(b) / before, text });
+  }
+  rows.sort((x, y) => y.ratio - x.ratio);
+  const seen = new Set<string>();
+  return rows.filter((row) => row.ratio > 2 && !seen.has(row.text) && seen.add(row.text)).slice(0, 8).map((row) => `${row.ratio.toFixed(1)} @ ${row.text}`).concat(`>2: ${rows.filter((row) => row.ratio > 2).length}`);
 }
 
 async function start(): Promise<void> {
@@ -155,6 +191,8 @@ async function start(): Promise<void> {
     if (name === 'face') { camera.position.set(.62 + .40, 1.70, 1.5); controls.target.set(.62, 1.68, 0); camera.fov = 16; }
     else if (name === 'faceNow') { camera.position.set(-.62 + .40, 1.64, 1.5); controls.target.set(-.62, 1.62, 0); camera.fov = 16; }
     else if (name === 'hand') { camera.position.set(1.9, 1.0, 1.0); controls.target.set(.9, .92, 0); camera.fov = 16; }
+    else if (name === 'front') { camera.position.set(.62, 1.9, 3.4); controls.target.set(.62, 1.45, 0); camera.fov = 20; }
+    else if (name === 'fist') { const at = pilots[level].joints.leftHand.getWorldPosition(new THREE.Vector3()); camera.position.set(at.x + .3, at.y, 1.6); controls.target.copy(at); camera.fov = 16; }
     else if (name === 'boots') { camera.position.set(1.5, .55, 1.5); controls.target.set(.62, .1, .05); camera.fov = 18; }
     else { camera.position.set(0, 1.25, 5.4); controls.target.set(0, .93, 0); camera.fov = 28; }
     camera.updateProjectionMatrix(); controls.update();
@@ -168,8 +206,30 @@ async function start(): Promise<void> {
   for (const [name, label] of [['body', 'Ganzkörper'], ['face', 'Gesicht'], ['hand', 'Hand'], ['boots', 'Schuhe']]) button(label, () => view(name));
   button('Nah- / Spielmodell', () => { level = level === 'near' ? 'game' : 'near'; apply(); });
   apply(); view('body');
-  Object.assign(window, { pilot: { set(options: { pose?: string; turn?: number; view?: string; level?: 'near' | 'game' }) {
+  Object.assign(window, { pilot: { set(options: { pose?: string; turn?: number; view?: string; level?: 'near' | 'game'; helpers?: boolean }) {
+    helpersOn = options.helpers ?? true;
     pose = options.pose ?? pose; turn = options.turn ?? turn; level = options.level ?? level; apply(); view(options.view ?? 'body'); renderer.render(scene, camera);
+  }, check() {
+    // Stretch of the skin in every pose, with and without the helpers.
+    const report: Record<string, unknown> = {};
+    for (const [name, model] of Object.entries(pilots)) {
+      const rows: Record<string, string> = {};
+      for (const [key, entry] of Object.entries(POSES)) {
+        const measure = (on: boolean) => { helpersOn = on; return checkPose(model, () => show(model, entry)).maxStretch.toFixed(2); };
+        rows[key] = `${measure(false)} -> ${measure(true)}`;
+      }
+      report[name] = { ...checkWeights(model), bones: model.mesh.skeleton.bones.length, stretch: rows };
+    }
+    const today: Record<string, string> = {};
+    for (const [key, entry] of Object.entries(POSES)) today[key] = checkPose(current, () => show(current, entry)).maxStretch.toFixed(2);
+    report['today'] = today;
+    // Where the worst edges are: rest position of their middle.
+    for (const key of ['cheer', 'throw', 'dive', 'slide', 'stand']) report[`worst ${key}`] = worstEdges(pilots.near, POSES[key]);
+    const helpers = helpersOf.get(pilots.game)!, start = performance.now();
+    for (let i = 0; i < 22_000; i++) poseHelperBones(pilots.game.joints, helpers, { leftGrip: .3, rightGrip: .3, mouth: 0, gaze: { x: 1, y: .1, z: 4 } });
+    report['helpers of 22 players, ms per frame'] = ((performance.now() - start) / 1000).toFixed(3);
+    helpersOn = true; apply();
+    return report;
   } } });
   renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
 }

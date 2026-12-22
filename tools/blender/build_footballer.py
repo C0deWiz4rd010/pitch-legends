@@ -27,9 +27,15 @@ JOINTS = {
     'hips': (0, .94, 0), 'spine': (0, 1.09, 0), 'chest': (0, 1.27, 0), 'head': (0, 1.575, 0),
     'leftThigh': (.105, .94, 0), 'leftShin': (.108, .515, 0), 'leftFoot': (.108, .11, 0),
     'leftArm': (.185, 1.448, -.008), 'leftForearm': (.248, 1.178, -.008), 'leftHand': (.284, .940, .006),
+    # Helpers: leaves the game derives from the pose (src/app/features/match/footballer/helper-bones.ts).
+    'upperSpine': (0, 1.27, 0), 'neck': (0, 1.545, -.008), 'jaw': (0, 1.655, .004), 'leftEye': (.03445, 1.69322, .07437),
+    'leftClavicle': (.030, 1.450, -.008), 'leftForearmTwist': (.266, 1.060, -.001), 'leftFingers': (.291, .848, .010), 'leftFingertips': (.288, .806, .010),
+    'leftThumb': (.282, .905, .038), 'leftToes': (.110, .022, .100),
 }
 PARENTS = {'hips': None, 'spine': 'hips', 'chest': 'spine', 'head': 'chest', 'leftThigh': 'hips', 'leftShin': 'leftThigh',
-           'leftFoot': 'leftShin', 'leftArm': 'chest', 'leftForearm': 'leftArm', 'leftHand': 'leftForearm'}
+           'leftFoot': 'leftShin', 'leftArm': 'chest', 'leftForearm': 'leftArm', 'leftHand': 'leftForearm',
+           'upperSpine': 'spine', 'neck': 'chest', 'jaw': 'head', 'leftEye': 'head', 'leftClavicle': 'chest', 'leftForearmTwist': 'leftForearm',
+           'leftFingers': 'leftHand', 'leftFingertips': 'leftFingers', 'leftThumb': 'leftHand', 'leftToes': 'leftFoot'}
 
 
 # ---------------------------------------------------------------- volumes
@@ -116,7 +122,7 @@ def arms(p):
     d = smin(d, ell(q, (.248, 1.178, -.034), (.018, .022, .013)), .02)
     d = smin(d, hands(p), .014)
     # Nothing above the sleeve: covered skin can only poke through.
-    return smax(d, p[1] - 1.335, .004)
+    return smax(d + .005 * smooth(1.222, 1.250, p[1]), p[1] - 1.300, .004)
 
 
 def hands(p):
@@ -271,6 +277,18 @@ def sleeve(p):
     return cone(mirrored(p), SLEEVE_A, SLEEVE_B, .0700, .0680, 1, 1.04)
 
 
+ARM_RAISE = .75
+
+
+def lowered(p):
+    """A point of the figure with raised arms, seen from the hanging left arm."""
+    x, y, z = mirrored(p)
+    sx, sy, _ = JOINTS['leftArm']
+    c, s = math.cos(ARM_RAISE), math.sin(ARM_RAISE)
+    dx, dy = x - sx, y - sy
+    return sx + c * dx + s * dy, sy - s * dx + c * dy, z
+
+
 def trunk(p):
     x, y, z = mirrored(p)
     w, d, c = (np.interp(y, SHIRT_Y, row).astype(np.float32) for row in (SHIRT_W, SHIRT_D, SHIRT_Z))
@@ -282,29 +300,39 @@ def trunk(p):
     return smin(body, cone(q, (.050, 1.478, -.020), (.172, 1.440, -.010), .034, .056), .04)
 
 
-def shirt(p):
+def shirt_of(p, q, arm):
+    """The shirt around a trunk at q and a sleeve at arm (both on the left side)."""
     x, y, z = p
-    q = mirrored(p)
     axis = (SLEEVE_B - SLEEVE_A) / np.linalg.norm(SLEEVE_B - SLEEVE_A)
-    along = (q[0] - SLEEVE_B[0]) * axis[0] + (y - SLEEVE_B[1]) * axis[1]
+    along = (arm[0] - SLEEVE_B[0]) * axis[0] + (arm[1] - SLEEVE_B[1]) * axis[1]
     # Only the sleeve ends at the elbow; the side of the trunk runs on down to the hem.
-    d = smin(trunk(p), smax(sleeve(p), along, .004), .030)
+    tube = cone(arm, SLEEVE_A, SLEEVE_B, .0700, .0680, 1, 1.04)
+    d = smin(trunk(p), smax(tube, along, .004), .030)
     # Folds: gathered cloth over the shorts, pulls running from the armpits, rings on the sleeve.
     low = smooth(1.16, 1.02, y) * smooth(.86, .93, y)
     folds = .0042 * low * np.sin(y * 74 + x * 17 + 2.2 * np.sin(x * 15 + z * 11))
     pull = np.exp(-(((q[0] - .135) / .060) ** 2 + ((y - 1.255) / .10) ** 2))
     folds += .0036 * pull * np.sin((y * .75 - q[0] * .95) * 118 + z * 14)
-    ring = smooth(.185, .215, q[0]) * smooth(1.42, 1.34, y)
-    folds += .0028 * ring * np.sin((y + q[0] * .3) * 122 + z * 26)
+    ring = smooth(.150, .110, -along + .0) * smooth(.02, -.01, tube)
+    folds += .0028 * ring * np.sin((arm[1] + arm[0] * .3) * 122 + z * 26)
     d = d - folds
     # Open sleeve and hem: the edge is a lip, not a lid.
-    d = smax(d, -np.maximum(cone(q, SLEEVE_A, SLEEVE_B + axis * .02, .0590, .0600, 1, 1.04), -.030 - along), .003)
+    d = smax(d, -np.maximum(cone(arm, SLEEVE_A, SLEEVE_B + axis * .02, .0590, .0600, 1, 1.04), -.030 - along), .003)
     hem = .868 + .005 * np.cos(x * 16) - z * .06
     d = smax(d, hem - y, .004)
     inner = (np.sqrt((q[0] / .188) ** 2 + (z / .136) ** 2) - 1) * .14
     d = smax(d, -np.maximum(inner, y - .905), .003)
     # Neck opening.
     return smax(d, -np.maximum(neckline(p), 1.40 - y), .003)
+
+
+def shirt(p):
+    return shirt_of(p, mirrored(p), mirrored(p))
+
+
+def shirt_raised(p):
+    """Sleeve and trunk only separate cleanly at the armpit while the arm is away from the body."""
+    return shirt_of(p, mirrored(p), lowered(p))
 
 
 def neckline(p):
@@ -413,12 +441,22 @@ def two_sided(x, name, w, out):
     out['right' + name] = out.get('right' + name, 0) + w * (1 - left)
 
 
-def torso_weights(y, share, out):
-    head_w = smooth(1.505, 1.590, y)
-    chest = smooth(1.17, 1.33, y) * (1 - head_w)
-    spine = smooth(1.00, 1.14, y) * (1 - smooth(1.17, 1.33, y))
-    out['hips'] = share * (1 - smooth(1.00, 1.14, y))
-    out['spine'], out['chest'], out['head'] = share * spine, share * chest, share * head_w
+def ramp(*steps):
+    """Shares of a row of bones along one axis: steps are (from, to) of each hand-over."""
+    shares, rest = [], 1
+    for step in steps:
+        shares.append(rest * (1 - step))
+        rest = rest * step
+    return shares + [rest]
+
+
+def torso_weights(p, share, out):
+    x, y, z = p
+    hips, spine, upper, chest, neck, head_w = ramp(smooth(1.00, 1.14, y), smooth(1.165, 1.255, y), smooth(1.265, 1.355, y), smooth(1.485, 1.540, y), smooth(1.545, 1.600, y))
+    shoulder = chest * smooth(.045, .150, np.abs(x)) * smooth(1.33, 1.44, y)
+    out['hips'], out['spine'], out['upperSpine'] = share * hips, share * spine, share * upper
+    out['chest'], out['neck'], out['head'] = share * (chest - shoulder), share * neck, share * head_w
+    two_sided(x, 'Clavicle', share * shoulder, out)
 
 
 def arm_weights(p, share, out):
@@ -427,8 +465,18 @@ def arm_weights(p, share, out):
     elbow = smooth(e[1] + .045, e[1] - .040, y)
     wrist = smooth(w[1] + .022, w[1] - .018, y)
     two_sided(x, 'Arm', share * (1 - elbow), out)
-    two_sided(x, 'Forearm', share * elbow * (1 - wrist), out)
-    two_sided(x, 'Hand', share * wrist, out)
+    lower = share * elbow * (1 - wrist)
+    twist = smooth(1.130, 1.020, y)
+    two_sided(x, 'Forearm', lower * (1 - twist), out)
+    two_sided(x, 'ForearmTwist', lower * twist, out)
+    # The thumb sits in front of the palm, the fingers below the knuckles.
+    thumb = smooth(.0, .012, z - .036 - .35 * np.maximum(y - .885, 0)) * smooth(.925, .895, y) * smooth(.826, .832, y + .30 * np.maximum(z - .054, 0))
+    fingers = smooth(.862, .838, y) * (1 - thumb)
+    two_sided(x, 'Thumb', share * wrist * thumb, out)
+    tips = smooth(.814, .798, y)
+    two_sided(x, 'Fingers', share * wrist * fingers * (1 - tips), out)
+    two_sided(x, 'Fingertips', share * wrist * fingers * tips, out)
+    two_sided(x, 'Hand', share * wrist * (1 - thumb) * (1 - fingers), out)
 
 
 def leg_weights(p, share, out, knee_width=.055):
@@ -442,31 +490,66 @@ def leg_weights(p, share, out, knee_width=.055):
 
 def weigh_head(p):
     out = {}
-    torso_weights(p[1], 1, out)
+    torso_weights(p, 1, out)
+    # The jaw takes everything below the line between the lips; towards the cheeks the hand-over gets wide.
+    x, y, z = np.abs(p[0]), p[1], p[2]
+    line = HEAD_BASE + (1.6172 + .0018 * smooth(.014, .027, x / HEAD_SIZE) - HEAD_BASE) * HEAD_SIZE
+    wide = .0012 + .026 * smooth(.024, .052, x)
+    jaw = smooth(line + wide, line - wide, y) * smooth(-.020, .050, z) * smooth(1.560, 1.590, y + z * .25)
+    for name in list(out):
+        out[name] = out[name] * (1 - jaw)
+    out['jaw'] = jaw
     return out
 
 
-def weigh_shirt(p):
+def weigh_eyes(p):
+    left = (p[0] > 0).astype(np.float32)
+    return {'leftEye': left, 'rightEye': 1 - left}
+
+
+def weigh_shirt(p, arm=None):
     out = {}
     q = mirrored(p)
-    arm = smooth(-.030, .034, trunk(p) - sleeve(p)) * smooth(.120, .200, q[0])
-    torso_weights(p[1], 1 - arm, out)
-    arm_weights(p, arm, out)
+    if arm is None:
+        arm = q
+    share = smooth(-.045, .045, trunk(p) - cone(arm, SLEEVE_A, SLEEVE_B, .0700, .0680, 1, 1.04)) * smooth(.110, .200, q[0])
+    torso_weights(p, 1 - share, out)
+    arm_weights((arm[0] * np.sign(p[0]), arm[1], arm[2]), share, out)
     # The front of the hem gives way to a raised thigh.
-    lift = .45 * smooth(.97, .87, p[1]) * np.maximum(smooth(-.04, .06, p[2]), smooth(.10, .16, q[0])) * smooth(.01, .07, q[0]) * (1 - arm)
-    for name in ('hips', 'spine', 'chest', 'head'):
+    lift = .45 * smooth(.97, .87, p[1]) * np.maximum(smooth(-.04, .06, p[2]), smooth(.10, .16, q[0])) * smooth(.01, .07, q[0]) * (1 - share)
+    for name in list(out):
         out[name] = out[name] * (1 - lift)
     two_sided(p[0], 'Thigh', lift, out)
     return out
 
 
+def weigh_shirt_raised(p):
+    return weigh_shirt(p, lowered(p))
+
+
 def weigh_arms(p):
     out = {}
-    q = mirrored(p)
-    arm = smooth(.150, .195, q[0])
-    torso_weights(p[1], 1 - arm, out)
-    arm_weights(p, arm, out)
+    arm_weights(p, 1, out)
     return out
+
+
+def lower_arms(p, n, weights):
+    """Takes corners modelled with raised arms back to hanging arms: the inverse of what the skeleton will do with them."""
+    raise_by = np.zeros(len(p))
+    for name, value in weights.items():
+        if any(part in name for part in ('Arm', 'Forearm', 'Hand')):
+            raise_by += value
+    side = np.where(p[:, 0] < 0, -1., 1.)
+    c, s = math.cos(ARM_RAISE), math.sin(ARM_RAISE) * side
+    turn = np.zeros((len(p), 3, 3))
+    turn[:, 0, 0] = turn[:, 1, 1] = c
+    turn[:, 0, 1], turn[:, 1, 0], turn[:, 2, 2] = -s, s, 1
+    blend = np.eye(3)[None] * (1 - raise_by)[:, None, None] + turn * raise_by[:, None, None]
+    pivot = np.stack([JOINTS['leftArm'][0] * side, np.full(len(p), JOINTS['leftArm'][1]), np.zeros(len(p))], 1)
+    # posed = blend * (rest - pivot) + pivot, as the pivot itself does not move.
+    rest = np.linalg.solve(blend, (p - pivot)[:, :, None])[:, :, 0] + pivot
+    normal = np.einsum('nji,nj->ni', blend, n)
+    return rest.astype(np.float32), (normal / np.linalg.norm(normal, axis=1, keepdims=True)).astype(np.float32)
 
 
 def weigh_shorts(p):
@@ -489,7 +572,9 @@ def weigh_feet(p):
     out = {}
     ankle = smooth(.160, .112, p[1])
     two_sided(p[0], 'Shin', 1 - ankle, out)
-    two_sided(p[0], 'Foot', ankle, out)
+    toes = smooth(.082, .118, p[2])
+    two_sided(p[0], 'Foot', ankle * (1 - toes), out)
+    two_sided(p[0], 'Toes', ankle * toes, out)
     return out
 
 
@@ -506,9 +591,9 @@ def slot_hair(p, n):
 # name, volume, bounds (half width, y0, y1, z0, z1), voxel, triangles near / game, weights, slots
 PARTS = [
     ('head', sized(head), grown(.110, 1.425, 1.835, -.130, .135), .0018, 5600, 2000, weigh_head, one('skin')),
-    ('eyes', sized(eyes), grown(.055, 1.660, 1.710, .050, .097), .0012, 500, 140, weigh_head, one('white')),
-    ('iris', sized(eye_disc(.0086, .0004)), grown(.046, 1.672, 1.697, .074, .092), .0007, 260, 60, weigh_head, one('iris')),
-    ('pupil', sized(eye_disc(.0042, .0008)), grown(.040, 1.677, 1.692, .074, .092), .0005, 160, 40, weigh_head, one('pupil')),
+    ('eyes', sized(eyes), grown(.055, 1.660, 1.710, .050, .097), .0012, 500, 140, weigh_eyes, one('white')),
+    ('iris', sized(eye_disc(.0086, .0004)), grown(.046, 1.672, 1.697, .074, .092), .0007, 260, 60, weigh_eyes, one('iris')),
+    ('pupil', sized(eye_disc(.0042, .0008)), grown(.040, 1.677, 1.692, .074, .092), .0005, 160, 40, weigh_eyes, one('pupil')),
     ('lashes', sized(lashes), grown(.052, 1.680, 1.698, .068, .094), .0006, 260, 60, weigh_head, one('hair')),
     ('brows', sized(drawn(brow_shape, .0022)), grown(.060, 1.700, 1.720, .045, .105), .0009, 360, 80, weigh_head, one('hair')),
     ('lips', sized(drawn(lip_shape, .0010)), grown(.028, 1.605, 1.627, .060, .108), .0008, 380, 80, weigh_head, one('lip')),
@@ -516,9 +601,9 @@ PARTS = [
     ('hair', sized(hair), grown(.100, 1.600, 1.860, -.135, .115), .0019, 2000, 760, weigh_head, slot_hair),
     ('arms', arms, (.330, .735, 1.345, -.085, .095), .0024, 3000, 1150, weigh_arms, one('skin')),
     ('legs', legs, (.200, .430, .730, -.110, .110), .0032, 700, 400, weigh_legs, one('skin')),
-    ('shirt', shirt, (.330, .850, 1.540, -.172, .172), .0030, 3300, 1450, weigh_shirt, one('shirt')),
+    ('shirt', shirt_raised, (.490, .850, 1.540, -.172, .172), .0030, 3300, 1450, weigh_shirt_raised, one('shirt')),
     ('collar', collar, (.110, 1.415, 1.545, -.110, .110), .0020, 560, 170, weigh_shirt, one('trim')),
-    ('cuffs', cuffs, (.330, 1.170, 1.270, -.090, .090), .0020, 520, 170, weigh_shirt, one('trim')),
+    ('cuffs', cuffs, (.330, 1.170, 1.270, -.090, .090), .0020, 520, 170, weigh_arms, one('trim')),
     ('shorts', shorts, (.240, .600, 1.040, -.150, .150), .0032, 1700, 760, weigh_shorts, one('shorts')),
     ('stripe', shorts_stripe, (.240, .600, .910, -.030, .030), .0020, 240, 90, weigh_shorts, one('trim')),
     ('socks', socks, (.180, .075, .460, -.095, .075), .0028, 1100, 420, weigh_legs, one('sock')),
@@ -599,7 +684,10 @@ def mesh_part(part):
     if (flat * normal[tris].mean(1)).sum() < 0:
         tris = tris[:, ::-1]
     q = tuple(p.T)
-    return name, p, normal, tris, weigh(q), slot(q, normal)
+    weights, slots = weigh(q), slot(q, normal)
+    if volume is shirt_raised:
+        p, normal = lower_arms(p, normal, weights)
+    return name, p, normal, tris, weights, slots
 
 
 def gradient(volume, p, h):
