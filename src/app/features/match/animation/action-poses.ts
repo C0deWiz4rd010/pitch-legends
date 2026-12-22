@@ -1,3 +1,4 @@
+import * as THREE from 'three';
 import { PlayerActionState } from '../../../models/match.model';
 import type { ProceduralFootballer } from '../three-player.factory';
 import { fakeSwing, kickKnee, kickSwing, smooth } from './kick-phase';
@@ -182,3 +183,41 @@ export function poseKeeperSmother(model: ProceduralFootballer, ticks: number, du
   j[`${front}Thigh`].rotation.x = -0.9 * env; j[`${front}Shin`].rotation.x = 0.8 * env;
   return smooth(6, 16, ticks);
 }
+
+/**
+ * Knocked over: down within a fifth of a second in the direction (`forward`, `right`) of his own body, a moment on the turf, then up
+ * over a bent knee. Hands reach for the ground on the side he falls to.
+ */
+export function poseFall(model: ProceduralFootballer, ticks: number, duration: number, forward: number, right: number): void {
+  const j = model.joints;
+  const down = smooth(0, 15, ticks) * (1 - smooth(duration - 26, duration - 4, ticks));
+  // Kneeling on the way up: strongest halfway through getting up.
+  const rising = smooth(duration - 28, duration - 16, ticks) * (1 - smooth(duration - 13, duration, ticks));
+  j.hips.rotation.x = forward * 1.32 * down;
+  j.hips.rotation.z = right * 1.28 * down;
+  j.spine.rotation.x += (forward > 0 ? -0.12 : 0.25) * down + 0.4 * rising;
+  j.head.rotation.x += (forward > 0 ? -0.35 : 0.4) * down;
+  const near = right >= 0 ? 'right' : 'left', far = right >= 0 ? 'left' : 'right';
+  const legs = { [near]: 0.35, [far]: 0.75 } as Record<'left' | 'right', number>;
+  for (const side of ['left', 'right'] as const) {
+    const sign = side === 'left' ? 1 : -1, bend = legs[side];
+    const thigh = j[`${side}Thigh`], shin = j[`${side}Shin`], arm = j[`${side}Arm`], forearm = j[`${side}Forearm`];
+    // On the back or side the knees come up; on the front the lower legs swing up behind him.
+    thigh.rotation.x += ((forward > 0.4 ? 0.12 : -bend) - thigh.rotation.x) * down - rising * bend * 1.3;
+    shin.rotation.x += ((forward > 0.4 ? bend * 0.7 : bend * 1.7) - shin.rotation.x) * down + rising * bend * 1.9;
+    // The arm underneath reaches out along the ground, the upper one comes across the body.
+    arm.rotation.x += ((forward > 0.4 ? -1.1 : side === near ? -0.5 : 0.35) - arm.rotation.x) * down;
+    arm.rotation.z += (sign * (forward > 0.4 ? 0.7 : side === near ? 0.5 : 0.1) - arm.rotation.z) * down;
+    forearm.rotation.x += ((forward > 0.4 ? -1.3 : -0.4) - forearm.rotation.x) * down;
+  }
+  // Whatever is lowest carries him: nothing sinks into the turf, and lying down he does not float above it.
+  j.hips.updateWorldMatrix(true, true);
+  const ground = model.mesh.getWorldPosition(REST).y;
+  let clearance = Infinity;
+  for (const [name, thickness] of BODY_ENDS) clearance = Math.min(clearance, j[name].getWorldPosition(REST).y - ground - thickness);
+  j.hips.position.y -= clearance > 0 ? clearance * down : clearance;
+}
+
+const REST = new THREE.Vector3();
+/** Joints that can touch the ground, and how much body there is around each (metres). */
+const BODY_ENDS = [['hips', 0.13], ['chest', 0.13], ['head', 0.06], ['leftShin', 0.07], ['rightShin', 0.07], ['leftFoot', 0.09], ['rightFoot', 0.09], ['leftForearm', 0.05], ['rightForearm', 0.05]] as const;

@@ -26,6 +26,7 @@ export function actorSnapshot(actor: ArcadeActor): PlayerRuntimeSnapshot {
     intentX: actor.intentX,
     intentY: actor.intentY,
     animationDistance: actor.animationDistance,
+    ...(actor.lean && { lean: actor.lean }),
   };
 }
 
@@ -58,6 +59,7 @@ export function writeActorSnapshot(actor: ArcadeActor, target: PlayerRuntimeSnap
   target.intentX = actor.intentX;
   target.intentY = actor.intentY;
   target.animationDistance = actor.animationDistance;
+  target.lean = actor.lean || undefined;
   return target;
 }
 
@@ -98,6 +100,7 @@ export function applyActorSnapshot(actor: ArcadeActor, saved: PlayerRuntimeSnaps
   actor.intentX = saved.intentX;
   actor.intentY = saved.intentY;
   actor.animationDistance = saved.animationDistance ?? 0;
+  actor.lean = saved.lean ?? 0;
 }
 
 export function ballSnapshot(ball: ArcadeBall): BallSnapshot {

@@ -1,7 +1,17 @@
 import { clamp } from '../util';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH } from './match-types';
 
-const MINIMUM_GAP = 1.05;
+/** Half a body's room along the shoulders and from chest to back (metres): wide from the side, narrow head-on. */
+export const HALF_WIDTH = 0.57;
+export const HALF_DEPTH = 0.44;
+const WIDEST_GAP = HALF_WIDTH * 2;
+
+/** How far the body of `actor` reaches from its middle in the unit direction (nx, ny): an ellipse along his shoulders. */
+export function bodyRadius(actor: { facingX: number; facingY: number }, nx: number, ny: number): number {
+  const along = actor.facingX * nx + actor.facingY * ny;
+  const share = Math.min(1, along * along);
+  return Math.sqrt(HALF_WIDTH * HALF_WIDTH * (1 - share) + HALF_DEPTH * HALF_DEPTH * share);
+}
 
 /**
  * Mass-weighted player separation. With at most 22 players a direct pair test with an early
@@ -23,9 +33,10 @@ export class PlayerCollisionGrid {
         const b = actors[second];
         if (!b.active) continue;
         const dx = b.x - a.x;
-        if (dx >= MINIMUM_GAP || dx <= -MINIMUM_GAP) continue;
+        if (dx >= WIDEST_GAP || dx <= -WIDEST_GAP) continue;
         const dy = b.y - a.y;
-        if (dy >= MINIMUM_GAP || dy <= -MINIMUM_GAP) continue;
+        if (dy >= WIDEST_GAP || dy <= -WIDEST_GAP) continue;
+        if (dx * dx + dy * dy >= WIDEST_GAP * WIDEST_GAP) continue;
         const closing = a.player.id < b.player.id ? separate(a, b) : separate(b, a);
         if (closing >= knockSpeed && a.side !== b.side) {
           const slot = this.contacts[this.contactCount] ??= { a, b, speed: 0 };
@@ -43,11 +54,12 @@ function separate(actor: ArcadeActor, other: ArcadeActor): number {
   const dx = other.x - actor.x;
   const dy = other.y - actor.y;
   const lengthSquared = dx * dx + dy * dy;
-  if (lengthSquared >= MINIMUM_GAP * MINIMUM_GAP) return 0;
   const length = Math.sqrt(lengthSquared) || 0.001;
   const normalX = dx / length;
   const normalY = dy / length;
-  const penetration = Math.max(0, MINIMUM_GAP - length - 0.02);
+  const room = bodyRadius(actor, normalX, normalY) + bodyRadius(other, normalX, normalY);
+  if (length >= room) return 0;
+  const penetration = Math.max(0, room - length - 0.02);
   const push = penetration * 0.78;
   // The strength the player has this tick (form, traits and signatures included), not the raw attribute.
   const massA = 0.75 + (actor.attrs?.physical ?? actor.player.attributes.physical) / 100;

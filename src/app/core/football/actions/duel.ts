@@ -1,26 +1,45 @@
 import { clamp } from '../../util';
-import { ArcadeActor, len2 } from '../match-types';
+import { ArcadeActor, distance, len2 } from '../match-types';
+import { isDown } from '../action-timing';
+import { MATCH_TUNING as T } from '../tuning';
 import { controlFoot } from './skill';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
-/** Closing speed (m/s) from which a collision between opponents can knock one of them off balance, and a hard one. */
-export const KNOCK_SPEED = 4.6;
-export const HARD_KNOCK_SPEED = 7.5;
-
 /**
- * How well a player keeps his feet, 0 to 1: strength first, then fresh legs and close control; a player at full speed is
- * easier to knock over than one in control of his stride.
+ * How well a player keeps his feet, 0 to 1: strength first, then fresh legs and close control. A player at full speed, on one
+ * leg in a kick or tackle, or still reeling from the last knock goes over more easily; the low stance of shielding steadies him.
  */
 export function bodyBalance(m: ArcadeMatch, actor: ArcadeActor): number {
   const physical = m.stat(actor, 'physical'), dribbling = m.stat(actor, 'dribbling');
   const tired = actor.stamina < 50 ? (50 - actor.stamina) / 50 : 0;
   const pace = len2(actor.vx, actor.vy) / 9;
-  return clamp(0.25 + physical / 100 * 0.55 + dribbling / 100 * 0.15 - tired * 0.15 - pace * 0.08, 0.05, 1);
+  const oneLeg = (m.football.recoveryUntil?.[actor.player.id] ?? 0) > m.tick ? 0.12 : 0;
+  const low = actor.action === 'jockey' || actor.action === 'close-control' ? 0.12 : 0;
+  const sway = m.football.sway?.[actor.player.id] ?? 0;
+  return clamp(0.25 + physical / 100 * 0.55 + dribbling / 100 * 0.15 - tired * 0.15 - pace * 0.08 - oneLeg + low - sway * 0.3, 0.05, 1);
 }
 
 /** The weight a player puts into a challenge: his strength, how steady he is, and the speed he brings. */
 function heft(m: ArcadeMatch, actor: ArcadeActor): number {
   return (0.75 + m.stat(actor, 'physical') / 100) * (0.6 + bodyBalance(m, actor) * 0.4) + len2(actor.vx, actor.vy) * 0.025;
+}
+
+/** Knocks wear off: called once per tick, before new contacts are added. */
+export function settleBalance(m: ArcadeMatch, dt: number): void {
+  const sway = m.football.sway;
+  if (!sway) return;
+  let shaken: Record<string, number> | undefined;
+  for (const id of Object.keys(sway)) {
+    const left = sway[id] - T.body.settlePerSecond * dt;
+    if (left > 0) (shaken ??= {})[id] = left;
+  }
+  m.football.sway = shaken;
+}
+
+/** Adds a knock to a player's balance and returns how far off balance he is now. */
+export function addSway(m: ArcadeMatch, actor: ArcadeActor, load: number): number {
+  const sway = (m.football.sway ??= {});
+  return sway[actor.player.id] = Math.min(1.2, (sway[actor.player.id] ?? 0) + load);
 }
 
 /** True when `actor` runs side by side with the carrier: level with him, close, both moving the same way. */
@@ -33,12 +52,26 @@ export function runningAlongside(actor: ArcadeActor, carrier: ArcadeActor): bool
   return Math.abs(along) < 0.7 && across < 1.45 && across > 0.35 && actor.vx * fx + actor.vy * fy > 2.5;
 }
 
-/** Knocked off balance: the player staggers (and, after a hard one, takes longer to get going), a carrier loses the ball. */
-export function knockDown(m: ArcadeMatch, victim: ArcadeActor, hard: boolean, awayX: number, awayY: number): void {
-  m.setAction(victim, 'stumble', true);
-  m.startRecovery(victim, hard ? 42 : 22);
-  victim.vx = victim.vx * 0.35 + awayX * 1.6;
-  victim.vy = victim.vy * 0.35 + awayY * 1.6;
+/** True when the carrier is ahead of `actor` rather than beside him: a shove from there goes into his back. */
+export function chasing(actor: ArcadeActor, carrier: ArcadeActor, limit = 0.55): boolean {
+  const dx = carrier.x - actor.x, dy = carrier.y - actor.y;
+  return (dx * carrier.vx + dy * carrier.vy) / ((len2(dx, dy) || 1) * (len2(carrier.vx, carrier.vy) || 1)) > limit;
+}
+
+/** Off balance: the player staggers, or goes down and has to get up again. A carrier loses the ball either way. */
+export function knockDown(m: ArcadeMatch, victim: ArcadeActor, fall: boolean, awayX: number, awayY: number): void {
+  victim.vx = victim.vx * (fall ? 0.5 : 0.35) + awayX * 1.6;
+  victim.vy = victim.vy * (fall ? 0.5 : 0.35) + awayY * 1.6;
+  m.setAction(victim, fall ? 'fall' : 'stumble', true);
+  if (fall) {
+    // He goes over the way he is moving now, his own run and the knock together.
+    victim.actionTarget = { x: victim.x + victim.vx, y: victim.y + victim.vy, z: 0 };
+    victim.tackleCooldown = Math.max(victim.tackleCooldown, 1.2);
+    victim.skillCooldown = Math.max(victim.skillCooldown, 1.2);
+    m.startRecovery(victim, 76);
+  } else m.startRecovery(victim, 22);
+  if (m.football.sway) m.football.sway[victim.player.id] = 0;
+  if (m.football.pendingKick?.actorId === victim.player.id) m.football.pendingKick = null;
   if (m.ball.ownerId === victim.player.id) {
     // The ball runs on loose in the direction he was going.
     m.ball.ownerId = null;
@@ -49,40 +82,88 @@ export function knockDown(m: ArcadeMatch, victim: ArcadeActor, hard: boolean, aw
 }
 
 /**
- * Hard contacts between opponents found by the collision pass this tick. The weaker body may stagger; a player hit from
- * behind at speed can win a free kick.
+ * Contacts between opponents found by the collision pass this tick. Each knock puts both bodies off balance, the lighter and
+ * less steady one more; knocks in quick succession add up. A little is run off, more makes a player stagger, too much puts
+ * him down. The same bodies at the same speed always end the same way. Running a man over from behind is a foul.
  */
 export function resolveContacts(m: ArcadeMatch, contacts: readonly { a: ArcadeActor; b: ArcadeActor; speed: number }[]): void {
   for (const { a, b, speed } of contacts) {
-    if (a.action === 'stumble' || b.action === 'stumble' || m.rule.phase !== 'playing') continue;
-    const heftA = heft(m, a), heftB = heft(m, b);
-    const [victim, other, ratio] = heftA < heftB ? [a, b, heftB / heftA] : [b, a, heftA / heftB];
-    const hard = speed >= HARD_KNOCK_SPEED;
-    const chance = clamp((speed - KNOCK_SPEED) * 0.12 * (ratio - 0.85) * 1.6 * (1.2 - bodyBalance(m, victim) * 0.5), 0, 0.55);
-    if (!m.rng.bool(chance)) continue;
+    if (m.rule.phase !== 'playing') return;
+    if (a.action === 'stumble' || b.action === 'stumble' || isDown(a, m.tick) || isDown(b, m.tick)) continue;
+    const held = m.football.keeperHold?.id;
+    if (held && (held === a.player.id || held === b.player.id)) continue;
+    const swayA = addSway(m, a, knockLoad(m, a, b, speed)), swayB = addSway(m, b, knockLoad(m, b, a, speed));
+    const [victim, other, sway] = swayA > swayB ? [a, b, swayA] : [b, a, swayB];
+    if (sway < T.body.stumbleAt) continue;
+    const fall = sway >= T.body.fallAt;
     const dx = victim.x - other.x, dy = victim.y - other.y, gap = len2(dx, dy) || 1;
     // From behind: the victim was moving away from the player who ran into him.
     const fromBehind = (victim.vx * dx + victim.vy * dy) / gap > 1 && (other.vx * dx + other.vy * dy) / gap > 2;
-    knockDown(m, victim, hard, dx / gap, dy / gap);
-    if (fromBehind && m.ball.lastTouchPlayerId === victim.player.id && m.rng.bool(hard ? 0.6 : 0.3)) m.callFoul(other, victim, false, speed);
+    const onTheBall = m.ball.lastTouchPlayerId === victim.player.id;
+    knockDown(m, victim, fall, dx / gap, dy / gap);
+    if (fromBehind && onTheBall && (fall || speed >= T.body.foulSpeed)) m.callFoul(other, victim, false, speed);
   }
 }
 
+/** What a knock at this closing speed does to `actor`; a player who stands firm and square to it takes less of it. */
+function knockLoad(m: ArcadeMatch, actor: ArcadeActor, other: ArcadeActor, speed: number): number {
+  return speed / T.body.fullKnock * (heft(m, other) / heft(m, actor)) ** 1.5 * (1.25 - bodyBalance(m, actor));
+}
+
 /**
- * A shoulder-to-shoulder duel in a running race for the ball. The heavier, steadier body wins it: the challenger takes the
- * ball, or bounces off and staggers. Going in from behind is a foul. The same two bodies in the same positions always end the
- * same way.
+ * Going shoulder to shoulder in a race for the ball. From behind it is a foul; otherwise the duel starts here and is fought
+ * out over the next ticks by `stepShoulderDuel`.
  */
-export function shoulderCharge(m: ArcadeMatch, actor: ArcadeActor, carrier: ArcadeActor): void {
+export function startShoulderDuel(m: ArcadeMatch, actor: ArcadeActor, carrier: ArcadeActor): void {
+  if (m.football.shoulderDuel) return;
   actor.tackleCooldown = 0.6;
-  m.setAction(actor, 'standing-tackle');
+  if (chasing(actor, carrier)) {
+    m.setAction(actor, 'standing-tackle');
+    m.callFoul(actor, carrier, false, len2(actor.vx - carrier.vx, actor.vy - carrier.vy) + 2);
+    return;
+  }
+  // With a man at his shoulder the AI needs a moment before it finds a pass.
+  if (!m.isHumanControlled(carrier)) carrier.decisionCooldown = Math.max(carrier.decisionCooldown, 0.3);
+  m.football.shoulderDuel = { actorId: actor.player.id, carrierId: carrier.player.id, startTick: m.tick, push: 0 };
+}
+
+/** How hard a player leans towards the opponent beside him, -1 to 1: the stick for a human, a steady shove for the AI. */
+function leanInto(m: ArcadeMatch, actor: ArcadeActor, towardsX: number, towardsY: number, attacking: boolean): number {
+  if (!m.isHumanControlled(actor)) return attacking ? 0.7 : 0.55;
+  return clamp(m.previousInput.moveX * m.currentAttackDirection * towardsX + m.previousInput.moveY * towardsY, -1, 1);
+}
+
+/**
+ * One tick of the running shoulder duel. Weight, balance and speed push, and so does steering into the opponent: a lighter
+ * player who leans in at the right time holds off a heavier one who does not. Pulling away breaks it off. No dice.
+ */
+export function stepShoulderDuel(m: ArcadeMatch): void {
+  const duel = m.football.shoulderDuel;
+  if (!duel) return;
+  const actor = m.actors.find((candidate) => candidate.active && candidate.player.id === duel.actorId);
+  const carrier = m.actors.find((candidate) => candidate.active && candidate.player.id === duel.carrierId);
+  const over = !actor || !carrier || m.ball.ownerId !== carrier.player.id || m.tick - duel.startTick > T.duel.maxTicks || distance(actor, carrier) > 1.6
+    || actor.action === 'stumble' || carrier.action === 'stumble' || isDown(actor, m.tick) || isDown(carrier, m.tick);
+  if (over) { endShoulderDuel(m, actor, carrier); return; }
   const dx = carrier.x - actor.x, dy = carrier.y - actor.y, gap = len2(dx, dy) || 1;
-  const speed = len2(carrier.vx, carrier.vy) || 1;
-  const behind = (dx * carrier.vx + dy * carrier.vy) / (gap * speed) > 0.55;
-  if (behind) { m.callFoul(actor, carrier, false, len2(actor.vx - carrier.vx, actor.vy - carrier.vy) + 2); return; }
-  const edge = heft(m, actor) - heft(m, carrier);
-  const win = clamp(0.45 + edge * 0.9 + (m.stat(actor, 'defending') - m.stat(carrier, 'dribbling')) / 400, 0.15, 0.8);
-  if (win >= 0.5) {
+  const nx = dx / gap, ny = dy / gap;
+  const actorLean = leanInto(m, actor, nx, ny, true), carrierLean = leanInto(m, carrier, -nx, -ny, false);
+  const edge = heft(m, actor) * (1 + T.duel.lean * actorLean) - heft(m, carrier) * (1 + T.duel.lean * carrierLean)
+    + (m.stat(actor, 'defending') - m.stat(carrier, 'dribbling')) / 450;
+  duel.push += edge * T.duel.pace;
+  actor.tackleCooldown = Math.max(actor.tackleCooldown, 0.3);
+  // Both bodies give way to the stronger shove, and lean into each other.
+  actor.vx += nx * edge * 0.12; actor.vy += ny * edge * 0.12;
+  carrier.vx += nx * edge * 0.12; carrier.vy += ny * edge * 0.12;
+  // The AI stays at its man; a human does that with the stick.
+  if (gap > 1.15) {
+    if (!m.isHumanControlled(actor)) { actor.vx += nx * T.duel.cling; actor.vy += ny * T.duel.cling; }
+    if (!m.isHumanControlled(carrier)) { carrier.vx -= nx * T.duel.cling * 0.5; carrier.vy -= ny * T.duel.cling * 0.5; }
+  }
+  actor.lean = towardsSide(actor, nx, ny) * (0.55 + actorLean * 0.45);
+  carrier.lean = towardsSide(carrier, -nx, -ny) * (0.55 + carrierLean * 0.45);
+  if (duel.push >= 1) {
+    endShoulderDuel(m, actor, carrier);
     if (!m.legalRestartTouch(actor)) return;
     m.ball.ownerId = actor.player.id;
     m.ball.lastTouch = actor.side;
@@ -92,11 +173,23 @@ export function shoulderCharge(m: ArcadeMatch, actor: ArcadeActor, carrier: Arca
     m.stats(actor.side).tacklesWon++;
     m.recordRoleAction(actor, 'tacklesWon');
     // Shoved off it: a clear win puts the carrier off balance.
-    if (edge > 0.25) knockDown(m, carrier, false, dx / gap, dy / gap);
+    if (edge > 0.25) knockDown(m, carrier, false, nx, ny);
     else m.startRecovery(carrier, 10);
-    return;
+  } else if (duel.push <= -1) {
+    endShoulderDuel(m, actor, carrier);
+    // Bounced off: the challenger staggers away from the stronger man.
+    if (edge < -0.2) knockDown(m, actor, false, -nx, -ny);
+    else m.startRecovery(actor, 14);
   }
-  // Bounced off: the challenger staggers away from the stronger man.
-  if (edge < -0.2) knockDown(m, actor, false, -dx / gap, -dy / gap);
-  else m.startRecovery(actor, 14);
+}
+
+/** The side of his own body on which something in this direction lies: 1 right, -1 left. */
+function towardsSide(actor: ArcadeActor, x: number, y: number): number {
+  return actor.facingX * y - actor.facingY * x >= 0 ? 1 : -1;
+}
+
+function endShoulderDuel(m: ArcadeMatch, actor?: ArcadeActor, carrier?: ArcadeActor): void {
+  m.football.shoulderDuel = null;
+  if (actor) actor.lean = 0;
+  if (carrier) carrier.lean = 0;
 }

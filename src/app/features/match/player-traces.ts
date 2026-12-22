@@ -76,7 +76,7 @@ export function soakLimit(weather: MatchWeather): number {
  * Returns whether anything changed enough to be drawn again.
  */
 export function markPlayer(marks: PlayerMarks, action: string, actionTicks: number, fitness: number, weather: MatchWeather, dt: number, actionStartedTick = 1): boolean {
-  const down = action === 'slide' || action === 'injured' || action === 'keeper-dive' || action === 'keeper-smother' || action === 'bicycle-kick' || action === 'flying-header';
+  const down = action === 'slide' || action === 'fall' || action === 'injured' || action === 'keeper-dive' || action === 'keeper-smother' || action === 'bicycle-kick' || action === 'flying-header';
   if (down && actionTicks < 40 && marks.slideTick !== actionStartedTick) {
     marks.mud = Math.min(1, marks.mud + (weather === 'clear' ? 0.16 : 0.26));
     marks.slideTick = actionStartedTick;

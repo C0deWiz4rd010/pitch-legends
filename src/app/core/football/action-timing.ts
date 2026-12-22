@@ -5,7 +5,7 @@ export const ACTION_DURATION_TICKS: Partial<Record<PlayerActionState, number>> =
   receive: 11, 'heavy-touch': 15, pass: 20, 'through-pass': 22, lob: 27,
   shot: 30, 'low-shot': 25, 'finesse-shot': 31, 'chip-shot': 28, header: 23,
   'ball-roll': 23, 'drag-back': 25, 'skill-failed': 19, 'body-feint': 18, 'knock-on': 16,
-  'standing-tackle': 20, slide: 38, stumble: 28,
+  'standing-tackle': 20, slide: 38, stumble: 28, fall: 66,
   'keeper-catch': 42, 'keeper-parry': 40, 'keeper-dive': 66,
   'keeper-throw': 27, 'keeper-kick': 29, 'subbed-on': 24, injured: 150,
   'keeper-punch': 34, 'keeper-smother': 40, volley: 30, 'side-volley': 36, 'bicycle-kick': 44, 'flying-header': 36, 'wall-jump': 24, 'fake-shot': 22,
@@ -27,6 +27,11 @@ export function actionIsPlaying(action: PlayerActionState, startedTick: number, 
 }
 
 const LOCOMOTION: ReadonlySet<PlayerActionState> = new Set<PlayerActionState>(['formation', 'idle', 'jog', 'sprint', 'carry', 'close-control', 'press', 'support-press', 'keeper-ready', 'keeper-rush', 'jockey']);
+
+/** On the ground after a fall: no ball, no header, no tackle until he is up again. */
+export function isDown(actor: { action: PlayerActionState; actionStartedTick: number }, tick: number): boolean {
+  return actor.action === 'fall' && actionIsPlaying('fall', actor.actionStartedTick, tick);
+}
 
 export function isLocomotionAction(action: PlayerActionState): boolean {
   return LOCOMOTION.has(action);

@@ -50,6 +50,7 @@ export type PlayerActionState =
   | 'standing-tackle'
   | 'slide'
   | 'stumble'
+  | 'fall'
   | 'injured'
   | 'celebrate'
   | 'keeper-ready'
@@ -368,6 +369,8 @@ export interface PlayerRuntimeSnapshot {
   intentY: number;
   /** Presentation-only locomotion phase in travelled metres; excluded from simulation hashes. */
   animationDistance: number;
+  /** How far the body leans into an opponent beside it, -1 (to his left) to 1 (to his right). */
+  lean?: number;
 }
 
 export interface BallSnapshot {
@@ -489,6 +492,10 @@ export interface MatchCheckpoint {
       interceptTried?: string[];
       /** Per player: the tick until which a kick, tackle or lunge still slows the body down. */
       recoveryUntil?: Record<string, number>;
+      /** Per player: how far knocks have put him off balance (0 to 1); it wears off within a second. */
+      sway?: Record<string, number>;
+      /** Two players shoulder to shoulder in a race for the ball; `push` runs to 1 (ball won) or -1 (bounced off). */
+      shoulderDuel?: { actorId: string; carrierId: string; startTick: number; push: number } | null;
       /** The kick between release and ball contact (wind-up); at most one, as only one player owns the ball. */
       pendingKick?: PendingKick | null;
       /** Tackles whose foot has not arrived yet, and how the latest one ended. */

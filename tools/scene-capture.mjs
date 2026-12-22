@@ -49,6 +49,24 @@ const SCENES = {
     away: [{ index: 0, x: L - 1.2, y: mid }, { index: 2, x: L - 7, y: mid - 3 }, { index: 3, x: L - 8, y: mid + 3 }, { index: 5, x: L - 12, y: mid }],
     ball: { x: L, y: 0 }, restart: { phase: 'corner', side: 'home' }, inputs: [between(60, 84, { aimX: 0, aimY: 1, lob: true })],
   },
+  shoulder: {
+    title: 'Schulterduell', focus: ['home', 3], shots: [5, 10, 16, 26],
+    home: [{ index: 3, x: 40, y: 34.75 }], away: [{ index: 9, x: 40.2, y: 33.6 }], ball: { x: 39.7, y: 33.6, owner: { side: 'away', index: 9 } },
+    run: 6.5, inputs: [between(0, 2, { moveX: -1, sprint: true }), between(2, 4, { moveX: -1, sprint: true, pass: true }), between(4, 60, { moveX: -0.9, moveY: -0.5, sprint: true })],
+  },
+  shield: {
+    title: 'Abschirmen', focus: ['home', 9], shots: [10, 30, 50, 70],
+    home: [{ index: 9, x: 60, y: 30 }], away: [{ index: 3, x: 62.2, y: 30.6 }], ball: { x: 60.5, y: 30, owner: { side: 'home', index: 9 } },
+    inputs: [between(0, 100, { jockey: true })],
+  },
+  aerial: {
+    title: 'Luftduell', focus: ['home', 9], shots: [24, 30, 36, 46],
+    home: [{ index: 9, x: L - 12, y: mid - 0.4 }], away: [{ index: 0, x: L - 1.2, y: mid }, { index: 3, x: L - 11.6, y: mid + 0.5 }], ball: { x: L - 12, y: mid - 9 },
+    flight: { z: 2.4, vy: 17, vz: 3.2 }, inputs: [between(16, 22, { shoot: true })],
+  },
+  'fall-front': { title: 'Sturz nach vorn', focus: ['home', 9], shots: [6, 14, 40, 52], home: [{ index: 9, x: 60, y: 30 }], away: [], ball: { x: 50, y: 30 }, fall: [3, 0.4], inputs: [] },
+  'fall-side': { title: 'Sturz zur Seite', focus: ['home', 9], shots: [6, 14, 40, 52], home: [{ index: 9, x: 60, y: 30 }], away: [], ball: { x: 50, y: 30 }, fall: [0.4, 3], inputs: [] },
+  'fall-back': { title: 'Sturz nach hinten', focus: ['home', 9], shots: [6, 14, 40, 52], home: [{ index: 9, x: 60, y: 30 }], away: [], ball: { x: 50, y: 30 }, fall: [-3, 0.3], inputs: [] },
   celebration: { title: 'Torjubel', focus: ['home', 9], shots: [20, 50, 90, 140], celebrate: true, home: [{ index: 9, x: L - 14, y: mid - 8 }, { index: 10, x: L - 18, y: mid - 4 }, { index: 7, x: L - 20, y: mid - 10 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 0.2, y: mid }, inputs: [] },
 };
 
@@ -103,6 +121,14 @@ await page.evaluate(() => {
       if (!setup.celebrate) arcade.selectedPlayerId = actorOf(setup.home[0] ? ['home', setup.home[0].index] : setup.focus).player.id;
       players = actorOf(setup.focus);
       if (setup.celebrate) players.facingX = 0, players.facingY = 1;
+      if (setup.run) for (const actor of arcade.actors) if (actor.active) { actor.vx = -setup.run; actor.facingX = -1; actor.intentX = actor.x - 20; }
+      if (setup.flight) Object.assign(arcade.ball, setup.flight);
+      if (setup.fall) {
+        const [ahead, right] = setup.fall;
+        arcade.setAction(players, 'fall', true);
+        players.vx = players.facingX * ahead; players.vy = players.facingX * right;
+        players.actionTarget = { x: players.x + players.vx, y: players.y + players.vy, z: 0 };
+      }
       previous = current = arcade.renderState();
       for (let i = 0; i < 90; i++) draw();
     },

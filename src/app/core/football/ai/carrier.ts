@@ -1,3 +1,4 @@
+import { isDown } from '../action-timing';
 import { ShapeContext, tacticalIntent } from '../tactical-intent';
 import type { Side } from '../../../models/match.model';
 import { clamp } from '../../util';
@@ -178,7 +179,7 @@ export function bestPassOption(m: ArcadeMatch, actor: ArcadeActor, direction: 1 
   let best: { target: ArcadeActor; value: number } | null = null;
   let backPass: { target: ArcadeActor; value: number } | null = null;
   for (const mate of m.actors) {
-    if (!mate.active || mate.side !== actor.side || mate === actor) continue;
+    if (!mate.active || mate.side !== actor.side || mate === actor || isDown(mate, m.tick)) continue;
     const keeper = mate.player.positionGroup === 'GK';
     if (keeper && (!canRecycle || (actor.x - mate.x) * direction < 3)) continue;
     const gap = distance(actor, mate);

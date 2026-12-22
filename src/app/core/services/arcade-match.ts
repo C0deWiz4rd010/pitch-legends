@@ -38,7 +38,7 @@ import { ReplayRing } from '../football/replay-ring';
 import { clamp, Rng, round } from '../util';
 import { createInjury, isPlayerAvailable } from '../injury-engine';
 import { accelerateTowards, steerPlayerVelocity, turnFacing, turnTowards } from '../football/movement';
-import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS, actionIsPlaying, isLocomotionAction } from '../football/action-timing';
+import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS, actionIsPlaying, isDown, isLocomotionAction } from '../football/action-timing';
 import { BALL_RADIUS, collideGoalFrame, integrateBall } from '../football/ball-physics';
 import { ActiveShot, ArcadeActor, ArcadeBall, FIELD_LENGTH, FIELD_WIDTH, FULL_PITCH, GOAL_HEIGHT, GOAL_WIDTH, MATCH_TICK, PITCH, PitchGeometry, SMALL_PITCH, applyPitch, distance, oppositeSide, len2, len3 } from '../football/match-types';
 import { closestOpponentDistance, isOffsidePosition, passLanePressure } from '../football/pitch-analysis';
@@ -66,7 +66,7 @@ import { executeFootballAction, scheduleKick, processPendingKick, performKick, c
 import { tieOrder, tryBallControl } from '../football/actions/reception';
 import { resolvePressureTackles, attemptTackle, processTackles } from '../football/actions/tackle';
 import { performSkill, tryAiSkill, dribbleFoot } from '../football/actions/skill';
-import { directDribbleTouch } from '../football/actions/dribble';
+import { directDribbleTouch, shieldFrom, shieldOffset } from '../football/actions/dribble';
 import { tryHeader, headAtGoal, predictBall, tryAerialStrike, strikeAerial, defensiveHeader } from '../football/actions/aerial';
 import { chooseAiIntent, bestPassOption, betterPlacedTeammate } from '../football/ai/carrier';
 import { handlePostsAndKeeper, keeperReach, keeperGuessesPenalty } from '../football/ai/keeper';
@@ -76,7 +76,7 @@ import { setRestart, updateRestart, legalRestartTouch, resetKickoff, handleBound
 
 import { FlightLanding, FlightPath, aimPreview, flightLanding } from '../football/aim-preview';
 
-import { KNOCK_SPEED, resolveContacts } from '../football/actions/duel';
+import { resolveContacts, settleBalance, stepShoulderDuel } from '../football/actions/duel';
 
 export { ARCADE_MATCH_TUNING } from '../football/tuning';
 
@@ -406,6 +406,8 @@ export class ArcadeMatch {
         this.moveActor(actor, 0, 0, false, safeDt);
       } else if ((actor.action === 'flying-header' || actor.action === 'bicycle-kick') && actionIsPlaying(actor.action, actor.actionStartedTick, this.tick)) {
         this.committedMove(actor, safeDt);
+      } else if (isDown(actor, this.tick)) {
+        this.committedMove(actor, safeDt);
       } else if (actor.action === 'slide' && this.ball.ownerId !== actor.player.id && actionIsPlaying('slide', actor.actionStartedTick, this.tick)) {
         // On the ground there is no steering: the slide runs out in the direction it was started.
         this.committedMove(actor, safeDt);
@@ -415,7 +417,8 @@ export class ArcadeMatch {
       } else if (this.isHumanControlled(actor)) this.moveControlled(actor, input, safeDt);
       else this.moveAi(actor, safeDt);
     }
-    this.resolvePlayerCollisions();
+    this.resolvePlayerCollisions(safeDt);
+    stepShoulderDuel(this);
     if (input.request && !this.previousInput.request) this.requestRun();
     this.processPendingKick();
     this.processTackles();
@@ -539,6 +542,9 @@ export class ArcadeMatch {
     this.football.queuedAction = null;
     this.football.pendingKick = null;
     this.football.pendingTackles = undefined;
+    this.football.shoulderDuel = null;
+    this.football.sway = undefined;
+    for (const actor of this.actors) actor.lean = 0;
     this.football.runRequest = null;
     this.football.oneTwoReturn = null;
     this.football.restartRelease = null;
@@ -938,6 +944,7 @@ export class ArcadeMatch {
         decisionCooldown: this.rng.float(0.05, 0.35),
         skillCooldown: 0,
         tackleCooldown: 0,
+        lean: 0,
         intentX: x,
         intentY: y,
         animationDistance: 0,
@@ -1117,6 +1124,11 @@ export class ArcadeMatch {
     const close = shielding && moving;
     this.moveActor(actor, worldX, input.moveY, input.sprint && !shielding, dt, close ? T.dribble.closeSpeed : shielding ? 0.62 : 1, true);
     if (close) turnFacing(actor, worldX, input.moveY, T.dribble.closeTurn * dt);
+    else if (shielding) {
+      // Standing: he turns his back to the nearest opponent, so that his body is between him and the ball.
+      const threat = shieldFrom(this, actor);
+      if (threat) turnFacing(actor, actor.x - threat.x, actor.y - threat.y, T.dribble.closeTurn * dt);
+    }
     // A shielding carrier who stands shows the wide, low stance of a defender with his back to the opponent.
     const speed = len2(actor.vx, actor.vy);
     const sprinting = moving && input.sprint || !moving && actor.action === 'sprint' && speed > 3.8;
@@ -1449,8 +1461,9 @@ export class ArcadeMatch {
         const interval = close ? 0.12 : sprinting ? 0.25 : 0.18;
         if (this.ball.controlledTouch >= interval) {
           const lead = close ? 0.35 : sprinting ? 0.95 : 0.5;
-          const targetX = owner.x + owner.facingX * lead;
-          const targetY = owner.y + owner.facingY * lead;
+          const cover = shieldOffset(this, owner);
+          const targetX = owner.x + owner.facingX * lead + cover.x;
+          const targetY = owner.y + owner.facingY * lead + cover.y;
           const correction = accelerateTowards(this.ball.vx, this.ball.vy,
             owner.vx + (targetX - this.ball.x) / interval,
             owner.vy + (targetY - this.ball.y) / interval, 9);
@@ -1853,8 +1866,9 @@ export class ArcadeMatch {
     this.awayStats.possession = 100 - this.homeStats.possession;
   }
 
-  resolvePlayerCollisions(): void {
-    this.collisions.resolve(this.actors, KNOCK_SPEED);
+  resolvePlayerCollisions(dt = MATCH_TICK): void {
+    settleBalance(this, dt);
+    this.collisions.resolve(this.actors, T.body.knockSpeed);
     if (this.collisions.contacts.length) resolveContacts(this, this.collisions.contacts);
   }
 

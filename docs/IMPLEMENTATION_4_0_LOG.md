@@ -114,3 +114,31 @@ Ballkontakt am Boden blieb die Hüfte neun Ticks unten und sprang dann hoch; sie
 - Ansehen: `node tools/pilot-viewer.mjs --gallery only=kit,boots`.
 
 Noch nicht dargestellt: Oberschenkeltape, weibliche Körperbasis, Narben und Tattoos.
+
+## D. Körper mit Gewicht
+
+- **Körperform** (`collisions.ts`): Ellipse entlang der Schultern statt Kreis, 1,14 m Abstand Schulter an Schulter, 0,88 m Brust an Brust (vorher immer 1,05 m).
+- **Balance** (`duel.ts`): Jeder Rempler lädt `football.sway` auf und klingt in unter einer Sekunde ab. Je nach Summe läuft der Spieler weiter,
+  strauchelt oder stürzt (neue Aktion `fall`, 66 Ticks am Boden und beim Aufstehen, ohne Ball, Kopfball und Tackling). Statt eines Wurfs entscheiden
+  Tempo, Physis, Müdigkeit, Haltung und ob der Spieler gerade auf einem Bein steht (Schuss, Tackling).
+- **Schulterduell**: läuft über bis zu 42 Ticks (im Schnitt 16) statt in einem. Gewicht, Balance und Lenken in den Gegner schieben `push` nach +1 oder -1.
+  Die KI geht jetzt von selbst hinein und braucht dabei einen Moment länger für ihren Pass. Von hinten bleibt es ein Foul.
+- **Abschirmen**: Der Ball liegt auf der abgewandten Seite, im Stand dreht der Spieler dem Gegner den Rücken zu. Trifft der Fuß auf den Körper, kommt er
+  nicht an den Ball. Der bisherige Abzug auf die Tacklingstärke ist entfallen; die Werte dafür verbreitern jetzt den Körper.
+- **Luftduell**: Stellung zählt am meisten, dann der Absprung (Mensch: Schuss 2 bis 8 Ticks vor dem Ball), dann erst die Werte. Wer hinter dem Gegner steht,
+  verliert Punkte. Der Unterlegene springt mit und landet unsicher; ein enges Duell macht den Kopfball ungenauer.
+- **Bild**: Sturz nach vorn, hinten und zur Seite mit Aufstehen, Schräglage im Schulterduell. Szenen: `shoulder`, `shield`, `aerial`, `fall-*` in `scene-capture.mjs`.
+- `tools/contact-check.ts` zählt Straucheln, Stürze, Schulterduelle und Kopfbälle und nimmt Werte aus `MATCH_TUNING` zum Ausprobieren an.
+- Checkpoint bleibt Version 2, die neuen Felder sind optional.
+
+| 500 Spiele | vorher | nachher |
+|---|---|---|
+| Tore | 2,60 | 2,60 |
+| Gewonnene Tacklings | 1,66 | 1,41 |
+| Fouls | 0,57 | 0,63 |
+| Unentschieden / Heimsiege | 28,2 / 44,8 % | 30,0 / 46,8 % |
+| Passquote | 68,3 % | 69,3 % |
+
+Kontakte je KI-Spiel (40 Spiele): 9,4 Straucheln, 2,0 Stürze, 2,2 Schulterduelle. Rechenzeit wie vorher (im direkten Wechsel 670 bis 710 ms gegen 640 bis 700 ms).
+
+Offen: ein sichtbarer Sturz nach einem Grätschenfoul (Schritt S).

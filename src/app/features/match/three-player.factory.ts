@@ -12,7 +12,7 @@ import { PlayerStyle, createPlayerStyle } from '../../core/player-style';
 import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS } from '../../core/football/action-timing';
 import { advanceGait, GaitMemory, newGait, strideFor, turnStepAmount } from './animation/locomotion';
 import { blendSecondsFor, limpLoad, smooth, tackleReach } from './animation/kick-phase';
-import { poseBicycleKick, poseFakeShot, poseFlyingHeader, poseKeeperPunch, poseKeeperSmother, poseKick, poseWallJump } from './animation/action-poses';
+import { poseBicycleKick, poseFakeShot, poseFlyingHeader, poseKeeperPunch, poseKeeperSmother, poseKick, poseFall, poseWallJump } from './animation/action-poses';
 import { boneSlot, clipSet, ClipSet, sampleLocomotion, sampleSingle } from './animation/clip-store';
 import { KIT_PATTERN_ID, PlayerTraces, PrintCell, ShirtCrest, Surface, acquirePrint, createCompactFootballerMaterial, createFootballerMaterial } from './player-material';
 
@@ -351,7 +351,7 @@ function liftBuriedFoot(model: ProceduralFootballer, side: 'left' | 'right'): vo
 }
 
 /** Actions whose pose covers the whole body; the baked locomotion must not be laid under them. */
-const NO_CLIP_ACTIONS: ReadonlySet<string> = new Set(['slide', 'injured', 'celebrate', 'bicycle-kick', 'flying-header']);
+const NO_CLIP_ACTIONS: ReadonlySet<string> = new Set(['slide', 'fall', 'injured', 'celebrate', 'bicycle-kick', 'flying-header']);
 const CLIP_UPPER_BODY = ['spine', 'chest', 'head', 'leftArm', 'leftForearm', 'rightArm', 'rightForearm'] as const;
 const CLIP_FRAME: { data: Float32Array | null } = { data: null };
 const CLIP_QUATERNION = new THREE.Quaternion(), CLIP_LEAN = new THREE.Quaternion(), AXIS_Z = new THREE.Vector3(0, 0, 1);
@@ -507,7 +507,7 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
   const phase = cycle * TAU;
   const ticks = Math.max(0, tick - state.actionStartedTick);
   const age = ticks / 60;
-  const effort = state.action === 'shot' || state.action === 'keeper-dive' || state.action === 'stumble';
+  const effort = state.action === 'shot' || state.action === 'keeper-dive' || state.action === 'stumble' || state.action === 'fall';
   const jaw = state.action === 'celebrate' ? .008 * Math.sin(THREE.MathUtils.clamp(age / .9, 0, 1) * Math.PI)
     : effort ? .003 * (1 - THREE.MathUtils.smoothstep(age, .14, .48)) : 0;
   model.setExpression(reducedMotion ? 0 : jaw, reducedMotion ? 0 : effort ? jaw * .65 : run * .0015);
@@ -706,6 +706,24 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
     j[`${ballOther}Arm`].rotation.x = THREE.MathUtils.lerp(j[`${ballOther}Arm`].rotation.x, 0.85, down);
     j[`${ballOther}Arm`].rotation.z += turn * 0.55 * down;
     j[`${ballSide}Arm`].rotation.z -= turn * 1.05 * down;
+  }
+  if (state.action === 'fall') {
+    // The way he goes over, seen from his own body: forwards and to his right.
+    const goal = state.actionTarget;
+    const fx = goal ? goal.x - state.x : state.facingX, fy = goal ? goal.y - state.y : state.facingY;
+    const length = Math.hypot(fx, fy) || 1;
+    poseFall(model, ticks, ACTION_DURATION_TICKS.fall ?? 66,
+      (fx * state.facingX + fy * state.facingY) / length, (state.facingX * fy - state.facingY * fx) / length);
+  }
+  if (state.lean) {
+    // Shoulder to shoulder: the whole body leans against the man beside him, the near arm held in, the far one out.
+    const lean = THREE.MathUtils.clamp(state.lean, -1, 1), near = lean > 0 ? 'right' : 'left', far = lean > 0 ? 'left' : 'right';
+    const sign = Math.sign(lean), amount = Math.abs(lean);
+    j.spine.rotation.z += lean * 0.24;
+    j.chest.rotation.z += lean * 0.08;
+    j.head.rotation.z -= lean * 0.16;
+    j[`${near}Arm`].rotation.z += sign * 0.14 * amount;
+    j[`${far}Arm`].rotation.z += sign * 0.45 * amount;
   }
   if (state.action === 'injured') {
     // Injured players go down, stay down and get up again before limping on.

@@ -97,7 +97,7 @@ describe('Modelled footballer', () => {
   });
 
   it('does not tear in the widest poses, whatever the build and the kit', () => {
-    const actions: PlayerActionState[] = ['sprint', 'shot', 'slide', 'celebrate', 'bicycle-kick', 'flying-header'];
+    const actions: PlayerActionState[] = ['sprint', 'shot', 'slide', 'fall', 'celebrate', 'bicycle-kick', 'flying-header'];
     for (let seed = 0; seed < 8; seed++) {
       const model = figure(`stretch-${seed}`);
       for (const action of actions) {

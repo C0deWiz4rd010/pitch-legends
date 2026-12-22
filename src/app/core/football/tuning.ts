@@ -79,6 +79,49 @@ export const MATCH_TUNING = {
     /** Up to this distance the ball is thrown, beyond it kicked. */
     throwRange: 30,
   },
+  body: {
+    /** Knocks: from this closing speed (m/s) a contact between opponents counts, and the speed that is one full load. */
+    knockSpeed: 4.3,
+    fullKnock: 17,
+    /** Loads from which a player staggers or goes down, and how much of it wears off per second. */
+    stumbleAt: 0.72,
+    fallAt: 0.95,
+    settlePerSecond: 1.4,
+    /** Making a man stagger from behind is a foul from this speed; bringing him down always is. */
+    foulSpeed: 7,
+  },
+  duel: {
+    /** A shoulder duel lasts at most this long; then both simply run on. */
+    maxTicks: 42,
+    /** How fast an advantage of 1 decides it (per tick), and what leaning into the opponent adds to a player's weight. */
+    pace: 0.16,
+    lean: 0.34,
+    /** How readily an AI defender beside the carrier starts one (chance per second). */
+    aiRate: 14,
+    /** How firmly the AI stays at the shoulder of its man (m/s per tick). */
+    cling: 0.25,
+  },
+  aerial: {
+    /** What decides a header, in points: a metre closer to the ball, a perfectly timed jump, each point of aerial ability. */
+    place: 45,
+    timing: 16,
+    ability: 0.28,
+    /** Points lost behind an opponent's back, and when still off balance. */
+    screened: 9,
+    unsteady: 14,
+    /** A rival within this many points makes it a close contest, and the header that much less accurate. */
+    closeMargin: 12,
+    contestedError: 1.2,
+    /** How long a shoot press stays queued. */
+    pressTicks: 11,
+  },
+  shield: {
+    /** Opponent distance from which a shielding carrier keeps the ball on the far side of his body, and how far out. */
+    range: 2.3,
+    offset: 0.34,
+    /** Extra width of the body between foot and ball per point of shielding (metres). */
+    width: 0.9,
+  },
   tackle: {
     /** How far away a slide or a standing tackle may start; the foot may still fall short. */
     slideLungeReach: 3.2,

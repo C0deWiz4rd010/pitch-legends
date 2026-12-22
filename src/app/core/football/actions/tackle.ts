@@ -5,8 +5,8 @@ import { canUse } from '../../rpg/stat-block';
 import { ARCADE_MATCH_TUNING, MATCH_TUNING as T } from '../tuning';
 import type { ArcadeMatch } from '../../services/arcade-match';
 import { PendingTackle, TackleOutcome } from '../../../models/match.model';
-import { ACTION_CONTACT_TICKS } from '../action-timing';
-import { runningAlongside, shoulderCharge } from './duel';
+import { ACTION_CONTACT_TICKS, isDown } from '../action-timing';
+import { chasing, runningAlongside, startShoulderDuel } from './duel';
 import { controlFoot } from './skill';
 
 export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
@@ -16,14 +16,16 @@ export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
     if (!defender.active || defender.side === owner.side || defender.player.positionGroup === 'GK' || defender.tackleCooldown > 0) continue;
     // The human-controlled defender only tackles on input.
     if (m.isHumanControlled(defender)) continue;
+    if (distance(defender, owner) > 1.45) continue;
+    // Side by side in a race for the ball: shoulder to shoulder, long before a leg goes in.
+    if (runningAlongside(defender, owner) && !chasing(defender, owner, 0.4) && m.rng.bool(dt * T.duel.aiRate)) { startShoulderDuel(m, defender, owner); continue; }
     if (distance(defender, owner) > 1.25) continue;
     const pressing = m.teamOf(defender.side).tactics.pressing;
     const press = pressing === 'gegenpress' ? 1.45 : pressing === 'high' ? 1.2 : 1;
     // With the carrier's body in between there is only his legs to hit: the AI mostly waits for a better moment.
     const covered = distance(defender, m.ball) > distance(defender, owner) + 0.1 ? T.tackle.behindCaution : 1;
     if (m.rng.bool(dt * covered * m.hook(defender, HK.pressTackle, 0.22 + m.stat(defender,'defending') / 115) * press)) {
-      // Running side by side with the carrier: a shoulder-to-shoulder duel instead of a tackle.
-      if (runningAlongside(defender, owner)) { shoulderCharge(m, defender, owner); continue; }
+      if (runningAlongside(defender, owner)) { startShoulderDuel(m, defender, owner); continue; }
       const slideChance = pressing === 'gegenpress' ? 0.08 : pressing === 'high' ? 0.04 : pressing === 'medium' ? 0.01 : 0.004;
       m.attemptTackle(defender, m.rng.bool(slideChance));
     }
@@ -36,12 +38,12 @@ export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
  */
 export function attemptTackle(m: ArcadeMatch, actor: ArcadeActor, sliding: boolean): void {
   const owner = m.owner();
-  if (!owner || owner.side === actor.side || actor.tackleCooldown > 0) return;
+  if (!owner || owner.side === actor.side || actor.tackleCooldown > 0 || isDown(actor, m.tick)) return;
   const gap = distance(actor, owner);
   // A tackle can be started from further out than the foot reaches: too early leaves the player short, and out of the play.
   if (gap > (sliding ? T.tackle.slideLungeReach : T.tackle.standingLungeReach)) return;
-  // The standing tackle of a player running beside the carrier is a shoulder charge.
-  if (!sliding && runningAlongside(actor, owner)) { shoulderCharge(m, actor, owner); return; }
+  // The standing tackle of a player running beside the carrier is a shoulder duel.
+  if (!sliding && runningAlongside(actor, owner)) { startShoulderDuel(m, actor, owner); return; }
   const jockeyed = actor.action === 'jockey' || (m.isHumanControlled(actor) && m.previousInput.jockey);
   const state = sliding ? 'slide' : 'standing-tackle';
   actor.tackleCooldown = sliding ? 1.15 : 0.45;
@@ -111,17 +113,20 @@ function resolveContact(m: ArcadeMatch, actor: ArcadeActor, owner: ArcadeActor |
   const relativeX = owner.x - actor.x, relativeY = owner.y - actor.y, gap = Math.max(0.1, len2(relativeX, relativeY));
   const manAlong = relativeX * aimX + relativeY * aimY, manAcross = Math.abs(relativeX * aimY - relativeY * aimX);
   const manInPath = manAlong > 0 && manAlong - T.tackle.legWidth <= reach && manAcross <= T.tackle.legWidth + (sliding ? 0.12 : 0);
-  const manFirst = manInPath && manAlong < ballAlong - 0.05;
   const approach = (relativeX * actor.facingX + relativeY * actor.facingY) / gap;
   const behind = (-relativeX * owner.facingX - relativeY * owner.facingY) / gap < -0.2;
 
-  // A carrier who is not sprinting, with the defender behind, shields the ball; holding the button protects it on top of that.
+  // Shielding is a matter of place: the carrier's body stands in the foot's way to the ball. A carrier who is not sprinting makes
+  // himself wide against a man behind him, more so when he is strong, trained for it, or the button is held.
   const shieldingBase = behind && len2(owner.vx, owner.vy) < m.maxSpeed(owner, false) * 0.95 ? 0.12 * m.stat(owner, 'physical') / 80 : 0;
   const shielding = m.hook(owner, HK.shielding, shieldingBase + (m.isHumanControlled(owner) && m.previousInput.jockey ? 0.14 : 0));
 
-  if (onBall && !manFirst) {
+  const inFront = manAlong > 0 && manAlong < ballAlong - 0.05;
+  const heldOff = inFront && manAcross <= T.tackle.legWidth + Math.max(0, shielding) * T.shield.width;
+
+  if (onBall && !(inFront && manInPath) && !heldOff) {
     const jockeyBonus = (!sliding && tackle.jockeyed ? 0.06 : 0) + (actor.side === 'home' ? ARCADE_MATCH_TUNING.homeComposure * 0.3 : 0);
-    const skill = clamp(m.hook(actor, HK.tackleWin, 0.28 + defending / 170 - m.stat(owner, 'dribbling') / 260 + approach * 0.12 + (sliding ? 0.08 : 0) + (kaiser ? 0.05 : 0) - shielding + jockeyBonus), 0.12, 0.82);
+    const skill = clamp(m.hook(actor, HK.tackleWin, 0.28 + defending / 170 - m.stat(owner, 'dribbling') / 260 + approach * 0.12 + (sliding ? 0.08 : 0) + (kaiser ? 0.05 : 0) + jockeyBonus), 0.12, 0.82);
     // How well the foot meets the ball: in the middle of the sweep, and not at full stretch.
     const clean = (1 - ballAcross / window) * 0.6 + (1 - clamp(ballAlong / reach, 0, 1)) * 0.4;
     const quality = skill + (clean - 0.5) * 0.5;

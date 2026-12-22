@@ -61,7 +61,7 @@ export const CONTROL_BINDINGS: readonly ControlBinding[] = [
   },
   {
     action: 'pass', chapter: 'pass', title: { de: 'Kurzpass / Stellungstackling', en: 'Short pass / standing tackle' },
-    description: { de: 'Tippe kurz vor einem flachen Zuspiel, um direkt weiterzuspielen. Halten lädt die Passkraft, loslassen spielt den Ball. Sprint plus Pass startet einen Doppelpasslauf. Bei einer Ecke spielt Pass kurz. Gegen den Ball löst Drücken ein Stellungstackling aus.', en: 'Tap just before a low pass arrives to play it first time. Hold to build power and release to play the ball. Sprint plus pass starts a give-and-go. Use pass to take a short corner. When defending, pressing triggers a standing tackle.' },
+    description: { de: 'Tippe kurz vor einem flachen Zuspiel, um direkt weiterzuspielen. Halten lädt die Passkraft, loslassen spielt den Ball. Sprint plus Pass startet einen Doppelpasslauf. Bei einer Ecke spielt Pass kurz. Gegen den Ball löst Drücken ein Stellungstackling aus. Läufst du neben dem Ballführer, beginnt ein Schulterduell: Lenke in den Gegner hinein, um dich durchzusetzen.', en: 'Tap just before a low pass arrives to play it first time. Hold to build power and release to play the ball. Sprint plus pass starts a give-and-go. Use pass to take a short corner. When defending, pressing triggers a standing tackle. Running beside the carrier it starts a shoulder duel: steer into your opponent to win it.' },
     keyboard: [{ label: 'J', asset: `${ASSET}key-j.png` }], gamepad: [{ label: 'A', asset: `${ASSET}gamepad-a.png` }],
   },
   {
@@ -76,7 +76,7 @@ export const CONTROL_BINDINGS: readonly ControlBinding[] = [
   },
   {
     action: 'shoot', chapter: 'attack', title: { de: 'Schuss / Befreiung', en: 'Shoot / clearance' },
-    description: { de: 'Halte zum Aufladen und lass zum Schießen los. Tippe für einen schnellen, flachen Abschluss. Halte beim Loslassen Trick für einen angeschnittenen Schuss, Flanke für einen Lupfer oder beide für einen Kraftschuss.', en: 'Hold to charge and release to shoot. Tap for a quick low finish. Hold Skill as you release for a finesse shot, Cross for a chip, or both for a power shot.' },
+    description: { de: 'Halte zum Aufladen und lass zum Schießen los. Tippe für einen schnellen, flachen Abschluss. Bei hohen Bällen springst du damit zum Kopfball: Drücke kurz, bevor der Ball ankommt. Halte beim Loslassen Trick für einen angeschnittenen Schuss, Flanke für einen Lupfer oder beide für einen Kraftschuss.', en: 'Hold to charge and release to shoot. Tap for a quick low finish. Under a high ball it is your jump for a header: press just before the ball arrives. Hold Skill as you release for a finesse shot, Cross for a chip, or both for a power shot.' },
     keyboard: [{ label: 'L', asset: `${ASSET}key-l.png` }], gamepad: [{ label: 'B', asset: `${ASSET}gamepad-b.png` }],
   },
   {
@@ -91,7 +91,7 @@ export const CONTROL_BINDINGS: readonly ControlBinding[] = [
   },
   {
     action: 'jockey', chapter: 'defend', title: { de: 'Stellen / enge Ballführung', en: 'Jockey / close control' },
-    description: { de: 'Halte Stellen, um den Gegner vor dir zu halten und kontrolliert zurückzuweichen. Mit Ball hältst du ihn enger am Fuß und drehst leichter, läufst aber langsamer.', en: 'Hold Jockey to stay facing the carrier and back off under control. With the ball it gives you tighter touches and easier turns at lower speed.' },
+    description: { de: 'Halte Stellen, um den Gegner vor dir zu halten und kontrolliert zurückzuweichen. Mit Ball hältst du ihn enger am Fuß und auf der vom Gegner abgewandten Seite; im Stand drehst du ihm den Rücken zu. Dabei läufst du langsamer.', en: 'Hold Jockey to stay facing the carrier and back off under control. With the ball it keeps the ball close and on the far side of your opponent, and standing still you turn your back to him. You run slower meanwhile.' },
     keyboard: [{ label: 'O' }], gamepad: [{ label: 'LT' }],
   },
   {

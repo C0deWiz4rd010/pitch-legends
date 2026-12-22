@@ -2,6 +2,7 @@ import { hash32 } from '../../visual-identity';
 import { PlayerActionState, PendingKick } from '../../../models/match.model';
 import { playerName } from '../../ratings';
 import { clamp, round } from '../../util';
+import { isDown } from '../action-timing';
 import { integrateBall } from '../ball-physics';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, MATCH_TICK, distance, len2 } from '../match-types';
 import { passLanePressure } from '../pitch-analysis';
@@ -9,31 +10,36 @@ import { HK } from '../../rpg/effects';
 import { canUse } from '../../rpg/stat-block';
 import { shotXg } from '../xg';
 import { MATCH_TUNING as T } from '../tuning';
+import { addSway } from './duel';
 import type { ArcadeMatch, Point, AerialKind } from '../../services/arcade-match';
 
 export function tryHeader(m: ArcadeMatch): void {
   if (m.ball.z > 2.95 || m.ball.z < 1.4) return;
-  // An aerial duel: how high a player gets depends on his strength (the best reach 2.9 m), and the contest is won on
-  // aerial ability, position and a little timing. No player takes it from outside his own jump.
+  // An aerial duel: how high a player gets depends on his strength (the best reach 2.9 m). Among those who get there, standing
+  // in the right place counts most, then the moment of the jump, and only then aerial ability.
   let actor: ArcadeActor | undefined;
   let bestScore = Number.NEGATIVE_INFINITY;
+  let rivals: { actor: ArcadeActor; score: number }[] | undefined;
   for (const candidate of m.actors) {
-    if (!candidate.active || candidate.player.positionGroup === 'GK' || (candidate.player.id === m.ball.lastTouchPlayerId && m.ball.controlledTouch < 0.3)) continue;
+    if (!candidate.active || candidate.player.positionGroup === 'GK' || isDown(candidate, m.tick) || (candidate.player.id === m.ball.lastTouchPlayerId && m.ball.controlledTouch < 0.3)) continue;
     const gap = distance(candidate, m.ball);
     if (gap >= 0.9) continue;
     const aerial = m.hook(candidate, HK.aerial, m.stat(candidate,'physical') * 0.75 + m.stat(candidate,'defending') * 0.15 + m.stat(candidate,'shooting') * 0.10);
     if (m.ball.z > 2.2 + aerial / 100 * 0.7) continue;
-    const score = aerial * 0.5 + (0.9 - gap) * 30 + m.rng.float(0, 15);
+    const score = aerial * T.aerial.ability + (0.9 - gap) * T.aerial.place + jumpTiming(m, candidate) * T.aerial.timing
+      - (screened(m, candidate) ? T.aerial.screened : 0) - (m.football.sway?.[candidate.player.id] ?? 0) * T.aerial.unsteady;
+    (rivals ??= []).push({ actor: candidate, score });
     if (score > bestScore) { actor = candidate; bestScore = score; }
   }
   if (!actor) return;
+  const contest = () => contestHeader(m, actor!, bestScore, rivals!);
   const queued = actor.side === m.controlledSide ? m.football.queuedAction : null;
   const goalX = m.attackDirection(actor.side) > 0 ? FIELD_LENGTH : 0;
   const goalDistance = Math.abs(goalX - actor.x);
   const attempt = queued?.kind === 'shoot' || (!m.isHumanControlled(actor) && goalDistance < 18);
   if (!attempt) {
     // Every other arriving high ball is met: clearances near the own goal, headed passes elsewhere.
-    if (len2(m.ball.vx, m.ball.vy) > 4 && distance(actor, m.ball) < 0.6 && m.legalRestartTouch(actor)) m.defensiveHeader(actor, goalDistance);
+    if (len2(m.ball.vx, m.ball.vy) > 4 && distance(actor, m.ball) < 0.6 && m.legalRestartTouch(actor)) { contest(); m.defensiveHeader(actor, goalDistance); }
     return;
   }
   if (!m.legalRestartTouch(actor)) return;
@@ -43,7 +49,48 @@ export function tryHeader(m: ArcadeMatch): void {
     m.setRestart('freeKick', m.opposite(actor.side), actor.x, actor.y, true);
     return;
   }
-  m.headAtGoal(actor, queued?.aimY ?? m.rng.float(-0.6, 0.6));
+  // With a rival at his shoulder a header is harder to place.
+  m.headAtGoal(actor, queued?.aimY ?? m.rng.float(-0.6, 0.6), contest() ? T.aerial.contestedError : 1);
+}
+
+/**
+ * How well the jump is timed, 0 to 1. The human jumps with the shoot button: best a few ticks before the ball arrives, not at the
+ * last moment. The AI reads the flight, better players more reliably.
+ */
+function jumpTiming(m: ArcadeMatch, actor: ArcadeActor): number {
+  if (m.isHumanControlled(actor)) {
+    const queued = m.football.queuedAction;
+    if (queued?.kind !== 'shoot') return 0.3;
+    const age = T.aerial.pressTicks - (queued.expiresTick - m.tick);
+    return age >= 2 && age <= 8 ? 1 : 0.6;
+  }
+  return clamp(m.rng.float(0.15, 0.85) + (m.stat(actor, 'defending') + m.stat(actor, 'physical') - 140) / 400, 0, 1);
+}
+
+/** An opponent stands between this player and the arriving ball: he has to jump over him. */
+function screened(m: ArcadeMatch, actor: ArcadeActor): boolean {
+  const speed = len2(m.ball.vx, m.ball.vy);
+  if (speed < 1) return false;
+  const fromX = -m.ball.vx / speed, fromY = -m.ball.vy / speed;
+  for (const other of m.actors) {
+    if (!other.active || other.side === actor.side) continue;
+    const dx = other.x - actor.x, dy = other.y - actor.y, along = dx * fromX + dy * fromY;
+    if (along > 0.3 && along < 1.2 && Math.abs(dx * fromY - dy * fromX) < 0.4) return true;
+  }
+  return false;
+}
+
+/** The opponents who went up with the winner jump too, and are put off balance by him. True when it was a close contest. */
+function contestHeader(m: ArcadeMatch, winner: ArcadeActor, best: number, rivals: { actor: ArcadeActor; score: number }[]): boolean {
+  let close = false;
+  for (const { actor, score } of rivals) {
+    if (actor.side === winner.side) continue;
+    m.setAction(actor, 'header', true);
+    addSway(m, actor, clamp(0.15 + (best - score) / 100, 0.15, 0.45));
+    m.startRecovery(actor, 12);
+    if (best - score < T.aerial.closeMargin) close = true;
+  }
+  return close;
 }
 
 /** A header at goal. `errorScale` and `speedBonus` make an acrobatic header harder to place and harder to hit. */
@@ -101,7 +148,7 @@ export function tryAerialStrike(m: ArcadeMatch): boolean {
   const passer = m.lastPasser;
   let plan: { t4: Point; t6: Point; t10: Point; t12: Point } | undefined;
   for (const actor of m.actors) {
-    if (!actor.active || actor.player.positionGroup === 'GK') continue;
+    if (!actor.active || actor.player.positionGroup === 'GK' || isDown(actor, m.tick)) continue;
     if (Math.abs(actor.x - ball.x) > 4 || Math.abs(actor.y - ball.y) > 4) continue;
     if (actor.player.id === ball.lastTouchPlayerId && ball.controlledTouch < 0.3) continue;
     const human = m.isHumanControlled(actor);

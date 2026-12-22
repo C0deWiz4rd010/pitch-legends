@@ -10,6 +10,10 @@ import type { ArcadeMatch } from '../../services/arcade-match';
 export function setRestart(m: ArcadeMatch, phase: RuleState['phase'], side: Side, x: number, y: number, indirect = false): void {
   m.teleportEpoch++;
   m.football.queuedAction = null;
+  if (m.football.shoulderDuel) {
+    m.football.shoulderDuel = null;
+    for (const actor of m.actors) actor.lean = 0;
+  }
   m.football.pendingKick = null;
   m.football.pendingTackles = undefined;
   m.football.keeperHold = null;

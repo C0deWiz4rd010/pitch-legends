@@ -43,7 +43,7 @@ describe('Career role development', () => {
 
   it('attributes complete live telemetry to the same players as the team statistics', () => {
     const [home, away] = career().teams;
-    const result = new MatchEngineService().simulate(home, away, 1, 202, 'role-telemetry');
+    const result = new MatchEngineService().simulate(home, away, 1, 203, 'role-telemetry');
     const reports = roleMatchReports(home, result);
     expect(new Set(reports.map((entry) => entry.group))).toEqual(new Set(['GK', 'DEF', 'MID', 'ATT']));
     for (const [team, stats] of [[home, result.homeStats], [away, result.awayStats]] as const) {

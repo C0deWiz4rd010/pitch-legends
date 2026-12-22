@@ -2,7 +2,7 @@ import { MatchCommand } from '../../../models/match.model';
 import { hash32 } from '../../visual-identity';
 import { playerName } from '../../ratings';
 import { clamp } from '../../util';
-import { ACTION_CONTACT_TICKS } from '../action-timing';
+import { ACTION_CONTACT_TICKS, isDown } from '../action-timing';
 import { turnTowards } from '../movement';
 import { ArcadeActor, distance, len2 } from '../match-types';
 import { passLanePressure } from '../pitch-analysis';
@@ -28,7 +28,7 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
   const stepLengthSquared = stepX * stepX + stepY * stepY;
   const striker = m.football.pendingKick?.actorId;
   for (const actor of m.actors) {
-    if (!actor.active || (m.ball.controlledTouch < 0.14 && actor.player.id === m.ball.lastTouchPlayerId)) continue;
+    if (!actor.active || isDown(actor, m.tick) || (m.ball.controlledTouch < 0.14 && actor.player.id === m.ball.lastTouchPlayerId)) continue;
     // A player who has committed to a strike at this ball (volley, side volley, scissor kick, diving header) hits it; he does not kill it first.
     if (striker === actor.player.id) continue;
     if (Math.abs(actor.x - m.ball.x) > 1.05 + Math.abs(stepX) || Math.abs(actor.y - m.ball.y) > 1.05 + Math.abs(stepY)) continue;

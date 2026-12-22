@@ -75,6 +75,8 @@ export interface ArcadeActor {
   intentX: number;
   intentY: number;
   animationDistance: number;
+  /** How far the body leans into an opponent beside it, -1 (to his left) to 1 (to his right); only during a shoulder duel. */
+  lean: number;
   /** Formation slot this player fills (drives positional familiarity). */
   slotPosition?: string;
   /** Effect-pipeline numbers; rebuilt whenever a different player takes the actor. */
