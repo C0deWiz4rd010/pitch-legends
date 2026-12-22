@@ -92,5 +92,15 @@ Ballkontakt am Boden blieb die Hüfte neun Ticks unten und sprang dann hoch; sie
 - Bildzeit (1600x900, Median): Spielkamera 8,4 ms, alle 22 im Nahmodell 10,1 ms.
 - Ansehen: `node tools/pilot-viewer.mjs --gallery` schreibt `tmp/pilot/gallery-*.jpg`.
 
-Noch nicht dargestellt: Ohrringe, Unterziehhose, Stutzenhöhe, Schuhvarianten, weibliche Körperbasis, Narben und Tattoos. Werkstatt und Porträts
-zeigen weiter die klassische Figur.
+## P, Teil 2. Werkstatt und Porträts
+
+- `wantsModelledFigures(prefs)` in `graphics-capabilities.ts` entscheidet für Match, Werkstatt und Porträts gemeinsam. Handy und
+  Software-Rendering bleiben bei der klassischen Figur, ein Ladefehler ebenso.
+- Werkstatt: Auswahl „Spielerfiguren" (Neu/Klassisch), dieselbe Einstellung wie auf der Einstellungsseite. „Alle 128 Gelenke prüfen"
+  prüft die gezeigte Figur (neu: größte Dehnung 3,49).
+- Porträts: Kopf im Nahmodell, ganze Figur in der Spielstufe. Rund 120 ms je Kopf (klassisch 270 ms) auf dem Entwicklungsrechner.
+- Unterziehshirt und lange Torwartärmel fehlten der neuen Figur und sind jetzt auch im Match zu sehen.
+- Die kleinen Galeriebilder bleiben gezeichnete Vorschauen (`thumbnail`), sie brauchen keine Grafikkarte.
+
+Noch nicht dargestellt: Ohrringe, Trikotbund, Unterziehshorts, Stutzenhöhe, Schuhvarianten, weibliche Körperbasis, Narben und Tattoos.
+Die Werkstatt sagt das bei der Ausrüstung dazu.

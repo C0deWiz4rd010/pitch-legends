@@ -11,6 +11,7 @@ import { createMatchFootballer, createModelledFootballer } from './features/matc
 import { applyWarps, buildWarp, composeFigure, faceWarp, headPartsOf } from './features/match/footballer/figure-shape';
 import { createPlayerLook, FACE_WEAR, HEAD_WEAR } from './core/player-appearance';
 import { PLAYER_HAIR_STYLES, PlayerLook } from './models/visual.model';
+import { Surface } from './features/match/player-material';
 import { figureDetail } from './features/match/player-traces';
 import { createProceduralFootballer, poseFootballer, ProceduralFootballer } from './features/match/three-player.factory';
 
@@ -157,6 +158,25 @@ describe('Modelled footballer', () => {
     }
   });
 
+  it('covers the arms of keepers and of players in a base layer, not the others', () => {
+    const forearm = (identity: ReturnType<typeof createPlayerVisualIdentity>, goalkeeper: boolean) => {
+      const model = createModelledFootballer(assets, { identity, kit, detail: 'medium', goalkeeper });
+      const position = model.mesh.geometry.getAttribute('position'), kitA = model.mesh.geometry.getAttribute('kitA');
+      let fabric = 0, all = 0;
+      for (let i = 0; i < position.count; i++) if (Math.abs(position.getX(i)) > 0.2 && position.getY(i) > 1.02 && position.getY(i) < 1.12) { all++; fabric += +(kitA.getW(i) === Surface.Fabric); }
+      const layer = model.recipe.style.baseLayer, long = model.recipe.look.gear.longSleeves;
+      model.destroy();
+      return { share: fabric / all, layer, long };
+    };
+    const seen = new Set<string>();
+    for (let seed = 0; seed < 40; seed++) {
+      const identity = createPlayerVisualIdentity(`sleeve-${seed}`), field = forearm(identity, false);
+      seen.add(field.long ? 'long' : field.layer);
+      expect(field.share, `seed ${seed}`).toBe(field.long || field.layer !== 'none' ? 1 : 0);
+      expect(forearm(identity, true).share).toBe(1);
+    }
+    expect(seen.size).toBeGreaterThan(2);
+  });
   it('gives a squad different heads', () => {
     const heads = new Set(Array.from({ length: 22 }, (_, i) => { const { face, hair } = createPlayerLook(createPlayerVisualIdentity(`squad-${i}`)); return `${hair.style}|${hair.beard}|${face.shape}|${face.nose}|${face.eyes}`; }));
     expect(heads.size).toBe(22);

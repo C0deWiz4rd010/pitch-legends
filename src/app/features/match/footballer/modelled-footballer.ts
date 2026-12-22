@@ -45,6 +45,12 @@ function kitCoordinates(level: FigureLevel, pattern: number, longSleeves: boolea
 }
 const HAND_TOP = 0.955;
 
+/** What covers the forearms: a long shirt sleeve, always for keepers, or the sleeve of a base layer; null for bare skin. */
+function sleeveColor(recipe: PlayerAppearanceRecipe, kit: KitDesign, goalkeeper: boolean): string | null {
+  if (recipe.look.gear.longSleeves || goalkeeper) return kit.shirt;
+  return { none: null, black: '#15191f', white: '#eef1ee', trim: kit.trim }[recipe.style.baseLayer];
+}
+
 /** Colours of one player: his kit, skin and hair, darkened where the model has creases and cover. */
 function playerColors(level: FigureLevel, recipe: PlayerAppearanceRecipe, options: FigureOptions, far: boolean): THREE.BufferAttribute {
   const { kit } = options, { look } = recipe;
@@ -68,7 +74,7 @@ function playerColors(level: FigureLevel, recipe: PlayerAppearanceRecipe, option
   palette[Slot.Brow] = hair.clone().lerp(whiskers, hair.r > skin.r ? 0.85 : 0.4); palette[Slot.Beard] = hair.clone().lerp(whiskers, hair.r > skin.r ? 0.8 : 0.35);
   // A short beard lets the skin through.
   if (look.hair.beard === 4) palette[Slot.Beard].lerp(skin, 0.28);
-  const tape = look.gear.tape;
+  const tape = look.gear.tape, covered = sleeveColor(recipe, kit, !!options.goalkeeper), sleeve = covered ? new THREE.Color(covered) : null;
   // Dark skin has little left to lose in the creases.
   const depth = 0.45 + 0.55 * Math.min(1, Math.max(skin.r, skin.g, skin.b) / 0.6);
   const { slot, shade, position } = level, data = new Uint16Array(slot.length * 3), c = new THREE.Color();
@@ -80,7 +86,7 @@ function playerColors(level: FigureLevel, recipe: PlayerAppearanceRecipe, option
       if (x > 0.18 && y < 1.32) {
         if (y < HAND_TOP) { if (glove) { c.copy(glove); flesh = false; } }
         else if (y < 1.0 && (tape === 'both' || tape === (position[i * 3] > 0 ? 'left' : 'right'))) { c.set('#f2efe6'); flesh = false; }
-        else if (look.gear.longSleeves) { c.copy(palette[Slot.Shirt]); flesh = false; }
+        else if (sleeve) { c.copy(sleeve); flesh = false; }
       } else if (y > 1.56) {
         const cheek = z > 0.03 ? Math.exp(-(((x - 0.05) / 0.02) ** 2 + ((y - 1.652) / 0.018) ** 2)) : 0;
         const nose = z > 0.09 ? Math.exp(-((x / 0.012) ** 2 + ((y - 1.652) / 0.012) ** 2)) : 0;
@@ -171,7 +177,7 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
     geometry.setAttribute('faceMotion', new THREE.BufferAttribute(new Uint8Array(count * 2), 2));
     geometry.setIndex(new THREE.BufferAttribute(level.index, 1));
     geometry.setAttribute('color', playerColors(level, recipe, options, detail === 'far'));
-    geometry.setAttribute('kitA', kitCoordinates(level, KIT_PATTERN_ID[kit.pattern] ?? 0, recipe.look.gear.longSleeves, goalkeeper));
+    geometry.setAttribute('kitA', kitCoordinates(level, KIT_PATTERN_ID[kit.pattern] ?? 0, sleeveColor(recipe, kit, goalkeeper) !== null, goalkeeper));
     geometry.setAttribute('kitB', constant(count, [second.r, second.g, second.b]));
     geometry.setAttribute('printUv', constant(count, print?.uv ?? [-1, -1, -1, -1], (i) => level.slot[i] === Slot.Shirt && Math.abs(level.position[i * 3]) < 0.16));
     geometries.set(detail, geometry);

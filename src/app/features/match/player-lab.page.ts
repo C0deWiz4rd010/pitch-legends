@@ -1,4 +1,4 @@
-import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, NgZone, OnDestroy, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import * as THREE from 'three';
@@ -15,12 +15,15 @@ import { createPlayerVisualIdentity } from '../../core/visual-identity';
 import { PortraitService } from '../../core/services/portrait.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { PlayerActionState, PlayerRuntimeSnapshot } from '../../models/match.model';
-import { createAppearanceRecipe, createPlayerFootballer, createProceduralFootballer, measureFootSlide, poseFootballer, ProceduralFootballer } from './three-player.factory';
+import { createAppearanceRecipe, createProceduralFootballer, measureFootSlide, poseFootballer, ProceduralFootballer } from './three-player.factory';
 import { clipsEnabled, loadClipSet, setClipsEnabled } from './animation/clip-store';
 import { ACTION_CONTACT_TICKS } from '../../core/football/action-timing';
 import { checkPose, checkWeights } from './animation/rig-check';
 import { styleTraits } from '../../core/player-style';
-import { graphicsAdapter } from './graphics-capabilities';
+import { graphicsAdapter, supportsModelledFigures, wantsModelledFigures } from './graphics-capabilities';
+import { figureAssets, loadFigureAssets } from './footballer/figure-assets';
+import { createMatchFootballer, createModelledFootballer } from './footballer/modelled-footballer';
+import { GraphicsPrefsService } from '../../core/services/graphics-prefs.service';
 import { RenderCadence } from './render-cadence';
 import { PlayerLookSummaryComponent } from '../../shared/components/player-look-summary.component';
 
@@ -76,6 +79,7 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
       <section class="stage">
         <div class="title"><span class="kicker">{{ i18n.pick('128 Gesichter · ein Baukasten', '128 faces · one construction kit') }}</span><h1>{{ i18n.pick('Jeder Spieler ein Original.', 'Every player an original.') }}</h1></div>
         <canvas #stage role="img" [attr.aria-label]="i18n.pick('Animierte 3D-Spieleransicht', 'Animated 3D player view')" (pointerdown)="dragStart($event)" (pointermove)="dragMove($event)" (pointerup)="dragEnd($event)" (pointercancel)="dragEnd($event)"></canvas>
+        @if (figuresLoading()) { <p class="error" role="status">{{ i18n.pick('Figur wird geladen …', 'Loading the player …') }}</p> }
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         <div class="card">
           @if (portrait()) { <img [src]="portrait()" [alt]="i18n.pick('Portrait der ausgewählten Spielfigur', 'Portrait of the selected figure')" /> }
@@ -159,6 +163,14 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
                 <option value="night">{{ i18n.pick('Flutlicht', 'Floodlights') }}</option>
               </select>
             </label>
+            @if (figureChoice) {
+              <label>{{ i18n.pick('Spielerfiguren', 'Player figures') }}
+                <select [attr.aria-label]="i18n.pick('Spielerfiguren', 'Player figures')" [ngModel]="graphics.prefs().figures ?? 'new'" (ngModelChange)="graphics.update({ figures: $event === 'classic' ? 'classic' : undefined })">
+                  <option value="new">{{ i18n.pick('Neu', 'New') }}</option>
+                  <option value="classic">{{ i18n.pick('Klassisch', 'Classic') }}</option>
+                </select>
+              </label>
+            }
           </div>
           <div class="chips" [attr.aria-label]="i18n.pick('Blickwinkel', 'View angle')">
             <button type="button" (click)="view(0)">{{ i18n.pick('Vorn', 'Front') }}</button>
@@ -210,6 +222,9 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
                   </label>
                 }
               </div>
+              @if (group === 'gear' && modelled()) {
+                <p class="note">{{ i18n.pick('Trikotbund, Unterziehshorts, Stutzen und Schuhstil sind bisher nur an der klassischen Figur zu sehen.', 'Shirt fit, compression shorts, socks and boot style only show on the classic figure so far.') }}</p>
+              }
               @if (group === 'hair' && editLook().gear.headwear === 'protective-cap' && editLook().hair.style > 0) {
                 <p class="note">{{ i18n.pick('Der Kopfschutz verdeckt diese Frisur.', 'The protective cap covers this hair.') }}
                   <button type="button" (click)="removeProtectiveCap()">{{ i18n.pick('Kopfschutz abnehmen', 'Remove protective cap') }}</button>
@@ -338,6 +353,10 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
   private readonly router = inject(Router);
   private readonly exhibitions = inject(ExhibitionService);
   protected readonly library = inject(PlayerLibraryService);
+  protected readonly graphics = inject(GraphicsPrefsService);
+  protected readonly figureChoice = supportsModelledFigures();
+  protected readonly modelled = computed(() => wantsModelledFigures(this.graphics.prefs()));
+  protected readonly figuresLoading = signal(false);
   protected readonly i18n = inject(I18nService);
   private readonly stage = viewChild.required<ElementRef<HTMLCanvasElement>>('stage');
   private readonly transport = viewChild.required<ElementRef<HTMLElement>>('transport');
@@ -454,7 +473,8 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
       const player = this.player(), kit = this.kit();
       const request=new AbortController();
       let active = true; cleanup(() => { active = false; request.abort(); });
-      if (this.renderer) this.replaceModel();
+      this.modelled();
+      untracked(() => { if (this.renderer) void this.showModel(); });
       void this.portraits.portrait(player, { ...this.teams.home, visuals: { ...this.teams.home.visuals, kits: { ...this.teams.home.visuals.kits, home: kit, goalkeeper: kit } } }, request.signal).then(src => { if (active) this.portrait.set(src); });
     });
     effect(() => {
@@ -670,7 +690,7 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
       const circle=new THREE.Mesh(new THREE.RingGeometry(.86,.9,64),new THREE.MeshBasicMaterial({color:'#e9f4ea',transparent:true,opacity:.5}));circle.rotation.x=-Math.PI/2;circle.position.y=-.004;this.scene.add(circle);
       const shadow=new THREE.Mesh(new THREE.CircleGeometry(.5,32),new THREE.MeshBasicMaterial({color:'#03120e',transparent:true,opacity:.38,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=-.002;shadow.scale.set(1,.8,1);this.scene.add(shadow);
       this.ball.position.set(0,.11,.64);this.scene.add(this.ball,this.marker);
-      this.replaceModel();
+      void this.showModel();
       const transport = this.transport().nativeElement;
       this.observer=new ResizeObserver(() => {
         const rect=canvas.getBoundingClientRect();
@@ -683,8 +703,6 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
       });
       this.observer.observe(canvas);
       this.observer.observe(transport);
-      canvas.dataset['ready']='true';
-      this.scheduleFrame();
     } catch { this.error.set(this.i18n.pick('Die 3D-Ansicht konnte nicht gestartet werden. Bitte prüfe die Grafikbeschleunigung deines Browsers.', 'The 3D view could not be started. Please check the graphics acceleration of your browser.')); }
   }
   /**
@@ -742,8 +760,11 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
   protected checkAllRigs(): void {
     const problems: string[] = [];
     let worst = 0;
+    const assets = this.modelled() ? figureAssets() : null;
     for (let seed = 0; seed < 128; seed++) {
-      const model = createProceduralFootballer(createPlayerVisualIdentity(`studio-${seed}`), this.kit(), seed % 99 + 1, false, false, true);
+      const identity = createPlayerVisualIdentity(`studio-${seed}`), kitNumber = seed % 99 + 1;
+      const model = assets ? createModelledFootballer(assets, { identity, kit: this.kit(), kitNumber, detail: 'medium' })
+        : createProceduralFootballer(identity, this.kit(), kitNumber, false, false, true);
       const weights = checkWeights(model);
       const base: PlayerRuntimeSnapshot = { id: 'rig', side: 'home', x: 0, y: 0, homeX: 0, homeY: 0, vx: 0, vy: 0, facingX: 0, facingY: 1, fitness: 100, active: true, card: 'none', action: 'idle', actionStartedTick: 0, decisionCooldown: 0, skillCooldown: 0, tackleCooldown: 0, intentX: 0, intentY: 0, animationDistance: 0 };
       const posed = checkPose(model, () => { const state = { ...base, action: 'bicycle-kick' as const, actionStartedTick: 80 }; poseFootballer(model, state, 90, 1, true); poseFootballer(model, state, 90, 3, true); });
@@ -755,10 +776,21 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
       ? this.i18n.pick(`${problems.length} von 128 auffällig: ${problems.slice(0, 8).join(', ')}`, `${problems.length} of 128 need a look: ${problems.slice(0, 8).join(', ')}`)
       : this.i18n.pick(`Alle 128 Figuren in Ordnung (größte Dehnung ${worst.toFixed(2)}×).`, `All 128 figures are fine (largest stretch ${worst.toFixed(2)}×).`));
   }
+  /** Waits for the modelled figure the first time; without it the figure built in code stands in. */
+  private async showModel(): Promise<void> {
+    if (this.modelled() && !figureAssets()) {
+      this.figuresLoading.set(true);
+      await loadFigureAssets();
+      if (this.disposed) return;
+      this.figuresLoading.set(false);
+    }
+    this.replaceModel();
+    this.stage().nativeElement.dataset['ready'] = 'true';
+  }
   private replaceModel(): void {
     this.model?.destroy();
     if (this.skeleton) {this.scene.remove(this.skeleton);this.skeleton.dispose();}
-    this.model = createPlayerFootballer(this.player(), this.kit(), this.software);
+    this.model = createMatchFootballer(this.player(), this.kit(), this.modelled(), this.software, false, this.software ? 'medium' : 'near');
     this.scene.add(this.model.mesh);this.skeleton=new THREE.SkeletonHelper(this.model.mesh);this.scene.add(this.skeleton);
     this.scheduleFrame();
   }

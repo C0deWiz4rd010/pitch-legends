@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { vi } from 'vitest';
 import { PORTRAIT_RENDERER_LOADER, PortraitService } from './core/services/portrait.service';
+import { GraphicsPrefsService } from './core/services/graphics-prefs.service';
 import { createPracticeTeams } from './core/football/practice';
 
 const render = vi.fn(async (_player: unknown, _kit: unknown, _full: boolean, needed: () => boolean) => needed() ? 'data:image/png;base64,portrait' : '');
@@ -31,6 +32,16 @@ describe('Portrait work lifecycle', () => {
     expect(await a).toBe(await b);
     expect(await b).toContain('data:image/png');
     expect(render).toHaveBeenCalledTimes(1);
+  });
+  it('draws a new portrait when the player figures are switched, and keeps both', async () => {
+    const service = TestBed.inject(PortraitService), graphics = TestBed.inject(GraphicsPrefsService), { home } = createPracticeTeams();
+    graphics.update({ figures: undefined });
+    await service.portrait(home.players[0], home);
+    graphics.update({ figures: 'classic' });
+    await service.portrait(home.players[0], home);
+    graphics.update({ figures: undefined });
+    await service.portrait(home.players[0], home);
+    expect(render.mock.calls.map((call: unknown[]) => (call[4] as { figures?: string }).figures)).toEqual([undefined, 'classic']);
   });
   it('invalidates queued work when the portrait cache is cleared', async () => {
     const service = TestBed.inject(PortraitService), { home } = createPracticeTeams();

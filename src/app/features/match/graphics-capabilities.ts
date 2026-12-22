@@ -1,3 +1,5 @@
+import type { GraphicsPrefs } from '../../core/graphics-prefs';
+
 export interface GraphicsAdapter {
   software: boolean;
   integrated: boolean;
@@ -21,6 +23,16 @@ export function graphicsAdapter(): GraphicsAdapter {
   adapter = classifyGraphicsAdapter(name);
   gl.getExtension('WEBGL_lose_context')?.loseContext();
   return adapter;
+}
+
+/** Phones and software rendering keep the lighter figures built in code. */
+export function supportsModelledFigures(): boolean {
+  return !usesSoftwareGraphics() && !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+}
+
+/** One answer for match, studio and portraits, so a player looks the same everywhere. */
+export function wantsModelledFigures(prefs: GraphicsPrefs): boolean {
+  return prefs.figures !== 'classic' && supportsModelledFigures();
 }
 
 export function usesSoftwareGraphics(): boolean {

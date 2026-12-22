@@ -20,7 +20,7 @@ import { loadFigureAssets } from './footballer/figure-assets';
 import { createMatchFootballer, createRefereeFigure } from './footballer/modelled-footballer';
 import { PlayerMarks, breathDue, figureDetail, markPlayer, newMarks } from './player-traces';
 import { interpolateThreeFrame, playerInCameraSpace, RenderInterpolationScratch } from './three-render-state';
-import { graphicsAdapter } from './graphics-capabilities';
+import { graphicsAdapter, wantsModelledFigures } from './graphics-capabilities';
 import { advanceBroadcastCamera } from './broadcast-camera';
 import { RenderCadence } from './render-cadence';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -308,7 +308,7 @@ export class ThreePitchRenderer {
     const adapter = graphicsAdapter();
     this.software = adapter.software;
     this.adaptive = prefs.quality === 'auto';
-    this.modelled = prefs.figures !== 'classic' && !this.software && !this.mobile;
+    this.modelled = wantsModelledFigures(prefs);
     this.integratedAuto = this.adaptive && adapter.integrated;
     this.quality = prefs.quality !== 'auto' ? prefs.quality : this.mobile || this.integratedAuto ? 'balanced' : 'high';
     this.pixelRatio = this.pixelRatioFor(this.quality);

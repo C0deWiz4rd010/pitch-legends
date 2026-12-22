@@ -1,20 +1,27 @@
 import * as THREE from 'three';
 import { Player } from '../../models/player.model';
 import { KitDesign } from '../../models/visual.model';
-import { createPlayerFootballer } from './three-player.factory';
-import { usesSoftwareGraphics } from './graphics-capabilities';
+import { loadFigureAssets } from './footballer/figure-assets';
+import { createMatchFootballer } from './footballer/modelled-footballer';
+import { usesSoftwareGraphics, wantsModelledFigures } from './graphics-capabilities';
+import { DEFAULT_GRAPHICS_PREFS, GraphicsPrefs } from '../../core/graphics-prefs';
 
 let renderer: THREE.WebGLRenderer | null = null;
 let releaseTimer: ReturnType<typeof setTimeout> | undefined;
 let pending: Promise<unknown> = Promise.resolve();
 
 /** One temporary GPU context services every portrait; figures use the match factory. */
-export function footballerPortrait(player: Player, kit: KitDesign, full: boolean, needed: () => boolean = () => true): Promise<string> {
+export function footballerPortrait(player: Player, kit: KitDesign, full: boolean, needed: () => boolean = () => true,
+  prefs: GraphicsPrefs = DEFAULT_GRAPHICS_PREFS): Promise<string> {
   const job = pending.then(async () => {
     await new Promise<void>(resolve => setTimeout(resolve, 0));
     // Unmounted menus must not keep building models and reading GPU pixels during a match.
     if (!needed()) return '';
-    const software = usesSoftwareGraphics();
+    const software = usesSoftwareGraphics(), modelled = wantsModelledFigures(prefs);
+    if (modelled) {
+      await loadFigureAssets();
+      if (!needed()) return '';
+    }
     clearTimeout(releaseTimer);
     if (!renderer) {
       renderer = new THREE.WebGLRenderer({ alpha: true, antialias: !software });
@@ -33,11 +40,12 @@ export function footballerPortrait(player: Player, kit: KitDesign, full: boolean
     const rim = new THREE.DirectionalLight('#86dbef', 1.8);
     rim.position.set(3, 2, -2);
     scene.add(rim);
-    const model = createPlayerFootballer(player, kit, software);
+    const model = createMatchFootballer(player, kit, modelled, software, false, software || (full && modelled) ? 'medium' : 'near');
     scene.add(model.mesh);
     model.mesh.rotation.y = full ? -.3 : .28;
-    const scale = full ? 1.07 : .26;
-    const centre = full ? model.recipe.height * 0.50 : model.joints.head.getWorldPosition(new THREE.Vector3()).y - 0.055;
+    // The head joint of the modelled figure sits at the top of the neck, the one of the classic figure higher up.
+    const joint = model.finishPose ? 0.12 : -0.055, scale = full ? 1.07 : model.finishPose ? .24 : .26;
+    const centre = full ? model.recipe.height * 0.50 : model.joints.head.getWorldPosition(new THREE.Vector3()).y + joint;
     const camera = new THREE.OrthographicCamera(-scale, scale, scale, -scale, 0.1, 20);
     camera.position.set(0, centre, 5);
     camera.lookAt(0, centre, 0);

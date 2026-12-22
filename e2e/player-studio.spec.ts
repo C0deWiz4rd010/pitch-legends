@@ -74,3 +74,22 @@ test('shows the collar and wrists in motion with short sleeves, long sleeves and
   await capture('Fangen', '42', '0.22', 'langarm-torwart');
   expect(errors).toEqual([]);
 });
+
+test('switches between the new and the classic figures, portrait included', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.goto('/players');
+  await expect(page.locator('canvas[data-ready="true"]')).toBeVisible();
+  const portrait = page.getByAltText('Portrait der ausgewählten Spielfigur');
+  await expect(portrait).toHaveAttribute('src', /^data:image\/png/, { timeout: 30_000 });
+  const choice = page.getByLabel('Spielerfiguren', { exact: true });
+  // Phones and software rendering have only the classic figures and therefore no choice.
+  test.skip(await choice.count() === 0, 'no modelled figures on this device');
+  const modelled = await portrait.getAttribute('src');
+  await choice.selectOption('classic');
+  await expect(portrait).not.toHaveAttribute('src', modelled!);
+  await page.reload();
+  await expect(choice).toHaveValue('classic');
+  await choice.selectOption('new');
+  await expect(portrait).toHaveAttribute('src', modelled!);
+  expect(errors).toEqual([]);
+});

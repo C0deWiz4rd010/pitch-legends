@@ -6,6 +6,7 @@ import { HAIR_COLORS, SKIN_COLORS, resolvePlayerLook } from '../player-appearanc
 import { createPixelRamp, kitVisualSignature } from '../kit-visuals';
 import { EYE_COLORS, HAIR_CATALOG } from '../../data/player-look-catalog';
 import { mixHex } from '../visual-identity';
+import { GraphicsPrefsService } from './graphics-prefs.service';
 
 export const PORTRAIT_RENDERER_LOADER = new InjectionToken<() => Promise<typeof import('../../features/match/footballer-portrait')>>('Portrait renderer loader', {
   providedIn: 'root', factory: () => () => import('../../features/match/footballer-portrait'),
@@ -14,6 +15,7 @@ export const PORTRAIT_RENDERER_LOADER = new InjectionToken<() => Promise<typeof 
 @Injectable({ providedIn: 'root' })
 export class PortraitService {
   private readonly loadRenderer = inject(PORTRAIT_RENDERER_LOADER);
+  private readonly graphics = inject(GraphicsPrefsService);
   private renderer?: Promise<typeof import('../../features/match/footballer-portrait')>;
   private readonly cache = new Map<string, string>();
   private cacheBytes = 0;
@@ -43,7 +45,8 @@ export class PortraitService {
 
   private image(player: Player, kit: KitDesign, full: boolean, signal?: AbortSignal): Promise<string> {
     if (signal?.aborted) return Promise.resolve('');
-    const key = `three-v2|${full}|${player.id}|${JSON.stringify(player.visuals)}|${JSON.stringify(player.appearanceOverride)}|${player.equipment?.look ?? ''}|${player.positionGroup}|${player.kitNumber}|${kitVisualSignature(kit)}`;
+    const prefs = this.graphics.prefs();
+    const key = `three-v3|${prefs.figures ?? 'modelled'}|${full}|${player.id}|${JSON.stringify(player.visuals)}|${JSON.stringify(player.appearanceOverride)}|${player.equipment?.look ?? ''}|${player.positionGroup}|${player.kitNumber}|${kitVisualSignature(kit)}`;
     const cached = this.cache.get(key);
     if (cached) return Promise.resolve(cached);
     const active = this.inFlight.get(key);
@@ -56,7 +59,7 @@ export class PortraitService {
       throw error;
     });
     const job = renderer
-      .then(module => needed() ? module.footballerPortrait(player, kit, full, needed) : '')
+      .then(module => needed() ? module.footballerPortrait(player, kit, full, needed, prefs) : '')
       .catch(() => {
         if (!needed()) return '';
         return playerFallbackPortrait(player, kit, full);
