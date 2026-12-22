@@ -12,7 +12,7 @@ import { PlayerStyle, createPlayerStyle } from '../../core/player-style';
 import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS } from '../../core/football/action-timing';
 import { advanceGait, GaitMemory, newGait, strideFor, turnStepAmount } from './animation/locomotion';
 import { blendSecondsFor, limpLoad, smooth, tackleReach } from './animation/kick-phase';
-import { poseBicycleKick, poseFakeShot, poseFlyingHeader, poseKeeperPunch, poseKeeperSmother, poseKick, poseFall, poseWallJump } from './animation/action-poses';
+import { poseBicycleKick, poseFakeShot, poseFlyingHeader, poseKeeperPunch, poseKeeperSmother, poseKick, poseFall, poseRoulette, poseStepOver, poseWallJump } from './animation/action-poses';
 import { boneSlot, clipSet, ClipSet, sampleLocomotion, sampleSingle } from './animation/clip-store';
 import { KIT_PATTERN_ID, PlayerTraces, PrintCell, ShirtCrest, Surface, acquirePrint, createCompactFootballerMaterial, createFootballerMaterial } from './player-material';
 
@@ -408,7 +408,7 @@ function poseFromClip(model: ProceduralFootballer, set: ClipSet, name: string, a
 }
 
 /** Continuous, distance-driven locomotion and simulation-timed action poses. */
-const KICK_ACTIONS: ReadonlySet<string> = new Set(['pass', 'through-pass', 'lob', 'shot', 'low-shot', 'finesse-shot', 'chip-shot', 'keeper-kick', 'knock-on', 'volley', 'side-volley']);
+const KICK_ACTIONS: ReadonlySet<string> = new Set(['pass', 'through-pass', 'lob', 'shot', 'low-shot', 'finesse-shot', 'chip-shot', 'keeper-kick', 'knock-on', 'nutmeg', 'flick-up', 'volley', 'side-volley']);
 const BLEND_SECONDS = 0.14;
 const BLEND_TARGET = new THREE.Quaternion();
 // Scratch for keeper and contact IK, which run every frame for several players.
@@ -592,9 +592,9 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
     poseWallJump(model, ticks, ACTION_DURATION_TICKS['wall-jump'] ?? 24);
   } else if (kick && age < kickEnd) {
     const action = state.action;
-    const passLike = action === 'pass' || action === 'through-pass' || action === 'knock-on';
+    const passLike = action === 'pass' || action === 'through-pass' || action === 'knock-on' || action === 'nutmeg' || action === 'flick-up';
     const strike = action === 'shot' || action === 'low-shot' || action === 'keeper-kick';
-    const strength = action === 'knock-on' ? 0.45 : passLike ? 0.75 : 1;
+    const strength = action === 'knock-on' || action === 'nutmeg' ? 0.45 : passLike ? 0.75 : 1;
     const weight=1-THREE.MathUtils.smoothstep(age,Math.min(.17,kickEnd*.4),kickEnd);
     const extension=Math.sin(Math.min(1,age/.36)*Math.PI)*strength;
     const side=kickLeg, other=side==='right'?'left':'right';
@@ -656,6 +656,12 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
     j.leftArm.rotation.x -= envelope * 0.4 * strong; j.rightArm.rotation.x -= envelope * 0.4 * strong;
     j[`${trailing}Thigh`].rotation.x -= envelope * 0.55 * strong;
     j[`${trailing}Shin`].rotation.x += envelope * 0.7 * strong;
+  }
+  if (state.action === 'step-over' || state.action === 'roulette') {
+    const goal = state.actionTarget;
+    const right = goal ? (state.facingX * (goal.y - state.y) - state.facingY * (goal.x - state.x)) >= 0 : model.recipe.seed % 2 > 0;
+    if (state.action === 'step-over') poseStepOver(model, right ? 'right' : 'left', ticks, ACTION_DURATION_TICKS['step-over'] ?? 24);
+    else poseRoulette(model, right ? 1 : -1, ticks, ACTION_DURATION_TICKS.roulette ?? 30);
   }
   if (state.action === 'body-feint' || state.action === 'skill-failed') {
     const envelope = Math.sin(Math.min(age / actionDuration, 1) * Math.PI);
@@ -842,7 +848,8 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
     }
   }
   const contact = state.contact;
-  if (contact?.kind === 'foot' && tick >= contact.tick && tick - contact.tick < 9) {
+  // Circling or turning over the ball the feet follow the move, not the small touches in between.
+  if (contact?.kind === 'foot' && tick >= contact.tick && tick - contact.tick < 9 && state.action !== 'step-over' && state.action !== 'roulette') {
     const dx = contact.x - state.x, dy = contact.y - state.y;
     const forward = dx * state.facingX + dy * state.facingY - 0.31;
     const lateral = dx * state.facingY - dy * state.facingX;

@@ -142,3 +142,28 @@ Noch nicht dargestellt: Oberschenkeltape, weibliche Körperbasis, Narben und Tat
 Kontakte je KI-Spiel (40 Spiele): 9,4 Straucheln, 2,0 Stürze, 2,2 Schulterduelle. Rechenzeit wie vorher (im direkten Wechsel 670 bis 710 ms gegen 640 bis 700 ms).
 
 Offen: ein sichtbarer Sturz nach einem Grätschenfoul (Schritt S).
+
+## E. Ballführung und erster Kontakt
+
+- **Annahme** (`reception.ts`): eine stufenlose Qualität aus Tempo, Höhe, Winkel, Druck und Technik. Über 0,9 bleibt der Ball am Fuß, darunter läuft er
+  immer weiter weg (bis etwa 0,9 m), unter 0,64 geht er verloren. Je schlechter der Kontakt, desto mehr Tempo und Seitendrall behält der Ball.
+- Rollende Bälle (unter 7 m/s) sind für jeden leicht. Harte Schüsse, die einen Verteidiger treffen, blockt jetzt der Körper; vorher lief der Ball nach
+  einem missglückten Annahmeversuch durch ihn hindurch.
+- **Führungsarten**: eng (Stellen-Taste) 0,35 m Abstand und 70 % Tempo, normal 0,6 m und 87 % des Lauftempos ohne Ball, Sprint über 1 m mit weiten Vorlagen.
+  Aus langsamem Lauf heraus beschleunigt ein Sprint mit Ball 12 % stärker, damit sich der Tempowechsel lohnt.
+- **Tricks** (`skill.ts`): mit Mod + Skill kommen Übersteiger, Roulette, Tunnel und Lupfer dazu; Schussfinte plus Stick zur Seite ist ein Haken.
+  Ob ein Trick gelingt, wird nicht gewürfelt: Dribbling gegen Verteidigung, die Haltung des Verteidigers (Tabelle `FIT`), Abstand und wie oft er den Trick
+  schon gesehen hat. Abwarten schlägt fast jede Finte, ist aber offen für den Tunnel; gegen eine Grätsche hilft der Lupfer.
+- Die KI wählt ab 72 Dribbling den Trick, der zur Haltung passt. Sie nutzt vor allem Ballrolle, Vorlegen und Übersteiger; Roulette und Tunnel sind selten,
+  den Lupfer spielt sie nicht.
+- Werte zum Ausprobieren: `tools/contact-check.ts`. Szenen: `step-over`, `roulette`, `nutmeg`, `flick` in `scene-capture.mjs`.
+
+| 500 Spiele | vorher | nachher |
+|---|---|---|
+| Tore | 2,60 | 2,97 |
+| Gewonnene Tacklings | 1,41 | 2,61 |
+| Fouls | 0,63 | 0,67 |
+| Unentschieden / Heimsiege | 30,0 / 46,8 % | 26,6 / 47,0 % |
+| Passquote | 69,3 % | 68,1 % |
+
+Rechenzeit unverändert (im direkten Wechsel, schnellster Lauf: 605 bis 674 ms gegen 637 bis 739 ms). Der Grenzwert von 600 ms wird auf diesem Laptop weiter knapp verfehlt.

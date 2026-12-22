@@ -8,7 +8,7 @@ export const ARCADE_MATCH_TUNING = {
   sprintMin: 6,
   sprintMax: 9.4,
   jogRatio: 0.68,
-  ballJogRatio: 0.95,
+  ballJogRatio: 0.87,
   ballSprintRatio: 0.91,
   acceleration: 18,
   braking: 30,
@@ -43,6 +43,20 @@ export const MATCH_TUNING = {
   reception: {
     /** Interception attempts on a pass in flight happen every this many ticks per defender. */
     directHeight: 0.38,
+    /** How strongly the home side's composure helps its first touch. */
+    homeTouch: 18,
+    /** Shots faster than this (m/s) hit the body of the man in their way instead of his foot. */
+    blockSpeed: 14,
+    /** Below this ball speed (m/s) a touch gets easier, by this many points per m/s. */
+    gentleSpeed: 7,
+    gentleBonus: 5,
+    /** First touch: below this quality the ball runs loose; up to `cleanAt` it stays his, but gets away from the foot. */
+    looseBelow: 0.64,
+    cleanAt: 0.9,
+    /** How much the same touch varies (standard deviation of its quality). */
+    spread: 0.09,
+    /** Extra metres the ball runs ahead of a touch that is only just good enough. */
+    runaway: 0.75,
     directBufferTicks: 17,
     cushionBufferTicks: 22,
   },
@@ -168,8 +182,14 @@ export const MATCH_TUNING = {
   },
   dribble: {
     /** Close control (held with the ball while moving): share of the speed, and the extra turn rate in radians per second. */
-    closeSpeed: 0.65,
+    closeSpeed: 0.7,
     closeTurn: 7,
+    /** Change of pace: extra acceleration of a carrier who breaks into a sprint below this speed (m/s). */
+    burst: 1.12,
+    burstBelow: 5.2,
+    /** Sprinting pushes the ball ahead into open space: metres and seconds added to a touch. */
+    sprintLead: 0.62,
+    sprintInterval: 0.1,
   },
   turn: {
     /** A change of direction of more than 120 degrees above this speed (m/s) plants the standing leg first. */
@@ -182,8 +202,19 @@ export const MATCH_TUNING = {
     /** How long a requested run in behind lasts. */
     requestTicks: 120,
   },
+  trick: {
+    /** A defender is beaten from this score on (dribbling against defending, and how well the move fits his stance). */
+    beats: 0.56,
+    /** What a defender has learned from every time he has seen the same trick in this match, and at most. */
+    learned: 0.06,
+    learnedMost: 0.24,
+    /** How long a defender who was played through or over cannot reach the ball (ticks). */
+    beatenTicks: 42,
+  },
   feint: {
     /** How long a feint freezes a defender who bit. */
     freezeTicks: 18,
+    /** Sideways speed of the cut out of a shot feint (m/s). */
+    cut: 3.1,
   },
 };

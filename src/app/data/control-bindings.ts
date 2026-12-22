@@ -86,7 +86,7 @@ export const CONTROL_BINDINGS: readonly ControlBinding[] = [
   },
   {
     action: 'skill', chapter: 'attack', title: { de: 'Skill / enge Führung', en: 'Skill / close control' },
-    description: { de: 'Die Richtung bestimmt den Trick: neutral Körpertäuschung, seitlich Ballrolle, zurück Drag Back, vorwärts Vorlegen. Ohne Ball rufst du einen zweiten Verteidiger zum Pressing.', en: 'Your direction picks the skill: neutral for a feint, sideways for a ball roll, back for a drag back, forward to knock the ball on. Off the ball, call a second defender to press.' },
+    description: { de: 'Die Richtung bestimmt den Trick: neutral Körpertäuschung, seitlich Ballrolle, zurück Drag Back, vorwärts Vorlegen. Mit gehaltenem Mod: neutral Übersteiger, seitlich Roulette, vorwärts Tunnel, zurück Lupfer über den Gegner. Stürmt der Gegner heran, hilft Bewegung zur Seite; wartet er ab, spiel ihm durch die Beine; grätscht er, lupfe. Denselben Trick durchschaut er mit der Zeit. Ohne Ball rufst du einen zweiten Verteidiger zum Pressing.', en: 'Your direction picks the skill: neutral for a feint, sideways for a ball roll, back for a drag back, forward to knock the ball on. With the modifier held: neutral for a step-over, sideways for a roulette, forward for a nutmeg, back to flick it over your opponent. Move the ball away from a man who rushes in, play it through the legs of one who waits, lift it over one who slides. He learns if you repeat yourself. Off the ball, call a second defender to press.' },
     keyboard: [{ label: 'I' }], gamepad: [{ label: 'RB' }],
   },
   {
@@ -96,7 +96,7 @@ export const CONTROL_BINDINGS: readonly ControlBinding[] = [
   },
   {
     action: 'modifier', chapter: 'attack', title: { de: 'Modifikator: scharf / Täuschung', en: 'Modifier: sharp / feint' },
-    description: { de: 'Halte Mod beim Abspielen für einen scharfen, flachen Pass. Beim Schuss täuscht Mod den Abschluss an. Ein zweiter Schussdruck während des Ausholens ermöglicht einen Timing-Abschluss, wenn deine Zielhilfe ihn zulässt.', en: 'Hold the modifier as you release a pass to drive it low. With a shot it triggers a feint. Pressing shoot again during the wind-up enables a timed finish when your assist level allows it.' },
+    description: { de: 'Halte Mod beim Abspielen für einen scharfen, flachen Pass. Beim Schuss täuscht Mod den Abschluss an; lenkst du dabei zur Seite, wird daraus ein Haken. Zusammen mit Skill gibt es vier weitere Tricks. Ein zweiter Schussdruck während des Ausholens ermöglicht einen Timing-Abschluss, wenn deine Zielhilfe ihn zulässt.', en: 'Hold the modifier as you release a pass to drive it low. With a shot it triggers a feint, and steering sideways turns it into a cut. Together with Skill it gives you four more tricks. Pressing shoot again during the wind-up enables a timed finish when your assist level allows it.' },
     keyboard: [{ label: 'E' }], gamepad: [{ label: 'L3' }],
   },
   {

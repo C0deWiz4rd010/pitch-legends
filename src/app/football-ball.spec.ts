@@ -128,6 +128,8 @@ describe('Spatial football contacts', () => {
     const passer = match.actors.find(candidate => candidate.side === actor.side && candidate !== actor)!;
     match.lastPasser = { at: match.elapsed, id: passer.player.id, side: actor.side };
     Object.assign(match.ball, { x: 39.75, y: 34.94, vx: 30, lastTouchPlayerId: passer.player.id });
+    // A perfect touch: this is about where the ball is met, not how well.
+    (match as unknown as { rng: { normal: () => number } }).rng.normal = () => 1;
     tick(match);
     expect(match.ball.ownerId).toBe(actor.player.id);
     expect(actor.contact?.x).toBeCloseTo(40, 5);

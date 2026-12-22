@@ -1134,7 +1134,7 @@ export class ArcadeMatch {
     const sprinting = moving && input.sprint || !moving && actor.action === 'sprint' && speed > 3.8;
     this.setAction(actor, close ? 'close-control' : shielding ? 'jockey' : speed < 0.15 && !moving ? 'idle'
       : sprinting ? 'sprint' : this.ball.ownerId === actor.player.id ? 'carry' : 'jog');
-    if (input.skill && !this.previousInput.skill) this.performSkill(actor, worldX, input.moveY);
+    if (input.skill && !this.previousInput.skill) this.performSkill(actor, worldX, input.moveY, input.modifier);
   }
 
   /** A kick, tackle or lunge plants the body: for a few ticks the player moves at a fraction of his speed. */
@@ -1156,7 +1156,9 @@ export class ArcadeMatch {
     const fitnessPenalty = actor.stamina < 40 ? 0.78 + actor.stamina * 0.0055 : 1;
     const attrs = actor.attrs!;
     const accelerationBase = ARCADE_MATCH_TUNING.acceleration * (0.88 + attrs.pace * 0.0012 + attrs.dribbling * 0.0005) * fitnessPenalty;
-    const acceleration = (actor.stats!.hookMask & HOOK_BIT.acceleration) !== 0 ? this.hook(actor, HK.acceleration, accelerationBase) : accelerationBase;
+    let acceleration = (actor.stats!.hookMask & HOOK_BIT.acceleration) !== 0 ? this.hook(actor, HK.acceleration, accelerationBase) : accelerationBase;
+    // Change of pace: out of a slow dribble a carrier bursts away.
+    if (ownsBall && sprint && actor.vx * actor.vx + actor.vy * actor.vy < T.dribble.burstBelow * T.dribble.burstBelow) acceleration *= T.dribble.burst;
     const braking = ARCADE_MATCH_TUNING.braking * (0.9 + attrs.dribbling * 0.0015);
     if (direct) steerPlayerVelocity(actor, nx, ny, targetSpeed, acceleration, braking, sprint, ownsBall, dt);
     else {
@@ -1382,7 +1384,7 @@ export class ArcadeMatch {
 
   shoot(actor: ArcadeActor, power: number, aimX: number, aimY: number, finesse: boolean, low: boolean, chip = false, driven = false, forceVolley = false, accuracy = 1): void { return shoot(this, actor, power, aimX, aimY, finesse, low, chip, driven, forceVolley, accuracy); }
 
-  performSkill(actor: ArcadeActor, dx: number, dy: number): void { return performSkill(this, actor, dx, dy); }
+  performSkill(actor: ArcadeActor, dx: number, dy: number, special = false): void { return performSkill(this, actor, dx, dy, special); }
 
   shotValue(actor: ArcadeActor): number { return shotValue(this, actor); }
 
@@ -1447,7 +1449,7 @@ export class ArcadeMatch {
     if (owner) {
       const speed = len2(owner.vx, owner.vy);
       const sprinting = speed > this.maxSpeed(owner, false) * 0.98;
-      const close = owner.action === 'ball-roll' || owner.action === 'drag-back' || owner.action === 'close-control';
+      const close = owner.action === 'ball-roll' || owner.action === 'drag-back' || owner.action === 'roulette' || owner.action === 'step-over' || owner.action === 'close-control';
       const reach = sprinting ? 2.0 : 1.35;
       if (distance(owner, this.ball) > reach || this.ball.z > 1.4) {
         this.ball.ownerId = null;

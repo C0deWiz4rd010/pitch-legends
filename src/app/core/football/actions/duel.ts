@@ -14,7 +14,7 @@ export function bodyBalance(m: ArcadeMatch, actor: ArcadeActor): number {
   const tired = actor.stamina < 50 ? (50 - actor.stamina) / 50 : 0;
   const pace = len2(actor.vx, actor.vy) / 9;
   const oneLeg = (m.football.recoveryUntil?.[actor.player.id] ?? 0) > m.tick ? 0.12 : 0;
-  const low = actor.action === 'jockey' || actor.action === 'close-control' ? 0.12 : 0;
+  const low = actor.action === 'jockey' || actor.action === 'close-control' || actor.action === 'roulette' ? 0.12 : 0;
   const sway = m.football.sway?.[actor.player.id] ?? 0;
   return clamp(0.25 + physical / 100 * 0.55 + dribbling / 100 * 0.15 - tired * 0.15 - pace * 0.08 - oneLeg + low - sway * 0.3, 0.05, 1);
 }

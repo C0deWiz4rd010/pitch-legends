@@ -54,6 +54,8 @@ const MOVES: Move[] = [
   { value: 'volley', de: 'Volley', en: 'Volley', group: 'attack' }, { value: 'side-volley', de: 'Seitvolley', en: 'Side volley', group: 'attack' },
   { value: 'bicycle-kick', de: 'Fallrückzieher', en: 'Bicycle kick', group: 'attack' }, { value: 'flying-header', de: 'Flugkopfball', en: 'Diving header', group: 'attack' },
   { value: 'ball-roll', de: 'Sohlenrolle', en: 'Ball roll', group: 'duel' }, { value: 'drag-back', de: 'Zurückziehen', en: 'Drag back', group: 'duel' },
+  { value: 'step-over', de: 'Übersteiger', en: 'Step-over', group: 'duel' }, { value: 'roulette', de: 'Roulette', en: 'Roulette', group: 'duel' },
+  { value: 'nutmeg', de: 'Tunnel', en: 'Nutmeg', group: 'duel' }, { value: 'flick-up', de: 'Lupfer über den Gegner', en: 'Flick over', group: 'duel' },
   { value: 'heavy-touch', de: 'Schwere Annahme', en: 'Heavy touch', group: 'duel' }, { value: 'jockey', de: 'Abschirmen', en: 'Shield', group: 'duel' },
   { value: 'standing-tackle', de: 'Zweikampf', en: 'Tackle', group: 'duel' }, { value: 'slide', de: 'Grätsche', en: 'Slide tackle', group: 'duel' },
   { value: 'stumble', de: 'Stolpern', en: 'Stumble', group: 'duel' }, { value: 'fall', de: 'Sturz', en: 'Fall', group: 'duel' },

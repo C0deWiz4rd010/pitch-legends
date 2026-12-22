@@ -28,7 +28,7 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
   const stepLengthSquared = stepX * stepX + stepY * stepY;
   const striker = m.football.pendingKick?.actorId;
   for (const actor of m.actors) {
-    if (!actor.active || isDown(actor, m.tick) || (m.ball.controlledTouch < 0.14 && actor.player.id === m.ball.lastTouchPlayerId)) continue;
+    if (!actor.active || isDown(actor, m.tick) || (m.football.beatenUntil?.[actor.player.id] ?? 0) > m.tick || (m.ball.controlledTouch < 0.14 && actor.player.id === m.ball.lastTouchPlayerId)) continue;
     // A player who has committed to a strike at this ball (volley, side volley, scissor kick, diving header) hits it; he does not kill it first.
     if (striker === actor.player.id) continue;
     if (Math.abs(actor.x - m.ball.x) > 1.05 + Math.abs(stepX) || Math.abs(actor.y - m.ball.y) > 1.05 + Math.abs(stepY)) continue;
@@ -69,6 +69,9 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     m.setRestart('freeKick', m.opposite(candidate.side), candidate.x, candidate.y, true);
     return;
   }
+  // A hard shot straight at a defender is blocked by his body (`blockShot`), not brought under control.
+  if (m.activeShot && m.activeShot.side !== candidate.side && candidate.player.positionGroup !== 'GK' && speed > T.reception.blockSpeed
+    && Math.abs((candidate.x - m.ball.x) * m.ball.vy - (candidate.y - m.ball.y) * m.ball.vx) / speed < 0.4) return;
   m.ball.x = contactX;
   m.ball.y = contactY;
   const aerialPenalty = m.ball.z > 0.75 ? 10 + speed * 0.5 : 0;
@@ -87,8 +90,13 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
   const assistBonus = humanReceiver
     ? m.config.assist === 'assisted' ? 14 : m.config.assist === 'balanced' ? 7 : 1
     : ARCADE_MATCH_TUNING.aiFirstTouchAssist + intendedAiReceiverBonus;
-  const homeTouch = candidate.side === 'home' ? ARCADE_MATCH_TUNING.homeComposure * 50 : 0;
-  if (m.rng.bool(clamp((firstTouch + assistBonus + homeTouch - weatherPenalty) / 100, 0.18, 0.96))) {
+  // Nobody loses a ball that hardly rolls.
+  const gentle = Math.max(0, T.reception.gentleSpeed - speed) * T.reception.gentleBonus;
+  const homeTouch = candidate.side === 'home' ? ARCADE_MATCH_TUNING.homeComposure * T.reception.homeTouch : 0;
+  // One continuous quality instead of hit or miss: pace, height, angle, pressure and technique decide how far the ball gets away.
+  const quality = clamp((firstTouch + assistBonus + homeTouch + gentle - weatherPenalty) / 100 + m.rng.normal(0, T.reception.spread), 0, 1);
+  const slack = clamp((T.reception.cleanAt - quality) / (T.reception.cleanAt - T.reception.looseBelow), 0, 1);
+  if (quality >= T.reception.looseBelow) {
     const queued = m.football.queuedAction;
     const canUseQueue = queued && queued.expiresTick >= m.tick && candidate.side === m.controlledSide
       && (!queued.receiverId || candidate.player.id === queued.receiverId)
@@ -99,12 +107,15 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
       && firstTouch - weatherPenalty >= 37 && speed <= 19 - (1 - redirect) * 2.5 - pressure * 3 && !m.football.pendingKick;
     const foot = controlled ? controlFoot(m, candidate) : 'right';
     m.ball.ownerId = candidate.player.id;
-    if (controlled && !oneTouch) cushion(m, candidate, input, foot, speed, firstTouch - weatherPenalty, pressure, !!canUseQueue);
+    if (controlled && !oneTouch) cushion(m, candidate, input, foot, speed, slack, pressure, !!canUseQueue);
     else if (!controlled) {
-      m.ball.vx = candidate.vx;
-      m.ball.vy = candidate.vy;
+      // What the foot does not take out of the ball carries it on, and the next touch comes later.
+      const carry = slack * T.reception.runaway / 0.35 / Math.max(1, speed);
+      const back = Math.min(0, m.ball.vx * candidate.facingX + m.ball.vy * candidate.facingY) * 2;
+      m.ball.vx = candidate.vx + (m.ball.vx - candidate.facingX * back) * carry;
+      m.ball.vy = candidate.vy + (m.ball.vy - candidate.facingY * back) * carry;
       m.ball.vz = -0.5;
-      m.ball.controlledTouch = 0.18;
+      m.ball.controlledTouch = 0.18 * (1 - slack);
     }
     m.ball.lastTouch = candidate.side;
     m.ball.lastTouchPlayerId = candidate.player.id;
@@ -129,7 +140,7 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     m.intendedReceiverId = null;
     m.activeShot = null;
     if (!m.isHumanControlled(candidate)) {
-      const settle = 0.08 + (100 - m.stat(candidate,'dribbling')) * 0.0012;
+      const settle = slack * 0.22 + 0.08 + (100 - m.stat(candidate,'dribbling')) * 0.0012;
       candidate.decisionCooldown = Math.max(candidate.decisionCooldown, settle);
     }
     if (candidate.side === m.controlledSide && m.config.controllerMode==='human') candidate.decisionCooldown=Math.max(candidate.decisionCooldown,.30);
@@ -159,12 +170,13 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     m.ball.lastTouchPlayerId = candidate.player.id;
     m.ball.lastTouch = candidate.side;
     m.ball.controlledTouch = 0;
-    // Damp along the ball's own direction of travel and knock it sideways; damping only x let cross-field balls run on.
-    const heavyKick = m.rng.float(-2.5, 2.5);
+    // The worse the touch, the more of its pace the ball keeps and the further it springs to the side.
+    const miss = clamp((T.reception.looseBelow - quality) / T.reception.looseBelow, 0, 1);
+    const heavyKick = m.rng.float(-1, 1) * (1.6 + miss * 3.4), kept = 0.34 + miss * 0.45;
     const heavySpeed = len2(m.ball.vx, m.ball.vy);
     const sideX = heavySpeed > 0.1 ? -m.ball.vy / heavySpeed : 0, sideY = heavySpeed > 0.1 ? m.ball.vx / heavySpeed : 1;
-    m.ball.vx = m.ball.vx * 0.48 + sideX * heavyKick;
-    m.ball.vy = m.ball.vy * 0.48 + sideY * heavyKick;
+    m.ball.vx = m.ball.vx * kept + sideX * heavyKick;
+    m.ball.vy = m.ball.vy * kept + sideY * heavyKick;
     m.setAction(candidate, 'heavy-touch');
   }
 }
@@ -177,25 +189,28 @@ function interceptionReach(m: ArcadeMatch, actor: ArcadeActor, speed: number): n
   return reach * (ball.z > 0.75 ? 0.72 : 1);
 }
 
-function cushion(m: ArcadeMatch, actor: ArcadeActor, input: MatchCommand, foot: 'left' | 'right', speed: number, firstTouch: number, pressure: number, queued: boolean): void {
+function cushion(m: ArcadeMatch, actor: ArcadeActor, input: MatchCommand, foot: 'left' | 'right', speed: number, slack: number, pressure: number, queued: boolean): void {
   const ball = m.ball;
   const stick = len2(input.moveX, input.moveY);
   const running = len2(actor.vx, actor.vy);
   const nx = stick > 0.3 ? input.moveX * m.currentAttackDirection / stick : running > 0.6 ? actor.vx / running : actor.facingX;
   const ny = stick > 0.3 ? input.moveY / stick : running > 0.6 ? actor.vy / running : actor.facingY;
   const kind = ball.z >= 0.98 ? 'chest' : ball.z > 0.62 ? 'thigh' : 'foot';
-  const quality = clamp(firstTouch / 100, 0.2, 1);
   const along = ball.vx * nx + ball.vy * ny;
   const runOn = kind === 'foot' && input.sprint && stick > 0.3 && !queued && speed > 4 && along > speed * 0.35 && pressure < 0.6;
-  const lead = runOn ? 0.95 : 0.36 + Math.min(running, 6) * 0.045;
+  const lead = (runOn ? 0.95 : 0.36 + Math.min(running, 6) * 0.045) + slack * T.reception.runaway * (kind === 'foot' ? 0.9 : 0.4);
   const settle = kind === 'foot' ? 0.21 : 0.32;
   const dx = actor.x + nx * lead - ball.x, dy = actor.y + ny * lead - ball.y;
   const limit = Math.min(1, (kind === 'foot' ? 4.4 : 2.9) * settle / (len2(dx, dy) || 1));
-  const keep = (1 - quality) * (runOn ? 0.15 : 0.08);
-  ball.vx = actor.vx + dx * limit / settle + ball.vx * keep;
-  ball.vy = actor.vy + dy * limit / settle + ball.vy * keep;
+  // A touch that is not clean gets away: ahead of him, and on along the ball's own way.
+  const keep = slack * (runOn ? 0.16 : 0.12);
+  // Met from the front it springs back off the foot, met on the run it goes through.
+  const back = Math.min(0, along) * 2;
+  ball.vx = actor.vx + dx * limit / settle + (ball.vx - nx * back) * keep;
+  ball.vy = actor.vy + dy * limit / settle + (ball.vy - ny * back) * keep;
   ball.vz = kind === 'chest' ? -2.4 : kind === 'thigh' ? -1.8 : -0.35;
-  ball.controlledTouch = 0;
+  // He has to run after it before he can touch it again.
+  ball.controlledTouch = -slack * 0.16;
   if (stick > 0.3) {
     const turned = turnTowards(actor.facingX, actor.facingY, nx, ny, 1.1);
     actor.facingX = turned.x;

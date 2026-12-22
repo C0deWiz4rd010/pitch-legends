@@ -86,7 +86,15 @@ export function feint(m: ArcadeMatch, actor: ArcadeActor): void {
   m.football.pendingKick = null;
   m.setAction(actor, 'fake-shot', true);
   evadeTackles(m);
-  m.startRecovery(actor, 8);
+  // With the stick to the side the feint becomes a cut: the ball goes across the body, past the man who jumped into the shot.
+  const stick = m.isHumanControlled(actor) ? { x: m.previousInput.moveX * m.currentAttackDirection, y: m.previousInput.moveY } : { x: 0, y: 0 };
+  const across = actor.facingX * stick.y - actor.facingY * stick.x;
+  if (Math.abs(across) > 0.4 && m.ball.ownerId === actor.player.id) {
+    const sideX = -actor.facingY * Math.sign(across), sideY = actor.facingX * Math.sign(across);
+    actor.vx = actor.vx * 0.4 + sideX * T.feint.cut; actor.vy = actor.vy * 0.4 + sideY * T.feint.cut;
+    m.ball.vx = actor.vx + sideX; m.ball.vy = actor.vy + sideY;
+    m.ball.controlledTouch = 0;
+  } else m.startRecovery(actor, 8);
   for (const defender of m.actors) {
     if (!defender.active || defender.side === actor.side || defender.player.positionGroup === 'GK') continue;
     const gap = distance(defender, actor);

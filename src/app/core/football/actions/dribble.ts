@@ -8,7 +8,8 @@ import { controlFoot } from './skill';
 /** The opponent a carrier shields the ball from: the nearest one within range, unless the carrier is running flat out. */
 export function shieldFrom(m: ArcadeMatch, owner: ArcadeActor): ArcadeActor | undefined {
   if (owner.player.positionGroup === 'GK') return undefined;
-  if (m.isHumanControlled(owner) ? !m.previousInput.jockey : len2(owner.vx, owner.vy) > m.maxSpeed(owner, false) * 0.95) return undefined;
+  // In a roulette the body turns between man and ball whatever the pace.
+  if (owner.action !== 'roulette' && (m.isHumanControlled(owner) ? !m.previousInput.jockey : len2(owner.vx, owner.vy) > m.maxSpeed(owner, false) * 0.95)) return undefined;
   let nearest: ArcadeActor | undefined;
   let gap = T.shield.range;
   for (const other of m.actors) {
@@ -38,7 +39,7 @@ export function directDribbleTouch(m: ArcadeMatch, owner: ArcadeActor, speed: nu
   const space = clamp((m.closestOpponent(owner) - 1.2) / 4, 0, 1);
   const sprintShare = close ? 0 : clamp((speed - 4.6) / 3, 0, 1);
   const interval = close ? 0.135 - control * 0.015
-    : 0.202 - control * 0.04 - (1 - space) * 0.025 + sprintShare * space * 0.078;
+    : 0.202 - control * 0.04 - (1 - space) * 0.025 + sprintShare * space * T.dribble.sprintInterval;
   const remaining = interval - ball.controlledTouch;
   const dx = ball.x - owner.x, dy = ball.y - owner.y;
   const early = remaining > 0 && len2(dx + (ball.vx - owner.vx) * remaining, dy + (ball.vy - owner.vy) * remaining) > reach - 0.27;
@@ -49,7 +50,7 @@ export function directDribbleTouch(m: ArcadeMatch, owner: ArcadeActor, speed: nu
   const tx = owner.facingX * (1 - motion) + (speed > 0 ? owner.vx / speed * motion : 0);
   const ty = owner.facingY * (1 - motion) + (speed > 0 ? owner.vy / speed * motion : 0);
   const directionLength = len2(tx, ty) || 1;
-  const lead = close ? 0.29 : early ? 0.42 : 0.40 + space * 0.13 + sprintShare * (0.18 + space * 0.30);
+  const lead = close ? 0.29 : early ? 0.42 : 0.40 + space * 0.13 + sprintShare * (0.16 + space * T.dribble.sprintLead);
   const foot = controlFoot(m, owner);
   const side = foot === 'right' ? 0.095 : -0.095;
   const cover = shieldOffset(m, owner);

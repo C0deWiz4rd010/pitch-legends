@@ -21,7 +21,7 @@ export function tryHeader(m: ArcadeMatch): void {
   let bestScore = Number.NEGATIVE_INFINITY;
   let rivals: { actor: ArcadeActor; score: number }[] | undefined;
   for (const candidate of m.actors) {
-    if (!candidate.active || candidate.player.positionGroup === 'GK' || isDown(candidate, m.tick) || (candidate.player.id === m.ball.lastTouchPlayerId && m.ball.controlledTouch < 0.3)) continue;
+    if (!candidate.active || candidate.player.positionGroup === 'GK' || isDown(candidate, m.tick) || (m.football.beatenUntil?.[candidate.player.id] ?? 0) > m.tick || (candidate.player.id === m.ball.lastTouchPlayerId && m.ball.controlledTouch < 0.3)) continue;
     const gap = distance(candidate, m.ball);
     if (gap >= 0.9) continue;
     const aerial = m.hook(candidate, HK.aerial, m.stat(candidate,'physical') * 0.75 + m.stat(candidate,'defending') * 0.15 + m.stat(candidate,'shooting') * 0.10);

@@ -37,7 +37,7 @@ describe('Phase 1 – bug fixes', () => {
   it('damps a mishandled cross-field ball along its own direction of travel', () => {
     const { match, placed } = stage([{ side: 'home', index: 0, x: 50, y: 34 }]);
     Object.assign(match.ball, { x: 50.3, y: 34, vx: 0, vy: 12 });
-    internals(match)['rng'].bool = () => false;
+    internals(match)['rng'].normal = () => -0.5;
     internals(match)['tryBallControl']();
     expect(placed[0].action).toBe('heavy-touch');
     // Before the fix only vx was halved, so a ball travelling along y kept its full 12 m/s.
@@ -283,12 +283,13 @@ describe('Phase 1 – actions cost something', () => {
 
   it('only wrong-foots the defenders the carrier actually beats, and loses the ball against one who reads it', () => {
     const beaten = duel();
-    internals(beaten.match)['rng'].bool = () => true;
+    // No dice: dribbling against defending.
+    beaten.carrier.attrs = { ...beaten.carrier.attrs!, dribbling: 95 }; beaten.defender.attrs = { ...beaten.defender.attrs!, defending: 45 };
     internals(beaten.match)['performSkill'](beaten.carrier, 1, 0);
     expect(beaten.defender.tackleCooldown).toBeGreaterThan(0);
 
     const read = duel();
-    internals(read.match)['rng'].bool = () => false;
+    read.carrier.attrs = { ...read.carrier.attrs!, dribbling: 45 }; read.defender.attrs = { ...read.defender.attrs!, defending: 95 };
     internals(read.match)['performSkill'](read.carrier, 1, 0);
     expect(read.carrier.action).toBe('skill-failed');
     expect(read.match.ball.ownerId).toBeNull();

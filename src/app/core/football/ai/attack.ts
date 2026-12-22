@@ -3,6 +3,8 @@ import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, distance } from '..
 import type { PlayerPersonality } from '../../../models/player.model';
 import type { ArcadeMatch } from '../../services/arcade-match';
 import { shotLaneBlockers } from '../actions/shot';
+import { type Trick, trickScore } from '../actions/skill';
+import { MATCH_TUNING } from '../tuning';
 
 /** How a player's character colours his attacking decisions. Neutral is 0 everywhere. */
 export interface AttackStyle {
@@ -79,7 +81,7 @@ export function planShot(m: ArcadeMatch, actor: ArcadeActor, goalDistance: numbe
  * close, and room behind him. The move fits the duel: a quicker player knocks it past him, otherwise a roll to the side
  * with more space or a feint to wrong-foot him. Returns the stick direction for the move, or null.
  */
-export function aiTakeOn(m: ArcadeMatch, actor: ArcadeActor, pressureDistance: number): { dx: number; dy: number } | null {
+export function aiTakeOn(m: ArcadeMatch, actor: ArcadeActor, pressureDistance: number): { dx: number; dy: number; special?: boolean } | null {
   const dribbling = m.stat(actor, 'dribbling');
   if (actor.skillCooldown > 0 || dribbling < 60 || pressureDistance < 1.2 || pressureDistance > 3.4) return null;
   let opponent: ArcadeActor | undefined, second = Infinity;
@@ -104,6 +106,17 @@ export function aiTakeOn(m: ArcadeMatch, actor: ArcadeActor, pressureDistance: n
   if (!m.rng.bool(chance)) return null;
   const lateral = actor.facingX * (opponent.y - actor.y) - actor.facingY * (opponent.x - actor.x);
   const away = lateral > 0 ? -1 : 1;
+  // A real dribbler reads how the man stands and picks the move that hurts him.
+  if (dribbling >= 72) {
+    const gap = distance(opponent, actor), sideways = { dx: -actor.facingY * away, dy: actor.facingX * away };
+    const options: [Trick, { dx: number; dy: number; special?: boolean }][] = [
+      ['step-over', { dx: 0, dy: 0, special: true }], ['ball-roll', sideways], ['knock-on', { dx: actor.facingX, dy: actor.facingY }],
+      ...(gap < 2.3 ? [['roulette', { ...sideways, special: true }], ['nutmeg', { dx: actor.facingX, dy: actor.facingY, special: true }]] as [Trick, { dx: number; dy: number; special: boolean }][] : []),
+    ];
+    const best = options.map(([trick, stick]) => ({ stick, score: trickScore(m, trick, actor, opponent!), wish: m.rng.float(0, 0.14 * attackStyle(actor).flair) }))
+      .sort((a, b) => b.score + b.wish - a.score - a.wish)[0];
+    return best.score >= MATCH_TUNING.trick.beats ? best.stick : null;
+  }
   // Quicker and with a run behind him: push it past. Square-on: a feint. Otherwise a roll to the open side.
   if (m.stat(actor, 'pace') > m.stat(opponent, 'pace') + 6) return { dx: actor.facingX, dy: actor.facingY };
   if (Math.abs(lateral) < 0.35) return { dx: 0, dy: 0 };

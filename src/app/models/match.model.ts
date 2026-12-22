@@ -43,6 +43,10 @@ export type PlayerActionState =
   | 'drag-back'
   | 'body-feint'
   | 'knock-on'
+  | 'step-over'
+  | 'roulette'
+  | 'nutmeg'
+  | 'flick-up'
   | 'jockey'
   | 'skill-failed'
   | 'press'
@@ -494,6 +498,10 @@ export interface MatchCheckpoint {
       recoveryUntil?: Record<string, number>;
       /** Per player: how far knocks have put him off balance (0 to 1); it wears off within a second. */
       sway?: Record<string, number>;
+      /** Per player: beaten by a trick until this tick; the ball that went past him is out of his reach. */
+      beatenUntil?: Record<string, number>;
+      /** Per defender: how often he has faced each trick in this match. He learns. */
+      tricksSeen?: Record<string, Partial<Record<PlayerActionState, number>>>;
       /** Two players shoulder to shoulder in a race for the ball; `push` runs to 1 (ball won) or -1 (bounced off). */
       shoulderDuel?: { actorId: string; carrierId: string; startTick: number; push: number } | null;
       /** The kick between release and ball contact (wind-up); at most one, as only one player owns the ball. */

@@ -221,3 +221,36 @@ export function poseFall(model: ProceduralFootballer, ticks: number, duration: n
 const REST = new THREE.Vector3();
 /** Joints that can touch the ground, and how much body there is around each (metres). */
 const BODY_ENDS = [['hips', 0.13], ['chest', 0.13], ['head', 0.06], ['leftShin', 0.07], ['rightShin', 0.07], ['leftFoot', 0.09], ['rightFoot', 0.09], ['leftForearm', 0.05], ['rightForearm', 0.05]] as const;
+
+/** One foot circles the ball from the inside out while the body drops to that side, then pushes off to the other. */
+export function poseStepOver(model: ProceduralFootballer, side: 'left' | 'right', ticks: number, duration: number): void {
+  const j = model.joints;
+  const t = Math.min(1, Math.max(0, ticks / duration)), out = side === 'left' ? 1 : -1;
+  const circle = smooth(0, 0.62, t), lift = Math.sin(Math.min(1, t / 0.66) * Math.PI), drop = Math.sin(t * Math.PI);
+  j[`${side}Thigh`].rotation.x -= 0.95 * lift;
+  j[`${side}Thigh`].rotation.z += out * lift * (-0.4 + 1.05 * circle);
+  j[`${side}Shin`].rotation.x += 0.5 * lift;
+  j[`${side}Foot`].rotation.x -= 0.2 * lift;
+  const other = side === 'left' ? 'right' : 'left';
+  j[`${other}Shin`].rotation.x += 0.28 * drop; j[`${other}Thigh`].rotation.x -= 0.14 * drop;
+  j.hips.position.y -= 0.045 * drop;
+  j.spine.rotation.z -= out * 0.26 * drop;
+  j.chest.rotation.y += out * 0.34 * drop;
+  j.leftArm.rotation.z += 0.45 * drop; j.rightArm.rotation.z -= 0.45 * drop;
+}
+
+/** A full turn on the ball with the back to the opponent: sole on it, round, and the other foot takes it along. */
+export function poseRoulette(model: ProceduralFootballer, side: 1 | -1, ticks: number, duration: number): void {
+  const j = model.joints;
+  const t = Math.min(1, Math.max(0, ticks / duration)), bend = Math.sin(t * Math.PI);
+  // To his right the back comes round first over the right shoulder.
+  j.hips.rotation.y -= side * Math.PI * 2 * smooth(0.02, 0.96, t);
+  j.hips.position.y -= 0.05 * bend;
+  const first = side > 0 ? 'right' : 'left', second = side > 0 ? 'left' : 'right';
+  const sole = Math.sin(Math.min(1, t / 0.5) * Math.PI), take = Math.sin(Math.min(1, Math.max(0, t - 0.42) / 0.5) * Math.PI);
+  for (const [leg, amount] of [[first, sole], [second, take]] as const) {
+    j[`${leg}Thigh`].rotation.x -= 0.62 * amount; j[`${leg}Shin`].rotation.x += 0.55 * amount; j[`${leg}Foot`].rotation.x -= 0.22 * amount;
+  }
+  j.spine.rotation.x += 0.16 * bend;
+  j.leftArm.rotation.z += 0.62 * bend; j.rightArm.rotation.z -= 0.62 * bend;
+}
