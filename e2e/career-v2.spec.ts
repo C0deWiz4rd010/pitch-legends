@@ -21,10 +21,11 @@ test('second-division career: cup tie, season review, promotion table and archiv
   await page.goto('/');
   await resetStorage(page);
   await page.reload();
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill('Cup Runner');
   await page.getByPlaceholder('Harbour City').fill('Northstar AFC');
-  await page.getByPlaceholder('HBC').fill('NSA');
-  await page.getByRole('button', { name: /2\. LIGA|DIVISION 2/ }).click();
+  await page.getByLabel(/Kürzel/).fill('NSA');
+  await page.getByRole('button', { name: /2\. liga|division 2/i }).click();
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
   await expect(page.locator('.match-stage')).toBeVisible();
 

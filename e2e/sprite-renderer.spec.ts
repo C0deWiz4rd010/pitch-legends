@@ -3,9 +3,10 @@ import { collectErrors } from './console';
 
 async function startMatch(page: Page): Promise<void> {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill('Sprite Tester');
   await page.getByPlaceholder('Harbour City').fill('Sprite City');
-  await page.getByPlaceholder('HBC').fill('SP2');
+  await page.getByLabel(/Kürzel/).fill('SP2');
   await page.locator('button').filter({ hasText: /start|karriere|begin/i }).first().click();
   await expect(page.locator('.match-stage')).toBeVisible();
   await page.locator('.topbar a[href="/match"]').click();

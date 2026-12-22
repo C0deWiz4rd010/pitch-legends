@@ -9,6 +9,8 @@ export const routes: Routes = [
   { path: '', pathMatch: 'full', canMatch: [() => inject(GameStateService).hasGame()],
     loadComponent: () => import('./features/dashboard/dashboard.page').then((m) => m.DashboardPage) },
   { path: '', pathMatch: 'full', component: StartComponent },
+  // The same menu for a club that already exists: the career itself opens at the dashboard.
+  { path: 'menu', component: StartComponent },
   { path: 'squad', loadComponent: () => import('./features/squad/squad.page').then((m) => m.SquadPage) },
   { path: 'tactics', loadComponent: () => import('./features/tactics/tactics.page').then((m) => m.TacticsPage) },
   { path: 'training', loadComponent: () => import('./features/training/training.page').then((m) => m.TrainingPage) },

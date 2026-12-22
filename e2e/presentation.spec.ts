@@ -3,9 +3,10 @@ import { collectErrors } from './console';
 
 async function createCareer(page: Page): Promise<void> {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill('Pixel Coach');
   await page.getByPlaceholder('Harbour City').fill('Neon Harbour');
-  await page.getByPlaceholder('HBC').fill('NHC');
+  await page.getByLabel(/Kürzel/).fill('NHC');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
   await expect(page.locator('.match-stage')).toBeVisible();
 }

@@ -11,9 +11,10 @@ test('keeps the manager path and shows the club budget and archived season on mo
   await page.goto('/');
   await resetStorage(page);
   await page.reload();
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill('Club Manager');
   await page.getByPlaceholder('Harbour City').fill('Growth FC');
-  await page.getByPlaceholder('HBC').fill('GRO');
+  await page.getByLabel(/Kürzel/).fill('GRO');
   await page.getByLabel(/welt-seed|world seed/i).fill('101010');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
   await expect.poll(async () => (await readStore<GameState>(page, careerKey))?.clubId).toBeTruthy();

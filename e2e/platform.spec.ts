@@ -9,9 +9,10 @@ async function createCareer(page: Page, name = 'Platform Tester'): Promise<void>
   await page.goto('/');
   await resetStorage(page);
   await page.reload();
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill(name);
   await page.getByPlaceholder('Harbour City').fill('Offline FC');
-  await page.getByPlaceholder('HBC').fill('OFC');
+  await page.getByLabel(/Kürzel/).fill('OFC');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
   await expect(page.locator('.match-stage')).toBeVisible();
   await expect.poll(() => readStore(page, CAREER).then((state) => state?.managerName)).toBe(name);

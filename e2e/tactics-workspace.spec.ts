@@ -5,9 +5,10 @@ async function createCareer(page: Page): Promise<void> {
   await page.goto('/');
   await resetStorage(page);
   await page.reload();
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill('Tactical Tester');
   await page.getByPlaceholder('Harbour City').fill('Tactic Town');
-  await page.getByPlaceholder('HBC').fill('TCT');
+  await page.getByLabel(/Kürzel/).fill('TCT');
   const start = page.locator('button').filter({ hasText: /start|karriere|begin/i }).first();
   await start.click();
   await page.goto('/tactics');

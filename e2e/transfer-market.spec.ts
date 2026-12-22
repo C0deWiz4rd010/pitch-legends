@@ -6,9 +6,10 @@ async function createCareer(page: Page): Promise<void> {
   await page.goto('/');
   await resetStorage(page);
   await page.reload();
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill('Market Tester');
   await page.getByPlaceholder('Harbour City').fill('Neon Athletic');
-  await page.getByPlaceholder('HBC').fill('NEO');
+  await page.getByLabel(/Kürzel/).fill('NEO');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
   await expect(page.locator('.match-stage')).toBeVisible();
 }

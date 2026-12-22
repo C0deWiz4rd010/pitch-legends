@@ -8,9 +8,10 @@ async function openTraining(page: Page): Promise<void> {
   await page.goto('/');
   await resetStorage(page);
   await page.reload();
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill('Camp Tester');
   await page.getByPlaceholder('Harbour City').fill('Camp United');
-  await page.getByPlaceholder('HBC').fill('CPU');
+  await page.getByLabel(/Kürzel/).fill('CPU');
   await page.locator('button').filter({ hasText: /start|karriere|begin/i }).first().click();
   await page.goto('/training');
   await expect(page.locator('.training-workspace')).toBeVisible();

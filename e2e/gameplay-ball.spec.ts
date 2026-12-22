@@ -9,6 +9,7 @@ test('redirects a buffered pass after resuming on the live 3D pitch', { tag: '@c
   test.setTimeout(90_000);
   const errors = collectErrors(page);
   await page.goto('/');
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill('Passing Tester');
   await page.getByPlaceholder('Harbour City').fill('Passing City');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();

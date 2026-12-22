@@ -12,9 +12,10 @@ test('a centre-back goes from development planning to a committed worker match r
   await page.goto('/');
   await resetStorage(page);
   await page.reload();
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill('Spezialisierung');
   await page.getByPlaceholder('Harbour City').fill('Reference FC');
-  await page.getByPlaceholder('HBC').fill('REF');
+  await page.getByLabel(/Kürzel/).fill('REF');
   await page.getByLabel(/welt-seed|world seed/i).fill('101010');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
 

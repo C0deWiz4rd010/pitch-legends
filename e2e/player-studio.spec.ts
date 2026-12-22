@@ -7,7 +7,7 @@ test('procedural studio shares portraits and changes identity, kits and animatio
   await page.goto('/');
   await Promise.all([
     page.waitForURL('**/players', { timeout: 30_000 }),
-    page.getByRole('link', { name: /spieler entdecken|meet the players/i }).click(),
+    page.getByRole('link', { name: /spielerwerkstatt|player studio/i }).click(),
   ]);
   await expect(page.getByRole('heading',{name:/jeder spieler/i})).toBeVisible();
   const canvas = page.getByRole('img', {name:'Animierte 3D-Spieleransicht'});

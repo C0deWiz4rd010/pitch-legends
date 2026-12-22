@@ -167,3 +167,16 @@ Offen: ein sichtbarer Sturz nach einem Grätschenfoul (Schritt S).
 | Passquote | 69,3 % | 68,1 % |
 
 Rechenzeit unverändert (im direkten Wechsel, schnellster Lauf: 605 bis 674 ms gegen 637 bis 739 ms). Der Grenzwert von 600 ms wird auf diesem Laptop weiter knapp verfehlt.
+
+## X (erster Teil). Hauptmenü
+
+- **Aufbau** (`features/start`): eine Liste statt Kacheln, bedienbar mit Maus, Pfeiltasten und Gamepad. Rechts steht ein 3D-Fußballer im Flutlichtstadion
+  und spielt zu jedem Menüpunkt eine Bewegung. Ohne Karriere ist es der beste Offensivspieler von Harbour Athletic, sonst der stärkste Feldspieler des Vereins.
+- **Karriere anlegen** ist eine eigene Ansicht. Der Spieler trägt live das Trikot, das gerade entworfen wird (Heim, Auswärts, Tor). Escape führt zurück.
+- **Route `/menu`** und ein Link in der Seitenleiste: Das Hauptmenü ist auch mit laufender Karriere erreichbar, „Karriere fortsetzen“ steht dann oben.
+  Beim Start öffnet sich eine vorhandene Karriere weiterhin direkt. Eine neue ersetzt sie erst nach einem zweiten Klick.
+- `menu-stage.ts` wird samt three.js nachgeladen, das Startpaket bleibt klein. Auf integrierter Grafik 30 Bilder pro Sekunde, bei reduzierter Bewegung ein Standbild,
+  in verdeckten Tabs Pause.
+- Die Kulisse ist eine unscharfe Aufnahme des eigenen Stadions (25 KB): `node tools/menu-backdrop.mjs` bei laufendem Entwicklungsserver.
+- Schrift: Bahnschrift (in Windows enthalten), sonst Roboto Condensed oder Arial Narrow. Andere Systeme zeigen eine etwas andere Schmalschrift.
+- Tests: `e2e/main-menu.spec.ts`. `assets/pixel/stadium-night.jpg` wird nicht mehr benutzt.

@@ -38,6 +38,8 @@ export class App {
   private readonly router = inject(Router);
   protected readonly standalonePage = signal(/\/(?:play|players|meta)(?:[/?#]|$)/.test(location.pathname));
 
+  protected readonly mainMenu = signal(/\/menu(?:[/?#]|$)/.test(location.pathname));
+
   protected readonly nav: NavItem[] = [
     { path: '', labelKey: 'nav.dashboard', icon: '⌂' },
     { path: 'squad', labelKey: 'nav.squad', icon: '♟' },
@@ -61,7 +63,9 @@ export class App {
     effect(() => this.document.body.classList.toggle('reduce-motion', !!this.gs.game()?.settings.reducedMotion));
     inject(GamepadMenuService).start();
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
-      if (event instanceof NavigationEnd) this.standalonePage.set(/^\/(?:play|players|legends|quick|challenges|modes|controls|meta)(?:[/?#]|$)/.test(event.urlAfterRedirects));
+      if (!(event instanceof NavigationEnd)) return;
+      this.standalonePage.set(/^\/(?:play|players|legends|quick|challenges|modes|controls|meta)(?:[/?#]|$)/.test(event.urlAfterRedirects));
+      this.mainMenu.set(/^\/menu(?:[/?#]|$)/.test(event.urlAfterRedirects));
     });
     // Resume an existing career automatically so a page reload persists state.
     if (this.gs.hasStoredSave()) this.gs.loadFromStorage();

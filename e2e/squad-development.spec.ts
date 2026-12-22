@@ -9,9 +9,10 @@ test('uses a weekly template, persists a youth plan and opens the shared scoutin
   await page.goto('/');
   await resetStorage(page);
   await page.reload();
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill('Youth Coach');
   await page.getByPlaceholder('Harbour City').fill('Development FC');
-  await page.getByPlaceholder('HBC').fill('DEV');
+  await page.getByLabel(/Kürzel/).fill('DEV');
   await page.getByLabel(/welt-seed|world seed/i).fill('101010');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
   const career = () => readStore<GameState>(page, 'pitch-legends:save:v6');

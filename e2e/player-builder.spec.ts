@@ -63,9 +63,10 @@ test('builds a player, preserves locked face, reuses a preset in the different m
   expect(await readStore(page, CAREER)).toBeNull();
 
   await page.getByRole('link', { name: /hauptmenü|main menu/i }).click();
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
   await page.getByPlaceholder('Alex Stone').fill('Noa Coach');
   await page.getByPlaceholder('Harbour City').fill('Verne City');
-  await page.getByPlaceholder('HBC').fill('VER');
+  await page.getByLabel(/Kürzel/).fill('VER');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
   await page.locator('.sidebar a[href="/squad"]').click();
   await page.locator('.pcard').first().click();
