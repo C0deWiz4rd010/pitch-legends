@@ -61,20 +61,20 @@ test('renders small and tall players in posed close-ups and a live match', { tag
     )?.look.gear.underShorts).toBe(sample.layer === 'Mit');
     await page.getByRole('link', { name: 'Im Schnellspiel aufstellen' }).click();
     await page.getByRole('button', { name: /5 v 5/ }).click();
-    await page.getByRole('button', { name: 'TAG', exact: true }).click();
+    await page.getByRole('button', { name: 'Tag', exact: true }).click();
     if (!(await page.getByLabel('Figur für ST').isVisible())) await page.getByText('Figuren und Aufstellung').click();
     await page.getByLabel('Figur für ST').selectOption({ label: `Noa ${lastName}` });
-    await page.getByRole('button', { name: /anstoss/i }).click();
+    await page.getByRole('button', { name: /ansto(ß|ss)/i }).click();
     // Give the live camera room above and below the sprint across the pitch.
     await page.setViewportSize({ width: 1280, height: 1080 });
     await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });
     await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
     await expect(pitch).toHaveAttribute('data-match-state', /"activePlayers":10/);
     for (const view of ['ARCADE', 'TV', 'TAKTIK']) {
-      await expect(camera).toContainText(view);
+      await expect(camera).toContainText(new RegExp(view, 'i'));
       await camera.click();
     }
-    await expect(camera).toContainText('SPIELER');
+    await expect(camera).toContainText(/spieler/i);
     await page.keyboard.press('KeyJ', { delay: 450 });
     await expect(pitch).toHaveAttribute('data-match-state', /"rule":"playing"/);
     await page.keyboard.down('ShiftLeft');

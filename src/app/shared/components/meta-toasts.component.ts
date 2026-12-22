@@ -18,11 +18,11 @@ import { MetaService } from '../../core/services/meta.service';
   `,
   styles: `
     .toasts { position: fixed; right: 14px; bottom: 14px; z-index: 40; display: flex; flex-direction: column; gap: 8px; max-width: min(340px, calc(100vw - 28px)); pointer-events: none; }
-    .toast { pointer-events: auto; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 2px solid var(--accent-3); background: var(--ink-900); color: var(--text); box-shadow: 4px 4px 0 var(--ink-shadow); cursor: pointer; font: inherit; animation: pixel-in .3s both; }
+    .toast { pointer-events: auto; text-align: left; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border: 2px solid var(--accent-3); background: var(--ink-900); color: var(--text); box-shadow: none; cursor: pointer; font: inherit; animation: rise-in .3s both; }
     .toast.level { border-color: var(--accent); }
-    .toast strong { font: 12px var(--font-display); color: var(--accent-3); }
+    .toast strong { font: 13px var(--font-display); color: var(--accent-3); }
     .toast.level strong { color: var(--accent); }
-    .toast span { font-size: 12px; color: var(--text-dim); }
+    .toast span { font-size: 13px; color: var(--text-dim); }
     :host-context(body.reduce-motion) .toast { animation: none; }
   `,
 })

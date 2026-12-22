@@ -49,8 +49,8 @@ export const CAMERA_PRESETS: Record<MatchCameraPreset, { pitch: number; fov: num
   /** Close behind the player you control: low, tight, and the ball only a little in the picture. */
   player: { pitch: 36, fov: 44, width: 0.52, follow: 1 },
 };
-/** The HUD speaks the typeface of the menus (IBM Plex Mono is the body font of the design tokens). */
-export const HUD_FONT = "'IBM Plex Mono', Consolas, ui-monospace, monospace";
+/** The HUD speaks the typeface of the menus (the display font of the design tokens). */
+export const HUD_FONT = "'Bahnschrift', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif";
 const AURA_FLASH = new THREE.Color('#ffffff');
 const BALL_PANEL = '#1c3651';
 const BALL_BODY = '#fcfaf1';

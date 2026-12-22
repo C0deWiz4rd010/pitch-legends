@@ -1,50 +1,50 @@
 <section class="tactics-page fade-up">
   <header class="command-head">
     <div class="command-title">
-      <p class="eyebrow">{{ text('TAKTIKZENTRALE', 'TACTICAL COMMAND') }}</p>
+      <p class="eyebrow">{{ text('Taktikzentrale', 'Tactical command') }}</p>
       <h1>{{ team()?.formation?.name ?? '—' }}</h1>
       <span class="preset-state" [class.custom]="activePreset() === 'custom'">{{ presetLabel(activePreset()) }}</span>
     </div>
 
     <div class="head-readouts">
       <div class="readout">
-        <span>{{ text('TEAM-FIT', 'TEAM FIT') }}</span>
+        <span>{{ text('Team-Fit', 'Team fit') }}</span>
         <strong [style.color]="ratingColor(teamFit())">{{ teamFit() }}</strong>
       </div>
       <div class="readout">
-        <span>{{ text('STARTELF', 'STARTING XI') }}</span>
+        <span>{{ text('Startelf', 'Starting XI') }}</span>
         <strong>{{ starters().length }}/11</strong>
       </div>
     </div>
 
     <div class="head-actions">
-      <select [attr.aria-label]="text('Formation', 'Formation')" [value]="team()?.formation?.id" (change)="changeFormation($any($event.target).value)">
+      <select [attr.aria-label]="text('Formation', 'Formation')" (change)="changeFormation($any($event.target).value)">
         @for (formation of formations; track formation.id) {
-          <option [value]="formation.id">{{ formation.name }}</option>
+          <option [value]="formation.id" [selected]="formation.id === team()?.formation?.id">{{ formation.name }}</option>
         }
       </select>
-      <button class="btn btn--ghost btn--sm" [disabled]="!undoSnapshot()" (click)="undo()">↶ {{ text('UNDO', 'UNDO') }}</button>
-      <button class="btn btn--primary btn--sm" (click)="autoFill()">✦ {{ text('AUTO-AUFSTELLUNG', 'AUTO LINEUP') }}</button>
+      <button class="btn btn--ghost btn--sm" [disabled]="!undoSnapshot()" (click)="undo()">{{ text('Rückgängig', 'Undo') }}</button>
+      <button class="btn btn--primary btn--sm" (click)="autoFill()">{{ text('Auto-Aufstellung', 'Auto lineup') }}</button>
     </div>
   </header>
 
   <nav class="mobile-view-switch" role="tablist" [attr.aria-label]="text('Taktikansicht', 'Tactics view')">
-    <button role="tab" [attr.aria-selected]="mobileView() === 'pitch'" [class.active]="mobileView() === 'pitch'" (click)="mobileView.set('pitch')">▦ {{ text('FELD', 'PITCH') }}</button>
-    <button role="tab" [attr.aria-selected]="mobileView() === 'inspector'" [class.active]="mobileView() === 'inspector'" (click)="mobileView.set('inspector')">☷ {{ text('INSPEKTOR', 'INSPECTOR') }}</button>
+    <button role="tab" [attr.aria-selected]="mobileView() === 'pitch'" [class.active]="mobileView() === 'pitch'" (click)="mobileView.set('pitch')">{{ text('Feld', 'Pitch') }}</button>
+    <button role="tab" [attr.aria-selected]="mobileView() === 'inspector'" [class.active]="mobileView() === 'inspector'" (click)="mobileView.set('inspector')">{{ text('Inspektor', 'Inspector') }}</button>
   </nav>
 
   <div class="tactics-workspace" [class.mobile-inspector]="mobileView() === 'inspector'">
     <section class="pitch-panel">
       <div class="pitch-tools">
         <div>
-          <strong>{{ text('SPIELRICHTUNG', 'ATTACK DIRECTION') }} →</strong>
+          <strong>{{ text('Spielrichtung', 'Attack direction') }} →</strong>
           <small>{{ shapeEdit() ? text('Spieler ziehen oder mit Pfeiltasten bewegen', 'Drag players or use arrow keys') : text('Spieler ziehen, um Plätze zu tauschen', 'Drag players to swap slots') }}</small>
         </div>
         <button class="mode-toggle" [class.active]="shapeEdit()" (click)="shapeEdit.set(!shapeEdit())">
-          {{ shapeEdit() ? text('✓ POSITIONEN BEARBEITEN', '✓ EDIT POSITIONS') : text('POSITIONEN BEARBEITEN', 'EDIT POSITIONS') }}
+          {{ shapeEdit() ? text('✓ Positionen bearbeiten', '✓ Edit positions') : text('Positionen bearbeiten', 'Edit positions') }}
         </button>
         @if (shapeEdit()) {
-          <button class="btn btn--ghost btn--sm" (click)="resetFormation()">{{ text('FORMATION ZURÜCKSETZEN', 'RESET SHAPE') }}</button>
+          <button class="btn btn--ghost btn--sm" (click)="resetFormation()">{{ text('Formation zurücksetzen', 'Reset shape') }}</button>
         }
       </div>
 
@@ -68,7 +68,7 @@
           <div
             class="defensive-line"
             [style.left.%]="tactics()?.defensiveLine === 'high' ? 48 : tactics()?.defensiveLine === 'deep' ? 24 : 36"
-          ><span>{{ text('LINIE', 'LINE') }}</span></div>
+          ><span>{{ text('Linie', 'Line') }}</span></div>
           @if (tactics()?.counterAttack) {
             <div class="run-line run-one">› › ›</div><div class="run-line run-two">› › ›</div>
           }
@@ -83,7 +83,7 @@
               [class.selected]="slot.id === selectedSlotId()"
               [class.empty]="!slot.playerId"
               [class.shape-node]="shapeEdit()"
-              [style.left.%]="slot.x * 100"
+              [class.keeper]="slot.position === 'GK'" [style.left]="slot.position === 'GK' && !shapeEdit() ? '31px' : 'clamp(56px, ' + slot.x * 100 + '%, calc(100% - 56px))'"
               [style.top.%]="slot.y * 100"
               [draggable]="true"
               [attr.aria-label]="slotPlayer(slot) ? playerName(slotPlayer(slot)!) + ', ' + slot.position : text('Leere Position ', 'Empty position ') + slot.position"
@@ -99,10 +99,10 @@
                 @if (injuryRisk(player); as risk) { <span class="risk-badge" [title]="risk">⚠</span> }
                 <span class="slot-copy">
                   <b>{{ player.lastName }}</b>
-                  <small><i>{{ slot.position }}</i> {{ getRole(slot.roleId).shortName }} · <em [style.color]="ratingColor(slotFit(slot))">{{ slotFit(slot) }}</em></small>
+                  <small><i>{{ slot.position }}</i> <em [style.color]="ratingColor(slotFit(slot))">{{ slotFit(slot) }}</em></small>
                 </span>
               } @else {
-                <span class="empty-plus">+</span><span class="slot-copy"><b>{{ slot.position }}</b><small>{{ text('LEER', 'EMPTY') }}</small></span>
+                <span class="empty-plus">+</span><span class="slot-copy"><b>{{ slot.position }}</b><small>{{ text('Leer', 'Empty') }}</small></span>
               }
             </button>
           }
@@ -120,10 +120,10 @@
 
     <aside class="inspector card">
       <nav class="inspector-tabs">
-        <button [class.active]="tab() === 'lineup'" (click)="tab.set('lineup')">{{ text('AUFSTELLUNG', 'LINEUP') }}</button>
-        <button [class.active]="tab() === 'idea'" (click)="tab.set('idea')">{{ text('SPIELIDEE', 'GAME PLAN') }}</button>
-        <button [class.active]="tab() === 'roles'" (click)="tab.set('roles')">{{ text('ROLLEN', 'ROLES') }}</button>
-        <button [class.active]="tab() === 'setpieces'" (click)="tab.set('setpieces')">{{ text('STANDARDS', 'SET PIECES') }}</button>
+        <button [class.active]="tab() === 'lineup'" (click)="tab.set('lineup')">{{ text('Aufstellung', 'Lineup') }}</button>
+        <button [class.active]="tab() === 'idea'" (click)="tab.set('idea')">{{ text('Spielidee', 'Game plan') }}</button>
+        <button [class.active]="tab() === 'roles'" (click)="tab.set('roles')">{{ text('Rollen', 'Roles') }}</button>
+        <button [class.active]="tab() === 'setpieces'" (click)="tab.set('setpieces')">{{ text('Standards', 'Set pieces') }}</button>
       </nav>
 
       <div class="inspector-content">
@@ -144,7 +144,7 @@
                 <div class="select-prompt"><span>↖</span><h2>{{ text('Position auswählen', 'Select a position') }}</h2><p>{{ text('Wähle einen Spieler auf dem Feld, um ihn zu bearbeiten.', 'Choose a player on the pitch to edit the slot.') }}</p></div>
               }
 
-              <div class="section-heading"><div><p class="eyebrow">{{ text('ERSATZBANK', 'BENCH') }}</p><strong>{{ bench().length }} {{ text('VERFÜGBAR', 'AVAILABLE') }}</strong></div><small>{{ text('Ziehen oder klicken', 'Drag or click') }}</small></div>
+              <div class="section-heading"><div><p class="eyebrow">{{ text('Ersatzbank', 'Bench') }}</p><strong>{{ bench().length }} {{ text('verfügbar', 'available') }}</strong></div><small>{{ text('Ziehen oder klicken', 'Drag or click') }}</small></div>
               <div class="bench-list">
                 @for (player of bench(); track player.id) {
                   <button class="bench-player" [disabled]="!selectedSlot()" [draggable]="true" (dragstart)="beginPlayerDrag(player, $event)" (click)="assignToSelected(player.id)">
@@ -159,7 +159,7 @@
 
           @case ('idea') {
             <section class="inspector-section game-plan">
-              <div class="section-heading"><div><p class="eyebrow">{{ text('IDENTITÄT', 'IDENTITY') }}</p><strong>{{ presetLabel(activePreset()) }}</strong></div><small>{{ text('Ein Klick setzt alle Regler', 'One click sets every lever') }}</small></div>
+              <div class="section-heading"><div><p class="eyebrow">{{ text('Identität', 'Identity') }}</p><strong>{{ presetLabel(activePreset()) }}</strong></div><small>{{ text('Ein Klick setzt alle Regler', 'One click sets every lever') }}</small></div>
               <div class="preset-grid">
                 @for (preset of presetIds; track preset) {
                   <button [class.active]="activePreset() === preset" (click)="applyPreset(preset)"><span>{{ presetLabel(preset) }}</span><i></i></button>
@@ -185,13 +185,13 @@
               }
 
               <div class="control-grid">
-                <label><span>{{ text('Mentalität', 'Mentality') }}</span><select [value]="tactics()?.mentality" (change)="setTactic('mentality', $any($event.target).value)">@for (value of mentalities; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Pressing', 'Pressing') }}</span><select [value]="tactics()?.pressing" (change)="setTactic('pressing', $any($event.target).value)">@for (value of pressings; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Tempo', 'Tempo') }}</span><select [value]="tactics()?.tempo" (change)="setTactic('tempo', $any($event.target).value)">@for (value of tempos; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Breite', 'Width') }}</span><select [value]="tactics()?.width" (change)="setTactic('width', $any($event.target).value)">@for (value of widths; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Defensivlinie', 'Defensive line') }}</span><select [value]="tactics()?.defensiveLine" (change)="setTactic('defensiveLine', $any($event.target).value)">@for (value of lines; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Aufbau', 'Build-up') }}</span><select [value]="tactics()?.buildUp" (change)="setTactic('buildUp', $any($event.target).value)">@for (value of buildUps; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Passstil', 'Passing') }}</span><select [value]="tactics()?.passing" (change)="setTactic('passing', $any($event.target).value)">@for (value of passings; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
+                <label><span>{{ text('Mentalität', 'Mentality') }}</span><select (change)="setTactic('mentality', $any($event.target).value)">@for (value of mentalities; track value) { <option [value]="value" [selected]="value === tactics()?.mentality">{{ tacticLabel(value) }}</option> }</select></label>
+                <label><span>{{ text('Pressing', 'Pressing') }}</span><select (change)="setTactic('pressing', $any($event.target).value)">@for (value of pressings; track value) { <option [value]="value" [selected]="value === tactics()?.pressing">{{ tacticLabel(value) }}</option> }</select></label>
+                <label><span>{{ text('Tempo', 'Tempo') }}</span><select (change)="setTactic('tempo', $any($event.target).value)">@for (value of tempos; track value) { <option [value]="value" [selected]="value === tactics()?.tempo">{{ tacticLabel(value) }}</option> }</select></label>
+                <label><span>{{ text('Breite', 'Width') }}</span><select (change)="setTactic('width', $any($event.target).value)">@for (value of widths; track value) { <option [value]="value" [selected]="value === tactics()?.width">{{ tacticLabel(value) }}</option> }</select></label>
+                <label><span>{{ text('Defensivlinie', 'Defensive line') }}</span><select (change)="setTactic('defensiveLine', $any($event.target).value)">@for (value of lines; track value) { <option [value]="value" [selected]="value === tactics()?.defensiveLine">{{ tacticLabel(value) }}</option> }</select></label>
+                <label><span>{{ text('Aufbau', 'Build-up') }}</span><select (change)="setTactic('buildUp', $any($event.target).value)">@for (value of buildUps; track value) { <option [value]="value" [selected]="value === tactics()?.buildUp">{{ tacticLabel(value) }}</option> }</select></label>
+                <label><span>{{ text('Passstil', 'Passing') }}</span><select (change)="setTactic('passing', $any($event.target).value)">@for (value of passings; track value) { <option [value]="value" [selected]="value === tactics()?.passing">{{ tacticLabel(value) }}</option> }</select></label>
               </div>
               <div class="toggle-row"><label><input type="checkbox" [checked]="tactics()?.counterAttack" (change)="setTactic('counterAttack', $any($event.target).checked)" /> {{ text('Konter aktiv', 'Counter attack') }}</label><label><input type="checkbox" [checked]="tactics()?.offsideTrap" (change)="setTactic('offsideTrap', $any($event.target).checked)" /> {{ text('Abseitsfalle', 'Offside trap') }}</label></div>
             </section>
@@ -200,12 +200,12 @@
           @case ('roles') {
             <section class="inspector-section">
               @if (selectedSlot(); as slot) {
-                <div class="role-hero"><span class="position-chip">{{ slot.position }}</span><div><p class="eyebrow">{{ text('INDIVIDUELLER AUFTRAG', 'INDIVIDUAL BRIEF') }}</p><h2>{{ slotPlayer(slot)?.lastName ?? text('Leere Position', 'Empty position') }}</h2></div></div>
-                <label class="large-field"><span>{{ text('Rolle', 'Role') }}</span><select [value]="slot.roleId" (change)="setRole($any($event.target).value)">@for (role of rolesFor(slot); track role.id) { <option [value]="role.id">{{ role.name }}</option> }</select><small>{{ getRole(slot.roleId).description }}</small></label>
+                <div class="role-hero"><span class="position-chip">{{ slot.position }}</span><div><p class="eyebrow">{{ text('Individueller Auftrag', 'Individual brief') }}</p><h2>{{ slotPlayer(slot)?.lastName ?? text('Leere Position', 'Empty position') }}</h2></div></div>
+                <label class="large-field"><span>{{ text('Rolle', 'Role') }}</span><select (change)="setRole($any($event.target).value)">@for (role of rolesFor(slot); track role.id) { <option [value]="role.id" [selected]="role.id === slot.roleId">{{ role.name }}</option> }</select><small>{{ getRole(slot.roleId).description }}</small></label>
                 <div class="control-grid role-controls">
-                  <label><span>{{ text('Aufgabe', 'Duty') }}</span><select [value]="slot.instruction.duty" (change)="setInstruction('duty', $any($event.target).value)">@for (value of duties; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
-                  <label><span>{{ text('Vorwärtsläufe', 'Forward runs') }}</span><select [value]="slot.instruction.forwardRuns" (change)="setInstruction('forwardRuns', $any($event.target).value)">@for (value of runsOpts; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
-                  <label><span>{{ text('Deckung', 'Marking') }}</span><select [value]="slot.instruction.marking" (change)="setInstruction('marking', $any($event.target).value)">@for (value of markings; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
+                  <label><span>{{ text('Aufgabe', 'Duty') }}</span><select (change)="setInstruction('duty', $any($event.target).value)">@for (value of duties; track value) { <option [value]="value" [selected]="value === slot.instruction.duty">{{ tacticLabel(value) }}</option> }</select></label>
+                  <label><span>{{ text('Vorwärtsläufe', 'Forward runs') }}</span><select (change)="setInstruction('forwardRuns', $any($event.target).value)">@for (value of runsOpts; track value) { <option [value]="value" [selected]="value === slot.instruction.forwardRuns">{{ tacticLabel(value) }}</option> }</select></label>
+                  <label><span>{{ text('Deckung', 'Marking') }}</span><select (change)="setInstruction('marking', $any($event.target).value)">@for (value of markings; track value) { <option [value]="value" [selected]="value === slot.instruction.marking">{{ tacticLabel(value) }}</option> }</select></label>
                   <label><span>{{ text('Pressing-Bias', 'Pressing bias') }} {{ slot.instruction.pressingBias > 0 ? '+' : '' }}{{ slot.instruction.pressingBias }}</span><input type="range" min="-1" max="1" step="1" [value]="slot.instruction.pressingBias" (input)="setInstruction('pressingBias', +$any($event.target).value)" /></label>
                 </div>
                 <label class="stay-toggle"><input type="checkbox" [checked]="slot.instruction.stayInPosition" (change)="setInstruction('stayInPosition', $any($event.target).checked)" /><span><b>{{ text('Position halten', 'Hold position') }}</b><small>{{ text('Reduziert freie Bewegungen und stabilisiert Abstände.', 'Limits roaming and stabilises spacing.') }}</small></span></label>
@@ -217,16 +217,16 @@
 
           @case ('setpieces') {
             <section class="inspector-section set-pieces">
-              <div class="section-heading"><div><p class="eyebrow">{{ text('VERANTWORTUNG', 'RESPONSIBILITY') }}</p><strong>{{ text('STANDARDSCHÜTZEN', 'SET-PIECE TAKERS') }}</strong></div><small>{{ text('Vorschläge aus echten Attributen', 'Suggestions from real attributes') }}</small></div>
+              <div class="section-heading"><div><p class="eyebrow">{{ text('Verantwortung', 'Responsibility') }}</p><strong>{{ text('Standardschützen', 'Set-piece takers') }}</strong></div><small>{{ text('Vorschläge aus echten Attributen', 'Suggestions from real attributes') }}</small></div>
               @for (type of setPieceTypes; track type) {
                 <article class="set-piece-card">
-                  <div class="set-piece-head"><span>{{ setPieceLabel(type) }}</span><small>{{ text('TOP-VORSCHLAG', 'TOP PICK') }}</small></div>
+                  <div class="set-piece-head"><span>{{ setPieceLabel(type) }}</span><small>{{ text('Top-Vorschlag', 'Top pick') }}</small></div>
                   @if (setPieceRanking(type)[0]; as suggested) {
                     <div class="suggested-player"><app-player-portrait [player]="suggested" [team]="team()!" [size]="44" /><span><b>{{ playerName(suggested) }}</b><small>{{ type === 'captain' ? text('Führung', 'Leadership') : type === 'penalty' ? text('Schuss', 'Shooting') : text('Technik', 'Technique') }}</small></span><em>{{ setPieceScore(suggested, type) }}</em></div>
                   }
-                  <select [value]="setPieceValue(type) ?? ''" (change)="setSetPiece(type, $any($event.target).value)">
-                    <option value="">{{ text('Nicht festgelegt', 'Not assigned') }}</option>
-                    @for (player of setPieceRanking(type); track player.id) { <option [value]="player.id">{{ playerName(player) }} · {{ setPieceScore(player, type) }}</option> }
+                  <select (change)="setSetPiece(type, $any($event.target).value)">
+                    <option value="" [selected]="!setPieceValue(type)">{{ text('Nicht festgelegt', 'Not assigned') }}</option>
+                    @for (player of setPieceRanking(type); track player.id) { <option [value]="player.id" [selected]="player.id === setPieceValue(type)">{{ playerName(player) }} · {{ setPieceScore(player, type) }}</option> }
                   </select>
                 </article>
               }
@@ -238,7 +238,7 @@
   </div>
 
   <div class="mobile-sticky-actions">
-    <button class="btn btn--ghost" [disabled]="!undoSnapshot()" (click)="undo()">↶ {{ text('UNDO', 'UNDO') }}</button>
-    <button class="btn btn--primary" (click)="autoFill()">✦ {{ text('AUTO', 'AUTO') }}</button>
+    <button class="btn btn--ghost" [disabled]="!undoSnapshot()" (click)="undo()">{{ text('Rückgängig', 'Undo') }}</button>
+    <button class="btn btn--primary" (click)="autoFill()">{{ text('Auto', 'Auto') }}</button>
   </div>
 </section>

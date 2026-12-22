@@ -173,15 +173,15 @@ const POSITIONS: Record<string, [number, number]> = {
       fill: var(--text);
       text-anchor: middle;
       pointer-events: none;
-      font: 700 11px var(--font-pixel, monospace);
+      font: 700 13px var(--font-display);
     }
     .node .rank {
       fill: var(--muted);
-      font-size: 10px;
+      font-size: 13px;
     }
     .node .star {
       fill: var(--accent);
-      font-size: 11px;
+      font-size: 13px;
     }
     .node[data-status='owned'] circle {
       fill: var(--accent-2);
@@ -215,7 +215,7 @@ const POSITIONS: Record<string, [number, number]> = {
     .legend {
       margin: 2px 0 0;
       color: var(--muted);
-      font-size: 10px;
+      font-size: 13px;
       text-align: right;
     }
     .detail,
@@ -233,16 +233,16 @@ const POSITIONS: Record<string, [number, number]> = {
     }
     .detail p {
       margin: 3px 0;
-      font-size: 12px;
+      font-size: 13px;
     }
     .detail small {
       color: var(--muted);
-      font-size: 10px;
+      font-size: 13px;
     }
     .preview ul {
       margin: 4px 0;
       padding-left: 16px;
-      font-size: 12px;
+      font-size: 13px;
     }
     .preview .pos {
       color: var(--accent-2);
@@ -253,7 +253,7 @@ const POSITIONS: Record<string, [number, number]> = {
     }
     .preview .numbers {
       margin: 4px 0;
-      font-size: 12px;
+      font-size: 13px;
     }
     .preview .actions {
       display: flex;

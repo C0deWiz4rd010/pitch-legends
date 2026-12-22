@@ -1,3 +1,4 @@
+import { tacticLabel } from '../../shared/tactic-labels';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Delaunay } from 'd3-delaunay';
 import { GameStateService } from '../../core/services/game-state.service';
@@ -30,16 +31,18 @@ export class LeaguePage {
   protected readonly gs = inject(GameStateService);
   private readonly travel = inject(TravelService);
   private readonly i18n = inject(I18nService);
+
+  protected philosophy(value: string): string { return tacticLabel(value, this.i18n.locale()); }
   protected readonly playerName = playerName;
 
   protected readonly tab = signal<LeagueTab>('overview');
   protected readonly tabs: Array<{ key: LeagueTab; de: string; en: string }> = [
-    { key: 'overview', de: 'ÜBERSICHT', en: 'OVERVIEW' },
-    { key: 'fixtures', de: 'SPIELTAGE', en: 'FIXTURES' },
-    { key: 'cup', de: 'POKAL', en: 'CUP' },
-    { key: 'map', de: 'KARTE', en: 'MAP' },
-    { key: 'stats', de: 'STATISTIKEN', en: 'STATS' },
-    { key: 'archive', de: 'ARCHIV', en: 'ARCHIVE' },
+    { key: 'overview', de: 'Übersicht', en: 'Overview' },
+    { key: 'fixtures', de: 'Spieltage', en: 'Fixtures' },
+    { key: 'cup', de: 'Pokal', en: 'Cup' },
+    { key: 'map', de: 'Karte', en: 'Map' },
+    { key: 'stats', de: 'Statistiken', en: 'Stats' },
+    { key: 'archive', de: 'Archiv', en: 'Archive' },
   ];
   /** Division shown on the page; defaults to the player's division. */
   protected readonly viewLeagueId = signal<string | null>(null);
@@ -129,11 +132,11 @@ export class LeaguePage {
       entries.map(entry => ({ ...entry, value: value(entry) })).filter(entry => entry.value > 0)
         .sort((a, b) => b.value - a.value || b.player.overall - a.player.overall).slice(0, 8);
     return [
-      { key: 'rating', de: 'Ø NOTE', en: 'AVG RATING', unit: 'Ø',
+      { key: 'rating', de: 'Ø Note', en: 'Avg rating', unit: 'Ø',
         entries: top(all.filter(entry => entry.player.seasonStats.appearances >= 3), entry => Math.round(entry.player.seasonStats.ratingSum / entry.player.seasonStats.appearances * 10) / 10) },
-      { key: 'clean', de: 'WEISSE WESTE', en: 'CLEAN SHEETS', unit: 'CS',
+      { key: 'clean', de: 'Weiße Weste', en: 'Clean sheets', unit: 'CS',
         entries: top(all.filter(entry => entry.player.positionGroup === 'GK'), entry => entry.player.seasonStats.cleanSheets) },
-      { key: 'cards', de: 'KARTEN', en: 'CARDS', unit: '▮',
+      { key: 'cards', de: 'Karten', en: 'Cards', unit: '▮',
         entries: top(all, entry => entry.player.seasonStats.yellowCards + entry.player.seasonStats.redCards * 2) },
     ];
   });
@@ -180,6 +183,7 @@ export class LeaguePage {
   protected cityById(cityId: string) { return this.world()?.cities.find((city) => city.id === cityId); }
   protected teamForPlayer(playerId: string) { return this.gs.game()?.teams.find((team) => team.players.some((player) => player.id === playerId)); }
   protected managerFor(teamId: string) { return this.gs.managerForTeam(teamId); }
+  protected formLetter(result: string): string { return result === 'W' ? this.text('S', 'W') : result === 'D' ? this.text('U', 'D') : this.text('N', 'L'); }
   protected formFor(teamId: string): string[] {
     return (this.viewLeague()?.fixtures ?? []).filter((fixture) => fixture.played && (fixture.homeTeamId === teamId || fixture.awayTeamId === teamId)).slice(-5).map((fixture) => {
       const scored = fixture.homeTeamId === teamId ? fixture.homeScore! : fixture.awayScore!;
@@ -192,9 +196,9 @@ export class LeaguePage {
     const b = this.cityFor(fixture.awayTeamId);
     return a && b ? Math.round(Math.hypot(a.position.x - b.position.x, a.position.y - b.position.y) * 1.25) : 0;
   }
-  protected travelMode(distance: number): string { return distance < 180 ? 'BUS' : distance <= 420 ? 'TRAIN' : 'PLANE'; }
+  protected travelMode(distance: number): string { return distance < 180 ? this.text('Bus', 'Bus') : distance <= 420 ? this.text('Bahn', 'Train') : this.text('Flug', 'Flight'); }
   protected resolveEvent(eventId: string, choiceId: string): void { this.travel.resolve(eventId, choiceId); }
   protected effectLabel(effect: TravelEffect): string {
-    return [effect.fitness ? `${effect.fitness > 0 ? '+' : ''}${effect.fitness} FIT` : '', effect.morale ? `${effect.morale > 0 ? '+' : ''}${effect.morale} MOR` : '', effect.coins ? `${effect.coins > 0 ? '+' : ''}${Math.round(effect.coins / 1000)}K` : '', effect.scoutReport ? 'SCOUT' : '', effect.injuryRisk ? `${Math.round(effect.injuryRisk * 100)}% RISK` : ''].filter(Boolean).join(' · ');
+    return [effect.fitness ? `${effect.fitness > 0 ? '+' : ''}${effect.fitness} ${this.text('Fitness', 'fitness')}` : '', effect.morale ? `${effect.morale > 0 ? '+' : ''}${effect.morale} ${this.text('Moral', 'morale')}` : '', effect.coins ? `${effect.coins > 0 ? '+' : ''}${Math.round(effect.coins / 1000)}k` : '', effect.scoutReport ? this.text('Scoutbericht', 'scout report') : '', effect.injuryRisk ? `${Math.round(effect.injuryRisk * 100)}% ${this.text('Verletzungsrisiko', 'injury risk')}` : ''].filter(Boolean).join(' · ');
   }
 }

@@ -188,6 +188,10 @@ export class DashboardPage {
 
   protected text(de: string, en: string): string { return this.i18n.pick(de, en); }
 
+  protected formLetter(result: 'W' | 'D' | 'L'): string {
+    return { W: this.text('S', 'W'), D: this.text('U', 'D'), L: this.text('N', 'L') }[result];
+  }
+
   protected weatherLabel(weather: 'clear' | 'rain' | 'storm' | 'snow'): string {
     const labels = {
       clear: this.text('Klar', 'Clear'),

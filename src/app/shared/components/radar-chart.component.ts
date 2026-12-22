@@ -66,7 +66,7 @@ const SHORT: Record<AttributeKey, string> = {
         dominant-baseline: middle;
       }
       .data {
-        fill: rgba(56, 224, 123, 0.22);
+        fill: rgb(200 252 103 / 22%);
         stroke: var(--accent);
         stroke-width: 2;
       }
@@ -74,7 +74,7 @@ const SHORT: Record<AttributeKey, string> = {
         fill: var(--accent);
       }
       .data.compare {
-        fill: rgba(55, 216, 255, 0.18);
+        fill: rgb(147 217 208 / 18%);
         stroke: var(--accent-2);
         stroke-dasharray: 4 3;
       }

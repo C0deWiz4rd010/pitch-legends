@@ -31,8 +31,8 @@ export class XgTimelineComponent {
   readonly shots = input<readonly ShotRecord[]>([]);
   /** Minute the match has reached (45 at half time, 90 or more at the end). */
   readonly minute = input(90);
-  readonly homeColor = input('#54f28b');
-  readonly awayColor = input('#ff7c8f');
+  readonly homeColor = input('#c8fc67');
+  readonly awayColor = input('#ff7f8f');
   readonly label = input('xG');
 
   private readonly scale = computed(() => {

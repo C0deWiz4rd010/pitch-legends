@@ -6,7 +6,7 @@ test('live handbook pauses play, releases held movement and closes without toggl
   await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });
   await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
   await page.keyboard.down('KeyD');
-  const openGuide = page.getByRole('button', { name: '? STEUERUNG', exact: true });
+  const openGuide = page.locator('.match-toolbar').getByRole('button', { name: /^(\? )?Steuerung$/ });
   await openGuide.click();
   const dialog = page.locator('dialog[open]');
   await expect(dialog).toBeVisible();

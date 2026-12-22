@@ -2,13 +2,13 @@
   @if (!gs.hasGame()) { <a routerLink="/" class="back">← {{ text('Hauptmenü', 'Main menu') }}</a> }
   <header class="legends-head">
     <div>
-      <span class="eyebrow">{{ text('EIGENER MODUS · KEIN ECHTGELD', 'SEPARATE MODE · NO REAL MONEY') }}</span>
-      <h1>LEGENDS TEAM</h1>
+      <span class="eyebrow">{{ text('Eigener Modus · Kein Echtgeld', 'Separate mode · No real money') }}</span>
+      <h1>{{ text('Legends Team', 'Legends Team') }}</h1>
     </div>
     @if (state(); as s) {
       <div class="wallet">
         <p><small>{{ text('Münzen', 'Coins') }}</small><b>{{ s.coins }}</b></p>
-        <p><small>Packs</small><b>{{ s.packs.length }}</b></p>
+        <p><small>{{ text('Packs', 'Packs') }}</small><b>{{ s.packs.length }}</b></p>
         <p><small>{{ text('Karten', 'Cards') }}</small><b>{{ s.cards.length }}</b></p>
         <p><small>{{ text('Marken', 'Tokens') }}</small><b>{{ tokens() }}</b></p>
       </div>
@@ -17,10 +17,10 @@
 
   @if (!state()) {
     <article class="card create">
-      <h2>{{ text('GRÜNDE DEIN LEGENDS TEAM', 'FOUND YOUR LEGENDS TEAM') }}</h2>
+      <h2>{{ text('Gründe dein Legends Team', 'Found your Legends Team') }}</h2>
       <p>{{ text('Sammle Spielerkarten aus Packs, baue ein Team mit hoher Chemie und steige in den Division Rivals auf. Münzen gibt es nur durch Spielen; deine Karriere bleibt unberührt.', 'Collect player cards from packs, build a team with strong chemistry and climb Division Rivals. Coins are earned by playing only; your career is never touched.') }}</p>
       <label>{{ text('Vereinsname', 'Club name') }} <input [ngModel]="clubName()" (ngModelChange)="clubName.set($event)" maxlength="24" placeholder="Legends XI" /></label>
-      <button type="button" class="btn btn--primary" (click)="create()">{{ text('STARTEN · 21 KARTEN + 2 PACKS', 'START · 21 CARDS + 2 PACKS') }}</button>
+      <button type="button" class="btn btn--primary" (click)="create()">{{ text('Starten · 21 Karten + 2 Packs', 'Start · 21 cards + 2 packs') }}</button>
     </article>
   } @else {
     @let s = state()!;
@@ -40,11 +40,11 @@
       @case ('hub') {
         @if (legends.lastReport(); as report) {
           <article class="card report" [class.won]="report.won">
-            <h2>{{ report.won ? text('SIEG', 'WIN') : report.goalsFor === report.goalsAgainst ? text('UNENTSCHIEDEN', 'DRAW') : text('NIEDERLAGE', 'DEFEAT') }} · {{ report.goalsFor }}:{{ report.goalsAgainst }} {{ text('gegen', 'vs') }} {{ report.opponent }}</h2>
+            <h2>{{ report.won ? text('Sieg', 'Win') : report.goalsFor === report.goalsAgainst ? text('Unentschieden', 'Draw') : text('Niederlage', 'Defeat') }} · {{ report.goalsFor }}:{{ report.goalsAgainst }} {{ text('gegen', 'vs') }} {{ report.opponent }}</h2>
             @if (report.rivals; as rivals) {
               <p>+{{ rivals.coins }} {{ text('Münzen', 'coins') }}
                 @if (rivals.token) { · +{{ rivals.token }} {{ text('Aufstiegsmarke', 'upgrade token') }} }
-                @if (rivals.seasonEnded) { · {{ rivals.promoted ? text('AUFSTIEG!', 'PROMOTED!') : rivals.relegated ? text('Abstieg', 'Relegated') : text('Klassenerhalt', 'Division held') }} · {{ packName(rivals.rewardPack!) }} }
+                @if (rivals.seasonEnded) { · {{ rivals.promoted ? text('Aufstieg!', 'Promoted!') : rivals.relegated ? text('Abstieg', 'Relegated') : text('Klassenerhalt', 'Division held') }} · {{ packName(rivals.rewardPack!) }} }
               </p>
             }
             @if (report.development?.length) {
@@ -64,7 +64,7 @@
         }
         <div class="hub-grid">
           <article class="card rivals">
-            <h2>DIVISION RIVALS</h2>
+            <h2>{{ text('Division Rivals', 'Division Rivals') }}</h2>
             <div class="division"><b>{{ s.rivals.division }}</b><span>{{ text('Division', 'Division') }} · {{ text('Gegnerstärke', 'Opponent strength') }} ~{{ divisionStrength(s.rivals.division) }}</span></div>
             <p>{{ text('Saison', 'Season') }} {{ s.rivals.season }} · {{ s.rivals.played }}/{{ rivalsMatches }} {{ text('Spiele', 'matches') }} · <b>{{ s.rivals.points }} {{ text('Punkte', 'points') }}</b></p>
             <div class="points" role="meter" [attr.aria-valuenow]="s.rivals.points" aria-valuemin="0" [attr.aria-valuemax]="rivalsMatches * 3" [attr.aria-label]="text('Punkte', 'Points')">
@@ -74,19 +74,19 @@
             </div>
             <small>{{ text('Aufstieg ab', 'Promotion from') }} {{ promotionPoints }} · {{ text('Abstieg bis', 'Relegation up to') }} {{ relegationPoints }} {{ text('Punkte', 'points') }} · {{ text('Beste Division', 'Best division') }} {{ s.rivals.bestDivision }}</small>
             <p>{{ text('Nächste Aufstiegsmarke', 'Next upgrade token') }} · {{ s.tokenMatches ?? 0 }}/{{ matchesPerToken }} {{ text('Rivals-Spiele', 'Rivals matches') }}</p>
-            <button type="button" class="btn btn--primary" [disabled]="!view() || view()!.starters.filter(entry => entry.card).length < 11" (click)="legends.playRivals()">▶ {{ text('RIVALS-SPIEL', 'RIVALS MATCH') }}</button>
+            <button type="button" class="btn btn--primary" [disabled]="!view() || view()!.starters.filter(entry => entry.card).length < 11" (click)="legends.playRivals()">{{ text('Rivals-Spiel', 'Rivals match') }}</button>
           </article>
           <article class="card squad-summary">
-            <h2>{{ text('DEIN TEAM', 'YOUR TEAM') }}</h2>
+            <h2>{{ text('Dein Team', 'Your team') }}</h2>
             @if (view(); as v) {
               <div class="numbers"><p><small>{{ text('Wertung', 'Rating') }}</small><b>{{ v.rating }}</b></p><p><small>{{ text('Chemie', 'Chemistry') }}</small><b>{{ v.chemistry }}</b></p><p><small>{{ text('Formation', 'Formation') }}</small><b>{{ s.squad.formationId }}</b></p></div>
             }
-            <button type="button" class="btn btn--ghost" (click)="tab.set('team')">{{ text('TEAM BEARBEITEN', 'EDIT TEAM') }}</button>
+            <button type="button" class="btn btn--ghost" (click)="tab.set('team')">{{ text('Team bearbeiten', 'Edit team') }}</button>
           </article>
           <article class="card">
-            <h2>{{ text('VERLAUF', 'HISTORY') }}</h2>
+            <h2>{{ text('Verlauf', 'History') }}</h2>
             @for (entry of s.history.slice(0, 6); track entry.id) {
-              <p class="history"><span>{{ entry.mode === 'draft' ? 'DRAFT' : 'RIVALS' }}</span>{{ entry.goalsFor }}:{{ entry.goalsAgainst }} {{ entry.opponent }} @if (entry.coins) { <small>+{{ entry.coins }}</small> }</p>
+              <p class="history"><span>{{ entry.mode === 'draft' ? 'Draft' : 'Rivals' }}</span>{{ entry.goalsFor }}:{{ entry.goalsAgainst }} {{ entry.opponent }} @if (entry.coins) { <small>+{{ entry.coins }}</small> }</p>
             } @empty { <p class="muted">{{ text('Noch keine Spiele.', 'No matches yet.') }}</p> }
           </article>
         </div>
@@ -97,7 +97,7 @@
           <label>{{ text('Formation', 'Formation') }}
             <select (change)="legends.setFormation($any($event.target).value)">@for (formation of formations; track formation.id) { <option [value]="formation.id" [selected]="formation.id === s.squad.formationId">{{ formation.name }}</option> }</select>
           </label>
-          <button type="button" class="btn btn--ghost" (click)="legends.autoBuild()">{{ text('AUTO-AUFSTELLUNG', 'AUTO BUILD') }}</button>
+          <button type="button" class="btn btn--ghost" (click)="legends.autoBuild()">{{ text('Auto-Aufstellung', 'Auto build') }}</button>
           @if (view(); as v) { <span class="pill">{{ text('Wertung', 'Rating') }} <b>{{ v.rating }}</b></span><span class="pill">{{ text('Chemie', 'Chemistry') }} <b>{{ v.chemistry }}</b></span> }
         </div>
         <p class="muted hint">{{ text('Chemie: richtige Position, gleiche Vereine, Ligen und Nationen. Hohe Chemie stärkt alle Werte um bis zu 3 Punkte.', 'Chemistry: right position plus shared clubs, leagues and nations. High chemistry raises every attribute by up to 3.') }}</p>
@@ -110,11 +110,11 @@
               </button>
             }
           </div>
-          <h3>{{ text('BANK', 'BENCH') }}</h3>
+          <h3>{{ text('Bank', 'Bench') }}</h3>
           <div class="row">@for (card of v.bench; track card.id) { <app-legends-card [card]="card" [seed]="seed()" [compact]="true" /> }</div>
         }
         @if (selectedSlot() !== null) {
-          <h3>{{ text('SPIELER FÜR DIESE POSITION', 'PLAYERS FOR THIS POSITION') }}</h3>
+          <h3>{{ text('Spieler für diese Position', 'Players for this position') }}</h3>
           <div class="row picker">@for (card of slotCandidates(); track card.id) { <button type="button" class="card-button" [attr.data-card-id]="card.id" (click)="chooseForSlot(card)"><app-legends-card [card]="card" [seed]="seed()" [compact]="true" /></button> }</div>
         }
       }
@@ -130,8 +130,8 @@
               </ul>
               @if (pack.guarantee) { <small>{{ text('Garantiert', 'Guaranteed') }}: {{ pack.guarantee.count }}× {{ tierLabel(pack.guarantee.tier) }}+</small> }
               <div class="pack-actions">
-                <button type="button" class="btn btn--ghost btn--sm" [disabled]="s.coins < pack.price" (click)="buy(pack.id)">{{ text('KAUFEN', 'BUY') }}</button>
-                <button type="button" class="btn btn--primary btn--sm" [disabled]="!packCounts()[pack.id]" (click)="open(pack.id)">{{ text('ÖFFNEN', 'OPEN') }} ({{ packCounts()[pack.id] ?? 0 }})</button>
+                <button type="button" class="btn btn--ghost btn--sm" [disabled]="s.coins < pack.price" (click)="buy(pack.id)">{{ text('Kaufen', 'Buy') }}</button>
+                <button type="button" class="btn btn--primary btn--sm" [disabled]="!packCounts()[pack.id]" (click)="open(pack.id)">{{ text('Öffnen', 'Open') }} ({{ packCounts()[pack.id] ?? 0 }})</button>
               </div>
             </article>
           }
@@ -143,8 +143,8 @@
         <div class="team-tools">
           <label>{{ text('Stufe', 'Tier') }}<select [value]="tierFilter()" (change)="tierFilter.set($any($event.target).value); page.set(0)"><option value="all">{{ text('Alle', 'All') }}</option>@for (tier of tiers; track tier) { <option [value]="tier">{{ tierLabel(tier) }}</option> }</select></label>
           <label>{{ text('Position', 'Position') }}<select [value]="groupFilter()" (change)="groupFilter.set($any($event.target).value); page.set(0)"><option value="all">{{ text('Alle', 'All') }}</option><option value="GK">GK</option><option value="DEF">DEF</option><option value="MID">MID</option><option value="ATT">ATT</option></select></label>
-          <button type="button" class="btn btn--ghost btn--sm" [disabled]="!duplicateIds().size" (click)="sellDuplicates()">{{ text('DUPLIKATE VERKAUFEN', 'SELL DUPLICATES') }} ({{ duplicateIds().size }})</button>
-          @if (selling().length) { <button type="button" class="btn btn--danger btn--sm" (click)="sellSelected()">{{ selling().length }} {{ text('VERKAUFEN', 'SELL') }} · {{ sellValue() }}</button> }
+          <button type="button" class="btn btn--ghost btn--sm" [disabled]="!duplicateIds().size" (click)="sellDuplicates()">{{ text('Duplikate verkaufen', 'Sell duplicates') }} ({{ duplicateIds().size }})</button>
+          @if (selling().length) { <button type="button" class="btn btn--danger btn--sm" (click)="sellSelected()">{{ text(selling().length + ' verkaufen', 'Sell ' + selling().length) }} · {{ sellValue() }}</button> }
         </div>
         <p class="muted hint">{{ text('Karte antippen, um sie zum Verkauf zu markieren. Kaderspieler sind geschützt.', 'Tap a card to mark it for sale. Squad players are protected.') }}</p>
         <div class="grid">
@@ -152,7 +152,7 @@
             <div class="card-cell" [attr.data-card-id]="card.id">
               <button type="button" class="card-button" [class.marked]="selling().includes(card.id)" [class.locked]="isInSquad(card)" [attr.aria-pressed]="selling().includes(card.id)" (click)="toggleSell(card)">
                 <app-legends-card [card]="card" [seed]="seed()" [duplicate]="duplicateIds().has(card.id)" [thumbnail]="true" />
-                <small>{{ isInSquad(card) ? text('IM KADER', 'IN SQUAD') : quickSellValue(card) + ' ' + text('Münzen', 'coins') }}</small>
+                <small>{{ isInSquad(card) ? text('Im Kader', 'In squad') : quickSellValue(card) + ' ' + text('Münzen', 'coins') }}</small>
               </button>
               <small class="level">{{ text('Stufe', 'Level') }} {{ levelOf(card) }}</small>
               <button type="button" class="sheet-link" (click)="developmentId.set(card.id)">{{ text('Entwicklung', 'Development') }}</button>
@@ -170,7 +170,7 @@
         <div class="tasks-grid">
           @for (period of ['daily', 'weekly']; track period) {
             <article class="card">
-              <h2>{{ period === 'daily' ? text('TAGESAUFGABEN', 'DAILY TASKS') : text('WOCHENAUFGABEN', 'WEEKLY TASKS') }}</h2>
+              <h2>{{ period === 'daily' ? text('Tagesaufgaben', 'Daily tasks') : text('Wochenaufgaben', 'Weekly tasks') }}</h2>
               @for (task of s.tasks; track task.id) {
                 @if (task.period === period) {
                   <div class="task" [class.done]="task.claimed">
@@ -184,7 +184,7 @@
           }
         </div>
         <p class="muted">{{ text('Aufstiegsmarken', 'Upgrade tokens') }}: <b>{{ tokens() }}</b> · {{ text('Je drei Rivals-Spiele gibt es eine Marke, auch nach einem Wochenwechsel. Tages- und Wochenaufgaben sowie einmalige Bauaufgaben bringen weitere Marken.', 'Every three Rivals matches earn a token, even across different weeks. Daily, weekly and one-off squad challenges award extra tokens.') }}</p>
-        <h2 class="section">ALBUM</h2>
+        <h2 class="section">{{ text('Album', 'Album') }}</h2>
         <p class="muted">{{ text('Entdeckte Karten bleiben im Album verzeichnet, auch nach Verkauf, Tausch oder Aufstieg.', 'Discovered cards stay in the album after sales, exchanges and upgrades.') }}</p>
         <div class="sbc-grid">
           @for (entry of album(); track entry.set.id) {
@@ -193,18 +193,18 @@
               <p>{{ text(entry.set.text[0], entry.set.text[1]) }}</p>
               <i class="album-bar"><em [style.width.%]="entry.have / entry.set.need * 100"></em></i>
               <small>{{ entry.have }} / {{ entry.set.need }} · {{ entry.set.reward.coins ? entry.set.reward.coins + ' ' + text('Münzen', 'coins') : '' }}{{ entry.set.reward.pack ? packName(entry.set.reward.pack) : '' }}</small>
-              <button type="button" class="btn btn--ghost btn--sm" [disabled]="!entry.complete || entry.claimed" (click)="claimAlbum(entry.set.id)">{{ entry.claimed ? '✓' : text('ABHOLEN', 'CLAIM') }}</button>
+              <button type="button" class="btn btn--ghost btn--sm" [disabled]="!entry.complete || entry.claimed" (click)="claimAlbum(entry.set.id)">{{ entry.claimed ? '✓' : text('Abholen', 'Claim') }}</button>
             </article>
           }
         </div>
-        <h2 class="section">SQUAD BUILDING CHALLENGES</h2>
+        <h2 class="section">{{ text('Squad Building Challenges', 'Squad Building Challenges') }}</h2>
         <div class="sbc-grid">
           @for (sbc of sbcs(); track sbc.id) {
             <article class="card sbc" [class.done]="sbcDone(sbc.id)">
               <h3>{{ text(sbc.de, sbc.en) }}</h3>
               <p>{{ text(sbc.descriptionDe, sbc.descriptionEn) }}</p>
               <small>{{ text('Belohnung', 'Reward') }}: {{ packName(sbc.reward) }} · {{ sbc.repeatable ? text('wiederholbar', 'repeatable') : text('einmalig · +1 Marke', 'once · +1 token') }}</small>
-              <button type="button" class="btn btn--ghost btn--sm" [disabled]="sbcDone(sbc.id)" (click)="prepareSbc(sbc.id)">{{ sbcDone(sbc.id) ? '✓' : text('AUTO-FÜLLEN', 'AUTO FILL') }}</button>
+              <button type="button" class="btn btn--ghost btn--sm" [disabled]="sbcDone(sbc.id)" (click)="prepareSbc(sbc.id)">{{ sbcDone(sbc.id) ? '✓' : text('Automatisch füllen', 'Auto fill') }}</button>
             </article>
           }
         </div>
@@ -213,7 +213,7 @@
             <h3>{{ text('Diese Karten werden eingetauscht', 'These cards will be exchanged') }}</h3>
             <p>{{ text('Sofortverkaufswert der Auswahl', 'Quick-sell value of the selection') }} · {{ sbcValue() }} {{ text('Münzen', 'coins') }}. {{ text('Startelf und Bank sind geschützt.', 'Starting eleven and bench are protected.') }}</p>
             <div class="row">@for (card of sbcCards(); track card.id) { <app-legends-card [card]="card" [seed]="seed()" [compact]="true" /> }</div>
-            <div class="pack-actions"><button type="button" class="btn btn--ghost btn--sm" (click)="sbcSelection.set(null)">{{ text('ABBRECHEN', 'CANCEL') }}</button><button type="button" class="btn btn--primary btn--sm" (click)="submitSbc()">{{ text('EINREICHEN', 'SUBMIT') }}</button></div>
+            <div class="pack-actions"><button type="button" class="btn btn--ghost btn--sm" (click)="sbcSelection.set(null)">{{ text('Abbrechen', 'Cancel') }}</button><button type="button" class="btn btn--primary btn--sm" (click)="submitSbc()">{{ text('Einreichen', 'Submit') }}</button></div>
           </article>
         }
       }
@@ -221,7 +221,7 @@
       @case ('draft') {
         @if (draftResults().length) {
           <article class="card">
-            <h2>{{ text('DRAFT-ERGEBNISSE', 'DRAFT RESULTS') }}</h2>
+            <h2>{{ text('Draft-Ergebnisse', 'Draft results') }}</h2>
             @for (round of draftResults(); track round.round) {
               <p class="history"><span>{{ text('Runde', 'Round') }} {{ round.round }}</span>{{ round.goalsFor }}:{{ round.goalsAgainst }} · {{ round.opponent }} · {{ round.won ? text('Weiter', 'Advanced') : text('Ausgeschieden', 'Eliminated') }}</p>
             }
@@ -229,10 +229,10 @@
         }
         @if (!s.draft || s.draft.rewardClaimed) {
           <article class="card draft-intro">
-            <h2>{{ text('DRAFT-TURNIER', 'DRAFT TOURNAMENT') }}</h2>
+            <h2>{{ text('Draft-Turnier', 'Draft tournament') }}</h2>
             <p>{{ text('Wähle für jede Position einen von fünf Spielern, dann spielst du bis zu vier K.-o.-Runden. Draft-Karten bleiben im Turnier.', 'Pick one of five players for every position, then play up to four knockout rounds. Draft cards stay in the tournament.') }}</p>
             <ul class="rewards">@for (reward of draftRewards; track $index; let wins = $index) { <li><b>{{ wins }} {{ text('Siege', 'wins') }}</b>{{ reward.coins }} @if (reward.pack) { + {{ packName(reward.pack) }} }</li> }</ul>
-            <button type="button" class="btn btn--primary" [disabled]="s.coins < draftEntry" (click)="startDraft()">{{ text('STARTEN', 'START') }} · {{ draftEntry }} {{ text('Münzen', 'coins') }}</button>
+            <button type="button" class="btn btn--primary" [disabled]="s.coins < draftEntry" (click)="startDraft()">{{ text('Starten', 'Start') }} · {{ draftEntry }} {{ text('Münzen', 'coins') }}</button>
           </article>
         } @else {
           @let draft = s.draft;
@@ -243,13 +243,13 @@
             }
           } @else {
             <article class="card">
-              <h2>{{ text('DEIN DRAFT-TEAM', 'YOUR DRAFT TEAM') }} · {{ text('Wertung', 'Rating') }} {{ draftInfo()?.rating }} · {{ text('Chemie', 'Chemistry') }} {{ draftInfo()?.chemistry }}</h2>
+              <h2>{{ text('Dein Draft-Team', 'Your draft team') }} · {{ text('Wertung', 'Rating') }} {{ draftInfo()?.rating }} · {{ text('Chemie', 'Chemistry') }} {{ draftInfo()?.chemistry }}</h2>
               <p>{{ draft.wins }} {{ text('Siege', 'wins') }} · @if (draft.eliminated) { {{ text('ausgeschieden', 'eliminated') }} } @else if (draft.round > draftRounds) { {{ text('Turniersieg!', 'Tournament won!') }} } @else { {{ text('Runde', 'Round') }} {{ draft.round }}/{{ draftRounds }} }</p>
-              @if (!draft.eliminated && draft.round <= draftRounds) { <button type="button" class="btn btn--primary" (click)="legends.playDraft()">▶ {{ text('RUNDE SPIELEN', 'PLAY ROUND') }}</button> }
-              @else { <button type="button" class="btn btn--primary" (click)="claimDraft()">{{ text('BELOHNUNG ABHOLEN', 'COLLECT REWARD') }}</button> }
+              @if (!draft.eliminated && draft.round <= draftRounds) { <button type="button" class="btn btn--primary" (click)="legends.playDraft()">{{ text('Runde spielen', 'Play round') }}</button> }
+              @else { <button type="button" class="btn btn--primary" (click)="claimDraft()">{{ text('Belohnung abholen', 'Collect reward') }}</button> }
             </article>
           }
-          <h3>{{ text('GEWÄHLT', 'PICKED') }}</h3>
+          <h3>{{ text('Gewählt', 'Picked') }}</h3>
           <div class="row">@for (card of draftSquad(); track card.id) { <app-legends-card [card]="card" [seed]="seed()" [compact]="true" /> }</div>
         }
       }
@@ -268,8 +268,8 @@
       }
     </div>
     <div class="pack-actions">
-      @if (revealed() < result.cards.length) { <button type="button" class="btn btn--ghost" (click)="revealAll()">{{ text('ALLE AUFDECKEN', 'REVEAL ALL') }}</button> }
-      @else { <button type="button" class="btn btn--primary" (click)="closePack()">{{ text('ZUR SAMMLUNG', 'TO COLLECTION') }}</button> }
+      @if (revealed() < result.cards.length) { <button type="button" class="btn btn--ghost" (click)="revealAll()">{{ text('Alle aufdecken', 'Reveal all') }}</button> }
+      @else { <button type="button" class="btn btn--primary" (click)="closePack()">{{ text('Zur Sammlung', 'To collection') }}</button> }
     </div>
   </div>
 }

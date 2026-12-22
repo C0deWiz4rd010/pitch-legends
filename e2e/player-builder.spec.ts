@@ -55,7 +55,7 @@ test('builds a player, preserves locked face, reuses a preset in the different m
     if (!(await page.getByLabel('Figur für GK').isVisible())) await page.getByText('Figuren und Aufstellung').click();
     await page.getByLabel('Figur für GK').selectOption(saved.id);
     await expect(page.getByLabel('Figur für GK')).toHaveValue(saved.id);
-    await page.getByRole('button', { name: /anstoss|kick off/i }).click();
+    await page.getByRole('button', { name: /ansto(ß|ss)|kick off/i }).click();
     await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });
     await expect(graphicsLoading).toHaveCount(0, { timeout: 30_000 });
     await exitMatch.click();
@@ -91,9 +91,10 @@ test('builds a player, preserves locked face, reuses a preset in the different m
   await expect.poll(async () => (await readStore(page, LIBRARY))?.length).toBe(2);
 
   await page.getByRole('button', { name: 'Close', exact: true }).click();
-  await page.locator('.sidebar a[href="/legends"]').click();
+  await page.locator('.sidebar a[href="/modes"]').click();
+  await page.locator('.area-tabs a[href="/legends"]').click();
   await page.getByRole('button', { name: /starten|start/i }).click();
-  await page.getByRole('tab', { name: 'SAMMLUNG' }).click();
+  await page.getByRole('tab', { name: 'Sammlung' }).click();
   const collectionPicker = page.locator('.card-cell app-appearance-picker').first();
   await collectionPicker.getByText('Aussehen übernehmen').click();
   await collectionPicker.getByLabel('Figur aus der Bibliothek').selectOption(saved.id);

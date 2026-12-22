@@ -1,8 +1,8 @@
 @use '../../../styles/page' as *;
 
 .toast {
-  background: rgba(56, 224, 123, 0.14);
-  border: 1px solid rgba(56, 224, 123, 0.35);
+  background: rgb(200 252 103 / 14%);
+  border: 1px solid rgb(200 252 103 / 35%);
   color: var(--accent);
   padding: 11px 14px;
   border-radius: var(--r-md);
@@ -29,9 +29,8 @@
   height: 58px;
   display: grid;
   place-items: center;
-  border: 2px solid var(--accent-3);
+  border: 1px solid var(--accent-3);
   color: var(--accent-3);
-  box-shadow: 4px 4px 0 var(--accent-shadow);
 }
 .perk-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .perk {
@@ -40,13 +39,14 @@
   gap: 4px;
   text-align: left;
   padding: 10px;
-  border: 2px solid var(--border);
-  background: var(--bg-800);
+  border: 1px solid transparent;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
   color: var(--text);
   cursor: pointer;
 }
-.perk span { color: var(--text-dim); font-size: 11px; }
-.perk small { color: var(--accent); font-size: 10px; }
+.perk span { color: var(--text-dim); font-size: 14px; }
+.perk small { color: var(--accent); font-size: 14px; }
 .perk:not(:disabled):hover { border-color: var(--accent); }
 .perk:disabled { opacity: .75; cursor: not-allowed; }
 .card {
@@ -87,14 +87,14 @@
   background: transparent;
   color: var(--text-dim);
   border-radius: 6px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   text-transform: capitalize;
   cursor: pointer;
 }
 .mini-seg button.active {
-  background: var(--accent);
-  color: #04240f;
+  background: var(--chosen);
+  color: var(--on-chosen);
 }
 .toggle {
   display: flex;
@@ -103,13 +103,13 @@
   font-size: 14px;
   cursor: pointer;
 }
-.range { display: grid; grid-template-columns: 100px 1fr; align-items: center; gap: 12px; font-size: 13px; }
+.range { display: grid; grid-template-columns: 100px 1fr; align-items: center; gap: 12px; font-size: 14px; }
 .range input { accent-color: var(--accent); width: 100%; }
 .import {
   cursor: pointer;
 }
 .danger-zone {
-  border-color: rgba(245, 69, 92, 0.3);
+  border-color: rgb(255 127 143 / 30%);
 }
 
 @media (max-width: 720px) {
@@ -119,3 +119,4 @@
   .manager-card { grid-template-columns: 1fr; }
   .perk-grid { grid-template-columns: repeat(2, 1fr); }
 }
+.card h2 { font-size: 22px; line-height: 1.15; }

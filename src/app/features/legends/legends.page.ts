@@ -49,12 +49,12 @@ export class LegendsPage {
   protected readonly playerName = playerName;
   protected readonly matchesPerToken = MATCHES_PER_TOKEN;
   protected readonly tabs: Array<{ key: LegendsTab; de: string; en: string }> = [
-    { key: 'hub', de: 'ÜBERSICHT', en: 'HUB' },
-    { key: 'team', de: 'TEAM', en: 'TEAM' },
-    { key: 'packs', de: 'PACKS', en: 'PACKS' },
-    { key: 'collection', de: 'SAMMLUNG', en: 'COLLECTION' },
-    { key: 'tasks', de: 'AUFGABEN', en: 'TASKS' },
-    { key: 'draft', de: 'DRAFT', en: 'DRAFT' },
+    { key: 'hub', de: 'Übersicht', en: 'Hub' },
+    { key: 'team', de: 'Team', en: 'Team' },
+    { key: 'packs', de: 'Packs', en: 'Packs' },
+    { key: 'collection', de: 'Sammlung', en: 'Collection' },
+    { key: 'tasks', de: 'Aufgaben', en: 'Tasks' },
+    { key: 'draft', de: 'Draft', en: 'Draft' },
   ];
 
   protected readonly tab = signal<LegendsTab>(

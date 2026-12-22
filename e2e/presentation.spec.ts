@@ -67,7 +67,7 @@ test('handbook exposes the real pass binding and keeps focus inside its native d
   await expect(dialog).toBeVisible();
   await expect(dialog.getByRole('heading', { name: 'Dein erster Spielzug' })).toBeVisible();
   const pass = dialog.locator('article').filter({ hasText: 'Kurzpass / Stellungstackling' });
-  await expect(pass.getByAltText('J', { exact: true })).toBeVisible();
+  await expect(pass.locator('kbd')).toHaveText('J');
   await dialog.getByRole('button', { name: 'Touch', exact: true }).click();
   await expect(pass.locator('kbd')).toHaveText('Pass');
   await expect(dialog.getByRole('img', { name: /vorschau des touch-layouts/i })).toBeVisible();
@@ -99,7 +99,7 @@ test('the main menu takes players to career setup, the studio and the current co
   await dialog.getByRole('button', { name: 'Taktik', exact: true }).click();
   await expect(dialog.locator('article').filter({ hasText: 'Quick-Taktik' }).locator('kbd')).toHaveText('Pause → Taktik');
   await page.keyboard.press('Escape');
-  await page.getByRole('tab', { name: 'TOUCH' }).click();
+  await page.getByRole('tab', { name: 'Touch' }).click();
   await expect(page.getByRole('img', { name: 'Vorschau der Touch-Steuerung' })).toBeVisible();
   await page.getByRole('button', { name: 'Spielanleitung öffnen' }).click();
   await expect(dialog).toBeVisible();
@@ -122,9 +122,9 @@ test('player identity loads offline and live AUTO remains reversible', { tag: '@
   await page.getByRole('link', { name: /auto-match/i }).click();
   await expect(page.locator('canvas[aria-label="Live football pitch"]')).toBeVisible({ timeout: 15_000 });
   const auto = page.locator('.auto-chip');
-  await expect(auto).toContainText('KI STEUERT');
+  await expect(auto).toContainText('KI steuert');
   await auto.click();
-  await expect(auto).toContainText('AUS');
+  await expect(auto).toContainText(/\baus\b/i);
   expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   expect(errors).toEqual([]);
 });

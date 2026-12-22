@@ -39,7 +39,7 @@ test('second-division career: cup tie, season review, promotion table and archiv
   await expect(page.locator('.eyebrow.cup')).toContainText(/1\. Runde|Round 1/);
   await page.goto('/match');
   await expect(page.locator('.cup-eyebrow')).toBeVisible();
-  await page.getByRole('button', { name: 'SIM', exact: true }).click();
+  await page.getByRole('button', { name: 'Sim', exact: true }).click();
   await page.getByRole('button', { name: /anpfiff/i }).click();
   await expect(page.locator('.report-tabs')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: /karriere fortsetzen|continue career/i }).click();

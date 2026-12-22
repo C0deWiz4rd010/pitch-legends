@@ -1,3 +1,4 @@
+import { attributeName } from '../../shared/attribute-name';
 import { RarityGemComponent } from '../../shared/components/rarity-gem.component';
 import {
   ChangeDetectionStrategy,
@@ -53,6 +54,8 @@ const UI_MEMORY = {
   styleUrl: './transfer.page.scss',
 })
 export class TransferPage {
+  protected attributeName(key: string): string { return attributeName(key, this.i18n.locale()); }
+
   protected readonly i18n = inject(I18nService);
   protected localize(text: string | null | undefined): string { return localizeTransferText(text, this.i18n.locale()); }
   protected readonly gs = inject(GameStateService);

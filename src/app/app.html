@@ -3,55 +3,51 @@
 } @else if (gs.hasGame()) {
   <div class="layout" [class.menu-open]="menuOpen()">
     <aside class="sidebar">
-      <div class="brand">
-        @if (gs.playerTeam(); as brandTeam) { <app-club-crest class="logo" [team]="brandTeam" [size]="42" /> }
-        <div class="brand-text">
-          <strong>{{ 'app.title' | t }}</strong>
-          <small>{{ gs.playerTeam()?.name }}</small>
-        </div>
-      </div>
-      <nav>
-        @for (item of nav; track item.path) {
-          <a
-            [routerLink]="'/' + item.path"
-            routerLinkActive="active"
-            [routerLinkActiveOptions]="{ exact: item.path === '' }"
-            (click)="menuOpen.set(false)"
-          >
-            <span class="icon">{{ item.icon }}</span>
-            <span>{{ item.labelKey | t }}</span>
+      <a class="brand" routerLink="/" (click)="menuOpen.set(false)">
+        @if (gs.playerTeam(); as brandTeam) { <app-club-crest class="logo" [team]="brandTeam" [size]="40" /> }
+        <span class="brand-text">
+          <strong>{{ gs.playerTeam()?.name }}</strong>
+          <small>{{ 'app.season' | t }} {{ gs.season() }}</small>
+        </span>
+      </a>
+      <nav [attr.aria-label]="i18n.pick('Bereiche', 'Areas')">
+        @for (item of areas; track item.id) {
+          <a [routerLink]="'/' + item.path" [class.active]="area().id === item.id" [attr.aria-current]="area().id === item.id ? 'true' : null" (click)="menuOpen.set(false)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
+            <span>{{ label(item) }}</span>
           </a>
+          @if (menuOpen()) {
+            @for (page of item.pages.slice(1); track page.path) {
+              <a class="sub" [routerLink]="'/' + page.path" routerLinkActive="current" (click)="menuOpen.set(false)">{{ label(page) }}</a>
+            }
+          }
         }
       </nav>
+      <button type="button" class="to-menu help-link" (click)="menuOpen.set(false); controlHelp.open()">{{ i18n.pick('Spielanleitung', 'How to play') }}</button>
       <a class="to-menu" routerLink="/menu" (click)="menuOpen.set(false)">{{ i18n.pick('Hauptmenü', 'Main menu') }}</a>
-      <div class="sidebar-foot">
-        <span class="chip">{{ 'app.season' | t }} {{ gs.season() }}</span>
-        <span class="chip version">v{{ version }}</span>
-        @if (revision()) { <span class="chip version" title="Build">{{ revision() }}</span> }
-      </div>
+      <small class="version">v{{ version }} @if (revision()) { <span title="Build">{{ revision() }}</span> }</small>
     </aside>
 
     <div class="main">
       <header class="topbar">
         <button class="burger" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" [attr.aria-label]="i18n.pick('Menü umschalten', 'Toggle menu')">☰</button>
-        <div class="club">
-          @if (gs.playerTeam(); as topTeam) {
-            <app-club-crest [team]="topTeam" [size]="28" />
-            <app-mini-kit [kit]="topTeam.visuals.kits.home" [size]="25" />
+        <strong class="area-name">{{ label(area()) }}</strong>
+        <nav class="area-tabs" [attr.aria-label]="label(area())">
+          @for (page of area().pages; track page.path) {
+            <a [routerLink]="'/' + page.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ label(page) }}</a>
           }
-          <strong>{{ gs.playerTeam()?.shortName }}</strong>
-        </div>
+        </nav>
         <div class="spacer"></div>
-        <button class="control-help" (click)="controlHelp.open()">? <span>{{ i18n.pick('STEUERUNG', 'CONTROLS') }}</span></button>
+        <button class="control-help" (click)="controlHelp.open()">{{ i18n.pick('Steuerung', 'Controls') }}</button>
         <div class="stat-pill">
           <span class="k">{{ 'app.week' | t }}</span>
           <span class="v tabular">{{ gs.currentWeek() }}<small>/{{ gs.totalWeeks() }}</small></span>
         </div>
         <div class="stat-pill coins">
-          <span class="k pixel-coin">C</span>
+          <span class="k">{{ i18n.pick('Budget', 'Budget') }}</span>
           <span class="v tabular">{{ coins() }}</span>
         </div>
-        <a routerLink="/match" class="btn btn--primary btn--sm play">▶ {{ 'app.play' | t }}</a>
+        <a routerLink="/match" class="btn btn--primary btn--sm play">{{ 'app.play' | t }}</a>
       </header>
 
       <main class="content scroll">

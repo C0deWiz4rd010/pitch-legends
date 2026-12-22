@@ -25,9 +25,9 @@ import { KitDesign } from '../../models/visual.model';
     </svg>
   `,
   styles: [`
-    :host { display: inline-grid; flex: 0 0 auto; filter: drop-shadow(2px 2px 0 #02040a); }
+    :host { display: inline-grid; flex: 0 0 auto; }
     svg { width: 100%; height: 100%; image-rendering: pixelated; }
-    text { font: 6px 'Silkscreen', monospace; paint-order: stroke; stroke: rgba(2,4,10,.8); stroke-width: .6px; }
+    text { font: 700 6px 'Bahnschrift', 'Arial Narrow', sans-serif; paint-order: stroke; stroke: rgba(2,4,10,.8); stroke-width: .6px; }
   `],
 })
 export class MiniKitComponent {

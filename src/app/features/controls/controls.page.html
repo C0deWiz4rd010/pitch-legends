@@ -1,4 +1,4 @@
-<section class="controls fade-up">
+<section class="controls fade-up" [class.standalone]="!gs.hasGame()">
   @if (gs.hasGame()) { <a routerLink="/settings" class="back">← {{ text('Einstellungen', 'Settings') }}</a> }
   @else { <a routerLink="/" class="back">← {{ text('Hauptmenü', 'Main menu') }}</a> }
   <header>
@@ -7,9 +7,9 @@
   </header>
 
   <div class="tabs" role="tablist">
-    <button type="button" role="tab" [attr.aria-selected]="tab() === 'keyboard'" [class.active]="tab() === 'keyboard'" (click)="tab.set('keyboard')">{{ text('TASTATUR', 'KEYBOARD') }}</button>
-    <button type="button" role="tab" [attr.aria-selected]="tab() === 'gamepad'" [class.active]="tab() === 'gamepad'" (click)="tab.set('gamepad')">GAMEPAD</button>
-    <button type="button" role="tab" [attr.aria-selected]="tab() === 'touch'" [class.active]="tab() === 'touch'" (click)="tab.set('touch')">TOUCH</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'keyboard'" [class.active]="tab() === 'keyboard'" (click)="tab.set('keyboard')">{{ text('Tastatur', 'Keyboard') }}</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'gamepad'" [class.active]="tab() === 'gamepad'" (click)="tab.set('gamepad')">{{ text('Gamepad', 'Gamepad') }}</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'touch'" [class.active]="tab() === 'touch'" (click)="tab.set('touch')">{{ text('Touch', 'Touch') }}</button>
   </div>
 
   <p class="message" aria-live="polite">{{ message() || (tab() === 'touch' ? text('Änderungen siehst du direkt in der Vorschau.', 'See your changes in the preview as you make them.') : text('Wähle eine Belegung, um sie zu ändern. Bereits belegte Tasten tauschen automatisch.', 'Pick a binding to change it. Keys already in use swap automatically.')) }}</p>
@@ -21,12 +21,12 @@
           <div class="row" [class.capturing]="capturing() === action">
             <span>{{ label(action) }}</span>
             <kbd [class.custom]="custom(action)">{{ capturing() === action ? '…' : key(action) }}</kbd>
-            <button type="button" class="btn btn--ghost btn--sm" [attr.aria-label]="text('Ändern: ', 'Change: ') + label(action)" (click)="startKeyCapture(action)">{{ text('ÄNDERN', 'CHANGE') }}</button>
+            <button type="button" class="btn btn--ghost btn--sm" [attr.aria-label]="text('Ändern: ', 'Change: ') + label(action)" (click)="startKeyCapture(action)">{{ text('Ändern', 'Change') }}</button>
           </div>
         }
       </div>
       <p class="hint">{{ text('Pfeiltasten bewegen immer. Esc (Pause) und Q (Taktik) sind fest.', 'Arrow keys always move. Esc (pause) and Q (tactics) are fixed.') }}</p>
-      <button type="button" class="btn btn--ghost" (click)="reset('keyboard')">{{ text('TASTATUR ZURÜCKSETZEN', 'RESET KEYBOARD') }}</button>
+      <button type="button" class="btn btn--ghost" (click)="reset('keyboard')">{{ text('Tastatur zurücksetzen', 'Reset keyboard') }}</button>
     }
     @case ('gamepad') {
       <div class="list">
@@ -34,12 +34,12 @@
           <div class="row" [class.capturing]="capturing() === action">
             <span>{{ label(action) }}</span>
             <kbd [class.custom]="controls.prefs().gamepad[action] !== undefined">{{ capturing() === action ? '…' : button(action) }}</kbd>
-            <button type="button" class="btn btn--ghost btn--sm" [attr.aria-label]="text('Ändern: ', 'Change: ') + label(action)" (click)="startPadCapture(action)">{{ text('ÄNDERN', 'CHANGE') }}</button>
+            <button type="button" class="btn btn--ghost btn--sm" [attr.aria-label]="text('Ändern: ', 'Change: ') + label(action)" (click)="startPadCapture(action)">{{ text('Ändern', 'Change') }}</button>
           </div>
         }
       </div>
       <p class="hint">{{ text('Der linke Stick bewegt immer. Trennt sich der Controller im Spiel, pausiert die Partie.', 'The left stick always moves. If the controller disconnects mid-match, the match pauses.') }}</p>
-      <button type="button" class="btn btn--ghost" (click)="reset('gamepad')">{{ text('GAMEPAD ZURÜCKSETZEN', 'RESET GAMEPAD') }}</button>
+      <button type="button" class="btn btn--ghost" (click)="reset('gamepad')">{{ text('Gamepad zurücksetzen', 'Reset gamepad') }}</button>
     }
     @case ('touch') {
       <div class="touch-grid">
@@ -54,7 +54,7 @@
         </div>
       </div>
       <p class="hint">{{ text('Stick und Tasten liegen im Querformat direkt auf dem Spielfeld. Über Pause erreichst du Kamera, Taktik und Wechsel.', 'In landscape, the stick and buttons overlay the pitch. Use Pause to reach the camera, tactics and substitutions.') }}</p>
-      <button type="button" class="btn btn--ghost" (click)="reset('touch')">{{ text('TOUCH ZURÜCKSETZEN', 'RESET TOUCH') }}</button>
+      <button type="button" class="btn btn--ghost" (click)="reset('touch')">{{ text('Touch zurücksetzen', 'Reset touch') }}</button>
     }
   }
 </section>

@@ -15,7 +15,7 @@ import { I18nService } from '../../core/services/i18n.service';
   template: `
     <section class="challenges fade-up">
       @if (!gs.hasGame()) { <a routerLink="/" class="back">← {{ text('Hauptmenü', 'Main menu') }}</a> }
-      <header><span class="eyebrow">{{ text('TRAININGSPLATZ · FESTE SEEDS', 'TRAINING GROUND · FIXED SEEDS') }}</span><h1>{{ text('HERAUSFORDERUNGEN', 'CHALLENGES') }}</h1></header>
+      <header><span class="eyebrow">{{ text('Trainingsplatz · Feste Seeds', 'Training ground · Fixed seeds') }}</span><h1>{{ text('Herausforderungen', 'Challenges') }}</h1></header>
       <div class="grid">
         @for (challenge of challenges; track challenge.id) {
           @let record = records()[challenge.id];
@@ -28,7 +28,7 @@ import { I18nService } from '../../core/services/i18n.service';
               <li>🥇 {{ challenge.lowerIsBetter ? '≤' : '≥' }} {{ challenge.medals[2] }}</li>
             </ul>
             <p class="best">{{ text('Bestleistung', 'Personal best') }}: <b>{{ record ? record.best + ' ' + text(challenge.unit.de, challenge.unit.en) : '—' }}</b> {{ record?.medal === 'gold' ? '🥇' : record?.medal === 'silver' ? '🥈' : record?.medal === 'bronze' ? '🥉' : '' }}</p>
-            <button type="button" class="btn btn--primary" (click)="play(challenge)">▶ {{ text('STARTEN', 'START') }}</button>
+            <button type="button" class="btn btn--primary" (click)="play(challenge)">{{ text('Starten', 'Start') }}</button>
           </article>
         }
       </div>
@@ -36,18 +36,18 @@ import { I18nService } from '../../core/services/i18n.service';
   `,
   styles: [`
     :host { display: block; }
-    .challenges { display: flex; flex-direction: column; gap: 14px; max-width: 1100px; margin: 0 auto; padding-bottom: 24px; }
-    .back { color: var(--accent-2); font: 11px var(--font-display); }
-    .eyebrow { color: var(--accent-2); font: 11px var(--font-display); }
-    h1 { margin: 6px 0 0; font: 24px var(--font-display); }
+    .challenges { display: flex; flex-direction: column; gap: 14px;  padding-bottom: 24px; }
+    .back { color: var(--accent-2); font: 600 13px var(--font-body); }
+    .eyebrow { color: var(--text-dim); font: 600 15px var(--font-body); }
+    h1 { margin: 6px 0 0; font: 700 36px/1.05 var(--font-display); }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
-    .card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 2px solid var(--border); background: var(--ink-900); box-shadow: 3px 3px 0 var(--ink-shadow); }
+    .card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid transparent; border-radius: var(--r-xl); background: var(--surface); }
     .card[data-medal="gold"] { border-color: #ffd34e; }
-    .card[data-medal="silver"] { border-color: #cfd8e3; }
+    .card[data-medal="silver"] { border-color: #d3ddde; }
     .card[data-medal="bronze"] { border-color: #c98a5e; }
-    h2 { margin: 0; font: 13px var(--font-display); color: var(--accent-3); }
-    p { margin: 0; font-size: 13px; color: var(--text-mute); }
-    .medals { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; font-size: 12px; }
+    h2 { margin: 0; font: 700 22px/1.15 var(--font-display); color: var(--text); }
+    p { margin: 0; font-size: 14px; color: var(--text-mute); }
+    .medals { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; font-size: 14px; }
     .best b { color: var(--text); }
     .btn { margin-top: auto; }
   `],

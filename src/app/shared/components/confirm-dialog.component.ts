@@ -15,7 +15,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, effect, input, output, 
     </dialog>
   `,
   styles: [`
-    .confirm { max-width: min(92vw, 440px); padding: 22px; color: var(--text); background: var(--surface); border: 2px solid var(--border); box-shadow: var(--shadow-2); }
+    .confirm { max-width: min(92vw, 440px); padding: 22px; color: var(--text); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-2); }
     .confirm::backdrop { background: rgba(3, 5, 14, 0.7); }
     h2 { font-size: 16px; margin-bottom: 10px; }
     p { margin: 0 0 18px; color: var(--text-dim); font-size: 14px; }

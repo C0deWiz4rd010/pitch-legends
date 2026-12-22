@@ -63,7 +63,7 @@ const LADDERS: Ladder[] = [
   { key: 'album', group: 'collection', counter: 'albumSets', targets: [1, 4, 8], name: ['Albumfüller', 'Album filler'], text: ['Schließe {n} Albumsätze ab.', 'Complete {n} album sets.'] },
   { key: 'draftcup', group: 'collection', counter: 'draftRunBest', targets: [4], name: ['Turniersieger', 'Tournament champion'], text: ['Gewinne {n} Runden in einem Draft.', 'Win {n} rounds in one draft.'] },
   { key: 'cardlevel', group: 'collection', counter: 'cardLevelMax', targets: [2, 5], name: ['Kartenentwickler', 'Card developer'], text: ['Entwickle eine Karte bis Stufe {n}.', 'Develop a card to level {n}.'] },
-  { key: 'lwins', group: 'collection', counter: 'legendsWins', targets: [1, 15, 60], name: ['Legends-Sieger', 'Legends winner'], text: ['Gewinne {n} Spiele mit deinem Legends Team.', 'Win {n} matches with your Legends team.'] },
+  { key: 'lwins', group: 'collection', counter: 'legendsWins', targets: [1, 15, 60], name: ['Legends-Sieger', 'Legends winner'], text: ['Gewinne {n} Spiele mit deinem Legends Team.', 'Win {n} matches with your Legends Team.'] },
 ];
 
 /** The wording of a step that asks for exactly one, where the plural of the ladder would read wrongly ("1 Tore"). */
@@ -90,7 +90,7 @@ const SINGULAR: Record<string, [string, string]> = {
   sbc: ['Schließe eine Bauaufgabe ab.', 'Complete a squad challenge.'],
   draft: ['Gewinne eine Draft-Runde.', 'Win a draft round.'],
   album: ['Schließe einen Albumsatz ab.', 'Complete an album set.'],
-  lwins: ['Gewinne ein Spiel mit deinem Legends Team.', 'Win a match with your Legends team.'],
+  lwins: ['Gewinne ein Spiel mit deinem Legends Team.', 'Win a match with your Legends Team.'],
 };
 
 export const ACHIEVEMENTS: AchievementDef[] = LADDERS.flatMap((ladder) =>

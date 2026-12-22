@@ -1,3 +1,4 @@
+import { attributeName } from '../../shared/attribute-name';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ANTICIPATION_DRILL, anticipationUnlocked, centreBackFocus } from '../../core/rpg/centre-back-development';
@@ -45,6 +46,8 @@ type PlayerFilter = 'ALL' | PositionGroup;
   styleUrl: './training.page.scss',
 })
 export class TrainingPage {
+  protected attributeName(key: string): string { return attributeName(key, this.i18n.locale()); }
+
   protected readonly gs = inject(GameStateService);
   private readonly training = inject(TrainingService);
   private readonly i18n = inject(I18nService);
@@ -182,12 +185,12 @@ export class TrainingPage {
   /** Short badges for the standout moments of a session result. */
   protected highlights(result: TrainingPlayerResult): string[] {
     const badges: string[] = [];
-    if (result.breakthrough) badges.push(this.text('DURCHBRUCH +2', 'BREAKTHROUGH +2'));
-    if (result.masteryTrait) badges.push(this.text('TRAIT FREIGESCHALTET', 'TRAIT UNLOCKED'));
-    else if (result.masteryMilestone === 50) badges.push(this.text('MEISTERSCHAFT 50: +1 SP', 'MASTERY 50: +1 SP'));
-    else if (result.masteryMilestone === 25) badges.push(this.text('MEISTERSCHAFT 25: +50 XP', 'MASTERY 25: +50 XP'));
-    if (result.mentored) badges.push(this.text('MENTOR', 'MENTORED'));
-    if (result.inheritedQuirk) badges.push(this.text('EIGENHEIT GELERNT', 'QUIRK LEARNED'));
+    if (result.breakthrough) badges.push(this.text('Durchbruch +2', 'Breakthrough +2'));
+    if (result.masteryTrait) badges.push(this.text('Trait freigeschaltet', 'Trait unlocked'));
+    else if (result.masteryMilestone === 50) badges.push(this.text('Meisterschaft 50: +1 SP', 'Mastery 50: +1 SP'));
+    else if (result.masteryMilestone === 25) badges.push(this.text('Meisterschaft 25: +50 XP', 'Mastery 25: +50 XP'));
+    if (result.mentored) badges.push(this.text('Mentor', 'Mentored'));
+    if (result.inheritedQuirk) badges.push(this.text('Eigenheit gelernt', 'Quirk learned'));
     return badges;
   }
 

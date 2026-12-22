@@ -41,7 +41,7 @@ test('Legends Team, quick five-a-side and a challenge run without touching the c
   await expect.poll(async () => (await readStore(page, LEGENDS))?.squad.slots.includes(packCard.id)).toBe(true);
   await page.getByRole('tab', { name: /übersicht|hub/i }).click();
   await page.getByRole('button', { name: /rivals-spiel|rivals match/i }).click();
-  await page.getByRole('button', { name: 'SIM', exact: true }).click();
+  await page.getByRole('button', { name: 'Sim', exact: true }).click();
   await page.getByRole('button', { name: /anpfiff/i }).click();
   await expect(page.locator('.report-tabs')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: /ergebnis übernehmen|continue/i }).click();
@@ -51,7 +51,7 @@ test('Legends Team, quick five-a-side and a challenge run without touching the c
   // Quick match in the five-a-side cage.
   await page.goto('/quick');
   await page.getByRole('button', { name: /5 v 5/i }).click();
-  await page.getByRole('button', { name: /anstoss|kick off/i }).click();
+  await page.getByRole('button', { name: /ansto(ß|ss)|kick off/i }).click();
   await enterMatch(page);
   await expect.poll(async () => JSON.parse(await page.locator('canvas[aria-label="Live football pitch"]').getAttribute('data-match-state') ?? '{}').activePlayers, { timeout: 10_000 }).toBe(10);
 

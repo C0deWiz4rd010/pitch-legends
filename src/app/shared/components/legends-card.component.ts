@@ -12,31 +12,30 @@ import { PlayerPortraitComponent } from './player-portrait.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class]': "'tier-' + card().tier", '[class.compact]': 'compact()', '[attr.aria-label]': 'label()' },
   template: `
-    <div class="top"><b>{{ card().player.overall }}</b><span>{{ card().player.position }}</span></div>
+    <div class="top"><b>{{ card().player.overall }}</b>@if (signature()) { <span class="sig" [title]="signature()">✦</span> }<span>{{ card().player.position }}</span></div>
     @if (!compact()) { <app-player-portrait [player]="card().player" [team]="team()" [size]="64" [thumbnail]="thumbnail()" /> }
     <strong>{{ card().player.lastName }}</strong>
     @if (!compact() && nickname()) { <em class="nick">„{{ nickname() }}“</em> }
-    @if (signature()) { <span class="sig" [title]="signature()">✦</span> }
     <small>{{ club()?.short }} · {{ nation() }}</small>
     @if (chemistry() !== null) { <i class="chem" [title]="i18n.pick('Chemie', 'Chemistry')">{{ chemistry() }}</i> }
-    @if (duplicate()) { <em class="dup">{{ i18n.pick('DOPPELT', 'DUPLICATE') }}</em> }
+    @if (duplicate()) { <em class="dup">{{ i18n.pick('Doppelt', 'Duplicate') }}</em> }
   `,
   styles: [`
-    :host { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 112px; padding: 8px 6px 9px; border: 2px solid var(--tier-edge); background: linear-gradient(160deg, var(--tier-a), var(--tier-b)); color: var(--tier-ink); box-shadow: 3px 3px 0 var(--ink-shadow); text-align: center; }
+    :host { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 112px; padding: 8px 6px 9px; border: 2px solid var(--tier-edge); background: linear-gradient(160deg, var(--tier-a), var(--tier-b)); color: var(--tier-ink); text-align: center; }
     :host.compact { width: 92px; padding: 6px 4px; }
     :host.tier-bronze { --tier-a: #b9805a; --tier-b: #6f4328; --tier-edge: #e0a77e; --tier-ink: #fff6ec; }
     :host.tier-silver { --tier-a: #cfd8e3; --tier-b: #7c8796; --tier-edge: #f3f7fb; --tier-ink: #10151f; }
     :host.tier-gold { --tier-a: #ffe07a; --tier-b: #b88a1d; --tier-edge: #fff2b8; --tier-ink: #201703; }
-    :host.tier-legend { --tier-a: #c9a6ff; --tier-b: #3b1d78; --tier-edge: #f2e3ff; --tier-ink: #fff; box-shadow: 0 0 0 2px #7d4bd8, 3px 3px 0 var(--ink-shadow); }
+    :host.tier-legend { --tier-a: #c9a6ff; --tier-b: #3b1d78; --tier-edge: #f2e3ff; --tier-ink: #fff; box-shadow: 0 0 0 2px #7d4bd8; }
     .top { width: 100%; display: flex; justify-content: space-between; align-items: baseline; padding: 0 2px; }
     .top b { font: 18px var(--font-display); }
-    .top span { font: 11px var(--font-display); }
-    strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-    small { font-size: 10px; opacity: .85; }
-    .chem { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 11px var(--font-display); font-style: normal; }
-    .nick { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 10px; font-style: italic; opacity: .9; }
-    .sig { position: absolute; top: 4px; left: 5px; font-size: 11px; }
-    .dup { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); padding: 2px 6px; background: var(--danger); color: #fff; font: 10px var(--font-display); font-style: normal; }
+    .top span { font: 13px var(--font-display); }
+    strong { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+    small { font-size: 13px; opacity: .85; }
+    .chem { position: absolute; top: -8px; right: -8px; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--on-accent); font: 13px var(--font-display); font-style: normal; }
+    .nick { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-style: italic; opacity: .9; }
+    .top .sig { margin: 0 auto 0 3px; font-size: 13px; line-height: 1; }
+    .dup { position: absolute; bottom: -8px; left: 50%; transform: translateX(-50%); padding: 2px 6px; background: var(--danger-solid); color: #fff; font: 13px var(--font-display); font-style: normal; }
   `],
 })
 export class LegendsCardComponent {

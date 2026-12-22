@@ -1,7 +1,6 @@
 <section class="finances fade-up">
   <header class="page-head">
-    <span>{{ club()?.name }}</span>
-    <h1>{{ text('FINANZEN', 'FINANCES') }}</h1>
+    <h1>{{ text('Finanzen', 'Finances') }}</h1>
   </header>
 
   <div class="kpis">
@@ -17,7 +16,7 @@
 
   @if (forecast(); as plan) {
     <article class="card ledger">
-      <h2>{{ text('LAUFENDER WOCHENHAUSHALT', 'RECURRING WEEKLY BUDGET') }}</h2>
+      <h2>{{ text('Laufender Wochenhaushalt', 'Recurring weekly budget') }}</h2>
       <p class="muted">{{ text('Ligaprognose mit Unentschieden und durchschnittlich einem Heimspiel in zwei Wochen.', 'League forecast assuming draws and one home match every two weeks on average.') }}</p>
       <div class="line"><span>{{ text('Erwartete Einnahmen', 'Expected income') }}</span><b>{{ formatCoins(plan.income) }}</b></div>
       <div class="line"><span>{{ text('Gehälter und laufender Unterhalt', 'Wages and running costs') }}</span><b>{{ formatCoins(plan.cost) }}</b></div>
@@ -29,11 +28,11 @@
 
   <div class="grid">
     <article class="card ledger">
-      <h2>{{ text('EINNAHMEN', 'INCOME') }} <small>{{ text('Saison', 'Season') }} {{ gs.season() }}@if (previous(); as prev) { · {{ text('Vorjahr', 'last year') }} }</small></h2>
+      <h2>{{ text('Einnahmen', 'Income') }} <small>{{ text('Saison', 'Season') }} {{ gs.season() }}@if (previous(); as prev) { · {{ text('Vorjahr', 'last year') }} }</small></h2>
       @for (row of rows().income; track row.kind) {
         <div class="line"><span>{{ row.label }}</span><b class="pos">{{ formatCoins(row.value) }}</b>@if (row.previous !== null) { <small>{{ formatCoins(row.previous) }}</small> }</div>
       }
-      <h2>{{ text('AUSGABEN', 'EXPENSES') }}</h2>
+      <h2>{{ text('Ausgaben', 'Expenses') }}</h2>
       @for (row of rows().expenses; track row.kind) {
         <div class="line"><span>{{ row.label }}</span><b class="neg">{{ formatCoins(row.value) }}</b>@if (row.previous !== null) { <small>{{ formatCoins(row.previous) }}</small> }</div>
       }
@@ -42,7 +41,7 @@
     </article>
 
     <article class="card balance">
-      <h2>{{ text('KONTOVERLAUF', 'BALANCE HISTORY') }}</h2>
+      <h2>{{ text('Kontoverlauf', 'Balance history') }}</h2>
       @if (chart(); as c) {
         <svg viewBox="0 0 600 170" role="img" [attr.aria-label]="text('Kontostand je Woche', 'Balance per week')">
           <polyline [attr.points]="c.points" />
@@ -51,7 +50,7 @@
       } @else {
         <p class="muted">{{ text('Der Verlauf erscheint nach zwei Spielwochen.', 'The history appears after two matchweeks.') }}</p>
       }
-      <h2>{{ text('LIGAVERGLEICH', 'LEAGUE COMPARISON') }}</h2>
+      <h2>{{ text('Ligavergleich', 'League comparison') }}</h2>
       @for (entry of comparison(); track entry.team.id) {
         <div class="club-line" [class.me]="entry.team.id === club()?.id"><app-club-crest [team]="entry.team" [size]="24" /><span>{{ entry.team.shortName }} @if (entry.team.id !== club()?.id) { <small>· {{ text(entry.policy[0], entry.policy[1]) }}</small> }</span><b>{{ formatCoins(entry.coins) }}</b><small>{{ formatCoins(entry.wages) }}/{{ text('W', 'wk') }}</small></div>
       }

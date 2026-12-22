@@ -1,8 +1,8 @@
 <section class="meta fade-up">
   <header class="page-head">
-    <a class="back" routerLink="/">← {{ text('Hauptmenü', 'Main menu') }}</a>
-    <span>{{ text('ALLE MODI', 'ALL MODES') }}</span>
-    <h1>{{ text('ERFOLGE & RUHMESHALLE', 'ACHIEVEMENTS & HALL OF FAME') }}</h1>
+    @if (!gs.hasGame()) { <a class="back" routerLink="/">← {{ text('Hauptmenü', 'Main menu') }}</a> }
+    <span>{{ text('Alle Modi', 'All modes') }}</span>
+    <h1>{{ text('Erfolge & Ruhmeshalle', 'Achievements & hall of fame') }}</h1>
   </header>
 
   <div class="tabs" role="tablist">
@@ -32,7 +32,7 @@
     }
     @case ('path') {
       <article class="card">
-        <h2>{{ text('LEGENDEN-WEG', 'LEGENDS PATH') }} <small>{{ text('Level', 'Level') }} {{ meta.progress().level }} / {{ maxLevel }}</small></h2>
+        <h2>{{ text('Legenden-Weg', 'Legends path') }} <small>{{ text('Level', 'Level') }} {{ meta.progress().level }} / {{ maxLevel }}</small></h2>
         <div class="bar wide" role="progressbar" [attr.aria-valuenow]="meta.progress().percent" aria-valuemax="100"><i [style.width.%]="meta.progress().percent"></i></div>
         @if (meta.progress().needed) { <p class="muted">{{ meta.progress().into }} / {{ meta.progress().needed }} XP</p> } @else { <p class="muted">{{ text('Höchstes Level erreicht.', 'Top level reached.') }}</p> }
         <p class="muted">{{ text('Erfahrung kommt aus allen Modi: Karriere, Legends Team, Schnellspiel und Herausforderungen. Die Belohnungen sind reine Optik und ändern nichts an den Werten.', 'Experience comes from every mode: career, Legends Team, quick matches and challenges. The rewards are looks only and change no value.') }}</p>
@@ -54,7 +54,7 @@
     }
     @case ('hall') {
       <article class="card">
-        <h2>{{ text('REKORDE', 'RECORDS') }}</h2>
+        <h2>{{ text('Rekorde', 'Records') }}</h2>
         <div class="records">
           @for (record of records(); track record.key) {
             <p><small>{{ text(record.de, record.en) }}</small><b>{{ record.value }}</b></p>
@@ -63,12 +63,12 @@
       </article>
       @if (legendsFacts(); as facts) {
         <article class="card">
-          <h2>{{ text('LEGENDS TEAM', 'LEGENDS TEAM') }}</h2>
+          <h2>{{ text('Legends Team', 'Legends Team') }}</h2>
           <p>{{ facts.cards }} {{ text('Karten', 'cards') }} · {{ text('beste Division', 'best division') }} {{ facts.division }} · {{ facts.packs }} {{ text('Packs geöffnet', 'packs opened') }}</p>
         </article>
       }
       <article class="card">
-        <h2>{{ text('SAISONS DER AKTUELLEN KARRIERE', 'SEASONS OF THE CURRENT CAREER') }}</h2>
+        <h2>{{ text('Saisons der aktuellen Karriere', 'Seasons of the current career') }}</h2>
         @for (season of seasons(); track season.season) {
           <div class="season">
             <b>{{ text('Saison', 'Season') }} {{ season.season }}</b>

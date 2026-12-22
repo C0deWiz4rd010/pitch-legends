@@ -30,7 +30,7 @@ const HAIR = ['#17141d', '#2c1b18', '#4b2e24', '#71462b', '#9b673d', '#c89b62', 
     </svg>
   `,
   styles: [`
-    :host { display:inline-grid; overflow:hidden; border:2px solid var(--border); background:#080c18; box-shadow:3px 3px 0 #02030a; image-rendering:pixelated; }
+    :host { display:inline-grid; overflow:hidden; border-radius:var(--r-md); background:#080c18; image-rendering:pixelated; }
     svg { width:100%; height:100%; image-rendering:pixelated; }
   `],
 })

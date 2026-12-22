@@ -18,8 +18,8 @@ import { PlayerLook } from '../../models/visual.model';
     :host { display: block; min-width: 0; }
     dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 6px; margin: 0; }
     dl div { padding: 7px 9px; border: 1px solid var(--border-soft, #39515d); border-radius: 8px; background: var(--surface-2, #143340); }
-    dt { color: var(--text-dim, #afc1c6); font-size: 11px; }
-    dd { margin: 3px 0 0; color: inherit; font-size: 12px; font-weight: 700; overflow-wrap: anywhere; }
+    dt { color: var(--text-dim, #afc1c6); font-size: 13px; }
+    dd { margin: 3px 0 0; color: inherit; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
   `],
 })
 export class PlayerLookSummaryComponent {

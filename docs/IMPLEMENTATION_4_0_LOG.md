@@ -180,3 +180,16 @@ Rechenzeit unverändert (im direkten Wechsel, schnellster Lauf: 605 bis 674 ms g
 - Die Kulisse ist eine unscharfe Aufnahme des eigenen Stadions (25 KB): `node tools/menu-backdrop.mjs` bei laufendem Entwicklungsserver.
 - Schrift: Bahnschrift (in Windows enthalten), sonst Roboto Condensed oder Arial Narrow. Andere Systeme zeigen eine etwas andere Schmalschrift.
 - Tests: `e2e/main-menu.spec.ts`. `assets/pixel/stadium-night.jpg` wird nicht mehr benutzt.
+
+## X (zweiter Teil). Karriere-Seiten
+
+- **Navigation** (`app-navigation.ts`): sieben Bereiche statt 15 Menüpunkten: Zentrale, Spieltag, Mannschaft, Transfers, Verein, Modi, Optionen.
+  Unterseiten stehen als Reiter in der Kopfzeile, bis 1020 px Breite im ausklappbaren Menü. Alle bisherigen Adressen gelten weiter.
+- **Grundlage** (`src/styles`): dieselben Farben und Schriften wie im Hauptmenü. Limette heißt nächster Schritt, Kreideweiß heißt ausgewählt, Gold heißt Geld.
+  Pixelschrift, harte Schatten und durchgehende Großschreibung sind weg. `styles:check` verlangt jetzt mindestens 13 px, nur Match-HUD und Diagramme dürfen kleiner sein.
+- **Zentrale**: das nächste Spiel als Bühne, daneben die offenen Aufgaben, darunter Mannschaft, Tabelle, Woche und Missionen.
+- **Alle übrigen Seiten** samt Spielerakte und Handbuch umgestellt. Zahlen im Kader haben Beschriftungen, Attribute und Reisewege erscheinen auf Deutsch.
+- **Dabei behobene alte Fehler**: Auswahllisten in Taktik und Match zeigten nicht den aktiven Wert, der Stern auf Legends-Karten verdeckte die Wertung,
+  das Handbuch zeigte für die Taste W ein „E“, die Aktionsleiste der Taktik stand am Handy nicht fest.
+- Nicht umgestellt: Match-HUD (Schritt Y), die Pixel-Porträts der Manager und die Pixel-Symbole in den Vereinswappen.
+- Werkzeugprüfung: 18 Seiten bei 1440 und 390 px, fünf Seiten zusätzlich bei 1280, 1110, 1024, 844 und 768 px, ohne seitlichen Überlauf.

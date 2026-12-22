@@ -10,7 +10,6 @@ import { ClubVisualIdentity } from '../../models/visual.model';
   template: `
     <svg viewBox="0 0 32 36" role="img" [attr.aria-label]="teamName() + ' Wappen'" shape-rendering="crispEdges">
       <defs><clipPath [attr.id]="clipId()"><path [attr.d]="shapePath()" /></clipPath></defs>
-      <path class="shadow" [attr.d]="shapePath()" transform="translate(2 2)" />
       <path [attr.d]="shapePath()" [attr.fill]="crest().primary" [attr.stroke]="crest().accent" [attr.stroke-width]="crest().border === 'double' ? 3 : 2" />
       <g [attr.clip-path]="'url(#' + clipId() + ')'" [attr.fill]="crest().secondary">
         @switch (crest().pattern) {
@@ -37,10 +36,9 @@ import { ClubVisualIdentity } from '../../models/visual.model';
     </svg>
   `,
   styles: [`
-    :host { display: inline-grid; flex: 0 0 auto; filter: drop-shadow(2px 3px 0 rgba(1,2,8,.8)); }
+    :host { display: inline-grid; grid-template: 100% / 100%; flex: 0 0 auto; }
     svg { display: block; width: 100%; height: 100%; overflow: visible; image-rendering: pixelated; }
-    .shadow { fill: #02040a; opacity: .8; }
-    text { font: 5px 'Silkscreen', monospace; paint-order: stroke; stroke: #02040a; stroke-width: .7px; }
+    text { font: 700 6px 'Bahnschrift', 'Arial Narrow', sans-serif; paint-order: stroke; stroke: #02040a; stroke-width: .7px; }
   `],
 })
 export class ClubCrestComponent {

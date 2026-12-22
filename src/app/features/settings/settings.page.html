@@ -1,6 +1,5 @@
 <header class="page-head fade-up">
   <div>
-    <p class="eyebrow">{{ gs.playerTeam()?.name }}</p>
     <h1>{{ 'settings.title' | t }}</h1>
   </div>
 </header>
@@ -22,7 +21,7 @@
       <button class="perk" [disabled]="!gs.manager()?.skillPoints || (gs.manager()?.perks?.[path] ?? 0) >= 5" (click)="unlockPerk(path)">
         <strong>{{ ('perk.' + path) | t }}</strong>
         <span>{{ ('perk.' + path + '.desc') | t }}</span>
-        <small>{{ i18n.pick('STUFE', 'RANK') }} {{ gs.manager()?.perks?.[path] ?? 0 }}/5</small>
+        <small>{{ i18n.pick('Stufe', 'Rank') }} {{ gs.manager()?.perks?.[path] ?? 0 }}/5</small>
       </button>
     }
   </div>
@@ -30,7 +29,7 @@
 
 <div class="cards fade-up">
   <div class="card">
-    <p class="eyebrow">{{ 'settings.gameplay' | t }}</p>
+    <h2>{{ 'settings.gameplay' | t }}</h2>
     <div class="setting">
       <span>{{ 'settings.language' | t }}</span>
       <div class="mini-seg" role="group" [attr.aria-label]="'settings.language' | t">
@@ -58,7 +57,7 @@
       <span>{{ 'settings.halfLength' | t }}</span>
       <div class="mini-seg">
         @for (duration of durations; track duration) {
-          <button [class.active]="gs.game()?.settings?.matchDuration === duration" (click)="setDuration(duration)">{{ duration }} MIN</button>
+          <button [class.active]="gs.game()?.settings?.matchDuration === duration" (click)="setDuration(duration)">{{ duration }} {{ i18n.pick('Min.', 'min') }}</button>
         }
       </div>
     </div>
@@ -73,8 +72,8 @@
     <div class="setting">
       <span>{{ i18n.pick('Spielerfiguren', 'Player figures') }}</span>
       <div class="mini-seg" role="group" [attr.aria-label]="i18n.pick('Spielerfiguren', 'Player figures')">
-        <button [class.active]="graphics.prefs().figures !== 'classic'" [attr.aria-pressed]="graphics.prefs().figures !== 'classic'" (click)="graphics.update({ figures: undefined })">{{ i18n.pick('NEU', 'NEW') }}</button>
-        <button [class.active]="graphics.prefs().figures === 'classic'" [attr.aria-pressed]="graphics.prefs().figures === 'classic'" (click)="graphics.update({ figures: 'classic' })">{{ i18n.pick('KLASSISCH', 'CLASSIC') }}</button>
+        <button [class.active]="graphics.prefs().figures !== 'classic'" [attr.aria-pressed]="graphics.prefs().figures !== 'classic'" (click)="graphics.update({ figures: undefined })">{{ i18n.pick('Neu', 'New') }}</button>
+        <button [class.active]="graphics.prefs().figures === 'classic'" [attr.aria-pressed]="graphics.prefs().figures === 'classic'" (click)="graphics.update({ figures: 'classic' })">{{ i18n.pick('Klassisch', 'Classic') }}</button>
       </div>
     </div>
     <div class="setting">
@@ -101,7 +100,7 @@
         }
       </div>
     </div>
-    <a routerLink="/controls" class="btn btn--ghost btn--block">{{ i18n.pick('STEUERUNG & TASTENBELEGUNG', 'CONTROLS & KEY BINDINGS') }} ›</a>
+    <a routerLink="/controls" class="btn btn--ghost btn--block">{{ i18n.pick('Steuerung & Tastenbelegung', 'Controls & key bindings') }} ›</a>
     <label class="toggle"><input type="checkbox" [checked]="gs.game()?.settings?.autoSave" (change)="toggleAutosave()" /><span>{{ 'settings.autosave' | t }}</span></label>
     <label class="toggle"><input type="checkbox" [checked]="gs.game()?.settings?.soundEnabled" (change)="toggleSound()" /><span>{{ 'settings.sound' | t }}</span></label>
     <label class="toggle"><input type="checkbox" [checked]="gs.game()?.settings?.cameraShake" (change)="toggleCameraShake()" /><span>{{ i18n.pick('Kamerawackeln', 'Camera shake') }}</span></label>
@@ -119,24 +118,24 @@
   </div>
 
   <div class="card">
-    <p class="eyebrow">{{ 'settings.career' | t }}</p>
+    <h2>{{ 'settings.career' | t }}</h2>
     <div class="info-row"><span class="muted">{{ 'settings.club' | t }}</span><strong>{{ gs.playerTeam()?.name }}</strong></div>
     <div class="info-row"><span class="muted">{{ 'common.season' | t }}</span><strong>{{ gs.season() }}</strong></div>
     <div class="info-row"><span class="muted">{{ 'common.week' | t }}</span><strong>{{ gs.currentWeek() }} / {{ gs.totalWeeks() }}</strong></div>
-    <div class="info-row"><span class="muted">VERSION</span><strong>v{{ version }}</strong></div>
+    <div class="info-row"><span class="muted">{{ i18n.pick('Version', 'Version') }}</span><strong>v{{ version }}</strong></div>
     @if (gs.seasonOver()) { <button class="btn btn--primary btn--block" (click)="openSeasonReview()">{{ 'settings.nextSeason' | t }}</button> }
   </div>
 
   <div class="card">
-    <p class="eyebrow">{{ 'settings.saveData' | t }}</p>
-    <button class="btn btn--ghost btn--block" (click)="saveNow()">{{ i18n.pick('JETZT SPEICHERN', 'SAVE NOW') }}</button>
-    <button class="btn btn--ghost btn--block" (click)="exportSave()">{{ i18n.pick('ALS JSON EXPORTIEREN', 'EXPORT JSON') }}</button>
-    <button type="button" class="btn btn--ghost btn--block" (click)="importInput.click()">{{ i18n.pick('JSON IMPORTIEREN', 'IMPORT JSON') }}</button>
+    <h2>{{ 'settings.saveData' | t }}</h2>
+    <button class="btn btn--ghost btn--block" (click)="saveNow()">{{ i18n.pick('Jetzt speichern', 'Save now') }}</button>
+    <button class="btn btn--ghost btn--block" (click)="exportSave()">{{ i18n.pick('Als JSON exportieren', 'Export JSON') }}</button>
+    <button type="button" class="btn btn--ghost btn--block" (click)="importInput.click()">{{ i18n.pick('JSON importieren', 'Import JSON') }}</button>
     <input #importInput type="file" accept="application/json" (change)="onImport($event)" hidden />
   </div>
 
   <div class="card danger-zone">
-    <p class="eyebrow">{{ 'settings.danger' | t }}</p>
+    <h2>{{ 'settings.danger' | t }}</h2>
     <p class="muted">{{ 'settings.dangerText' | t }}</p>
     <button class="btn btn--danger btn--block" (click)="newGame()">{{ confirmNew() ? ('settings.confirmDelete' | t) : ('settings.newCareer' | t) }}</button>
   </div>

@@ -1,0 +1,39 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
+  await page.getByPlaceholder('Alex Stone').fill('Nora Navi');
+  await page.getByPlaceholder('Harbour City').fill('Navi City');
+  await page.getByRole('button', { name: 'Karriere starten' }).click();
+  await expect(page.locator('.match-stage')).toBeVisible();
+});
+
+test('areas lead to their pages and list the sub pages as tabs', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(page.locator('.sidebar nav a')).toHaveCount(7);
+  await page.locator('.sidebar nav').getByRole('link', { name: 'Mannschaft' }).click();
+  await expect(page).toHaveURL(/\/squad$/);
+  await page.locator('.area-tabs').getByRole('link', { name: 'Taktik' }).click();
+  await expect(page).toHaveURL(/\/tactics$/);
+  await expect(page.locator('.sidebar nav a.active')).toHaveText(/Mannschaft/);
+  const formation = page.locator('.command-head select');
+  await expect(formation).toHaveValue(/./);
+  expect(await formation.evaluate((select: HTMLSelectElement) => select.selectedOptions[0].text.trim()))
+    .toBe((await page.locator('.command-title h1').innerText()).trim());
+});
+
+test('the phone menu opens sub pages and closes on the current page too', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const menu = page.locator('.sidebar');
+  const burger = page.locator('.topbar button').first();
+  await expect(menu).toBeHidden();
+  for (let visit = 0; visit < 2; visit++) {
+    await burger.click();
+    await expect(menu).toBeVisible();
+    await menu.getByRole('link', { name: 'Finanzen' }).click();
+    await expect(page).toHaveURL(/\/finances$/);
+    await expect(menu).toBeHidden();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+});

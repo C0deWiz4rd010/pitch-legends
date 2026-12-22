@@ -16,7 +16,7 @@ import { GameStateService } from '../../core/services/game-state.service';
     }
   `,
   styles: [`
-    :host { display: inline-grid; overflow: hidden; flex: 0 0 auto; border: 2px solid var(--border); background: var(--bg-900); box-shadow: 3px 3px 0 #02040a; }
+    :host { display: inline-grid; overflow: hidden; flex: 0 0 auto; border-radius: var(--r-md); background: var(--bg-900); }
     img { width: 100%; height: 100%; object-fit: cover; image-rendering: auto; }
     .loading { width: 100%; height: 100%; background: repeating-linear-gradient(135deg, var(--surface), var(--surface) 6px, var(--surface-2) 6px, var(--surface-2) 12px); animation: pulse 900ms steps(2) infinite; }
     @keyframes pulse { 50% { opacity: .55; } }

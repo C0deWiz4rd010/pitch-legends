@@ -1,7 +1,6 @@
 <section class="office fade-up">
   <header class="page-head">
-    <span>{{ gs.playerTeam()?.name }}</span>
-    <h1>{{ text('TRAINERBÜRO', 'MANAGER OFFICE') }}</h1>
+    <h1>{{ text('Trainerbüro', 'Manager office') }}</h1>
   </header>
 
   @if (message()) {
@@ -27,7 +26,7 @@
     </article>
 
     <article class="card">
-      <h2>{{ text('TRAINERSCHWERPUNKT', 'MANAGER PATH') }}</h2>
+      <h2>{{ text('Trainerschwerpunkt', 'Manager path') }}</h2>
       <p class="muted">{{ text('Du kannst pro Saison einmal einen Schwerpunkt wählen. Sein Bonus gilt, solange der Schwerpunkt aktiv ist.', 'Choose a path once per season. Its bonus applies while the path is active.') }}</p>
       <div class="perk-grid">
         @for (path of managerPaths(); track path.id) {
@@ -39,7 +38,7 @@
       </div>
     </article>
     <article class="card">
-      <h2>{{ text('PERK-BAUM', 'PERK TREE') }} <small>{{ text('Jeder Rang gibt', 'Each rank adds') }} +{{ perkStep }} {{ text('auf das Attribut', 'to the attribute') }}</small></h2>
+      <h2>{{ text('Perk-Baum', 'Perk tree') }} <small>{{ text('Jeder Rang gibt', 'Each rank adds') }} +{{ perkStep }} {{ text('auf das Attribut', 'to the attribute') }}</small></h2>
       <div class="perk-grid">
         @for (attribute of attributes(); track attribute.key) {
           <button class="perk" [disabled]="!m.skillPoints || attribute.maxed" (click)="unlockPerk(attribute.key)">
@@ -54,7 +53,7 @@
 
   <div class="grid">
     <article class="card">
-      <h2>{{ text('TEAMGEIST', 'TEAM SPIRIT') }}</h2>
+      <h2>{{ text('Teamgeist', 'Team spirit') }}</h2>
       <p class="spirit"><b>{{ spirit() }}</b><span>{{ spiritLabel() }}</span></p>
       <div class="bar wide" role="img" [attr.aria-label]="text('Teamgeist', 'Team spirit')"><i [class.low]="spirit() < 40" [style.width.%]="spirit()"></i></div>
       <p class="muted">{{ text('Moral, Kapitän, Charaktere, Führung und offene Klagen bestimmen, wohin sich der Geist bewegt. Er verschiebt, auf welchem Niveau sich die Moral der Mannschaft einpendelt.', 'Morale, captain, characters, leadership and open grievances decide where the spirit heads. It shifts the level the squad\'s morale settles at.') }}</p>
@@ -64,7 +63,7 @@
     </article>
 
     <article class="card">
-      <h2>{{ text('KABINENEREIGNIS', 'DRESSING-ROOM EVENT') }}</h2>
+      <h2>{{ text('Kabinenereignis', 'Dressing-room event') }}</h2>
       @if (event(); as e) {
         @if (e.state.choice === null) {
           <h3>{{ e.title }}</h3>
@@ -86,7 +85,7 @@
 
   @if (press(); as p) {
     <article class="card">
-      <h2>{{ text('PRESSEKONFERENZ', 'PRESS CONFERENCE') }} <small>{{ p.reason }}</small></h2>
+      <h2>{{ text('Pressekonferenz', 'Press conference') }} <small>{{ p.reason }}</small></h2>
       <h3>{{ p.question }}</h3>
       @if (p.lastMeeting; as score) { <p class="muted">{{ text('Letztes Ligaduell', 'Previous league meeting') }} · {{ score.ownGoals }}:{{ score.opponentGoals }}</p> }
       @if (p.opponentPressesHigh) { <p class="muted">{{ text('Der Gegner setzt auf hohes Pressing.', 'The opponent presses high.') }}</p> }
@@ -108,7 +107,7 @@
 
   @if (rivalries().length) {
     <article class="card">
-      <h2>{{ text('RIVALITÄTEN', 'RIVALRIES') }}</h2>
+      <h2>{{ text('Rivalitäten', 'Rivalries') }}</h2>
       @for (rival of rivalries(); track rival.id) {
         <div class="heat"><span>{{ rival.name }}</span><div class="bar" role="img" [attr.aria-label]="text('Hitze', 'Heat')"><i [style.width.%]="rival.heat"></i></div><b>{{ rival.heat }}</b></div>
       }
@@ -117,7 +116,7 @@
   }
 
   <article class="card">
-    <h2>{{ text('AUSRÜSTER', 'KIT SUPPLIER') }}</h2>
+    <h2>{{ text('Ausrüster', 'Kit supplier') }}</h2>
     <p class="muted">{{ text('Der Vertrag macht die Stärke der Schuhe deiner Spieler größer, nie die Schwäche. Die Schuhe wählst du in der Spielerakte.', 'The deal sharpens the gain of the boots of your players, never the drawback. You pick the boots in the player sheet.') }}</p>
     <div class="suppliers">
       @for (supplier of suppliers(); track supplier.id) {
@@ -133,7 +132,7 @@
   </article>
 
   <article class="card">
-    <h2>{{ text('ROLLEN UND EINSATZZEIT', 'ROLES AND PLAYING TIME') }}</h2>
+    <h2>{{ text('Rollen und Einsatzzeit', 'Roles and playing time') }}</h2>
     <p class="muted">{{ text('Jeder erwartet Spiele passend zu seiner Rolle. Wer lange weniger als die Hälfte davon bekommt, wird unzufrieden.', 'Everyone expects matches that fit his role. Whoever gets less than half of that for long becomes unhappy.') }}</p>
     <div class="table" role="table">
       @for (row of squad(); track row.id) {
@@ -157,7 +156,7 @@
   </article>
 
   <article class="card">
-    <h2>{{ text('PERSONAL', 'STAFF') }} <small>{{ text('Kosten pro Woche', 'Weekly cost') }} {{ formatCoins(weeklyCost()) }}</small></h2>
+    <h2>{{ text('Personal', 'Staff') }} <small>{{ text('Kosten pro Woche', 'Weekly cost') }} {{ formatCoins(weeklyCost()) }}</small></h2>
     <p class="muted">{{ text('Jeder Posten hilft mit seiner Wertung ab 50. Die Ablöse sind', 'Every post helps by his rating above 50. The signing fee is') }} {{ signingWeeks }} {{ text('Wochengehälter.', 'weekly salaries.') }}</p>
     <p class="muted">{{ text('Ausgebaute Anlagen decken einen Teil der Arbeit der passenden Mitarbeiter bereits ab. Die angezeigte Wirkung berücksichtigt diese Überschneidung.', 'Upgraded facilities already cover part of the relevant staff work. The displayed effect accounts for this overlap.') }}</p>
     <div class="staff-grid">

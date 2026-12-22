@@ -67,7 +67,7 @@ interface Definition {
   actions: [ActionId, ActionId];
 }
 
-const ATTRIBUTE_DE: Record<AttributeKey, string> = {
+export const ATTRIBUTE_DE: Record<AttributeKey, string> = {
   pace: 'Tempo',
   shooting: 'Schuss',
   passing: 'Passen',

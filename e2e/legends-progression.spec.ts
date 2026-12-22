@@ -41,7 +41,7 @@ test('previews an upgrade, keeps spare variants and settles Rivals progression a
   await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: /übersicht|hub/i }).click();
   await page.getByRole('button', { name: /rivals-spiel|rivals match/i }).click();
-  await page.getByRole('button', { name: 'SIM', exact: true }).click();
+  await page.getByRole('button', { name: 'Sim', exact: true }).click();
   await page.getByRole('button', { name: /anpfiff|kick.off/i }).click();
   await expect(page.locator('.report-tabs')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: /ergebnis übernehmen|continue/i }).click();
@@ -67,7 +67,7 @@ test('plays a complete Draft and returns to its round results and single reward'
   state.coins = 4000;
   await seedStore(page, LEGENDS, state);
   await page.goto('/legends');
-  const draftTab = page.getByRole('tab', { name: 'DRAFT', exact: true });
+  const draftTab = page.getByRole('tab', { name: 'Draft', exact: true });
   await draftTab.click();
   await page.getByRole('button', { name: /starten|start/i }).click();
 
@@ -88,7 +88,7 @@ test('plays a complete Draft and returns to its round results and single reward'
   const playRound = page.getByRole('button', { name: /runde spielen|play round/i });
   while (played < DRAFT_ROUNDS) {
     await playRound.click();
-    await page.getByRole('button', { name: 'SIM', exact: true }).click();
+    await page.getByRole('button', { name: 'Sim', exact: true }).click();
     const kickOff = page.getByRole('button', { name: /anpfiff|kick off/i });
     await expect(kickOff).toBeEnabled();
     await kickOff.click();

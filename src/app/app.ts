@@ -1,4 +1,5 @@
-import { Component, effect, inject, signal, isDevMode, DOCUMENT } from '@angular/core';
+import { Component, computed, effect, inject, signal, isDevMode, DOCUMENT } from '@angular/core';
+import { Location } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { GameStateService } from './core/services/game-state.service';
@@ -6,24 +7,18 @@ import { StartComponent } from './features/start/start.component';
 import { formatCoins } from './shared/rating-color';
 import { I18nPipe } from './shared/i18n.pipe';
 import { ClubCrestComponent } from './shared/components/club-crest.component';
-import { MiniKitComponent } from './shared/components/mini-kit.component';
 import { ControlHandbookComponent } from './shared/components/control-handbook.component';
 import { SystemNoticesComponent } from './shared/components/system-notices.component';
 import { MetaToastsComponent } from './shared/components/meta-toasts.component';
 import { ControlHelpService } from './core/services/control-help.service';
+import { NAV_AREAS, NavPage, navAreaFor } from './app-navigation';
 import { APP_VERSION } from './core/version';
 import { I18nService } from './core/services/i18n.service';
 import { GamepadMenuService } from './core/services/gamepad-menu.service';
 
-interface NavItem {
-  path: string;
-  labelKey: string;
-  icon: string;
-}
-
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, StartComponent, I18nPipe, ClubCrestComponent, MiniKitComponent, ControlHandbookComponent, SystemNoticesComponent, MetaToastsComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, StartComponent, I18nPipe, ClubCrestComponent, ControlHandbookComponent, SystemNoticesComponent, MetaToastsComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -40,31 +35,22 @@ export class App {
 
   protected readonly mainMenu = signal(/\/menu(?:[/?#]|$)/.test(location.pathname));
 
-  protected readonly nav: NavItem[] = [
-    { path: '', labelKey: 'nav.dashboard', icon: '⌂' },
-    { path: 'squad', labelKey: 'nav.squad', icon: '♟' },
-    { path: 'tactics', labelKey: 'nav.tactics', icon: '◇' },
-    { path: 'training', labelKey: 'nav.training', icon: '↑' },
-    { path: 'office', labelKey: 'nav.office', icon: '☰' },
-    { path: 'match', labelKey: 'nav.match', icon: '●' },
-    { path: 'transfer', labelKey: 'nav.transfers', icon: '↔' },
-    { path: 'league', labelKey: 'nav.league', icon: '▤' },
-    { path: 'academy', labelKey: 'nav.academy', icon: '✦' },
-    { path: 'finances', labelKey: 'nav.finances', icon: '¤' },
-    { path: 'facilities', labelKey: 'nav.facilities', icon: '▦' },
-    { path: 'legends', labelKey: 'nav.legends', icon: '★' },
-    { path: 'meta', labelKey: 'nav.meta', icon: '♛' },
-    { path: 'modes', labelKey: 'nav.modes', icon: '◎' },
-    { path: 'settings', labelKey: 'nav.settings', icon: '⚙' },
-  ];
+  protected readonly areas = NAV_AREAS;
+  /** Path below the base href, so the right area is active before the first navigation ends. */
+  private readonly url = signal(inject(Location).path());
+  protected readonly area = computed(() => navAreaFor(this.url()));
 
   constructor() {
+    // Resolved against the base href: root-relative URLs in stylesheets miss the deployed sub-path.
+    this.document.documentElement.style.setProperty('--stadium-art', `url("${new URL('assets/menu/stadium.webp', this.document.baseURI).href}")`);
     // The in-game "reduced motion" setting also calms menu animations, not only the 3D camera.
     effect(() => this.document.body.classList.toggle('reduce-motion', !!this.gs.game()?.settings.reducedMotion));
     inject(GamepadMenuService).start();
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (!(event instanceof NavigationEnd)) return;
       this.standalonePage.set(/^\/(?:play|players|legends|quick|challenges|modes|controls|meta)(?:[/?#]|$)/.test(event.urlAfterRedirects));
+      this.url.set(event.urlAfterRedirects);
+      this.menuOpen.set(false);
       this.mainMenu.set(/^\/menu(?:[/?#]|$)/.test(event.urlAfterRedirects));
     });
     // Resume an existing career automatically so a page reload persists state.
@@ -74,6 +60,10 @@ export class App {
       .then((build: { revision?: string } | null) => {
         if (build?.revision && /^[a-f0-9]{40}$/.test(build.revision)) this.revision.set(build.revision.slice(0, 8));
       }).catch(() => { /* Development and offline-first startup need no build metadata. */ });
+  }
+
+  protected label(page: NavPage): string {
+    return this.i18n.pick(page.de, page.en);
   }
 
   protected coins(): string {

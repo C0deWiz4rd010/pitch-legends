@@ -62,7 +62,8 @@ export class GamepadMenuService {
 
   private move(direction: 1 | -1): void {
     const scope = this.document.querySelector<HTMLElement>('dialog[open], [aria-modal="true"]') ?? this.document.body;
-    const items = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(element => element.offsetParent !== null);
+    const items = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(element =>
+      element.offsetParent !== null && getComputedStyle(element).visibility !== 'hidden');
     if (!items.length) return;
     const index = items.indexOf(this.document.activeElement as HTMLElement);
     const next = items[(index + direction + items.length) % items.length] ?? items[0];

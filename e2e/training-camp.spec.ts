@@ -121,7 +121,7 @@ test('manual career saving keeps training and a match in sync with the profile',
 
   await train();
   await page.locator('nav a[href="/match"]').first().click();
-  await page.getByRole('button', { name: 'SIM', exact: true }).click();
+  await page.getByRole('button', { name: 'Sim', exact: true }).click();
   await page.getByRole('button', { name: /anpfiff|kick off/i }).click();
   await expect(page.locator('.report-tabs')).toBeVisible({ timeout: 45_000 });
   await page.getByRole('button', { name: /karriere fortsetzen|continue career/i }).click();

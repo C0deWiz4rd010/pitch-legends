@@ -44,10 +44,10 @@ export class SeasonReviewPage {
   protected objective = (objective: Parameters<typeof objectiveLabel>[0]) => objectiveLabel(objective, (de, en) => this.text(de, en));
   protected awardLabel(award: SeasonAward): string {
     const labels = {
-      player: this.text('SPIELER DER SAISON', 'PLAYER OF THE SEASON'),
-      scorer: this.text('TORSCHÜTZENKÖNIG', 'GOLDEN BOOT'),
-      talent: this.text('TALENT DER SAISON', 'YOUNG PLAYER'),
-      keeper: this.text('BESTER TORWART', 'BEST KEEPER'),
+      player: this.text('Spieler der Saison', 'Player of the season'),
+      scorer: this.text('Torschützenkönig', 'Golden boot'),
+      talent: this.text('Talent der Saison', 'Young player'),
+      keeper: this.text('Bester Torwart', 'Best keeper'),
     };
     return labels[award.key];
   }

@@ -156,7 +156,7 @@ export class ChallengeController {
 
   private endAttempt(scored: boolean): void {
     if (scored) this.score++;
-    this.flash = scored ? { de: 'TOR!', en: 'GOAL!' } : { de: 'VERGEBEN', en: 'MISSED' };
+    this.flash = scored ? { de: 'Tor!', en: 'Goal!' } : { de: 'Vergeben', en: 'Missed' };
     this.flashUntil = this.match.tick + 70;
     this.attempt++;
     if (this.attempt >= this.attempts) { this.done = true; return; }
@@ -198,7 +198,7 @@ export class ChallengeController {
     if (elapsed >= 60) { this.done = true; return; }
     if (out || owner?.side === 'away') {
       // Possession lost: the counter stays, play restarts with the ball back at the squad.
-      this.flash = { de: 'BALLVERLUST', en: 'TURNOVER' };
+      this.flash = { de: 'Ballverlust', en: 'Turnover' };
       this.flashUntil = match.tick + 60;
       const start = this.attemptStartTick;
       this.nextAttempt();

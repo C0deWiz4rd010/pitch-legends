@@ -32,8 +32,8 @@ import { shotMarker } from './shot-charts';
 })
 export class ShotMapComponent {
   readonly shots = input<readonly ShotRecord[]>([]);
-  readonly homeColor = input('#54f28b');
-  readonly awayColor = input('#ff7c8f');
+  readonly homeColor = input('#c8fc67');
+  readonly awayColor = input('#ff7f8f');
   readonly label = input('Shot map');
 
   /** Goals are drawn last, so they lie on top of the misses around them. */

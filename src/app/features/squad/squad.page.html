@@ -1,6 +1,5 @@
 <header class="page-head fade-up">
   <div>
-    <p class="eyebrow">{{ gs.playerTeam()?.name }}</p>
     <h1>{{ i18n.pick('Kader', 'Squad') }}</h1>
   </div>
   <div class="summary">
@@ -27,7 +26,7 @@
 
 <div class="toolbar fade-up">
   <div class="search">
-    <span class="s-ico" aria-hidden="true">SR</span>
+    <svg class="s-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM15.5 15.5L21 21" /></svg>
     <input type="text" [attr.aria-label]="i18n.pick('Spieler suchen', 'Search players')" [placeholder]="i18n.pick('Spieler suchen …', 'Search players…')" [ngModel]="search()" (ngModelChange)="search.set($event)" />
     @if (search()) { <button class="s-clear" (click)="search.set('')" [attr.aria-label]="i18n.pick('Suche leeren', 'Clear search')">✕</button> }
   </div>
@@ -39,14 +38,14 @@
     }
   </div>
   <div class="sort">
-    <select [attr.aria-label]="i18n.pick('Seltenheitsfilter', 'Rarity filter')" [value]="rarityFilter()" (change)="rarityFilter.set($any($event.target).value)">
-      @for (option of rarityFilters; track option.key) { <option [value]="option.key">{{ i18n.pick(option.de, option.en) }}</option> }
+    <select [attr.aria-label]="i18n.pick('Seltenheitsfilter', 'Rarity filter')" (change)="rarityFilter.set($any($event.target).value)">
+      @for (option of rarityFilters; track option.key) { <option [value]="option.key" [selected]="option.key === rarityFilter()">{{ i18n.pick(option.de, option.en) }}</option> }
     </select>
   </div>
   <div class="sort">
-    <select [attr.aria-label]="i18n.pick('Sortierung', 'Sort order')" [value]="sort()" (change)="sort.set($any($event.target).value)">
+    <select [attr.aria-label]="i18n.pick('Sortierung', 'Sort order')" (change)="sort.set($any($event.target).value)">
       @for (option of sorts; track option.key) {
-        <option [value]="option.key">{{ i18n.pick('Sortieren: ', 'Sort: ') }}{{ i18n.pick(option.de, option.en) }}</option>
+        <option [value]="option.key" [selected]="option.key === sort()">{{ i18n.pick('Sortieren: ', 'Sort: ') }}{{ i18n.pick(option.de, option.en) }}</option>
       }
     </select>
   </div>
@@ -97,9 +96,9 @@
           <span class="load-dot" [attr.data-zone]="zone(p)" [attr.title]="i18n.pick('Trainingsbelastung', 'Training load')"></span>
           <span class="pos-chip">{{ p.position }}</span>
           @if (p.skillPoints > 0) { <span class="badge sp" [title]="i18n.pick('Skillpunkte verfügbar', 'Skill points to spend')">SP {{ p.skillPoints }}</span> }
-          @if (p.injuryWeeks > 0) { <span class="badge inj" [title]="i18n.pick('Verletzt', 'Injured')">{{ i18n.pick('VERL', 'INJ') }} {{ p.injuryWeeks }}{{ i18n.pick('W', 'W') }}</span> }
+          @if (p.injuryWeeks > 0) { <span class="badge inj" [title]="i18n.pick('Verletzt', 'Injured')">{{ i18n.pick('Verletzt', 'Injured') }} {{ p.injuryWeeks }} {{ i18n.pick('Wo.', 'wk') }}</span> }
           @if (p.traitIds.length) { <span class="badge trait" [title]="i18n.pick('Eigenschaften', 'Traits')">TR {{ p.traitIds.length }}</span> }
-          @if (p.contractWeeks <= 8) { <span class="badge contract" [title]="i18n.pick('Vertrag läuft bald aus', 'Contract expiring soon')">{{ i18n.pick('VERTRAG', 'CONTRACT') }}</span> }
+          @if (p.contractWeeks <= 8) { <span class="badge contract" [title]="i18n.pick('Vertrag läuft bald aus', 'Contract expiring soon')">{{ i18n.pick('Vertrag', 'Contract') }}</span> }
         </div>
         <div class="who-sub muted">
           {{ i18n.pick('Lv', 'Lv') }} {{ p.level }} · {{ p.age }} {{ i18n.pick('J.', 'y') }}
@@ -109,7 +108,7 @@
       </div>
 
       <div class="season hide-sm" [title]="i18n.pick('Saison: Spiele · Tore · Vorlagen · Ø Note', 'Season: apps · goals · assists · avg rating')">
-        <span>{{ p.seasonStats.appearances }}</span><span>{{ p.seasonStats.goals }}</span><span>{{ p.seasonStats.assists }}</span><span>{{ averageRating(p) }}</span>
+        <span><small>{{ i18n.pick('Sp.', 'Apps') }}</small>{{ p.seasonStats.appearances }}</span><span><small>{{ i18n.pick('Tore', 'Goals') }}</small>{{ p.seasonStats.goals }}</span><span><small>{{ i18n.pick('Vorl.', 'Ast.') }}</small>{{ p.seasonStats.assists }}</span><span><small>{{ i18n.pick('Note', 'Rating') }}</small>{{ averageRating(p) }}</span>
       </div>
 
       <div class="cond hide-sm">

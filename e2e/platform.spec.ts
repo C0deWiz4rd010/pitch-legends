@@ -179,6 +179,6 @@ test('reloads offline once the service worker has cached the game', async ({ pag
   if (await page.evaluate(() => !navigator.onLine)) await expect(page.locator('app-system-notices .notice.offline')).toBeVisible();
   // Lazy routes come from the cache too.
   await page.getByRole('link', { name: /schnellspiel|quick match/i }).click();
-  await expect(page.getByRole('button', { name: /anstoss|kick off/i })).toBeVisible();
+  await expect(page.getByRole('button', { name: /ansto(ß|ss)|kick off/i })).toBeVisible();
   await context.setOffline(false);
 });

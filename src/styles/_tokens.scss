@@ -1,14 +1,14 @@
 :root {
   color-scheme: dark;
 
-  // 32-bit night stadium palette
-  --ink-950: #050713;
-  --ink-900: #090d1f;
-  --ink-850: #0e1530;
-  --ink-800: #131d3b;
-  --ink-750: #19264a;
-  --ink-700: #22305a;
-  --panel-hi: #2b3d70;
+  // A floodlit night: teal-black surfaces, chalk type, one lime highlight.
+  --ink-950: #07141b;
+  --ink-900: #0a1b23;
+  --ink-850: #0d222b;
+  --ink-800: #132d37;
+  --ink-750: #193842;
+  --ink-700: #21444f;
+  --panel-hi: #2c5560;
 
   --bg-900: var(--ink-950);
   --bg-850: var(--ink-900);
@@ -18,50 +18,57 @@
   --surface: var(--ink-850);
   --surface-2: var(--ink-800);
   --surface-3: var(--ink-700);
-  --border: #49619a;
-  --border-soft: #2b3d70;
+  --border: #31525b;
+  --border-soft: #1f3c45;
 
-  --text: #f4f4df;
-  --text-dim: #bdc8e8;
-  --text-mute: #7787b4;
-  /** Hard pixel drop shadows. */
-  --ink-shadow: #02040a;
+  --text: #f3f6ec;
+  --text-dim: #b9ccc8;
+  --text-mute: #8ea9a6;
+  /** Soft shadow colour under floating layers. */
+  --ink-shadow: rgb(2 9 13 / 60%);
   /** Dark text and icons on bright accent surfaces. */
-  --on-accent: #07190e;
+  --on-accent: #12231a;
 
   --pitch: #27a45e;
   --pitch-dark: #12623e;
   --pitch-line: #e8f5d2;
-  --accent: #54f28b;
-  --accent-2: #37d8ff;
-  --accent-3: #ffd34e;
-  --accent-4: #e55bff;
-  --danger: #ff4f78;
-  --danger-solid: #d93461;
-  --warn: #ff9f43;
-  --good: #54f28b;
-  --info: #37d8ff;
+  --accent: #c8fc67;
+  --accent-2: #93d9d0;
+  --accent-3: #ffd06b;
+  --accent-4: #cda4ff;
+  --danger: #ff7f8f;
+  --danger-solid: #c93a50;
+  --warn: #ffab5e;
+  --good: #84e28d;
+  --info: #93d9d0;
 
-  --rating-elite: #54f28b;
-  --rating-great: #a5ed62;
-  --rating-good: #ffd34e;
-  --rating-ok: #ff9f43;
-  --rating-poor: #ff4f78;
+  --rating-elite: #c8fc67;
+  --rating-great: #84e28d;
+  --rating-good: #ffd06b;
+  --rating-ok: #ffab5e;
+  --rating-poor: #ff7f8f;
 
-  --r-sm: 0;
-  --r-md: 2px;
-  --r-lg: 2px;
-  --r-xl: 2px;
-  --pixel: 2px;
-  --shadow-1: 4px 4px 0 #03040a;
-  --shadow-2: 8px 8px 0 rgba(1, 2, 8, 0.9);
-  --shadow-glow: 0 0 0 2px #0a122c, 0 0 0 4px var(--accent), 6px 6px 0 #02040a;
+  --r-sm: 3px;
+  --r-md: 4px;
+  --r-lg: 6px;
+  --r-xl: 8px;
+  --pixel: 1px;
+  --shadow-1: none;
+  --shadow-2: 0 18px 48px rgb(2 9 13 / 55%);
+  --shadow-glow: 0 0 0 2px var(--accent);
 
-  --font-display: 'Silkscreen', 'Courier New', monospace;
-  --font-body: 'IBM Plex Mono', Consolas, monospace;
-  --sidebar-w: 236px;
+  --font-display: 'Bahnschrift', 'Roboto Condensed', 'Arial Narrow', sans-serif-condensed, system-ui, sans-serif;
+  --font-body: 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
+  /** Chalk fill of a chosen option; lime is kept for the next step. */
+  --chosen: #f3f6ec;
+  --on-chosen: #07141b;
+  --success: var(--good);
+  --warning: var(--warn);
+  --muted: var(--text-dim);
+  --font-ui: var(--font-body);
+  --sidebar-w: 216px;
   --topbar-h: 64px;
   --maxw: 1380px;
-  --t-fast: 100ms steps(2, end);
-  --t-med: 180ms steps(4, end);
+  --t-fast: 120ms ease-out;
+  --t-med: 200ms ease-out;
 }

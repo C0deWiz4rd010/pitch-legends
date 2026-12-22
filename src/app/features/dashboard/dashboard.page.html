@@ -1,30 +1,21 @@
 @if (gs.playerTeam(); as club) {
   <header class="page-intro command-enter">
     <div>
-      <p class="eyebrow">{{ text('MANAGER-ZENTRALE', 'MANAGER COMMAND CENTRE') }}</p>
       <h1>{{ text('Guten Spieltag,', 'Matchday ready,') }} {{ gs.game()?.managerName }}</h1>
     </div>
-    <button class="studio-link" (click)="studioOpen.set(true)">◆ {{ text('CLUB STUDIO', 'CLUB STUDIO') }}</button>
+    <button class="studio-link" (click)="studioOpen.set(true)">{{ text('Club Studio', 'Club studio') }}</button>
   </header>
 
   <div class="command-grid">
     <section class="match-stage command-enter" [style.--club]="club.visuals.kits.home.shirt" [style.--club-dark]="club.visuals.kits.home.secondary">
-      <div class="stadium-scene" aria-hidden="true">
-        <div class="floodlights"></div>
-        <div class="crowd-band band-a"></div>
-        <div class="crowd-band band-b"></div>
-        <div class="pitch-lines"></div>
-        <span class="flag flag-a"></span><span class="flag flag-b"></span><span class="flag flag-c"></span>
-      </div>
-
       @if (nextOpponent(); as opponent) {
         <div class="stage-top">
           <div>
-            @if (cupLabel()) { <p class="eyebrow cup">🏆 {{ cupLabel() }}</p> } @else { <p class="eyebrow">{{ text('NÄCHSTER SPIELTAG', 'NEXT MATCHDAY') }}</p> }
-            <strong>{{ text('Woche', 'Week') }} {{ gs.currentWeek() }} / {{ gs.totalWeeks() }}</strong>
+            @if (cupLabel()) { <p class="eyebrow cup">{{ cupLabel() }}</p> } @else { <p class="eyebrow">{{ text('Nächster Spieltag', 'Next matchday') }}</p> }
+            <strong>{{ text('Woche', 'Week') }} {{ gs.currentWeek() }} {{ text('von', 'of') }} {{ gs.totalWeeks() }}</strong>
           </div>
           <div class="fixture-meta">
-            <span>{{ opponent.home ? text('HEIMSPIEL', 'HOME') : text('AUSWÄRTS', 'AWAY') }}</span>
+            <span>{{ opponent.home ? text('Heimspiel', 'Home') : text('Auswärts', 'Away') }}</span>
             <span>{{ weatherLabel(opponent.weather) }}</span>
           </div>
         </div>
@@ -34,44 +25,42 @@
             <app-club-crest [team]="club" [size]="92" />
             <div class="team-copy">
               <strong>{{ club.name }}</strong>
-              <span>#{{ rank() }} · {{ text('Stärke', 'Rating') }} {{ squadRating() }}</span>
+              <span>{{ text('Platz', 'Rank') }} {{ rank() }}, {{ text('Stärke', 'Rating') }} {{ squadRating() }}</span>
               <div class="form-row">
-                @for (result of form(); track $index) { <i [class]="result.toLowerCase()">{{ result }}</i> }
+                @for (result of form(); track $index) { <i [class]="result.toLowerCase()">{{ formLetter(result) }}</i> }
                 @empty { <small>{{ text('Noch keine Form', 'No form yet') }}</small> }
               </div>
             </div>
-            <app-mini-kit [kit]="club.visuals.kits.home" [size]="48" />
           </div>
 
-          <div class="versus-mark"><span>{{ opponent.home ? 'VS' : '@' }}</span><small>{{ kickoffTime() }}</small></div>
+          <div class="versus-mark"><strong>{{ kickoffTime() }}</strong><small>{{ text('Anstoß', 'Kick-off') }}</small></div>
 
           <div class="team team-away">
             <app-club-crest [team]="opponent.team" [size]="92" />
             <div class="team-copy">
               <strong>{{ opponent.team.name }}</strong>
-              <span>{{ opponent.rank ? '#' + opponent.rank : opponent.tierLabel }} · {{ text('Stärke', 'Rating') }} {{ opponent.rating }}</span>
+              <span>{{ opponent.rank ? text('Platz', 'Rank') + ' ' + opponent.rank : opponent.tierLabel }}, {{ text('Stärke', 'Rating') }} {{ opponent.rating }}</span>
               <div class="form-row">
-                @for (result of opponent.form; track $index) { <i [class]="result.toLowerCase()">{{ result }}</i> }
+                @for (result of opponent.form; track $index) { <i [class]="result.toLowerCase()">{{ formLetter(result) }}</i> }
                 @empty { <small>{{ text('Unbekannte Form', 'Unknown form') }}</small> }
               </div>
             </div>
-            <app-mini-kit [kit]="opponent.team.visuals.kits.away" [size]="48" />
           </div>
         </div>
 
         <div class="match-actions">
-          <a routerLink="/match" class="primary-action">▶ {{ text('SPIELEN', 'PLAY') }}</a>
-          <a routerLink="/match" [queryParams]="{ auto: 1 }" class="auto-action">◈ {{ text('AUTO-MATCH ANSEHEN', 'WATCH AUTO MATCH') }}</a>
-          <a routerLink="/match" [queryParams]="{ mode: 'instant' }" class="sim-action">» {{ text('SOFORT SIMULIEREN', 'INSTANT SIM') }}</a>
+          <a routerLink="/match" class="primary-action">{{ text('Spielen', 'Play') }}</a>
+          <a routerLink="/match" [queryParams]="{ auto: 1 }" class="auto-action">{{ text('Auto-Match ansehen', 'Watch auto match') }}</a>
+          <a routerLink="/match" [queryParams]="{ mode: 'instant' }" class="sim-action">{{ text('Sofort simulieren', 'Instant sim') }}</a>
         </div>
       } @else {
         <div class="season-complete">
           <app-club-crest [team]="club" [size]="112" />
-          <h2>{{ text('SAISON ABGESCHLOSSEN', 'SEASON COMPLETE') }}</h2>
+          <h2>{{ text('Saison abgeschlossen', 'Season complete') }}</h2>
           <p>{{ text('Meister, Auszeichnungen, Auf- und Abstieg: dein Saisonabschluss wartet.', 'Champions, awards, promotion and relegation: your season review is ready.') }}</p>
           <div class="match-actions">
-            <a routerLink="/league" class="auto-action">{{ text('FINALE TABELLE', 'FINAL TABLE') }}</a>
-            <a routerLink="/season-review" class="primary-action">{{ text('SAISONABSCHLUSS →', 'SEASON REVIEW →') }}</a>
+            <a routerLink="/league" class="auto-action">{{ text('Finale Tabelle', 'Final table') }}</a>
+            <a routerLink="/season-review" class="primary-action">{{ text('Saisonabschluss →', 'Season review →') }}</a>
           </div>
         </div>
       }
@@ -81,13 +70,12 @@
       <div class="manager-card">
         @if (gs.manager(); as manager) { <app-manager-portrait [manager]="manager" [size]="58" /> }
         <div>
-          <span class="eyebrow">{{ text('MANAGER', 'MANAGER') }}</span>
           <strong>{{ gs.game()?.managerName }}</strong>
-          <small>{{ philosophyLabel() }} · LV {{ gs.manager()?.level }} · {{ gs.manager()?.skillPoints }} SP</small>
+          <small>{{ philosophyLabel() }}, {{ text('Stufe', 'Level') }} {{ gs.manager()?.level }}</small>
         </div>
       </div>
       <div class="xp-track"><i [style.width.%]="(gs.manager()?.xp ?? 0) / (gs.manager()?.xpToNext ?? 1) * 100"></i></div>
-      <div class="rail-title"><span>{{ text('PRIORITÄTEN', 'PRIORITIES') }}</span><b>{{ alerts().length + (developmentFocus() ? 1 : 0) }}</b></div>
+      <div class="rail-title"><span>{{ text('Prioritäten', 'Priorities') }}</span><b>{{ alerts().length + (developmentFocus() ? 1 : 0) }}</b></div>
       <div class="alerts">
         @if (developmentFocus(); as prospect) {
           <a routerLink="/squad" [queryParams]="{ player: prospect.id }" class="alert info" data-testid="centre-back-focus">
@@ -103,60 +91,59 @@
         }
       </div>
       <div class="manager-stats">
-        <div><span>{{ text('BUDGET', 'BUDGET') }}</span><strong>{{ formatCoins(gs.coins()) }}</strong></div>
-        <div><span>{{ text('LIGAPLATZ', 'LEAGUE') }}</span><strong>#{{ rank() }}</strong></div>
+        <div><span>{{ text('Budget', 'Budget') }}</span><strong>{{ formatCoins(gs.coins()) }}</strong></div>
+        <div><span>{{ text('Ligaplatz', 'League') }}</span><strong>#{{ rank() }}</strong></div>
       </div>
       <div class="board-meter" role="meter" [attr.aria-valuenow]="boardConfidence()" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="text('Vertrauen des Vorstands', 'Board confidence')">
-        <span>{{ text('VORSTAND', 'BOARD') }}</span><b>{{ boardConfidence() }}%</b>
+        <span>{{ text('Vorstand', 'Board') }}</span><b>{{ boardConfidence() }}%</b>
         <i><em [style.width.%]="boardConfidence()" [class.low]="boardConfidence() < 30"></em></i>
       </div>
     </aside>
   </div>
 
   <section class="club-pulse command-enter">
-    <div class="pulse-title"><span>●</span><strong>CLUB PULSE</strong></div>
-    <div class="pulse-stat"><span>{{ text('FITNESS', 'FITNESS') }}</span><b>{{ avgFitness() }}</b><i><em [style.width.%]="avgFitness()"></em></i></div>
-    <div class="pulse-stat"><span>{{ text('MORAL', 'MORALE') }}</span><b>{{ avgMorale() }}</b><i><em [style.width.%]="avgMorale()"></em></i></div>
-    <div class="pulse-stat"><span>{{ text('FORM', 'FORM') }}</span><b>{{ form().length ? form().at(-1) : '–' }}</b><i><em [style.width.%]="form().at(-1) === 'W' ? 90 : form().at(-1) === 'D' ? 55 : 25"></em></i></div>
-    <a routerLink="/squad" class="pulse-stat points"><span>SKILL POINTS</span><b>{{ skillPointsAvailable() }}</b><small>›</small></a>
+    <h2 class="pulse-title">{{ text('Mannschaft', 'Team') }}</h2>
+    <div class="pulse-stat"><span>{{ text('Fitness', 'Fitness') }}</span><b>{{ avgFitness() }}</b><i><em [style.width.%]="avgFitness()"></em></i></div>
+    <div class="pulse-stat"><span>{{ text('Moral', 'Morale') }}</span><b>{{ avgMorale() }}</b><i><em [style.width.%]="avgMorale()"></em></i></div>
+    <div class="pulse-stat"><span>{{ text('Form', 'Form') }}</span><b>{{ form().length ? formLetter(form().at(-1)!) : '–' }}</b><i><em [style.width.%]="!form().length ? 0 : form().at(-1) === 'W' ? 90 : form().at(-1) === 'D' ? 55 : 25"></em></i></div>
+    <a routerLink="/squad" class="pulse-stat points"><span>{{ text('Freie Skillpunkte', 'Skill points to spend') }}</span><b>{{ skillPointsAvailable() }}</b></a>
   </section>
 
   <div class="lower-grid">
     @if (starPlayer(); as star) {
       <article class="locker card-rise">
-        <div class="section-head"><span>{{ text('UMKLEIDEKABINE', 'DRESSING ROOM') }}</span><a routerLink="/squad">{{ text('KADER', 'SQUAD') }} ›</a></div>
+        <div class="section-head"><h2>{{ text('Umkleidekabine', 'Dressing room') }}</h2><a routerLink="/squad">{{ text('Kader', 'Squad') }} ›</a></div>
         <div class="locker-scene">
-          <div class="portrait-frame"><app-player-portrait [player]="star" [team]="gs.playerTeam() ?? undefined" [size]="112" /></div>
+          <div class="portrait-frame"><app-player-portrait [player]="star" [team]="gs.playerTeam() ?? undefined" [size]="150" /></div>
           <div class="locker-info">
-            <p class="eyebrow">{{ text('STAR-SPIELER', 'STAR PLAYER') }}</p>
+            <p class="eyebrow">{{ text('Star-Spieler', 'Star player') }}</p>
             <h2>{{ playerName(star) }}</h2>
-            <span>{{ star.position }} · OVR <b [style.color]="ratingColor(star.overall)">{{ star.overall }}</b> · {{ moraleIcon(star.morale) }}</span>
+            <span>{{ star.position }}, {{ text('Stärke', 'Rating') }} <b [style.color]="ratingColor(star.overall)">{{ star.overall }}</b></span>
             <div class="personal-goal">
-              <small>{{ text('PERSÖNLICHES ZIEL', 'PERSONAL TARGET') }}</small>
+              <small>{{ text('Persönliches Ziel', 'Personal target') }}</small>
               <strong>{{ personalGoalLabel(star.personalGoal.type, i18n.locale()) }} · {{ personalGoalProgress(star.personalGoal, i18n.locale()) }}</strong>
               <i><em [style.width.%]="goalPercent(star.personalGoal.progress, star.personalGoal.target)"></em></i>
             </div>
           </div>
-          <app-mini-kit [kit]="club.visuals.kits.home" [size]="82" />
         </div>
       </article>
     }
 
     <article class="league-card card-rise">
-      <div class="section-head"><span>{{ text('TABELLENRADAR', 'TABLE RADAR') }}</span><a routerLink="/league">{{ text('LIGA', 'LEAGUE') }} ›</a></div>
+      <div class="section-head"><h2>{{ text('Tabellenradar', 'Table radar') }}</h2><a routerLink="/league">{{ text('Liga', 'League') }} ›</a></div>
       <ol>
         @for (row of tableWindow(); track row.teamId) {
           <li [class.own]="row.teamId === club.id">
             <b>{{ gs.standings().indexOf(row) + 1 }}</b>
             @if (teamById(row.teamId); as rowTeam) { <app-club-crest [team]="rowTeam" [size]="28" /> }
-            <span>{{ row.teamName }}</span><small>{{ row.played }} SP</small><strong>{{ row.points }} P</strong>
+            <span>{{ row.teamName }}</span><small>{{ row.played }} {{ text('Sp.', 'pl.') }}</small><strong>{{ row.points }}</strong>
           </li>
         }
       </ol>
     </article>
 
     <article class="agenda card-rise">
-      <div class="section-head"><span>{{ text('WOCHENAGENDA', 'WEEK AGENDA') }}</span><span>KW {{ gs.currentWeek() }}</span></div>
+      <div class="section-head"><h2>{{ text('Wochenagenda', 'Week agenda') }}</h2><span>{{ text('Woche', 'Week') }} {{ gs.currentWeek() }}</span></div>
       <div class="timeline">
         @for (item of agenda(); track item.key) {
           <a [routerLink]="item.route" [class.done]="item.state === 'done'" [class.active]="item.state === 'active'" [class.match]="item.key === 'match'">
@@ -167,7 +154,7 @@
     </article>
 
     <article class="news-card card-rise">
-      <div class="section-head"><span>{{ text('VEREINSNACHRICHTEN', 'CLUB NEWS') }}</span>
+      <div class="section-head"><h2>{{ text('Vereinsnachrichten', 'Club news') }}</h2>
         @if (newsPages() > 1) {
           <span class="news-pager">
             <button type="button" [disabled]="newsPage() === 0" (click)="newsPage.set(newsPage() - 1)" [attr.aria-label]="text('Neuere Nachrichten', 'Newer news')">‹</button>
@@ -188,10 +175,10 @@
     </article>
 
     <article class="objectives card-rise">
-      <div class="section-head"><span>{{ text('KARRIERE-MISSIONEN', 'CAREER QUESTS') }}</span><span>{{ gs.manager()?.skillPoints }} SP</span></div>
+      <div class="section-head"><h2>{{ text('Karriere-Missionen', 'Career quests') }}</h2><span>{{ gs.manager()?.skillPoints }} SP</span></div>
       @for (objective of gs.game()?.objectives ?? []; track objective.id) {
         <div class="objective" [class.done]="objective.completed">
-          <div><strong>{{ objectiveLabel(objective) }}</strong><span>{{ objective.rewardCoins }} CR · {{ objective.rewardXp }} XP</span></div>
+          <div><strong>{{ objectiveLabel(objective) }}</strong><span>{{ formatCoins(objective.rewardCoins) }} CR · {{ objective.rewardXp }} XP</span></div>
           <i><em [style.width.%]="objectiveProgress(objective)"></em></i>
         </div>
       }
@@ -202,7 +189,7 @@
     <div class="studio-backdrop" (click)="studioOpen.set(false)">
       <section class="club-studio-modal" role="dialog" appModal (dismiss)="studioOpen.set(false)" aria-labelledby="studio-title" (click)="$event.stopPropagation()">
         <button class="modal-close" (click)="studioOpen.set(false)" aria-label="Close">×</button>
-        <p class="eyebrow">PIXEL WORKSHOP</p><h2 id="studio-title">{{ text('CLUB STUDIO', 'CLUB STUDIO') }}</h2>
+        <h2 id="studio-title">{{ text('Club Studio', 'Club studio') }}</h2>
         <div class="studio-preview">
           <app-club-crest [team]="club" [size]="128" />
           <app-mini-kit [kit]="club.visuals.kits.home" [size]="86" />
@@ -210,7 +197,7 @@
           <app-mini-kit [kit]="club.visuals.kits.goalkeeper" [size]="86" />
         </div>
         <p>{{ text('Kosmetisch, deterministisch und ohne Einfluss auf deine Werte.', 'Cosmetic, deterministic, and never changes your attributes.') }}</p>
-        <button class="primary-action" (click)="rollClubVisuals()">⚄ {{ text('DESIGN NEU WÜRFELN', 'REROLL DESIGN') }}</button>
+        <button class="primary-action" (click)="rollClubVisuals()">{{ text('Design neu würfeln', 'Reroll design') }}</button>
       </section>
     </div>
   }

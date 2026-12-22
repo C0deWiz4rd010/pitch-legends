@@ -21,48 +21,48 @@ const MATCH_ROUTE = /^\/(?:match|play)(?:[/?#]|$)/;
     <div class="notices" aria-live="polite">
       @if (store.issue(); as issue) {
         <div class="notice danger" role="alert">
-          <strong>{{ issue.reason === 'quota' ? text('SPEICHER VOLL', 'STORAGE FULL') : text('SPEICHERN FEHLGESCHLAGEN', 'SAVE FAILED') }}</strong>
+          <strong>{{ issue.reason === 'quota' ? text('Speicher voll', 'Storage full') : text('Speichern fehlgeschlagen', 'Save failed') }}</strong>
           <span>{{ issue.reason === 'quota'
             ? text('Der Browser hat keinen Platz mehr. Dein Fortschritt dieser Sitzung ist noch da, aber nicht gesichert. Exportiere die Karriere als Datei.', 'The browser is out of space. This session’s progress is still here but not stored. Export your career to a file.')
             : text('Der Spielstand konnte nicht geschrieben werden. Dein Fortschritt dieser Sitzung ist noch da, aber nicht gesichert.', 'The save could not be written. This session’s progress is still here but not stored.') }}</span>
           <div class="actions">
             @if (gs.hasGame()) {
-              <button type="button" class="btn btn--sm" (click)="retry()">{{ text('ERNEUT', 'RETRY') }}</button>
-              <button type="button" class="btn btn--sm" (click)="gs.exportSave()">{{ text('EXPORTIEREN', 'EXPORT') }}</button>
+              <button type="button" class="btn btn--sm" (click)="retry()">{{ text('Erneut', 'Retry') }}</button>
+              <button type="button" class="btn btn--sm" (click)="gs.exportSave()">{{ text('Exportieren', 'Export') }}</button>
             }
-            <button type="button" class="btn btn--ghost btn--sm" (click)="store.dismissIssue()">{{ text('SCHLIESSEN', 'DISMISS') }}</button>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="store.dismissIssue()">{{ text('Schließen', 'Dismiss') }}</button>
           </div>
         </div>
       }
       @if (store.externalChange()) {
         <div class="notice danger" role="alert">
-          <strong>{{ text('ANDERER TAB', 'ANOTHER TAB') }}</strong>
+          <strong>{{ text('Anderer Tab', 'Another tab') }}</strong>
           <span>{{ text('Der Spielstand wurde in einem anderen Tab geändert. Speichert dieser Tab weiter, überschreibt er den anderen. Lade neu, um den neuesten Stand zu holen.', 'The save was changed in another tab. If this tab keeps saving it overwrites the other one. Reload to get the latest state.') }}</span>
           <div class="actions">
-            <button type="button" class="btn btn--primary btn--sm" (click)="reload()">{{ text('NEU LADEN', 'RELOAD') }}</button>
-            <button type="button" class="btn btn--ghost btn--sm" (click)="store.externalChange.set(false)">{{ text('DIESEN TAB BEHALTEN', 'KEEP THIS TAB') }}</button>
+            <button type="button" class="btn btn--primary btn--sm" (click)="reload()">{{ text('Neu laden', 'Reload') }}</button>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="store.externalChange.set(false)">{{ text('Diesen Tab behalten', 'Keep this tab') }}</button>
           </div>
         </div>
       }
       @if (showUpdate()) {
         <div class="notice info" role="status">
-          <strong>{{ text('NEUE VERSION', 'NEW VERSION') }}</strong>
+          <strong>{{ text('Neue Version', 'New version') }}</strong>
           <span>{{ text('Ein Update ist geladen. Dein Spielstand bleibt erhalten.', 'An update is ready. Your saves stay as they are.') }}</span>
           <div class="actions">
-            <button type="button" class="btn btn--primary btn--sm" (click)="reload()">{{ text('NEU LADEN', 'RELOAD') }}</button>
-            <button type="button" class="btn btn--ghost btn--sm" (click)="updateDismissed.set(true)">{{ text('SPÄTER', 'LATER') }}</button>
+            <button type="button" class="btn btn--primary btn--sm" (click)="reload()">{{ text('Neu laden', 'Reload') }}</button>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="updateDismissed.set(true)">{{ text('Später', 'Later') }}</button>
           </div>
         </div>
       }
       @if (offline() && !inMatch()) {
-        <div class="notice offline" role="status"><strong>OFFLINE</strong><span>{{ text('Du spielst offline. Alles wird auf diesem Gerät gespeichert.', 'You are playing offline. Everything is stored on this device.') }}</span></div>
+        <div class="notice offline" role="status"><strong>{{ text('Offline', 'Offline') }}</strong><span>{{ text('Du spielst offline. Alles wird auf diesem Gerät gespeichert.', 'You are playing offline. Everything is stored on this device.') }}</span></div>
       }
     </div>
   `,
   styles: [`
     .notices { position: fixed; z-index: 90; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); display: grid; gap: 8px; pointer-events: none; }
-    .notice { pointer-events: auto; display: grid; gap: 6px; padding: 12px 14px; border: 2px solid var(--border); background: var(--surface); box-shadow: var(--shadow-1); color: var(--text); font-size: 13px; }
-    .notice strong { font-family: var(--font-display); font-size: 12px; letter-spacing: .04em; }
+    .notice { pointer-events: auto; display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-1); color: var(--text); font-size: 13px; }
+    .notice strong { font-family: var(--font-display); font-size: 13px; }
     .notice.danger { border-color: var(--danger); }
     .notice.danger strong { color: var(--danger); }
     .notice.info { border-color: var(--accent-2); }

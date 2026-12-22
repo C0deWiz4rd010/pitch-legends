@@ -1,13 +1,13 @@
 <section class="quick fade-up">
   @if (!gs.hasGame()) { <a routerLink="/" class="back">← {{ text('Hauptmenü', 'Main menu') }}</a> }
   <header>
-    <span class="eyebrow">{{ text('OHNE KARRIERE · SOFORT LOS', 'NO CAREER · STRAIGHT IN') }}</span>
-    <h1>{{ text('SCHNELLSPIEL', 'QUICK MATCH') }}</h1>
+    <span class="eyebrow">{{ text('Ohne Karriere · Sofort los', 'No career · Straight in') }}</span>
+    <h1>{{ text('Schnellspiel', 'Quick match') }}</h1>
   </header>
 
   <div class="teams">
     <article class="team-pick" [style.--club]="home().primary">
-      <span>{{ text('HEIM', 'HOME') }}</span>
+      <span>{{ text('Heim', 'Home') }}</span>
       <select (change)="update('homeIndex', +$any($event.target).value)" [attr.aria-label]="text('Heimteam', 'Home team')">
         @for (club of clubs; track club.index) { <option [value]="club.index" [selected]="club.index === settings().homeIndex">{{ club.name }} {{ stars(club.strength) }}</option> }
       </select>
@@ -15,10 +15,10 @@
     </article>
     <div class="versus">
       <button type="button" (click)="swap()" [attr.aria-label]="text('Teams tauschen', 'Swap teams')">⇄</button>
-      <button type="button" (click)="random()">⚄ {{ text('ZUFALL', 'RANDOM') }}</button>
+      <button type="button" (click)="random()">{{ text('Zufall', 'Random') }}</button>
     </div>
     <article class="team-pick" [style.--club]="away().primary">
-      <span>{{ text('AUSWÄRTS', 'AWAY') }}</span>
+      <span>{{ text('Auswärts', 'Away') }}</span>
       <select (change)="update('awayIndex', +$any($event.target).value)" [attr.aria-label]="text('Gastteam', 'Away team')">
         @for (club of clubs; track club.index) { <option [value]="club.index" [selected]="club.index === settings().awayIndex">{{ club.name }} {{ stars(club.strength) }}</option> }
       </select>
@@ -35,24 +35,24 @@
     <fieldset>
       <legend>{{ text('Format', 'Format') }}</legend>
       <button type="button" [class.active]="!settings().smallSided" [attr.aria-pressed]="!settings().smallSided" (click)="update('smallSided', false)">11 v 11</button>
-      <button type="button" [class.active]="settings().smallSided" [attr.aria-pressed]="settings().smallSided" (click)="update('smallSided', true)">{{ text('5 v 5 · KÄFIG', '5 v 5 · CAGE') }}</button>
+      <button type="button" [class.active]="settings().smallSided" [attr.aria-pressed]="settings().smallSided" (click)="update('smallSided', true)">{{ text('5 v 5 · Käfig', '5 v 5 · Cage') }}</button>
     </fieldset>
     <fieldset>
       <legend>{{ text('Halbzeit', 'Half length') }}</legend>
-      @for (length of lengths; track length) { <button type="button" [class.active]="settings().halfMinutes === length" [attr.aria-pressed]="settings().halfMinutes === length" (click)="update('halfMinutes', length)">{{ length }} MIN</button> }
+      @for (length of lengths; track length) { <button type="button" [class.active]="settings().halfMinutes === length" [attr.aria-pressed]="settings().halfMinutes === length" (click)="update('halfMinutes', length)">{{ length }} {{ text('Min.', 'min') }}</button> }
     </fieldset>
     <fieldset>
       <legend>{{ text('Wetter', 'Weather') }}</legend>
-      <button type="button" [class.active]="settings().weather === 'clear'" (click)="update('weather', 'clear')">{{ text('KLAR', 'CLEAR') }}</button>
-      <button type="button" [class.active]="settings().weather === 'rain'" (click)="update('weather', 'rain')">{{ text('REGEN', 'RAIN') }}</button>
-      <button type="button" [class.active]="settings().weather === 'storm'" (click)="update('weather', 'storm')">{{ text('STURM', 'STORM') }}</button>
-      <button type="button" [class.active]="settings().weather === 'snow'" (click)="update('weather', 'snow')">{{ text('SCHNEE', 'SNOW') }}</button>
+      <button type="button" [class.active]="settings().weather === 'clear'" (click)="update('weather', 'clear')">{{ text('Klar', 'Clear') }}</button>
+      <button type="button" [class.active]="settings().weather === 'rain'" (click)="update('weather', 'rain')">{{ text('Regen', 'Rain') }}</button>
+      <button type="button" [class.active]="settings().weather === 'storm'" (click)="update('weather', 'storm')">{{ text('Sturm', 'Storm') }}</button>
+      <button type="button" [class.active]="settings().weather === 'snow'" (click)="update('weather', 'snow')">{{ text('Schnee', 'Snow') }}</button>
     </fieldset>
     <fieldset>
       <legend>{{ text('Tageszeit', 'Time of day') }}</legend>
-      <button type="button" [class.active]="settings().atmosphere === 'day'" (click)="update('atmosphere', 'day')">{{ text('TAG', 'DAY') }}</button>
-      <button type="button" [class.active]="settings().atmosphere === 'sunset'" (click)="update('atmosphere', 'sunset')">{{ text('DÄMMERUNG', 'DUSK') }}</button>
-      <button type="button" [class.active]="settings().atmosphere === 'night'" (click)="update('atmosphere', 'night')">{{ text('NACHT', 'NIGHT') }}</button>
+      <button type="button" [class.active]="settings().atmosphere === 'day'" (click)="update('atmosphere', 'day')">{{ text('Tag', 'Day') }}</button>
+      <button type="button" [class.active]="settings().atmosphere === 'sunset'" (click)="update('atmosphere', 'sunset')">{{ text('Dämmerung', 'Dusk') }}</button>
+      <button type="button" [class.active]="settings().atmosphere === 'night'" (click)="update('atmosphere', 'night')">{{ text('Nacht', 'Night') }}</button>
     </fieldset>
     @if (!settings().smallSided) {
       <fieldset>
@@ -68,7 +68,7 @@
       <button type="button" class="btn btn--ghost btn--sm" (click)="randomLooks()">{{ text('Spieler neu generieren', 'Regenerate player looks') }}</button>
       @if (lookSeed() !== null) {
         <button type="button" class="btn btn--ghost btn--sm" (click)="resetLooks()">{{ text('Standardkader', 'Standard squads') }}</button>
-        <span role="status">{{ text('Neuer visueller Kader', 'New squad appearance') }} ? {{ lookSeed() }}</span>
+        <span role="status">{{ text('Neuer visueller Kader', 'New squad appearance') }} · {{ lookSeed() }}</span>
       }
       <a routerLink="/players">{{ text('Zur Spielerwerkstatt', 'Open player studio') }}</a>
     </div>
@@ -88,5 +88,5 @@
       </div>
     }
   </details>
-  <button type="button" class="btn btn--primary big kick" (click)="kickOff()">▶ {{ text('ANSTOSS', 'KICK OFF') }}</button>
+  <button type="button" class="btn btn--primary big kick" (click)="kickOff()">{{ text('Anstoß', 'Kick off') }}</button>
 </section>

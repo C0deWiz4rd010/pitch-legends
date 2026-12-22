@@ -35,7 +35,7 @@ const SLOT_LABEL: Record<CosmeticSlot, [string, string]> = {
 export class MetaPage {
   protected readonly meta = inject(MetaService);
   private readonly i18n = inject(I18nService);
-  private readonly gs = inject(GameStateService);
+  protected readonly gs = inject(GameStateService);
   private readonly legends = inject(LegendsService);
   protected readonly tab = signal<Tab>('achievements');
   protected readonly group = signal<AchievementGroup | 'all'>('all');

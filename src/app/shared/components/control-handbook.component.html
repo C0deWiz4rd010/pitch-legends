@@ -41,7 +41,7 @@
           <article>
             <div class="glyphs">
               @for (glyph of glyphs(binding); track $index) {
-                @if (glyph.asset) { <img [src]="glyph.asset" [alt]="glyph.label" /> }
+                @if (glyph.asset && help.device() !== 'keyboard') { <img [src]="glyph.asset" [alt]="glyph.label" /> }
                 @else { <kbd [attr.data-tone]="glyph.tone ?? null">{{ glyph.label }}</kbd> }
               }
             </div>

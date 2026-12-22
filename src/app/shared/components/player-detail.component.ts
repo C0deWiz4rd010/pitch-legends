@@ -1,3 +1,4 @@
+import { attributeName } from '../attribute-name';
 import { AppearancePickerComponent } from './appearance-picker.component';
 import { PlayerLookSummaryComponent } from './player-look-summary.component';
 import { resolvePlayerLook } from '../../core/player-appearance';
@@ -23,7 +24,7 @@ import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { GameStateService } from '../../core/services/game-state.service';
 import { RpgService } from '../../core/services/rpg.service';
-import { AttributeKey, ATTRIBUTE_KEYS, ATTRIBUTE_LABELS } from '../../models/enums';
+import { AttributeKey, ATTRIBUTE_KEYS } from '../../models/enums';
 import { attributeUpgradeCost } from '../../core/progression';
 import { previewAttributeGrowth } from '../../core/rpg/attribute-growth';
 import { RadarChartComponent } from './radar-chart.component';
@@ -78,6 +79,12 @@ export class PlayerDetailComponent {
     { key: 'training', de: 'Training', en: 'Training' },
   ];
 
+  /** On phones the tabs sit at the bottom of the sheet, so the chosen panel is scrolled into view once it is rendered. */
+  protected openTab(key: SheetTab, bar: HTMLElement): void {
+    this.tab.set(key);
+    if (matchMedia('(max-width: 620px)').matches) requestAnimationFrame(() => bar.scrollIntoView({ block: 'start' }));
+  }
+
   /** Arrow keys move between tabs, Home/End jump to the ends. */
   protected moveTab(event: KeyboardEvent, from: SheetTab): void {
     const keys = this.visibleTabs().map((entry) => entry.key);
@@ -92,7 +99,7 @@ export class PlayerDetailComponent {
   }
 
   protected readonly attrKeys = ATTRIBUTE_KEYS;
-  protected readonly labels = ATTRIBUTE_LABELS;
+  protected attributeName(key: string): string { return attributeName(key, this.i18n.locale()); }
   protected readonly ratingColor = ratingColor;
   protected readonly moraleIcon = moraleIcon;
   protected readonly formSymbol = formSymbol;
@@ -180,7 +187,7 @@ export class PlayerDetailComponent {
         hint: quirk.revealed ? '' : this.i18n.pick(`Wird nach etwa ${untilNext} Einsätzen entdeckt`, `Discovered in about ${untilNext} appearances`),
         tamed: !!quirk.tamed,
         // The drawback can be trained away through mastery in one attribute; the quirk may also grow into a better one.
-        tame: quirk.revealed && !quirk.tamed ? ((state) => (state.open ? { label: ATTRIBUTE_LABELS[state.attribute], mastery: Math.min(state.mastery, state.target), target: state.target, percent: Math.round(Math.min(state.mastery, state.target) / state.target * 100) } : null))(tameState(player, quirk)) : null,
+        tame: quirk.revealed && !quirk.tamed ? ((state) => (state.open ? { label: this.attributeName(state.attribute), mastery: Math.min(state.mastery, state.target), target: state.target, percent: Math.round(Math.min(state.mastery, state.target) / state.target * 100) } : null))(tameState(player, quirk)) : null,
         quest: ((quest) => (quest && definition?.evolve ? { target: quest.target, progress: quest.progress, percent: quest.percent, to: this.i18n.pick(getQuirk(quest.to)?.name[0] ?? quest.to, getQuirk(quest.to)?.name[1] ?? quest.to) } : null))(quirkQuest(player, quirk)),
       };
     });
@@ -248,7 +255,7 @@ export class PlayerDetailComponent {
   protected situational(player: Player) {
     const language = this.i18n.locale() === 'de' ? 'de' : 'en';
     return ATTRIBUTE_KEYS.flatMap((key) => this.sources(player, key).conditional.map((effect) => ({
-      attribute: this.labels[key],
+      attribute: this.attributeName(key),
       name: this.i18n.pick(effect.label[0], effect.label[1]),
       value: effect.op === 'add' ? (effect.value >= 0 ? '+' : '') + Math.round(effect.value * 10) / 10 : '×' + Math.round(effect.value * 100) / 100,
       when: conditionText(effect.when, effect.unless, language) || this.i18n.pick('immer', 'always'),

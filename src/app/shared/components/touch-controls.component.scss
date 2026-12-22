@@ -65,7 +65,7 @@ button[data-tone='yellow'] { --tone: #ffdf81; }
 button[data-tone='purple'] { --tone: #dab9ff; }
 button[data-action='ultimate'] { grid-column: span 2; }
 button:active, .touch-stick:active { opacity: 1; }
-button:active { background: color-mix(in srgb, var(--tone) 62%, #172634); color: #091d1c; }
+button:active { background: color-mix(in srgb, var(--tone) 62%, #192f39); color: #091d1c; }
 button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
 
 :host(.preview) {

@@ -233,9 +233,9 @@ export class MatchPage implements OnDestroy {
     { key: 'timeline', de: 'Verlauf', en: 'Timeline' },
   ] as const).filter((tab) => tab.key !== 'development' || this.roleDevelopment().length > 0));
   protected readonly modes: { key: MatchMode; label: string; hintDe: string; hintEn: string }[] = [
-    { key: 'play', label: 'PLAY', hintDe: 'Du steuerst die Spieler.', hintEn: 'You control the players.' },
-    { key: 'coach', label: 'COACH', hintDe: 'Die KI spielt, du coachst von außen.', hintEn: 'The AI plays, you coach from the touchline.' },
-    { key: 'instant', label: 'SIM', hintDe: 'Sofortergebnis.', hintEn: 'Instant result.' },
+    { key: 'play', label: 'Play', hintDe: 'Du steuerst die Spieler.', hintEn: 'You control the players.' },
+    { key: 'coach', label: 'Coach', hintDe: 'Die KI spielt, du coachst von außen.', hintEn: 'The AI plays, you coach from the touchline.' },
+    { key: 'instant', label: 'Sim', hintDe: 'Sofortergebnis.', hintEn: 'Instant result.' },
   ];
   protected readonly tacticPresets = [
     { key: 'attack', de: 'Angriff', en: 'Attack' },
@@ -357,9 +357,9 @@ export class MatchPage implements OnDestroy {
   });
   protected readonly periodLabel = computed(() => {
     const phase = this.matchPhase();
-    if (this.result() || phase === 'fulltime') return this.i18n.pick('ENDE', 'FT');
-    if (this.matchView().extraTime) return this.i18n.pick('VERL', 'ET');
-    return phase === 'secondHalf' ? '2H' : '1H';
+    if (this.result() || phase === 'fulltime') return this.i18n.pick('Ende', 'FT');
+    if (this.matchView().extraTime) return this.i18n.pick('n. V.', 'ET');
+    return phase === 'secondHalf' ? this.i18n.pick('2. Hz.', '2H') : this.i18n.pick('1. Hz.', '1H');
   });
   protected readonly homeScore = computed(() => this.result()?.homeScore ?? this.matchView().homeScore);
   protected readonly awayScore = computed(() => this.result()?.awayScore ?? this.matchView().awayScore);
@@ -512,7 +512,17 @@ export class MatchPage implements OnDestroy {
 
   protected switchLabel(): string {
     const policy = this.switchPolicy();
-    return policy === 'receivers' ? this.i18n.pick('RUHIG', 'CALM') : policy === 'manual' ? this.i18n.pick('MANUELL', 'MANUAL') : 'AUTO';
+    return policy === 'receivers' ? this.i18n.pick('Ruhig', 'Calm') : policy === 'manual' ? this.i18n.pick('Manuell', 'Manual') : this.i18n.pick('Auto', 'Auto');
+  }
+
+  protected cameraLabel(): string {
+    const view = this.cameraView();
+    return view === 'ARCADE' ? 'Arcade' : view === 'TV' ? 'TV' : view === 'TAKTIK' ? this.i18n.pick('Taktik', 'Tactics') : this.i18n.pick('Spieler', 'Player');
+  }
+
+  protected deviceLabel(): string {
+    const device = this.inputDevice();
+    return device === 'keyboard' ? this.i18n.pick('Tastatur', 'Keyboard') : device === 'gamepad' ? 'Gamepad' : device === 'touch' ? 'Touch' : this.i18n.pick('KI', 'AI');
   }
 
   protected arcadeInExtraTime(): boolean {
@@ -1061,7 +1071,7 @@ export class MatchPage implements OnDestroy {
 
   private celebrate(side: 'home' | 'away'): void {
     const scorer = [...(this.arcade?.events ?? [])].reverse().find((event) => event.type === 'goal' && event.side === side);
-    const name = scorer?.ownGoal ? this.i18n.pick('EIGENTOR', 'OWN GOAL') : scorer?.playerName ?? 'GOAL';
+    const name = scorer?.ownGoal ? this.i18n.pick('Eigentor', 'Own goal') : scorer?.playerName ?? 'GOAL';
     this.flash.set(scorer ? `${name} · ${scorer.minute}'` : name);
     this.renderer?.triggerGoal();
     // The replay camera follows the goal: a long-range strike, a header, a solo run and a tap-in are each shown differently.

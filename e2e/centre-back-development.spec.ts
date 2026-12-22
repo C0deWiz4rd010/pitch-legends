@@ -69,7 +69,7 @@ test('a centre-back goes from development planning to a committed worker match r
   const lineup = page.getByTestId('anticipation-lineup');
   await expect(lineup).toContainText(/rollenpassung|role fit/i);
   await expect(lineup).toContainText(/passfehler|pass error/i);
-  await page.getByRole('button', { name: 'SIM', exact: true }).click();
+  await page.getByRole('button', { name: 'Sim', exact: true }).click();
   await page.getByRole('button', { name: /anpfiff|kick off/i }).click();
   const report = page.getByTestId('anticipation-report');
   await expect(report).toContainText(/startelf|starter/i, { timeout: 45_000 });

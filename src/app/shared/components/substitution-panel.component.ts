@@ -23,7 +23,7 @@ export interface PitchEntry { player: Player; fitness: number; injured: boolean;
               <button type="button" role="option" class="card-row" [class.selected]="outId() === entry.player.id" [attr.aria-selected]="outId() === entry.player.id" (click)="outId.set(entry.player.id)">
                 <span class="pos">{{ entry.player.position }}</span>
                 <span class="name">{{ entry.player.lastName }}</span>
-                @if (entry.injured) { <span class="flag inj">{{ i18n.pick('VERLETZT', 'INJURED') }}</span> }
+                @if (entry.injured) { <span class="flag inj">{{ i18n.pick('Verletzt', 'Injured') }}</span> }
                 @if (entry.card === 'yellow') { <span class="flag yellow" [attr.aria-label]="i18n.pick('Gelbe Karte', 'Yellow card')"></span> }
                 <span class="fit" [attr.aria-label]="i18n.pick('Fitness ', 'Fitness ') + round(entry.fitness)"><i [style.width.%]="entry.fitness" [style.background]="ratingColor(entry.fitness)"></i></span>
               </button>
@@ -37,7 +37,7 @@ export interface PitchEntry { player: Player; fitness: number; injured: boolean;
               <button type="button" role="option" class="card-row" [class.selected]="inId() === player.id" [attr.aria-selected]="inId() === player.id" (click)="inId.set(player.id)">
                 <span class="pos">{{ player.position }}</span>
                 <span class="name">{{ player.lastName }}</span>
-                @if (fits(player)) { <span class="flag fit-ok">{{ i18n.pick('PASST', 'FIT') }}</span> }
+                @if (fits(player)) { <span class="flag fit-ok">{{ i18n.pick('Passt', 'Fit') }}</span> }
                 <b class="ovr" [style.background]="ratingColor(player.overall)">{{ player.overall }}</b>
               </button>
             } @empty { <p class="muted">{{ i18n.pick('Keine Spieler auf der Bank.', 'No players on the bench.') }}</p> }
@@ -45,7 +45,7 @@ export interface PitchEntry { player: Player; fitness: number; injured: boolean;
         </div>
       </div>
       <button type="button" class="btn btn--primary btn--sm confirm" [disabled]="!outId() || !inId() || remaining() <= 0" (click)="confirm()">
-        {{ i18n.pick('WECHSELN', 'SUBSTITUTE') }}
+        {{ i18n.pick('Wechseln', 'Substitute') }}
       </button>
     </section>
   `,
@@ -54,17 +54,17 @@ export interface PitchEntry { player: Player; fitness: number; injured: boolean;
     header { display: flex; justify-content: space-between; align-items: baseline; }
     .columns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .list { display: grid; gap: 4px; max-height: 240px; overflow: auto; }
-    .card-row { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 8px; border: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; font-size: 12px; }
+    .card-row { display: flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 8px; border: 1px solid var(--border-soft); background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; font-size: 13px; }
     .card-row.selected { border-color: var(--accent-3); box-shadow: 0 0 0 1px var(--accent-3); }
-    .pos { font-family: var(--font-display); font-size: 10px; color: var(--accent-2); min-width: 28px; }
+    .pos { font-family: var(--font-display); font-size: 13px; color: var(--accent-2); min-width: 28px; }
     .name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .fit { width: 42px; height: 5px; background: var(--bg-900); }
     .fit i { display: block; height: 100%; }
-    .flag { font-family: var(--font-display); font-size: 10px; padding: 1px 4px; }
-    .flag.inj { background: rgba(255, 79, 120, 0.2); color: var(--danger); }
-    .flag.fit-ok { background: rgba(84, 242, 139, 0.16); color: var(--accent); }
+    .flag { font-family: var(--font-display); font-size: 13px; padding: 1px 4px; }
+    .flag.inj { background: rgb(255 127 143 / 20%); color: var(--danger); }
+    .flag.fit-ok { background: rgb(200 252 103 / 16%); color: var(--accent); }
     .flag.yellow { width: 8px; height: 11px; background: var(--accent-3); padding: 0; }
-    .ovr { min-width: 26px; text-align: center; color: var(--on-accent); font-size: 11px; }
+    .ovr { min-width: 26px; text-align: center; color: var(--on-accent); font-size: 13px; }
     .confirm { justify-self: end; }
     @media (max-width: 560px) { .columns { grid-template-columns: 1fr; } }
   `],

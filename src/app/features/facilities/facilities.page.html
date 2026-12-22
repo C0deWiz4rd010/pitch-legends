@@ -17,7 +17,6 @@
   @for (f of facilities; track f.key) {
     <div class="fcard">
       <div class="fc-head">
-        <span class="fico" aria-hidden="true">{{ f.icon }}</span>
         <div>
           <strong>{{ text(f.name) }}</strong>
           <p class="muted">{{ text(f.description) }}</p>
@@ -38,7 +37,7 @@
 
       <div class="fc-foot">
         @if (level(f.key) >= maxLevel) {
-          <span class="chip max">{{ i18n.pick('HÖCHSTE STUFE', 'MAX LEVEL') }}</span>
+          <span class="chip max">{{ i18n.pick('Höchste Stufe', 'Max level') }}</span>
         } @else {
           <span class="next muted">{{ i18n.pick('Nächste Stufe: ', 'Next: ') }}{{ effect(f, level(f.key) + 1) }} · +CR {{ formatCoins(upkeepIncrease) }} {{ i18n.pick('Unterhalt/Woche', 'upkeep/week') }}</span>
           <button class="btn btn--primary btn--sm" [disabled]="!canUpgrade(f.key)" (click)="upgrade(f)">

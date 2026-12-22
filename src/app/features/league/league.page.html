@@ -2,13 +2,13 @@
   <header class="league-head fade-up">
     @if (world(); as map) {
       <div class="country-flag" [style.--flag-a]="map.country.flag.primary" [style.--flag-b]="map.country.flag.secondary"><i></i></div>
-      <div class="league-title"><span>{{ map.country.name }} · {{ text('SAISON', 'SEASON') }} {{ gs.season() }}</span><h1>{{ viewLeague()?.name ?? map.country.leagueName }}</h1></div>
+      <div class="league-title"><span>{{ map.country.name }} · {{ text('Saison', 'Season') }} {{ gs.season() }}</span><h1>{{ viewLeague()?.name ?? map.country.leagueName }}</h1></div>
     }
     <div class="league-controls">
       @if (gs.leagues().length > 1) {
         <div class="division-switch" role="group" [attr.aria-label]="text('Liga wählen', 'Choose division')">
           @for (league of gs.leagues(); track league.id) {
-            <button type="button" [class.active]="viewLeague()?.id === league.id" [attr.aria-pressed]="viewLeague()?.id === league.id" (click)="selectLeague(league.id)">{{ league.tier }}. {{ text('LIGA', 'DIV') }}</button>
+            <button type="button" [class.active]="viewLeague()?.id === league.id" [attr.aria-pressed]="viewLeague()?.id === league.id" (click)="selectLeague(league.id)">{{ league.tier }}. {{ text('Liga', 'Div') }}</button>
           }
         </div>
       }
@@ -25,14 +25,14 @@
       @case ('overview') {
         <section class="overview-grid">
           <article class="panel standings-panel">
-            <header><span>{{ (viewLeague()?.tier ?? 1) === 1 ? text('TITELRENNEN', 'TITLE RACE') : text('AUFSTIEGSRENNEN', 'PROMOTION RACE') }}</span><b>{{ gs.currentWeek() }}/{{ gs.totalWeeks() }}</b></header>
-            <div class="standing-head"><i>#</i><span>{{ text('VEREIN', 'CLUB') }}</span><i>SP</i><i>TD</i><i>PKT</i><i>FORM</i></div>
+            <header><span>{{ (viewLeague()?.tier ?? 1) === 1 ? text('Titelrennen', 'Title race') : text('Aufstiegsrennen', 'Promotion race') }}</span><b>{{ gs.currentWeek() }}/{{ gs.totalWeeks() }}</b></header>
+            <div class="standing-head"><i>#</i><span>{{ text('Verein', 'Club') }}</span><i>{{ text('Sp.', 'Pl') }}</i><i>{{ text('TD', 'GD') }}</i><i>{{ text('Pkt.', 'Pts') }}</i><i>{{ text('Form', 'Form') }}</i></div>
             <div class="standing-scroll">
               @for (row of standings(); track row.teamId; let rank = $index) {
                 @if (gs.teamById(row.teamId); as team) {
                   <button class="standing-row" [class.up]="zone(rank, standings().length) === 'up'" [class.down]="zone(rank, standings().length) === 'down'" [class.me]="row.teamId === clubId()" [class.selected]="row.teamId === selectedTeamId()" (click)="selectTeam(row.teamId)">
                     <i>{{ rank + 1 }}</i><span class="club-cell"><app-club-crest [team]="team" [size]="34" /><b>{{ team.name }}</b></span><i>{{ row.played }}</i><i>{{ row.goalsFor - row.goalsAgainst }}</i><strong>{{ row.points }}</strong>
-                    <span class="form">@for (result of formFor(row.teamId); track $index) { <em [class]="result">{{ result }}</em> }</span>
+                    <span class="form">@for (result of formFor(row.teamId); track $index) { <em [class]="result">{{ formLetter(result) }}</em> }</span>
                   </button>
                 }
               }
@@ -46,11 +46,11 @@
             <aside class="panel club-spotlight">
               <div class="spotlight-hero"><app-club-crest [team]="team" [size]="104" /><div><span>{{ regionName(selectedCity()?.regionId) }}</span><h2>{{ team.name }}</h2><p>{{ selectedCity()?.name }} · {{ selectedCity()?.stadiumName }}</p></div><app-mini-kit [kit]="team.visuals.kits.home" [size]="82" /></div>
               @if (selectedManager(); as manager) {
-                <div class="coach-card"><app-manager-portrait [manager]="manager" [size]="76" /><div><small>{{ text('CHEFTRAINER', 'HEAD COACH') }}</small><strong>{{ manager.firstName }} {{ manager.lastName }}</strong><span>{{ manager.tacticalPhilosophy }} · {{ manager.preferredFormation }}</span></div></div>
-                <div class="coach-stats"><span>TAK <b>{{ manager.attributes.tactics }}</b></span><span>COA <b>{{ manager.attributes.coaching }}</b></span><span>JUG <b>{{ manager.attributes.youthDevelopment }}</b></span></div>
+                <div class="coach-card"><app-manager-portrait [manager]="manager" [size]="76" /><div><small>{{ text('Cheftrainer', 'Head coach') }}</small><strong>{{ manager.firstName }} {{ manager.lastName }}</strong><span>{{ philosophy(manager.tacticalPhilosophy) }} · {{ manager.preferredFormation }}</span></div></div>
+                <div class="coach-stats"><span>{{ text('Taktik', 'Tactics') }} <b>{{ manager.attributes.tactics }}</b></span><span>{{ text('Coaching', 'Coaching') }} <b>{{ manager.attributes.coaching }}</b></span><span>{{ text('Jugend', 'Youth') }} <b>{{ manager.attributes.youthDevelopment }}</b></span></div>
               }
-              <div class="club-meta"><span>{{ text('STÄRKE', 'STRENGTH') }} <b>{{ team.strength }}</b></span><span>{{ text('RUHM', 'REPUTATION') }} <b>{{ team.reputation }}</b></span><span>{{ text('RIVALEN', 'RIVALS') }} <b>{{ team.rivalTeamIds.length }}</b></span></div>
-              <button class="map-jump" (click)="tab.set('map')">{{ text('AUF DER KARTE ZEIGEN', 'SHOW ON MAP') }} ›</button>
+              <div class="club-meta"><span>{{ text('Stärke', 'Strength') }} <b>{{ team.strength }}</b></span><span>{{ text('Ruhm', 'Reputation') }} <b>{{ team.reputation }}</b></span><span>{{ text('Rivalen', 'Rivals') }} <b>{{ team.rivalTeamIds.length }}</b></span></div>
+              <button class="map-jump" (click)="tab.set('map')">{{ text('Auf der Karte zeigen', 'Show on map') }} ›</button>
             </aside>
           }
         </section>
@@ -58,14 +58,14 @@
 
       @case ('fixtures') {
         <section class="panel fixture-board">
-          <header class="week-nav"><button (click)="prevWeek()">‹</button><div><span>{{ text('SPIELTAG', 'MATCHWEEK') }}</span><b>{{ viewWeek() }}</b></div><button (click)="nextWeek()">›</button></header>
+          <header class="week-nav"><button (click)="prevWeek()">‹</button><div><span>{{ text('Spieltag', 'Matchweek') }}</span><b>{{ viewWeek() }}</b></div><button (click)="nextWeek()">›</button></header>
           <div class="fixture-scroll">
             @for (fixture of weekFixtures(); track fixture.id) {
               <article class="fixture-card" [class.me]="fixture.homeTeamId === clubId() || fixture.awayTeamId === clubId()">
                 @if (gs.teamById(fixture.homeTeamId); as home) { <div class="fixture-team home"><span>{{ home.name }}</span><app-club-crest [team]="home" [size]="48" /></div> }
                 <div class="fixture-score">@if (fixture.played) { <strong>{{ fixture.homeScore }}:{{ fixture.awayScore }}</strong> } @else { <strong>VS</strong> }<small>{{ cityFor(fixture.homeTeamId)?.stadiumName }}</small></div>
                 @if (gs.teamById(fixture.awayTeamId); as away) { <div class="fixture-team"><app-club-crest [team]="away" [size]="48" /><span>{{ away.name }}</span></div> }
-                <div class="journey-tag">{{ travelMode(fixtureDistance(fixture)) }} · {{ fixtureDistance(fixture) }} KM</div>
+                <div class="journey-tag">{{ travelMode(fixtureDistance(fixture)) }} · {{ fixtureDistance(fixture) }} km</div>
               </article>
             }
           </div>
@@ -94,12 +94,12 @@
           <aside class="panel map-dossier">
             @if (selectedTeam(); as team) {
               <app-club-crest [team]="team" [size]="88" /><h2>{{ team.name }}</h2><span>{{ selectedCity()?.name }} · {{ selectedCity()?.landmark }}</span>
-              <div class="map-facts"><p><small>{{ text('STADION', 'STADIUM') }}</small><b>{{ selectedCity()?.stadiumName }}</b></p><p><small>{{ text('REGION', 'REGION') }}</small><b>{{ regionName(selectedCity()?.regionId) }}</b></p></div>
-              @if (selectedManager(); as manager) { <div class="mini-coach"><app-manager-portrait [manager]="manager" [size]="54" /><span><small>MANAGER</small><b>{{ manager.firstName }} {{ manager.lastName }}</b></span></div> }
+              <div class="map-facts"><p><small>{{ text('Stadion', 'Stadium') }}</small><b>{{ selectedCity()?.stadiumName }}</b></p><p><small>{{ text('Region', 'Region') }}</small><b>{{ regionName(selectedCity()?.regionId) }}</b></p></div>
+              @if (selectedManager(); as manager) { <div class="mini-coach"><app-manager-portrait [manager]="manager" [size]="54" /><span><small>{{ text('Manager', 'Manager') }}</small><b>{{ manager.firstName }} {{ manager.lastName }}</b></span></div> }
             }
             @if (currentEvent(); as event) {
-              <div class="travel-event" [class.resolved]="event.resolved"><small>{{ event.params['mode'] }} · {{ event.params['distance'] }} KM</small><h3>{{ translate(event.titleKey) }}</h3><p>{{ translate(event.bodyKey, event.params) }}</p>
-                @if (!event.resolved) { @for (choice of event.choices; track choice.id) { <button (click)="resolveEvent(event.id, choice.id)"><b>{{ translate(choice.labelKey) }}</b><span>{{ effectLabel(choice.effect) }}</span></button> } } @else { <strong>✓ {{ text('ENTSCHEIDUNG GETROFFEN', 'DECISION LOCKED') }}</strong> }
+              <div class="travel-event" [class.resolved]="event.resolved"><small>{{ travelMode(+event.params['distance']) }} · {{ event.params['distance'] }} km</small><h3>{{ translate(event.titleKey) }}</h3><p>{{ translate(event.bodyKey, event.params) }}</p>
+                @if (!event.resolved) { @for (choice of event.choices; track choice.id) { <button (click)="resolveEvent(event.id, choice.id)"><b>{{ translate(choice.labelKey) }}</b><span>{{ effectLabel(choice.effect) }}</span></button> } } @else { <strong>✓ {{ text('Entscheidung getroffen', 'Decision locked') }}</strong> }
               </div>
             }
           </aside>
@@ -108,8 +108,8 @@
 
       @case ('stats') {
         <section class="stats-grid">
-          <article class="panel ranking"><header><span>{{ text('TORJÄGER', 'TOP SCORERS') }}</span><b>G</b></header>@for (entry of topScorers(); track entry.player.id; let rank = $index) { <div><i>{{ rank + 1 }}</i><app-player-portrait [player]="entry.player" [team]="entry.team" [size]="40" /><span><b>{{ playerName(entry.player) }}</b><small>{{ entry.team.shortName }} · {{ entry.player.position }}</small></span><strong>{{ entry.player.seasonStats.goals }}</strong></div> }</article>
-          <article class="panel ranking"><header><span>{{ text('VORLAGEN', 'ASSISTS') }}</span><b>A</b></header>@for (entry of topAssists(); track entry.player.id; let rank = $index) { <div><i>{{ rank + 1 }}</i><app-player-portrait [player]="entry.player" [team]="entry.team" [size]="40" /><span><b>{{ playerName(entry.player) }}</b><small>{{ entry.team.shortName }} · {{ entry.player.position }}</small></span><strong>{{ entry.player.seasonStats.assists }}</strong></div> }</article>
+          <article class="panel ranking"><header><span>{{ text('Torjäger', 'Top scorers') }}</span><b>G</b></header>@for (entry of topScorers(); track entry.player.id; let rank = $index) { <div><i>{{ rank + 1 }}</i><app-player-portrait [player]="entry.player" [team]="entry.team" [size]="40" /><span><b>{{ playerName(entry.player) }}</b><small>{{ entry.team.shortName }} · {{ entry.player.position }}</small></span><strong>{{ entry.player.seasonStats.goals }}</strong></div> }</article>
+          <article class="panel ranking"><header><span>{{ text('Vorlagen', 'Assists') }}</span><b>A</b></header>@for (entry of topAssists(); track entry.player.id; let rank = $index) { <div><i>{{ rank + 1 }}</i><app-player-portrait [player]="entry.player" [team]="entry.team" [size]="40" /><span><b>{{ playerName(entry.player) }}</b><small>{{ entry.team.shortName }} · {{ entry.player.position }}</small></span><strong>{{ entry.player.seasonStats.assists }}</strong></div> }</article>
           @for (board of leaders(); track board.key) {
             <article class="panel ranking"><header><span>{{ text(board.de, board.en) }}</span><b>{{ board.unit }}</b></header>
               @for (entry of board.entries; track entry.player.id; let rank = $index) { <div><i>{{ rank + 1 }}</i><app-player-portrait [player]="entry.player" [team]="entry.team" [size]="40" /><span><b>{{ playerName(entry.player) }}</b><small>{{ entry.team.shortName }} · {{ entry.player.position }}</small></span><strong>{{ entry.value }}</strong></div> }
@@ -149,19 +149,19 @@
       @case ('archive') {
         <section class="archive-grid">
           <article class="panel trophy-room">
-            <header><span>{{ text('TROPHÄENRAUM', 'TROPHY ROOM') }}</span></header>
+            <header><span>{{ text('Trophäenraum', 'Trophy room') }}</span></header>
             <div class="trophies">
               <p><b>{{ trophies().leagues.length }}</b><small>{{ text('Meisterschaften', 'Titles') }}</small></p>
               <p><b>{{ trophies().cups.length }}</b><small>{{ text('Pokalsiege', 'Cups') }}</small></p>
               <p><b>{{ trophies().promotions.length }}</b><small>{{ text('Aufstiege', 'Promotions') }}</small></p>
             </div>
-            <h3>{{ text('RUHMESHALLE', 'HALL OF FAME') }}</h3>
+            <h3>{{ text('Ruhmeshalle', 'Hall of fame') }}</h3>
             @for (entry of hallOfFame(); track entry.team.id) {
               <div class="fame-row"><app-club-crest [team]="entry.team" [size]="28" /><span>{{ entry.team.name }}</span><b>{{ entry.leagues.length }}× 🏆 · {{ entry.cups.length }}× 🥇</b></div>
             } @empty { <p class="muted">{{ text('Noch keine abgeschlossene Saison.', 'No completed season yet.') }}</p> }
           </article>
           <article class="panel season-archive">
-            <header><span>{{ text('SAISONARCHIV', 'SEASON ARCHIVE') }}</span></header>
+            <header><span>{{ text('Saisonarchiv', 'Season archive') }}</span></header>
             @for (entry of archive(); track entry.season) {
               <div class="archive-row">
                 <strong>{{ text('Saison', 'Season') }} {{ entry.season }}</strong>

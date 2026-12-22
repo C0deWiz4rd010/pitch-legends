@@ -58,7 +58,7 @@ nav { display: grid; justify-items: start; gap: 1px; margin-left: -18px; }
 .plate strong { font: 700 25px / 1.15 var(--display); font-stretch: condensed; }
 .plate span { color: var(--mist); font-size: 14px; }
 .keys { position: absolute; z-index: 2; inset: auto clamp(18px, 4vw, 64px) 18px clamp(18px, 6vw, 104px); display: flex; gap: 22px; color: var(--mist); font-size: 14px; }
-.keys kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-right: 4px; padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; color: var(--chalk); font: 600 12px var(--copy); }
+.keys kbd { display: inline-grid; place-items: center; min-width: 22px; height: 22px; margin-right: 4px; padding: 0 5px; border: 1px solid var(--line); border-radius: 3px; color: var(--chalk); font: 600 13px var(--copy); }
 .version { margin-left: auto; }
 
 .start :is(a, button, input, select):focus-visible { outline: 2px solid var(--chalk); outline-offset: 2px; box-shadow: none; }

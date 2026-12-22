@@ -6,7 +6,7 @@ test('quick play exposes independent audio controls without requiring a career',
   const errors = collectErrors(page);
   await page.goto('/play');
   await expect(page.locator('.graphics-loading')).toHaveCount(0,{timeout:30_000});
-  await page.getByRole('button',{name:'AUDIO',exact:true}).click();
+  await page.getByRole('button',{name:'Audio',exact:true}).click();
   const panel=page.getByRole('region',{name:'Audio'});
   await expect(panel).toBeVisible();
   await panel.getByRole('slider',{name:'Effects',exact:true}).fill('0');

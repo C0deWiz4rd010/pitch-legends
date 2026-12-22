@@ -79,7 +79,7 @@ export interface ShootoutOutcomeView {
             }}</label
           >
           <button type="button" class="go" (click)="shoot.emit({ aim: aim(), power: power() })">
-            {{ i18n.pick('SCHIESSEN', 'SHOOT') }}
+            {{ i18n.pick('Schießen', 'Shoot') }}
           </button>
         } @else {
           <h3>{{ i18n.pick('Du hältst: ', 'You defend: ') }}{{ prompt().keeperName }}</h3>
@@ -111,14 +111,14 @@ export interface ShootoutOutcomeView {
       display: grid;
       place-items: center;
       padding: 16px;
-      background: #02060cd9;
+      background: #050c0fd9;
     }
     .panel {
       width: min(560px, 100%);
       padding: 14px;
       border: 2px solid var(--accent-3);
       background: var(--surface);
-      box-shadow: 4px 4px 0 var(--ink-shadow);
+      box-shadow: none;
     }
     h3 {
       margin: 12px 0 2px;
@@ -126,14 +126,14 @@ export interface ShootoutOutcomeView {
     }
     small {
       color: var(--muted);
-      font-size: 11px;
+      font-size: 13px;
     }
     .last {
       margin: 8px 0 0;
       padding: 6px 8px;
       color: #ffb3b5;
       border: 1px solid #e5484d;
-      font: 700 12px/1.2 var(--font-pixel);
+      font: 700 13px/1.2 var(--font-display);
     }
     .last.good {
       color: var(--success);
@@ -148,9 +148,9 @@ export interface ShootoutOutcomeView {
     .aims button {
       padding: 14px 6px;
       color: var(--text);
-      border: 2px solid var(--border);
+      border: 1px solid var(--border);
       background: var(--bg-900);
-      font: 700 12px/1 var(--font-pixel);
+      font: 700 13px/1 var(--font-display);
       cursor: pointer;
     }
     .aims button.on {
@@ -168,7 +168,7 @@ export interface ShootoutOutcomeView {
       gap: 8px;
       align-items: center;
       margin-bottom: 10px;
-      font-size: 12px;
+      font-size: 13px;
     }
     .go {
       width: 100%;
@@ -176,7 +176,7 @@ export interface ShootoutOutcomeView {
       color: var(--on-accent);
       border: 0;
       background: var(--accent);
-      font: 700 13px/1 var(--font-pixel);
+      font: 700 13px/1 var(--font-display);
       cursor: pointer;
     }
   `,
@@ -193,8 +193,8 @@ export class ShootoutPanelComponent {
   protected readonly aim = signal<Aim>(1);
   protected readonly power = signal(false);
   protected readonly aims: { aim: Aim; de: string; en: string }[] = [
-    { aim: -1, de: '◀ LINKS', en: '◀ LEFT' },
-    { aim: 0, de: 'MITTE', en: 'CENTRE' },
-    { aim: 1, de: 'RECHTS ▶', en: 'RIGHT ▶' },
+    { aim: -1, de: '◀ Links', en: '◀ Left' },
+    { aim: 0, de: 'Mitte', en: 'Centre' },
+    { aim: 1, de: 'Rechts ▶', en: 'Right ▶' },
   ];
 }

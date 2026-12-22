@@ -28,7 +28,7 @@ import { I18nService } from '../../core/services/i18n.service';
       display: block;
       height: 100%;
       background: linear-gradient(90deg, #7c4dff, #ff5fd2);
-      transition: width 200ms steps(5);
+      transition: width 200ms ease-out;
     }
     span {
       position: absolute;
@@ -36,7 +36,7 @@ import { I18nService } from '../../core/services/i18n.service';
       display: grid;
       place-items: center;
       color: #fff;
-      font: 700 10px/1 var(--font-pixel);
+      font: 700 13px/1 var(--font-display);
       text-shadow: 0 1px 2px #000;
     }
     :host(.ready) {
@@ -65,7 +65,7 @@ export class FocusMeterComponent {
   );
   protected readonly text = computed(() =>
     this.ready()
-      ? this.i18n.pick('ULTIMATE BEREIT · F', 'ULTIMATE READY · F')
-      : `${this.i18n.pick('FOKUS', 'FOCUS')} ${this.focus()}%`,
+      ? this.i18n.pick('Ultimate bereit · F', 'Ultimate ready · F')
+      : `${this.i18n.pick('Fokus', 'Focus')} ${this.focus()}%`,
   );
 }

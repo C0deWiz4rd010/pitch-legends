@@ -5,9 +5,7 @@
   flex-direction: column;
   align-items: flex-end;
 }
-.budget strong {
-  font-size: 20px;
-}
+.budget strong { font: 700 26px/1.1 var(--font-display); }
 .gold {
   color: var(--accent-3);
 }
@@ -16,8 +14,8 @@
 }
 
 .toast {
-  background: rgba(56, 224, 123, 0.14);
-  border: 1px solid rgba(56, 224, 123, 0.35);
+  background: rgb(200 252 103 / 14%);
+  border: 1px solid rgb(200 252 103 / 35%);
   color: var(--accent);
   padding: 11px 14px;
   border-radius: var(--r-md);
@@ -32,8 +30,8 @@
   gap: 14px;
 }
 .fcard {
-  background: linear-gradient(180deg, var(--surface-2), var(--surface));
-  border: 1px solid var(--border);
+  background: var(--surface);
+  border: 0;
   border-radius: var(--r-lg);
   padding: 18px;
   display: flex;
@@ -48,12 +46,10 @@
 .fico {
   font-size: 30px;
 }
-.fc-head strong {
-  font-size: 16px;
-}
+.fc-head strong { font: 700 21px/1.1 var(--font-display); }
 .fc-head p {
   margin: 3px 0 0;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .levels {
@@ -73,7 +69,7 @@
 .lvl-num {
   margin-left: 6px;
   font-weight: 700;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-dim);
 }
 
@@ -86,7 +82,7 @@
   padding: 10px 12px;
 }
 .effect .muted {
-  font-size: 11px;
+  font-size: 14px;
 }
 
 .fc-foot {
@@ -99,9 +95,9 @@
   flex-wrap: wrap;
 }
 .next {
-  font-size: 12px;
+  font-size: 14px;
 }
 .chip.max {
-  background: rgba(245, 197, 66, 0.16);
+  background: rgb(255 208 107 / 16%);
   color: var(--accent-3);
 }

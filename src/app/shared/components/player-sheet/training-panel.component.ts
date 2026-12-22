@@ -22,7 +22,7 @@ const RING = 2 * Math.PI * 20;
   selector: 'app-training-panel',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p class="title">{{ i18n.pick('MEISTERSCHAFT', 'MASTERY') }}</p>
+    <p class="title">{{ i18n.pick('Meisterschaft', 'Mastery') }}</p>
     <div class="rings">
       @for (ring of rings(); track ring.key) {
         <figure [attr.aria-label]="ring.key + ' ' + ring.value + '/100'">
@@ -50,7 +50,7 @@ const RING = 2 * Math.PI * 20;
       )
     }}</small>
 
-    <p class="title">{{ i18n.pick('BELASTUNG (4 WOCHEN)', 'LOAD (4 WEEKS)') }}</p>
+    <p class="title">{{ i18n.pick('Belastung (4 Wochen)', 'Load (4 weeks)') }}</p>
     <div class="load">
       <svg
         viewBox="0 0 240 70"
@@ -66,7 +66,7 @@ const RING = 2 * Math.PI * 20;
       <span class="chip" [attr.data-zone]="zone()">{{ zoneLabel() }} · {{ ratio() }}×</span>
     </div>
 
-    <p class="title">{{ i18n.pick('BUFFS FÜR DAS NÄCHSTE SPIEL', 'BUFFS FOR THE NEXT MATCH') }}</p>
+    <p class="title">{{ i18n.pick('Buffs für das nächste Spiel', 'Buffs for the next match') }}</p>
     @for (buff of buffs(); track buff.id) {
       <div class="buff">
         ★ <b>{{ buff.name }}</b> <small>{{ buff.text }}</small>
@@ -87,7 +87,7 @@ const RING = 2 * Math.PI * 20;
     .title {
       margin: 10px 0 5px;
       color: var(--muted);
-      font: 700 10px/1 var(--font-pixel, monospace);
+      font: 700 13px/1 var(--font-body);
     }
     .rings {
       display: grid;
@@ -118,17 +118,17 @@ const RING = 2 * Math.PI * 20;
     }
     text {
       fill: var(--text);
-      font: 700 12px var(--font-pixel, monospace);
+      font: 700 13px var(--font-display);
     }
     figcaption {
       color: var(--muted);
-      font-size: 10px;
+      font-size: 13px;
     }
     .hint {
       display: block;
       margin-top: 4px;
       color: var(--muted);
-      font-size: 10px;
+      font-size: 13px;
     }
     .load {
       display: flex;
@@ -155,7 +155,7 @@ const RING = 2 * Math.PI * 20;
     .chip {
       padding: 3px 7px;
       border: 1px solid var(--border);
-      font-size: 11px;
+      font-size: 13px;
     }
     .chip[data-zone='green'] {
       color: var(--success);
@@ -174,7 +174,7 @@ const RING = 2 * Math.PI * 20;
       padding: 5px 8px;
       background: var(--surface-2);
       border: 1px solid var(--border);
-      font-size: 12px;
+      font-size: 13px;
     }
     .buff small {
       color: var(--muted);

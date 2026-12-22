@@ -61,7 +61,7 @@ import { PlayerLookSummaryComponent } from './player-look-summary.component';
     .preview-images { display:flex; gap:8px; }
     figure { margin:0; }
     figure img { display:block; width:64px; height:64px; border-radius:6px; }
-    figcaption { margin:3px 0 0; font-size:11px; color:var(--text-dim); }
+    figcaption { margin:3px 0 0; font-size:13px; color:var(--text-dim); }
   `],
 })
 export class AppearancePickerComponent {

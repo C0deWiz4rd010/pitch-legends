@@ -24,7 +24,7 @@ test('shows a real signature activation on the live pitch with reduced motion', 
   await resetStorage(page);
   await seedStore(page, 'pitch-legends:save:v6', game);
   await page.goto('/match');
-  await page.getByRole('button', { name: 'COACH', exact: true }).click();
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
   await page.getByRole('button', { name: /anpfiff|kick off/i }).click();
 
   const overlay = page.locator('.lower-third[data-kind="signature"]');

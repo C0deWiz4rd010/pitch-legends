@@ -9,23 +9,23 @@
       } @else if (isCupTie()) {
         <p class="eyebrow cup-eyebrow">{{ gs.game()?.cup?.name }} · {{ cupRoundName() }}</p>
       } @else {
-        <p class="eyebrow">{{ i18n.pick('SPIELTAG', 'MATCHDAY') }} {{ gs.currentWeek() }}</p>
+        <p class="eyebrow">{{ i18n.pick('Spieltag', 'Matchday') }} {{ gs.currentWeek() }}</p>
       }
       <h1>{{ i18n.pick('Matchcenter', 'Match Centre') }}</h1>
     </div>
-    <span class="weather-chip" [attr.data-weather]="expectedWeather()">{{ tacticLabel(expectedWeather()).toUpperCase() }}</span>
+    <span class="weather-chip" [attr.data-weather]="expectedWeather()">{{ tacticLabel(expectedWeather()) }}</span>
   </header>
 
   @if (resumeOffer()) {
     <section class="card resume-card fade-up">
       <div>
-        <p class="eyebrow">{{ i18n.pick('SICHERER CHECKPOINT GEFUNDEN', 'SAFE CHECKPOINT FOUND') }}</p>
+        <p class="eyebrow">{{ i18n.pick('Sicherer Checkpoint gefunden', 'Safe checkpoint found') }}</p>
         <strong>{{ resumeOffer()?.safeSnapshot?.footballMinute }}'</strong>
         <span>{{ i18n.pick('Seed, Taktik und Regeln werden exakt fortgesetzt.', 'Seed, tactics and rules resume exactly.') }}</span>
       </div>
       <div class="row-actions">
-        <button class="btn btn--primary" (click)="resumeMatch()">{{ i18n.pick('FORTSETZEN', 'RESUME') }}</button>
-        <button class="btn btn--ghost" (click)="discardCheckpoint()">{{ i18n.pick('VERWERFEN', 'DISCARD') }}</button>
+        <button class="btn btn--primary" (click)="resumeMatch()">{{ i18n.pick('Fortsetzen', 'Resume') }}</button>
+        <button class="btn btn--ghost" (click)="discardCheckpoint()">{{ i18n.pick('Verwerfen', 'Discard') }}</button>
       </div>
     </section>
   }
@@ -41,7 +41,7 @@
         </div>
         <div class="pv-vs">
           <span>VS</span>
-          <small>{{ isHome() ? i18n.pick('HEIM', 'HOME') : i18n.pick('AUSWÄRTS', 'AWAY') }}</small>
+          <small>{{ isHome() ? i18n.pick('Heim', 'Home') : i18n.pick('Auswärts', 'Away') }}</small>
           @if (isCupTie()) { <small class="ko-note">{{ i18n.pick('K.-o.: Verlängerung & Elfmeter', 'Knockout: extra time & penalties') }}</small> }
         </div>
         <div class="pv-team">
@@ -54,13 +54,13 @@
 
       <div class="coach-duel">
         @if (homeManager(); as manager) { <div><app-manager-portrait [manager]="manager" [size]="48" /><span><small>{{ tacticLabel(manager.tacticalPhilosophy) }}</small><b>{{ manager.firstName }} {{ manager.lastName }}</b></span></div> }
-        <em>{{ i18n.pick('TRAINERDUELL', 'COACH DUEL') }}</em>
+        <em>{{ i18n.pick('Trainerduell', 'Coach duel') }}</em>
         @if (awayManager(); as manager) { <div class="right"><span><small>{{ tacticLabel(manager.tacticalPhilosophy) }}</small><b>{{ manager.firstName }} {{ manager.lastName }}</b></span><app-manager-portrait [manager]="manager" [size]="48" /></div> }
       </div>
 
       <div class="match-options">
         <label>
-          <span>{{ i18n.pick('MODUS', 'MODE') }}</span>
+          <span>{{ i18n.pick('Modus', 'Mode') }}</span>
           <div class="segmented" role="group">
             @for (mode of modes; track mode.key) {
               <button [class.active]="selectedMode() === mode.key" [attr.aria-pressed]="selectedMode() === mode.key" [title]="i18n.pick(mode.hintDe, mode.hintEn)" (click)="selectedMode.set(mode.key)">{{ mode.label }}</button>
@@ -68,7 +68,7 @@
           </div>
         </label>
         <label>
-          <span>{{ i18n.pick('ASSISTENZ', 'ASSIST') }}</span>
+          <span>{{ i18n.pick('Assistenz', 'Assist') }}</span>
           <div class="segmented" role="group">
             @for (preset of assists; track preset) {
               <button [class.active]="assist() === preset" [attr.aria-pressed]="assist() === preset" (click)="assist.set(preset)">{{ assistLabel(preset) }}</button>
@@ -76,15 +76,15 @@
           </div>
         </label>
         <label class="lock-option">
-          <span>{{ i18n.pick('STEUERUNG', 'CONTROL') }}</span>
+          <span>{{ i18n.pick('Steuerung', 'Control') }}</span>
           <button class="toggle" [class.active]="playerLock()" [attr.aria-pressed]="playerLock()" [disabled]="selectedMode() !== 'play'" (click)="playerLock.set(!playerLock())">
-            {{ playerLock() ? i18n.pick('EIN SPIELER', 'PLAYER LOCK') : i18n.pick('VOLLES TEAM', 'WHOLE TEAM') }}
+            {{ playerLock() ? i18n.pick('Ein Spieler', 'Player lock') : i18n.pick('Volles Team', 'Whole team') }}
           </button>
           @if (playerLock() && selectedMode() === 'play') {
-            <select [attr.aria-label]="i18n.pick('Gesteuerter Spieler', 'Controlled player')" [value]="playerLockId()" (change)="playerLockId.set($any($event.target).value)">
-              <option value="">{{ i18n.pick('Automatische Auswahl', 'Automatic choice') }}</option>
+            <select [attr.aria-label]="i18n.pick('Gesteuerter Spieler', 'Controlled player')" (change)="playerLockId.set($any($event.target).value)">
+              <option value="" [selected]="!playerLockId()">{{ i18n.pick('Automatische Auswahl', 'Automatic choice') }}</option>
               @for (player of starters(); track player.id) {
-                <option [value]="player.id">#{{ player.kitNumber }} {{ playerName(player) }} · {{ player.position }}</option>
+                <option [value]="player.id" [selected]="player.id === playerLockId()">#{{ player.kitNumber }} {{ playerName(player) }} · {{ player.position }}</option>
               }
             </select>
           }
@@ -92,7 +92,7 @@
       </div>
 
       @if (kitConflict()) {
-        <p class="info-line">{{ i18n.pick('TRIKOTCHECK · Farbkonflikt erkannt – das Auswärtsteam spielt in einer kontrastreichen Ausweichfarbe.', 'KIT CHECK · Colour clash detected – the away side wears a high-contrast alternative.') }}</p>
+        <p class="info-line">{{ i18n.pick('Trikotcheck: Farbkonflikt erkannt – das Auswärtsteam spielt in einer kontrastreichen Ausweichfarbe.', 'Kit check: Colour clash detected – the away side wears a high-contrast alternative.') }}</p>
       }
       @if (lineupErrors().length) {
         <div class="validation" role="alert">
@@ -120,28 +120,28 @@
       }
 
       <div class="pv-actions">
-        <a routerLink="/tactics" class="btn btn--ghost">{{ i18n.pick('TAKTIK & AUFSTELLUNG', 'TACTICS & LINE-UP') }}</a>
-        <button class="btn btn--primary big" [disabled]="lineupErrors().length > 0" (click)="kickOff()">{{ i18n.pick('ANPFIFF →', 'KICK OFF →') }}</button>
+        <a routerLink="/tactics" class="btn btn--ghost">{{ i18n.pick('Taktik & Aufstellung', 'Tactics & line-up') }}</a>
+        <button class="btn btn--primary big" [disabled]="lineupErrors().length > 0" (click)="kickOff()">{{ i18n.pick('Anpfiff →', 'Kick off →') }}</button>
       </div>
     </section>
 
     <section class="scout-layout fade-up">
       <article class="card scout-card">
-        <p class="eyebrow">{{ i18n.pick('GEGNERBERICHT', 'SCOUTING REPORT') }}</p>
+        <p class="eyebrow">{{ i18n.pick('Gegnerbericht', 'Scouting report') }}</p>
         <div class="report-grid">
-          <div><span>{{ i18n.pick('FORMATION', 'FORMATION') }}</span><strong>{{ opponent()?.formation?.name }}</strong></div>
-          <div><span>{{ i18n.pick('FORM', 'FORM') }}</span><strong class="form-inline">@for (entry of form(opponent()?.id); track $index) { <i [class.w]="entry === 'W'" [class.d]="entry === 'D'" [class.l]="entry === 'L'">{{ formLetter(entry) }}</i> } @empty { — }</strong></div>
-          <div><span>{{ i18n.pick('SCHLÜSSELSPIELER', 'KEY PLAYER') }}</span><strong>{{ keyPlayer() ? playerName(keyPlayer()!) : '—' }} · {{ keyPlayer()?.overall }}</strong></div>
-          <div><span>{{ i18n.pick('VERMUTETE SCHWÄCHE', 'LIKELY WEAKNESS') }}</span><strong>{{ scoutingDetail() ? weakness(opponent()) : i18n.pick('Mehr Scouting nötig', 'More scouting needed') }}</strong></div>
-          <div><span>{{ i18n.pick('SPIELWEISE', 'STYLE') }}</span><strong>{{ tacticLabel(opponent()?.tactics?.pressing) }} · {{ opponent()?.tactics?.passing }}</strong></div>
-          <div><span>{{ i18n.pick('WETTER', 'WEATHER') }}</span><strong>{{ tacticLabel(expectedWeather()) }} · {{ i18n.pick('Ballkontrolle angepasst', 'ball control adjusted') }}</strong></div>
+          <div><span>{{ i18n.pick('Formation', 'Formation') }}</span><strong>{{ opponent()?.formation?.name }}</strong></div>
+          <div><span>{{ i18n.pick('Form', 'Form') }}</span><strong class="form-inline">@for (entry of form(opponent()?.id); track $index) { <i [class.w]="entry === 'W'" [class.d]="entry === 'D'" [class.l]="entry === 'L'">{{ formLetter(entry) }}</i> } @empty { — }</strong></div>
+          <div><span>{{ i18n.pick('Schlüsselspieler', 'Key player') }}</span><strong>{{ keyPlayer() ? playerName(keyPlayer()!) : '—' }} · {{ keyPlayer()?.overall }}</strong></div>
+          <div><span>{{ i18n.pick('Vermutete Schwäche', 'Likely weakness') }}</span><strong>{{ scoutingDetail() ? weakness(opponent()) : i18n.pick('Mehr Scouting nötig', 'More scouting needed') }}</strong></div>
+          <div><span>{{ i18n.pick('Spielweise', 'Style') }}</span><strong>{{ tacticLabel(opponent()?.tactics?.pressing) }} · {{ opponent()?.tactics?.passing }}</strong></div>
+          <div><span>{{ i18n.pick('Wetter', 'Weather') }}</span><strong>{{ tacticLabel(expectedWeather()) }} · {{ i18n.pick('Ballkontrolle angepasst', 'ball control adjusted') }}</strong></div>
         </div>
       </article>
       <article class="card odds-card">
-        <p class="eyebrow">{{ i18n.pick('FAIRE PROGNOSE', 'FAIR PREDICTION') }}</p>
+        <p class="eyebrow">{{ i18n.pick('Faire Prognose', 'Fair prediction') }}</p>
         <div class="ratings-line">
           <strong [style.color]="ratingColor(teamRating(homeTeam()))">{{ teamRating(homeTeam()) }}</strong>
-          <span>{{ i18n.pick('TEAMRATING', 'TEAM RATING') }}</span>
+          <span>{{ i18n.pick('Teamrating', 'Team rating') }}</span>
           <strong [style.color]="ratingColor(teamRating(awayTeam()))">{{ teamRating(awayTeam()) }}</strong>
         </div>
         <div class="odds-bar" aria-hidden="true"><i [style.width.%]="prediction().home"></i><i [style.width.%]="prediction().draw"></i><i [style.width.%]="prediction().away"></i></div>
@@ -151,20 +151,20 @@
     </section>
 
     <section class="card control-guide fade-up pass-guide">
-      <div><p class="eyebrow">{{ i18n.pick('ERSTE SCHRITTE', 'QUICK START') }}</p>
+      <div><p class="eyebrow">{{ i18n.pick('Erste Schritte', 'Quick start') }}</p>
         <p>{{ i18n.pick('Bewegen, zielen, passen und abschließen. Die Anleitung zeigt deine aktuelle Belegung.', 'Move, aim, pass and finish. The guide shows your current bindings.') }}</p>
       </div>
-      <button type="button" class="btn btn--ghost" (click)="openControls($event)">? {{ i18n.pick('STEUERUNG ERKLÄREN', 'OPEN CONTROLS GUIDE') }}</button>
+      <button type="button" class="btn btn--ghost" (click)="openControls($event)">? {{ i18n.pick('Steuerung erklären', 'Open controls guide') }}</button>
     </section>
   } @else {
-    <section class="card empty"><p>{{ i18n.pick('Die Saison ist beendet.', 'The season is over.') }}</p><a routerLink="/league" class="btn btn--primary">{{ i18n.pick('TABELLE ÖFFNEN', 'OPEN TABLE') }}</a></section>
+    <section class="card empty"><p>{{ i18n.pick('Die Saison ist beendet.', 'The season is over.') }}</p><a routerLink="/league" class="btn btn--primary">{{ i18n.pick('Tabelle öffnen', 'Open table') }}</a></section>
   }
 }
 
 @if (phase() === 'simulating') {
   <section class="card sim-screen fade-up" role="status">
     <div class="pixel-spinner" aria-hidden="true"></div>
-    <p class="eyebrow">{{ i18n.pick('SIMULATION', 'SIMULATION') }}</p>
+    <p class="eyebrow">{{ i18n.pick('Simulation', 'Simulation') }}</p>
     <h2>{{ i18n.pick('Spiel wird simuliert …', 'Simulating the match …') }}</h2>
     <span>{{ i18n.pick('Dieselbe Physik, KI und Regeln wie im Direktspiel.', 'The same physics, AI and rules as live play.') }}</span>
   </section>
@@ -209,8 +209,8 @@
             <button class="intro-skip" (click)="skipIntro()">{{ i18n.pick('Intro überspringen', 'Skip intro') }} <kbd>↵</kbd></button>
           </div>
         }
-        <div class="rotate-notice"><strong>{{ i18n.pick('GERÄT DREHEN', 'ROTATE DEVICE') }}</strong><span>{{ i18n.pick('Touch-Spiele benötigen das Querformat.', 'Touch matches need landscape.') }}</span></div>
-        @if (flash(); as scorer) { @if (!challengeHud()) { <div class="goal-flash" role="status"><strong>{{ i18n.pick('TOR!', 'GOAL!') }}</strong><span>{{ scorer }}</span></div> } }
+        <div class="rotate-notice"><strong>{{ i18n.pick('Gerät drehen', 'Rotate device') }}</strong><span>{{ i18n.pick('Touch-Spiele benötigen das Querformat.', 'Touch matches need landscape.') }}</span></div>
+        @if (flash(); as scorer) { @if (!challengeHud()) { <div class="goal-flash" role="status"><strong>{{ i18n.pick('Tor!', 'Goal!') }}</strong><span>{{ scorer }}</span></div> } }
         @if (challengeHud(); as hud) {
           <div class="challenge-hud" role="status">
             @if (hud.attempts > 1) { <span>{{ i18n.pick('Versuch', 'Attempt') }} <b>{{ hud.attempt }}/{{ hud.attempts }}</b></span><span>{{ i18n.pick('Tore', 'Goals') }} <b>{{ hud.score }}</b></span> }
@@ -218,8 +218,8 @@
             @if (hud.flash) { <strong>{{ i18n.pick(hud.flash.de, hud.flash.en) }}</strong> }
           </div>
         }
-        @if (matchPhase() === 'goalReplay') { <button class="replay-skip" (click)="skipReplay()">{{ i18n.pick('REPLAY ÜBERSPRINGEN', 'SKIP REPLAY') }}</button> }
-        <button class="auto-chip" [class.on]="autoEnabled()" [attr.aria-pressed]="autoEnabled()" (click)="toggleAuto()">◈ AUTO · {{ autoEnabled() ? i18n.pick('KI STEUERT', 'AI PLAYS') : i18n.pick('AUS', 'OFF') }}</button>
+        @if (matchPhase() === 'goalReplay') { <button class="replay-skip" (click)="skipReplay()">{{ i18n.pick('Replay überspringen', 'Skip replay') }}</button> }
+        <button class="auto-chip" [class.on]="autoEnabled()" [attr.aria-pressed]="autoEnabled()" (click)="toggleAuto()">{{ i18n.pick('Auto', 'Auto') }} · {{ autoEnabled() ? i18n.pick('KI steuert', 'AI plays') : i18n.pick('aus', 'off') }}</button>
         @if (phase() === 'match') {
           <nav class="mobile-match-nav" [attr.aria-label]="i18n.pick('Spielmenü', 'Match menu')">
             <a [routerLink]="exhibition?.returnUrl ?? '/'" [attr.aria-label]="exhibition ? i18n.pick(exhibition.returnLabel.de, exhibition.returnLabel.en) : i18n.pick('Match verlassen', 'Leave match')">←</a>
@@ -237,43 +237,43 @@
         }
         @if (!playing() && phase() === 'match') {
           <div class="pause-layer" role="dialog" aria-modal="false" [attr.aria-label]="i18n.pick('Pausenmenü', 'Pause menu')">
-            <p class="eyebrow">{{ i18n.pick('MATCH PAUSIERT', 'MATCH PAUSED') }}</p>
+            <p class="eyebrow">{{ i18n.pick('Match pausiert', 'Match paused') }}</p>
             @if (performanceMessage()) { <span>{{ performanceMessage() }}</span> }
             <div class="pause-menu">
-              <button class="btn btn--primary" (click)="togglePlay()" autofocus>{{ i18n.pick('WEITERSPIELEN', 'RESUME') }}</button>
-              <button class="btn btn--ghost" (click)="openPausePanel('subs')">{{ i18n.pick('WECHSEL', 'SUBS') }} · {{ subsRemaining() }}</button>
-              <button class="btn btn--ghost" (click)="openPausePanel('tactics')">{{ i18n.pick('TAKTIK', 'TACTICS') }}</button>
-              <button class="btn btn--ghost" (click)="cycleCamera()">{{ i18n.pick('KAMERA', 'CAMERA') }}: {{ cameraView() }}</button>
-              <button class="btn btn--ghost" (click)="cycleSwitchPolicy()">{{ i18n.pick('SPIELERWAHL', 'SWITCHING') }}: {{ switchLabel() }}</button>
-              <button class="btn btn--ghost" [attr.aria-pressed]="showMinimap()" (click)="toggleMinimap()">{{ i18n.pick('MINIKARTE', 'MINIMAP') }}: {{ showMinimap() ? i18n.pick('AN', 'ON') : i18n.pick('AUS', 'OFF') }}</button>
-              <button class="btn btn--ghost" (click)="openControls($event)">? {{ i18n.pick('STEUERUNG', 'CONTROLS') }}</button>
-              <button class="btn btn--ghost" (click)="showAudio.set(true)">{{ i18n.pick('AUDIO', 'AUDIO') }}</button>
-              <button class="btn btn--ghost" (click)="askConfirm('simulate')">{{ i18n.pick('REST SIMULIEREN', 'SIMULATE REST') }}</button>
-              <button class="btn btn--danger" (click)="askConfirm('forfeit')">{{ i18n.pick('AUFGEBEN', 'FORFEIT') }}</button>
+              <button class="btn btn--primary" (click)="togglePlay()" autofocus>{{ i18n.pick('Weiterspielen', 'Resume') }}</button>
+              <button class="btn btn--ghost" (click)="openPausePanel('subs')">{{ i18n.pick('Wechsel', 'Subs') }} · {{ subsRemaining() }}</button>
+              <button class="btn btn--ghost" (click)="openPausePanel('tactics')">{{ i18n.pick('Taktik', 'Tactics') }}</button>
+              <button class="btn btn--ghost" (click)="cycleCamera()">{{ i18n.pick('Kamera', 'Camera') }}: {{ cameraLabel() }}</button>
+              <button class="btn btn--ghost" (click)="cycleSwitchPolicy()">{{ i18n.pick('Spielerwahl', 'Switching') }}: {{ switchLabel() }}</button>
+              <button class="btn btn--ghost" [attr.aria-pressed]="showMinimap()" (click)="toggleMinimap()">{{ i18n.pick('Minikarte', 'Minimap') }}: {{ showMinimap() ? i18n.pick('an', 'on') : i18n.pick('aus', 'off') }}</button>
+              <button class="btn btn--ghost" (click)="openControls($event)">{{ i18n.pick('Steuerung', 'Controls') }}</button>
+              <button class="btn btn--ghost" (click)="showAudio.set(true)">{{ i18n.pick('Audio', 'Audio') }}</button>
+              <button class="btn btn--ghost" (click)="askConfirm('simulate')">{{ i18n.pick('Rest simulieren', 'Simulate rest') }}</button>
+              <button class="btn btn--danger" (click)="askConfirm('forfeit')">{{ i18n.pick('Aufgeben', 'Forfeit') }}</button>
             </div>
           </div>
         }
-        <button class="device-chip" (click)="openControls($event)">? {{ inputDevice().toUpperCase() }} · {{ assistLabel(assist()).toUpperCase() }}</button>
+        <button class="device-chip" (click)="openControls($event)">? {{ deviceLabel() }} · {{ assistLabel(assist()) }}</button>
       </div>
 
       <div class="match-toolbar">
-        <button class="btn btn--ghost btn--sm camera-choice" (click)="cycleCamera()">{{ i18n.pick('KAMERA', 'CAMERA') }} · {{ cameraView() }}</button>
-        <button class="btn btn--ghost btn--sm" (click)="togglePlay()">{{ playing() ? i18n.pick('PAUSE', 'PAUSE') : i18n.pick('PLAY', 'PLAY') }}</button>
-        <button class="btn btn--ghost btn--sm" (click)="openControls($event)">? {{ i18n.pick('STEUERUNG', 'CONTROLS') }}</button>
-        <button class="btn btn--ghost btn--sm" [attr.aria-expanded]="showAudio()" (click)="showAudio.set(!showAudio())">AUDIO</button>
-        @if (selectedMode() === 'coach' && autoEnabled()) { <button class="btn btn--ghost btn--sm" (click)="cycleSpeed()">{{ speed() }}× {{ i18n.pick('TEMPO', 'SPEED') }}</button> }
-        <button class="btn btn--ghost btn--sm" [class.on]="showTactics()" [attr.aria-expanded]="showTactics()" (click)="showTactics.set(!showTactics())">Q · {{ i18n.pick('TAKTIK', 'TACTICS') }}</button>
-        <button class="btn btn--ghost btn--sm" [class.on]="showSubs()" [attr.aria-expanded]="showSubs()" (click)="showSubs.set(!showSubs())">{{ i18n.pick('WECHSEL', 'SUBS') }} {{ subsRemaining() }}</button>
+        <button class="btn btn--ghost btn--sm camera-choice" (click)="cycleCamera()">{{ i18n.pick('Kamera', 'Camera') }} · {{ cameraLabel() }}</button>
+        <button class="btn btn--ghost btn--sm" (click)="togglePlay()">{{ playing() ? i18n.pick('Pause', 'Pause') : i18n.pick('Weiter', 'Play') }}</button>
+        <button class="btn btn--ghost btn--sm" (click)="openControls($event)">{{ i18n.pick('Steuerung', 'Controls') }}</button>
+        <button class="btn btn--ghost btn--sm" [attr.aria-expanded]="showAudio()" (click)="showAudio.set(!showAudio())">{{ i18n.pick('Audio', 'Audio') }}</button>
+        @if (selectedMode() === 'coach' && autoEnabled()) { <button class="btn btn--ghost btn--sm" (click)="cycleSpeed()">{{ speed() }}× {{ i18n.pick('Tempo', 'Speed') }}</button> }
+        <button class="btn btn--ghost btn--sm" [class.on]="showTactics()" [attr.aria-expanded]="showTactics()" (click)="showTactics.set(!showTactics())">Q · {{ i18n.pick('Taktik', 'Tactics') }}</button>
+        <button class="btn btn--ghost btn--sm" [class.on]="showSubs()" [attr.aria-expanded]="showSubs()" (click)="showSubs.set(!showSubs())">{{ i18n.pick('Wechsel', 'Subs') }} {{ subsRemaining() }}</button>
       </div>
 
       @if (showTactics()) {
         <div class="quick-wheel card">
-          <div class="presets"><span>{{ i18n.pick('SCHNELL', 'QUICK') }}</span>
+          <div class="presets"><span>{{ i18n.pick('Schnell', 'Quick') }}</span>
             @for (preset of tacticPresets; track preset.key) { <button (click)="applyTacticPreset(preset.key)">{{ i18n.pick(preset.de, preset.en) }}</button> }
           </div>
-          <div><span>{{ i18n.pick('MENTALITÄT', 'MENTALITY') }}</span>@for (value of mentalities; track value) { <button [class.active]="currentMentality() === value" [attr.aria-pressed]="currentMentality() === value" (click)="setMentality(value)">{{ tacticLabel(value) }}</button> }</div>
-          <div><span>PRESSING</span>@for (value of pressings; track value) { <button [class.active]="currentPressing() === value" [attr.aria-pressed]="currentPressing() === value" (click)="setPressing(value)">{{ tacticLabel(value) }}</button> }</div>
-          <div><span>{{ i18n.pick('BREITE', 'WIDTH') }}</span>@for (value of widths; track value) { <button [class.active]="currentWidth() === value" [attr.aria-pressed]="currentWidth() === value" (click)="setWidth(value)">{{ tacticLabel(value) }}</button> }<button (click)="toggleCounter()">{{ i18n.pick('KONTER ↔', 'COUNTER ↔') }}</button></div>
+          <div><span>{{ i18n.pick('Mentalität', 'Mentality') }}</span>@for (value of mentalities; track value) { <button [class.active]="currentMentality() === value" [attr.aria-pressed]="currentMentality() === value" (click)="setMentality(value)">{{ tacticLabel(value) }}</button> }</div>
+          <div><span>{{ i18n.pick('Pressing', 'Pressing') }}</span>@for (value of pressings; track value) { <button [class.active]="currentPressing() === value" [attr.aria-pressed]="currentPressing() === value" (click)="setPressing(value)">{{ tacticLabel(value) }}</button> }</div>
+          <div><span>{{ i18n.pick('Breite', 'Width') }}</span>@for (value of widths; track value) { <button [class.active]="currentWidth() === value" [attr.aria-pressed]="currentWidth() === value" (click)="setWidth(value)">{{ tacticLabel(value) }}</button> }<button (click)="toggleCounter()">{{ i18n.pick('Konter ↔', 'Counter ↔') }}</button></div>
         </div>
       }
       @if (showAudio()) {
@@ -293,7 +293,7 @@
     </div>
 
     <aside class="card ticker">
-      <p class="eyebrow">{{ i18n.pick('SPIELGESCHEHEN', 'MATCH EVENTS') }}</p>
+      <p class="eyebrow">{{ i18n.pick('Spielgeschehen', 'Match events') }}</p>
       <div class="momentum" aria-hidden="true"><i [style.width.%]="momentumHome()"></i></div>
       @if (matchView().hasUltimate) { <app-focus-meter [focus]="matchView().focus" /> }
       <div class="events" aria-live="polite">
@@ -310,25 +310,25 @@
 @if (phase() === 'halftime') {
   <section class="halftime fade-up">
     <div class="card half-summary">
-      <p class="eyebrow">{{ arcadeInExtraTime() ? i18n.pick('VOR DER VERLÄNGERUNG', 'BEFORE EXTRA TIME') : i18n.pick('HALBZEIT', 'HALF-TIME') }}</p>
+      <p class="eyebrow">{{ arcadeInExtraTime() ? i18n.pick('Vor der Verlängerung', 'Before extra time') : i18n.pick('Halbzeit', 'Half-time') }}</p>
       <h2>{{ homeScore() }} — {{ awayScore() }}</h2>
       <div class="half-stats">
-        <span><b>{{ matchStats('home')?.shots }} / {{ matchStats('away')?.shots }}</b>{{ i18n.pick('SCHÜSSE', 'SHOTS') }}</span>
+        <span><b>{{ matchStats('home')?.shots }} / {{ matchStats('away')?.shots }}</b>{{ i18n.pick('Schüsse', 'Shots') }}</span>
         <span><b>{{ matchStats('home')?.xG }} / {{ matchStats('away')?.xG }}</b>xG</span>
-        <span><b>{{ matchStats('home')?.possession }} / {{ matchStats('away')?.possession }}</b>{{ i18n.pick('BALLBESITZ', 'POSSESSION') }}</span>
-        <span><b>{{ matchStats('home')?.passAccuracy }} / {{ matchStats('away')?.passAccuracy }}</b>{{ i18n.pick('PASS %', 'PASS %') }}</span>
+        <span><b>{{ matchStats('home')?.possession }} / {{ matchStats('away')?.possession }}</b>{{ i18n.pick('Ballbesitz', 'Possession') }}</span>
+        <span><b>{{ matchStats('home')?.passAccuracy }} / {{ matchStats('away')?.passAccuracy }}</b>{{ i18n.pick('Pass %', 'Pass %') }}</span>
       </div>
     </div>
     <div class="card half-management">
-      <p class="eyebrow">{{ i18n.pick('ANPASSUNGEN', 'ADJUSTMENTS') }}</p>
+      <p class="eyebrow">{{ i18n.pick('Anpassungen', 'Adjustments') }}</p>
       <div class="half-grid">
-        <label>{{ i18n.pick('MENTALITÄT', 'MENTALITY') }}<select [value]="currentMentality()" (change)="setMentality($any($event.target).value)">@for (value of mentalities; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
-        <label>PRESSING<select [value]="currentPressing()" (change)="setPressing($any($event.target).value)">@for (value of pressings; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
-        <label>{{ i18n.pick('BREITE', 'WIDTH') }}<select [value]="currentWidth()" (change)="setWidth($any($event.target).value)">@for (value of widths; track value) { <option [value]="value">{{ tacticLabel(value) }}</option> }</select></label>
-        @if (playerLock()) { <label>{{ i18n.pick('EIN SPIELER', 'PLAYER LOCK') }}<select [value]="playerLockId()" (change)="playerLockId.set($any($event.target).value)">@for (player of onPitchPlayers(); track player.id) { <option [value]="player.id">{{ playerName(player) }}</option> }</select></label> }
+        <label>{{ i18n.pick('Mentalität', 'Mentality') }}<select (change)="setMentality($any($event.target).value)">@for (value of mentalities; track value) { <option [value]="value" [selected]="value === currentMentality()">{{ tacticLabel(value) }}</option> }</select></label>
+        <label>{{ i18n.pick('Pressing', 'Pressing') }}<select (change)="setPressing($any($event.target).value)">@for (value of pressings; track value) { <option [value]="value" [selected]="value === currentPressing()">{{ tacticLabel(value) }}</option> }</select></label>
+        <label>{{ i18n.pick('Breite', 'Width') }}<select (change)="setWidth($any($event.target).value)">@for (value of widths; track value) { <option [value]="value" [selected]="value === currentWidth()">{{ tacticLabel(value) }}</option> }</select></label>
+        @if (playerLock()) { <label>{{ i18n.pick('Ein Spieler', 'Player lock') }}<select (change)="playerLockId.set($any($event.target).value)"><option value="" [selected]="!playerLockId()">{{ i18n.pick('Automatische Auswahl', 'Automatic choice') }}</option>@for (player of onPitchPlayers(); track player.id) { <option [value]="player.id" [selected]="player.id === playerLockId()">{{ playerName(player) }}</option> }</select></label> }
       </div>
       <app-substitution-panel [onPitch]="onPitchEntries()" [bench]="benchPlayers()" [remaining]="subsRemaining()" (substitute)="doSubstitute($event)" />
-      <button class="btn btn--primary big" (click)="resumeSecondHalf()">{{ arcadeInExtraTime() ? i18n.pick('VERLÄNGERUNG →', 'EXTRA TIME →') : i18n.pick('2. HALBZEIT →', '2ND HALF →') }}</button>
+      <button class="btn btn--primary big" (click)="resumeSecondHalf()">{{ arcadeInExtraTime() ? i18n.pick('Verlängerung →', 'Extra time →') : i18n.pick('2. Halbzeit →', '2nd half →') }}</button>
     </div>
     <div class="card half-charts">
       <figure><figcaption>{{ i18n.pick('xG-Verlauf', 'xG over time') }}</figcaption><app-xg-timeline [shots]="shotsSoFar()" [minute]="matchView().footballMinute" [homeColor]="chartColors().home" [awayColor]="chartColors().away" [label]="i18n.pick('Erwartete Tore im Verlauf', 'Expected goals over time')" /></figure>
@@ -340,26 +340,26 @@
 @if (phase() === 'result') {
   @if (challengeResult(); as challengeEnd) {
     <section class="card challenge-result fade-up">
-      <p class="eyebrow">{{ i18n.pick('HERAUSFORDERUNG', 'CHALLENGE') }}</p>
+      <p class="eyebrow">{{ i18n.pick('Herausforderung', 'Challenge') }}</p>
       <h1>{{ i18n.pick(challengeEnd.de, challengeEnd.en) }}</h1>
       <div class="medal" [attr.data-medal]="challengeEnd.outcome.medal ?? 'none'">{{ challengeEnd.outcome.medal === 'gold' ? '🥇' : challengeEnd.outcome.medal === 'silver' ? '🥈' : challengeEnd.outcome.medal === 'bronze' ? '🥉' : '—' }}</div>
       <p class="score"><b>{{ challengeEnd.outcome.score }}</b> {{ i18n.pick(challengeEnd.unitDe, challengeEnd.unitEn) }}</p>
       <p class="muted">{{ challengeEnd.newBest ? i18n.pick('Neue Bestleistung!', 'New personal best!') : i18n.pick('Bestleistung: ', 'Personal best: ') + challengeEnd.best }}</p>
       <div class="report-actions">
-        <a [routerLink]="exhibition?.returnUrl ?? '/'" class="btn btn--ghost">{{ i18n.pick('ALLE HERAUSFORDERUNGEN', 'ALL CHALLENGES') }}</a>
-        <button type="button" class="btn btn--primary big" (click)="retryChallenge()">{{ i18n.pick('NOCHMAL →', 'TRY AGAIN →') }}</button>
+        <a [routerLink]="exhibition?.returnUrl ?? '/'" class="btn btn--ghost">{{ i18n.pick('Alle Herausforderungen', 'All challenges') }}</a>
+        <button type="button" class="btn btn--primary big" (click)="retryChallenge()">{{ i18n.pick('Nochmal →', 'Try again →') }}</button>
       </div>
     </section>
   } @else if (result(); as report) {
     <section class="report fade-up">
       <article class="card final-card">
-        <p class="eyebrow">{{ i18n.pick('ABPFIFF', 'FULL TIME') }}@if (report.extraTime) { · {{ i18n.pick('NACH VERLÄNGERUNG', 'AFTER EXTRA TIME') }} }</p>
+        <p class="eyebrow">{{ i18n.pick('Abpfiff', 'Full time') }}@if (report.extraTime) { · {{ i18n.pick('Nach Verlängerung', 'After extra time') }} }</p>
         <div><span>{{ homeTeam()?.shortName }}</span><strong>{{ report.homeScore }} — {{ report.awayScore }}</strong><span>{{ awayTeam()?.shortName }}</span></div>
         @if (report.shootout; as shootout) {
           <p class="shootout-line">{{ i18n.pick('Elfmeterschießen', 'Penalties') }} {{ countTrue(shootout.home) }}:{{ countTrue(shootout.away) }}</p>
           <app-shootout-board [shootout]="shootout" [homeName]="homeTeam()?.shortName ?? ''" [awayName]="awayTeam()?.shortName ?? ''" [names]="playerNames()" [instant]="reducedMotion()" />
         }
-        <p>MVP · <b>{{ motmName() }}</b> · {{ tacticLabel(report.weather ?? expectedWeather()).toUpperCase() }}</p>
+        <p>MVP · <b>{{ motmName() }}</b> · {{ tacticLabel(report.weather ?? expectedWeather()) }}</p>
       </article>
 
       <nav class="report-tabs" role="tablist" [attr.aria-label]="i18n.pick('Spielbericht', 'Match report')">
@@ -417,8 +417,8 @@
           @case ('heatmap') {
             <article class="card heatmap-card">
               <label>{{ i18n.pick('Spieler', 'Player') }}
-                <select [value]="heatmapPlayerId()" (change)="heatmapPlayerId.set($any($event.target).value)">
-                  @for (entry of playerRatings(); track entry.player.id) { <option [value]="entry.player.id">#{{ entry.player.kitNumber }} {{ playerName(entry.player) }}</option> }
+                <select (change)="heatmapPlayerId.set($any($event.target).value)">
+                  @for (entry of playerRatings(); track entry.player.id) { <option [value]="entry.player.id" [selected]="entry.player.id === heatmapPlayerId()">#{{ entry.player.kitNumber }} {{ playerName(entry.player) }}</option> }
                 </select>
               </label>
               <app-heatmap [points]="heatmapPoints(report)" [label]="i18n.pick('Heatmap des gewählten Spielers', 'Heatmap of the selected player')" />
@@ -460,7 +460,7 @@
                   <div class="report-row"><b>{{ row.home }}</b><span>{{ row.label }}</span><b>{{ row.away }}</b></div>
                 }
               </div>
-              <p class="eyebrow">{{ i18n.pick('TORE', 'GOALS') }}</p>
+              <p class="eyebrow">{{ i18n.pick('Tore', 'Goals') }}</p>
               <div class="timeline compact">
                 @for (event of goalEvents(report); track $index) { <div class="goal"><b>{{ event.minute }}'</b><span>{{ i18n.event(event) }}</span></div> } @empty { <span class="muted">{{ i18n.pick('Keine Tore.', 'No goals.') }}</span> }
               </div>
@@ -509,12 +509,12 @@
       <div class="report-actions">
         @if (commitRejected()) { <p role="alert">{{ i18n.pick('Dieses Ergebnis passt nicht mehr zum offenen Spieltag.', 'This result no longer matches the pending fixture.') }}</p> }
         @if (practice && exhibition && !exhibition.rematch) {
-          <button class="btn btn--primary big continue" (click)="confirm()">{{ i18n.pick('ERGEBNIS ÜBERNEHMEN →', 'CONTINUE →') }}</button>
+          <button class="btn btn--primary big continue" (click)="confirm()">{{ i18n.pick('Ergebnis übernehmen →', 'Continue →') }}</button>
         } @else if (practice) {
-          <a [routerLink]="exhibition?.returnUrl ?? '/'" class="btn btn--ghost">{{ exhibition ? i18n.pick(exhibition.returnLabel.de, exhibition.returnLabel.en) : i18n.pick('ZUM MENÜ', 'MAIN MENU') }}</a>
-          <button class="btn btn--primary big continue" (click)="confirm()">{{ i18n.pick('REVANCHE →', 'REMATCH →') }}</button>
+          <a [routerLink]="exhibition?.returnUrl ?? '/'" class="btn btn--ghost">{{ exhibition ? i18n.pick(exhibition.returnLabel.de, exhibition.returnLabel.en) : i18n.pick('Zum Menü', 'Main menu') }}</a>
+          <button class="btn btn--primary big continue" (click)="confirm()">{{ i18n.pick('Revanche →', 'Rematch →') }}</button>
         } @else {
-          <button class="btn btn--primary big continue" [disabled]="committing()" (click)="confirm()">{{ committing() ? i18n.pick('LIGASPIELE WERDEN SIMULIERT …', 'SIMULATING LEAGUE MATCHES …') : i18n.pick('KARRIERE FORTSETZEN →', 'CONTINUE CAREER →') }}</button>
+          <button class="btn btn--primary big continue" [disabled]="committing()" (click)="confirm()">{{ committing() ? i18n.pick('Ligaspiele werden simuliert …', 'Simulating league matches …') : i18n.pick('Karriere fortsetzen →', 'Continue career →') }}</button>
         }
       </div>
     </section>
@@ -525,8 +525,8 @@
   [open]="!!confirmAction()"
   [title]="confirmAction() === 'forfeit' ? i18n.pick('Match aufgeben?', 'Forfeit the match?') : i18n.pick('Rest simulieren?', 'Simulate the rest?')"
   [message]="confirmAction() === 'forfeit' ? i18n.pick('Das Spiel endet sofort mit mindestens einer 0:3-Niederlage.', 'The match ends immediately with at least a 0-3 defeat.') : i18n.pick('Die restliche Spielzeit wird unwiderruflich simuliert.', 'The remaining time is simulated and cannot be undone.')"
-  [confirmLabel]="confirmAction() === 'forfeit' ? i18n.pick('AUFGEBEN', 'FORFEIT') : i18n.pick('SIMULIEREN', 'SIMULATE')"
-  [cancelLabel]="i18n.pick('ABBRECHEN', 'CANCEL')"
+  [confirmLabel]="confirmAction() === 'forfeit' ? i18n.pick('Aufgeben', 'Forfeit') : i18n.pick('Simulieren', 'Simulate')"
+  [cancelLabel]="i18n.pick('Abbrechen', 'Cancel')"
   [danger]="confirmAction() === 'forfeit'"
   (confirmed)="runConfirmed()"
   (cancelled)="confirmAction.set(null)"

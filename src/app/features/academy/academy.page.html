@@ -1,9 +1,9 @@
 <section class="academy fade-up">
   <header class="page-head">
-    <div><span>{{ text('AKADEMIE-STUFE', 'ACADEMY LEVEL') }} {{ academyLevel() }}</span><h1>{{ text('NACHWUCHS & SCOUTING', 'YOUTH & SCOUTING') }}</h1></div>
+    <div><span>{{ text('Akademie, Stufe', 'Academy, level') }} {{ academyLevel() }}</span><h1>{{ text('Nachwuchs & Scouting', 'Youth & scouting') }}</h1></div>
     <nav class="tabs" role="tablist" [attr.aria-label]="text('Akademieansichten', 'Academy views')">
-      <button role="tab" [attr.aria-selected]="tab() === 'intake'" [class.active]="tab() === 'intake'" (click)="tab.set('intake')">{{ text('JAHRGANG', 'INTAKE') }}</button>
-      <button role="tab" [attr.aria-selected]="tab() === 'scouting'" [class.active]="tab() === 'scouting'" (click)="tab.set('scouting')">SCOUTING</button>
+      <button role="tab" [attr.aria-selected]="tab() === 'intake'" [class.active]="tab() === 'intake'" (click)="tab.set('intake')">{{ text('Jahrgang', 'Intake') }}</button>
+      <button role="tab" [attr.aria-selected]="tab() === 'scouting'" [class.active]="tab() === 'scouting'" (click)="tab.set('scouting')">{{ text('Scouting', 'Scouting') }}</button>
     </nav>
   </header>
   @if (message()) { <p class="message" role="status">{{ message() }}</p> }
@@ -17,8 +17,8 @@
           <div class="who"><b>{{ playerName(prospect) }} <app-rarity-gem [player]="prospect" [spark]="true" /></b><small>{{ prospect.position }} · {{ prospect.age }} {{ text('J.', 'y') }} · {{ prospect.nationality }}</small></div>
           <div class="ratings"><span [style.background]="ratingColor(prospect.overall)">{{ prospect.overall }}</span><em>↑ {{ prospect.potential }}</em></div>
           <div class="buttons">
-            <button type="button" class="btn btn--primary btn--sm" (click)="promote(prospect.id)">{{ text('HOCHZIEHEN', 'PROMOTE') }}</button>
-            <button type="button" class="btn btn--ghost btn--sm" (click)="release(prospect.id)">{{ text('ENTLASSEN', 'RELEASE') }}</button>
+            <button type="button" class="btn btn--primary btn--sm" (click)="promote(prospect.id)">{{ text('Hochziehen', 'Promote') }}</button>
+            <button type="button" class="btn btn--ghost btn--sm" (click)="release(prospect.id)">{{ text('Entlassen', 'Release') }}</button>
           </div>
           <app-appearance-picker class="prospect-look" [player]="prospect" (lookChange)="gs.setAppearance(prospect.id, $event)" />
         </article>
@@ -28,7 +28,7 @@
     </div>
     @if (developmentPlayer(); as player) {
       <article class="card scout-form">
-        <h2>{{ text('ENTWICKLUNGSPLAN', 'DEVELOPMENT PLAN') }}</h2>
+        <h2>{{ text('Entwicklungsplan', 'Development plan') }}</h2>
         <p class="lead">{{ text('Kadertraining und Einsätze auf der Zielposition steigern die Vertrautheit. Ein verfügbarer Mentor ab 27 verstärkt das Training.', 'First-team training and match minutes in the target position build familiarity. An available mentor aged 27 or over boosts training.') }}</p>
         <div class="form-row">
           <label>{{ text('Talent', 'Prospect') }}
@@ -47,15 +47,15 @@
               @for (item of mentors(); track item.id) { <option [value]="item.id" [selected]="item.id === player.youthDevelopment?.mentorId">{{ playerName(item) }}</option> }
             </select>
           </label>
-          <button type="button" class="btn btn--primary" (click)="develop(player, $any(position.value), mentor.value)">{{ text('PLAN SPEICHERN', 'SAVE PLAN') }}</button>
+          <button type="button" class="btn btn--primary" (click)="develop(player, $any(position.value), mentor.value)">{{ text('Plan speichern', 'Save plan') }}</button>
         </div>
         @if (player.youthDevelopment; as focus) {
           <p>{{ focus.position }} · {{ focus.points }}/{{ positionMastery }} {{ text('Positionsvertrautheit', 'position familiarity') }}</p>
         }
       </article>
     }
-    <a routerLink="/transfer" [queryParams]="{ tab: 'squad' }" class="link">{{ text('LEIHENTWICKLUNG ANSEHEN', 'VIEW LOAN DEVELOPMENT') }} ›</a>
-    <h2>{{ text('JUNGE SPIELER IM KADER', 'YOUNG PLAYERS IN THE SQUAD') }}</h2>
+    <a routerLink="/transfer" [queryParams]="{ tab: 'squad' }" class="link">{{ text('Leihentwicklung ansehen', 'View loan development') }} ›</a>
+    <h2>{{ text('Junge Spieler im Kader', 'Young players in the squad') }}</h2>
     <div class="young">
       @for (player of youngsters(); track player.id) {
         <p><b>{{ playerName(player) }}</b><span>{{ player.position }} · {{ player.age }} · {{ player.overall }} → {{ player.potential }}</span><small>{{ player.seasonStats.appearances }} {{ text('Einsätze', 'apps') }}</small></p>
@@ -63,7 +63,7 @@
     </div>
   } @else {
     <article class="card scout-form">
-      <h2>{{ text('SCOUT LOSSCHICKEN', 'DISPATCH A SCOUT') }}</h2>
+      <h2>{{ text('Scout losschicken', 'Dispatch a scout') }}</h2>
       <p class="lead">{{ text('Ein Scout bereist eine Region und liefert nach einigen Wochen genaue Berichte zu den größten Talenten einer Position.', 'A scout tours a region and after a few weeks delivers precise reports on the best talents for one position.') }}</p>
       <div class="form-row">
         <label>{{ text('Region', 'Region') }}
@@ -76,7 +76,7 @@
             @for (item of groups; track item) { <option [value]="item">{{ groupLabel(item) }}</option> }
           </select>
         </label>
-        <button type="button" class="btn btn--primary" (click)="sendScout()">{{ text('SCOUT SENDEN', 'SEND SCOUT') }} · {{ formatCoins(scoutCost) }}</button>
+        <button type="button" class="btn btn--primary" (click)="sendScout()">{{ text('Scout senden', 'Send scout') }} · {{ formatCoins(scoutCost) }}</button>
       </div>
     </article>
     @for (entry of assignments(); track entry.assignment.id) {
@@ -88,7 +88,7 @@
             <em>{{ rangeLabel(found.scouting.overall) }} · ↑ {{ found.scouting.potential ? rangeLabel(found.scouting.potential) : '?' }}</em>
           </div>
         }
-        @if (entry.assignment.delivered) { <a routerLink="/transfer" class="link">{{ text('ZUM TRANSFERMARKT', 'TO THE TRANSFER MARKET') }} ›</a> }
+        @if (entry.assignment.delivered) { <a routerLink="/transfer" class="link">{{ text('Zum Transfermarkt', 'To the transfer market') }} ›</a> }
       </article>
     } @empty { <p class="muted">{{ text('Noch keine Scout-Aufträge.', 'No scout assignments yet.') }}</p> }
   }

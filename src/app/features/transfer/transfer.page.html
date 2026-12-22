@@ -32,8 +32,8 @@
   </button>
   <section class="filter-deck fade-up" [class.mobile-open]="filtersOpen()" aria-label="Marktfilter">
     <label class="search-box"><span>⌕</span><input type="search" [placeholder]="'transfer.search' | t" [value]="search()" (input)="search.set($any($event.target).value)" /></label>
-    <select aria-label="Position" [value]="positionFilter()" (change)="positionFilter.set($any($event.target).value)">
-      @for (position of positions; track position) { <option [value]="position">{{ position }}</option> }
+    <select aria-label="Position" (change)="positionFilter.set($any($event.target).value)">
+      @for (position of positions; track position) { <option [value]="position" [selected]="position === positionFilter()">{{ position }}</option> }
     </select>
     <select aria-label="Maximalpreis" [value]="priceCap()" (change)="setPriceCap($any($event.target).value)">
       <option value="0">{{ 'transfer.price.all' | t }}</option>
@@ -107,7 +107,7 @@
           <app-radar-chart [attributes]="target.scouting.radar" [size]="190" />
           <div class="attribute-stack">
             @for (stat of target.scouting.keyAttributes; track stat.key; let i = $index) {
-              <div [class.best]="i < 2" [class.weak]="i === 2 && stat.value < 60"><span>{{ stat.key }}</span><b>{{ rangeLabel(stat.range) }}</b><i [style.width.%]="stat.value"></i></div>
+              <div [class.best]="i < 2" [class.weak]="i === 2 && stat.value < 60"><span>{{ attributeName(stat.key) }}</span><b>{{ rangeLabel(stat.range) }}</b><i [style.width.%]="stat.value"></i></div>
             }
           </div>
         </div>

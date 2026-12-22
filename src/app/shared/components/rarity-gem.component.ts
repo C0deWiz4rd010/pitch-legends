@@ -31,7 +31,7 @@ import { Player } from '../../models/player.model';
       width: 14px;
       height: 14px;
       color: #10131a;
-      font: 700 10px/1 var(--font-pixel, monospace);
+      font: 700 13px/1 var(--font-display);
       background: var(--rc);
       transform: rotate(45deg) scale(0.72);
       border: 1px solid color-mix(in srgb, var(--rc) 60%, #fff);

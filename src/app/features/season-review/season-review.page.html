@@ -1,15 +1,15 @@
 @if (review(); as r) {
   <section class="review fade-up">
     <header class="review-head">
-      <span>{{ text('SAISONABSCHLUSS', 'SEASON REVIEW') }}</span>
+      <span>{{ text('Saisonabschluss', 'Season review') }}</span>
       <h1>{{ text('Saison', 'Season') }} {{ r.season }}</h1>
-      @if (r.clubPromoted) { <p class="banner up">▲ {{ text('AUFSTIEG! Nächste Saison spielt dein Verein in der 1. Liga.', 'PROMOTED! Your club plays in the top flight next season.') }}</p> }
+      @if (r.clubPromoted) { <p class="banner up">▲ {{ text('Aufstieg! Nächste Saison spielt dein Verein in der 1. Liga.', 'Promoted! Your club plays in the top flight next season.') }}</p> }
       @if (r.clubRelegated) { <p class="banner down">▼ {{ text('Abstieg in die 2. Liga.', 'Relegated to the second division.') }}</p> }
     </header>
 
     <div class="review-grid">
       <article class="card champions">
-        <h2>{{ text('MEISTER & POKAL', 'CHAMPIONS & CUP') }}</h2>
+        <h2>{{ text('Meister & Pokal', 'Champions & cup') }}</h2>
         @for (league of r.leagues; track league.id) {
           @if (team(league.championId); as champion) {
             <div class="winner"><app-club-crest [team]="champion" [size]="44" /><span><small>{{ league.name }}</small><b>{{ champion.name }}</b></span><em>🏆</em></div>
@@ -26,7 +26,7 @@
       </article>
 
       <article class="card rpg-recap">
-        <h2>{{ text('RPG-RÜCKBLICK', 'RPG RECAP') }}</h2>
+        <h2>{{ text('RPG-Rückblick', 'RPG recap') }}</h2>
         @if (r.rpg.levelUps.length || r.rpg.evolutions.length) {
           <p class="facts-line"><b>{{ r.rpg.levelsGained }}</b> {{ text('Level gewonnen', 'levels gained') }} · <b>{{ r.rpg.evolutions.length }}</b> {{ text('Evolutionen', 'evolutions') }}@if (r.rpg.tamed) { · <b>{{ r.rpg.tamed }}</b> {{ text('Schwächen abtrainiert', 'drawbacks trained away') }} }</p>
           @if (r.rpg.topClimber; as climber) { <p>{{ text('Größter Aufsteiger', 'Biggest climber') }}: <b>{{ climber.name }}</b> (+{{ climber.levels }})</p> }
@@ -42,7 +42,7 @@
       </article>
 
       <article class="card club-season">
-        <h2>{{ text('DEIN VEREIN', 'YOUR CLUB') }}</h2>
+        <h2>{{ text('Dein Verein', 'Your club') }}</h2>
         <div class="facts">
           <p><small>{{ text('Platz', 'Position') }}</small><b>{{ r.position }}</b></p>
           <p><small>{{ text('Pokal', 'Cup') }}</small><b>{{ cupResult() }}</b></p>
@@ -59,13 +59,13 @@
 
       @if (r.development; as development) {
         <article class="card">
-          <h2>{{ text('VEREINSENTWICKLUNG', 'CLUB DEVELOPMENT') }}</h2>
+          <h2>{{ text('Vereinsentwicklung', 'Club development') }}</h2>
           <app-club-season-report [report]="development" />
         </article>
       }
 
       <article class="card awards">
-        <h2>{{ text('AUSZEICHNUNGEN', 'AWARDS') }}</h2>
+        <h2>{{ text('Auszeichnungen', 'Awards') }}</h2>
         @for (award of r.awards; track award.key) {
           <div class="award"><small>{{ awardLabel(award) }}</small><b>{{ award.playerName }}</b><span>{{ team(award.teamId)?.shortName }} · {{ awardValue(award) }}</span></div>
         }
@@ -80,7 +80,7 @@
 
     @if (r.board.sacked) {
       <article class="card sacked" role="alert">
-        <h2>{{ text('DER VORSTAND TRENNT SICH VON DIR', 'THE BOARD HAS DISMISSED YOU') }}</h2>
+        <h2>{{ text('Der Vorstand trennt sich von dir', 'The board has dismissed you') }}</h2>
         @if (team(offerId()); as offer) {
           <p>{{ text('Ein neues Angebot liegt vor:', 'A new offer is on the table:') }}</p>
           <div class="winner"><app-club-crest [team]="offer" [size]="44" /><span><small>{{ text('2. Liga', 'Division 2') }}</small><b>{{ offer.name }}</b></span></div>
@@ -89,9 +89,9 @@
     }
 
     <div class="actions">
-      <a routerLink="/league" class="btn btn--ghost">{{ text('TABELLEN ANSEHEN', 'VIEW TABLES') }}</a>
+      <a routerLink="/league" class="btn btn--ghost">{{ text('Tabellen ansehen', 'View tables') }}</a>
       <button type="button" class="btn btn--primary" (click)="start()">
-        {{ r.board.sacked ? text('ANGEBOT ANNEHMEN & NEUE SAISON', 'ACCEPT OFFER & START SEASON') : text('NEUE SAISON STARTEN', 'START NEXT SEASON') }}
+        {{ r.board.sacked ? text('Angebot annehmen & neue Saison', 'Accept offer & start season') : text('Neue Saison starten', 'Start next season') }}
       </button>
     </div>
   </section>
@@ -99,6 +99,6 @@
   <section class="review empty card">
     <h1>{{ text('Die Saison läuft noch', 'The season is still running') }}</h1>
     <p>{{ text('Der Saisonabschluss öffnet nach dem letzten Spieltag.', 'The season review opens after the final matchweek.') }}</p>
-    <a routerLink="/" class="btn btn--primary">{{ text('ZUR ZENTRALE', 'BACK TO HQ') }}</a>
+    <a routerLink="/" class="btn btn--primary">{{ text('Zur Zentrale', 'Back to HQ') }}</a>
   </section>
 }

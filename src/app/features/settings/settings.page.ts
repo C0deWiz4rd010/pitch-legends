@@ -35,9 +35,9 @@ export class SettingsPage {
 
   protected readonly difficulties: GameSettings['difficulty'][] = ['easy', 'normal', 'hard'];
   protected readonly graphicsLevels: { value: GraphicsQualityPref; de: string; en: string }[] = [
-    { value: 'auto', de: 'AUTO', en: 'AUTO' }, { value: 'high', de: 'HOCH', en: 'HIGH' }, { value: 'balanced', de: 'MITTEL', en: 'MEDIUM' }, { value: 'low', de: 'NIEDRIG', en: 'LOW' },
+    { value: 'auto', de: 'Auto', en: 'Auto' }, { value: 'high', de: 'Hoch', en: 'High' }, { value: 'balanced', de: 'Mittel', en: 'Medium' }, { value: 'low', de: 'Niedrig', en: 'Low' },
   ];
-  protected readonly frameCaps: { value: FrameCap; label: string }[] = [{ value: 0, label: 'AUTO' }, { value: 30, label: '30' }, { value: 60, label: '60' }];
+  protected readonly frameCaps: { value: FrameCap; label: string }[] = [{ value: 0, label: 'Auto' }, { value: 30, label: '30' }, { value: 60, label: '60' }];
   protected readonly renderScales = [0.6, 0.8, 1];
   protected readonly durations: GameSettings['matchDuration'][] = [3, 5, 8];
   protected readonly assistPresets: GameSettings['assistPreset'][] = ['assisted', 'balanced', 'manual'];

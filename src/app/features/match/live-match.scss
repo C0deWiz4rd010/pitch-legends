@@ -1,6 +1,5 @@
 /* The live match is a full game surface; management returns at half/full time. */
-:host(.live-match) { --font-display: 'IBM Plex Mono', monospace; }
-.arcade-badge { margin-left:10px; padding:4px 8px; background:#c8fc5f; color:#122920; border-radius:4px; font:800 11px system-ui; letter-spacing:.1em; }
+.arcade-badge { margin-left:10px; padding:4px 8px; background:#c8fc5f; color:#122920; border-radius:4px; font:800 11px system-ui; }
 .audio-panel { position:absolute; bottom:64px; right:16px; z-index:12; display:grid; gap:14px; width:min(300px,90vw); padding:20px; border:1px solid #91b3b855; border-radius:8px; background:#092536f5; color:#d8eee9; }
 .audio-panel label { display:flex; align-items:center; justify-content:space-between; gap:16px; font:12px system-ui; }
 .audio-panel input[type=range] { width:140px; accent-color:#c8fc5f; }
@@ -17,12 +16,12 @@
   :host(.live-match) .scoreboard::after { right:0; background:var(--sb-away,#ff7c8f); }
   :host(.live-match) .sb-score { gap:8px; }
   :host(.live-match) .sb-score span { min-width:38px; padding:2px 6px; border-radius:6px; background:#ffffff12; font:800 28px system-ui; color:#f6f8e9; text-align:center; font-variant-numeric:tabular-nums; }
-  :host(.live-match) .sb-score b { padding:4px 9px; border-radius:999px; background:#c8fc5f; color:#0b2418; font:800 11px system-ui; letter-spacing:.04em; white-space:nowrap; }
-  :host(.live-match) .sb-team { gap:7px; font:800 12px system-ui; letter-spacing:.06em; }
+  :host(.live-match) .sb-score b { padding:4px 9px; border-radius:999px; background:#c8fc5f; color:#0b2418; font:800 11px system-ui; white-space:nowrap; }
+  :host(.live-match) .sb-team { gap:7px; font:800 12px system-ui; }
   :host(.live-match) .crest.sm { border:0; box-shadow:none; width:30px; height:30px; }
   :host(.live-match) .match-toolbar { position:absolute; z-index:7; bottom:0; left:0; right:0; margin:0; padding:9px 16px; justify-content:safe center; flex-wrap:nowrap; overflow-x:auto; background:linear-gradient(transparent,#071a26f5 25%); gap:8px; }
   :host(.live-match) .match-toolbar button { flex-shrink:0; }
-  :host(.live-match) .match-toolbar button { box-shadow:none; border:1px solid #648a9280; border-radius:5px; background:#092536df; color:#d8eee9; min-height:34px; font:700 11px system-ui; padding:8px 12px; letter-spacing:.04em; }
+  :host(.live-match) .match-toolbar button { box-shadow:none; border:1px solid #648a9280; border-radius:5px; background:#092536df; color:#d8eee9; min-height:34px; font:700 11px system-ui; padding:8px 12px; }
   :host(.live-match) .match-toolbar button:hover { border-color:#c8fc5f; color:#c8fc5f; }
   /* Clear of the app header that overlaps the top of the full-height stage in the career view. */
   :host(.live-match) .intro-overlay { padding:64px 24px 24px; }

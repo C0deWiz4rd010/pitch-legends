@@ -1,19 +1,19 @@
 /** Maps a 0-99 rating to a themed color for badges and bars. */
 export function ratingColor(value: number): string {
-  if (value >= 85) return '#38e07b';
-  if (value >= 78) return '#86e06b';
-  if (value >= 70) return '#f5c542';
-  if (value >= 60) return '#f59e0b';
-  return '#f5455c';
+  if (value >= 85) return '#c8fc67';
+  if (value >= 78) return '#84e28d';
+  if (value >= 70) return '#ffd06b';
+  if (value >= 60) return '#ffab5e';
+  return '#ff7f8f';
 }
 
 /** Softer background tint for the same rating scale. */
 export function ratingTint(value: number): string {
-  if (value >= 85) return 'rgba(56, 224, 123, 0.16)';
-  if (value >= 78) return 'rgba(134, 224, 107, 0.16)';
-  if (value >= 70) return 'rgba(245, 197, 66, 0.16)';
-  if (value >= 60) return 'rgba(245, 158, 11, 0.16)';
-  return 'rgba(245, 69, 92, 0.16)';
+  if (value >= 85) return 'rgb(200 252 103 / 16%)';
+  if (value >= 78) return 'rgba(132, 226, 141, 0.16)';
+  if (value >= 70) return 'rgb(255 208 107 / 16%)';
+  if (value >= 60) return 'rgba(255, 171, 94, 0.16)';
+  return 'rgb(255 127 143 / 16%)';
 }
 
 export function moraleIcon(morale: number): string {
