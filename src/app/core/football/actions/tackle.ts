@@ -4,7 +4,10 @@ import { HK } from '../../rpg/effects';
 import { canUse } from '../../rpg/stat-block';
 import { ARCADE_MATCH_TUNING, MATCH_TUNING as T } from '../tuning';
 import type { ArcadeMatch } from '../../services/arcade-match';
+import { PendingTackle, TackleOutcome } from '../../../models/match.model';
+import { ACTION_CONTACT_TICKS } from '../action-timing';
 import { runningAlongside, shoulderCharge } from './duel';
+import { controlFoot } from './skill';
 
 export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
   const owner = m.owner();
@@ -16,7 +19,9 @@ export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
     if (distance(defender, owner) > 1.25) continue;
     const pressing = m.teamOf(defender.side).tactics.pressing;
     const press = pressing === 'gegenpress' ? 1.45 : pressing === 'high' ? 1.2 : 1;
-    if (m.rng.bool(dt * m.hook(defender, HK.pressTackle, 0.22 + m.stat(defender,'defending') / 115) * press)) {
+    // With the carrier's body in between there is only his legs to hit: the AI mostly waits for a better moment.
+    const covered = distance(defender, m.ball) > distance(defender, owner) + 0.1 ? T.tackle.behindCaution : 1;
+    if (m.rng.bool(dt * covered * m.hook(defender, HK.pressTackle, 0.22 + m.stat(defender,'defending') / 115) * press)) {
       // Running side by side with the carrier: a shoulder-to-shoulder duel instead of a tackle.
       if (runningAlongside(defender, owner)) { shoulderCharge(m, defender, owner); continue; }
       const slideChance = pressing === 'gegenpress' ? 0.08 : pressing === 'high' ? 0.04 : pressing === 'medium' ? 0.01 : 0.004;
@@ -25,64 +30,155 @@ export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
   }
 }
 
+/**
+ * Going in: the leg starts towards the place where the ball will be, the foot arrives ACTION_CONTACT_TICKS later. What happens
+ * then is decided by processTackles from where ball, leg and carrier are at that moment.
+ */
 export function attemptTackle(m: ArcadeMatch, actor: ArcadeActor, sliding: boolean): void {
   const owner = m.owner();
   if (!owner || owner.side === actor.side || actor.tackleCooldown > 0) return;
-  // The Kaiser slide: a clean, well-timed slide that reaches a little further.
-  const kaiser = sliding && canUse(m.statsOf(actor), 'kaiser-slide');
-  const reach = sliding ? (kaiser ? 2.55 : 2.25) : 1.45;
   const gap = distance(actor, owner);
-  // A slide can be started from further out: the lunge carries the player forward and, when short, leaves him on the floor.
-  if (gap > (sliding ? T.tackle.slideLungeReach : reach)) return;
+  // A tackle can be started from further out than the foot reaches: too early leaves the player short, and out of the play.
+  if (gap > (sliding ? T.tackle.slideLungeReach : T.tackle.standingLungeReach)) return;
   // The standing tackle of a player running beside the carrier is a shoulder charge.
   if (!sliding && runningAlongside(actor, owner)) { shoulderCharge(m, actor, owner); return; }
-  const wasJockeying = actor.action === 'jockey' || (m.isHumanControlled(actor) && m.previousInput.jockey);
+  const jockeyed = actor.action === 'jockey' || (m.isHumanControlled(actor) && m.previousInput.jockey);
+  const state = sliding ? 'slide' : 'standing-tackle';
   actor.tackleCooldown = sliding ? 1.15 : 0.45;
-  m.setAction(actor, sliding ? 'slide' : 'standing-tackle');
+  m.setAction(actor, state, true);
   // A keeper who has the ball in his own area is protected: going in on him is mostly a foul.
   if (m.football.keeperHold?.id === owner.player.id && m.inOwnPenaltyArea(owner) && m.rng.bool(0.8)) {
     m.callFoul(actor, owner, sliding, len2(actor.vx - owner.vx, actor.vy - owner.vy));
     return;
   }
-  if (sliding) {
-    const lunge = Math.max(gap, 0.1);
-    actor.vx = actor.vx * 0.4 + (owner.x - actor.x) / lunge * 5.5;
-    actor.vy = actor.vy * 0.4 + (owner.y - actor.y) / lunge * 5.5;
-  }
-  if (gap > reach) { m.startRecovery(actor, T.recovery.slideMissTicks); return; }
-  const relativeX = owner.x - actor.x;
-  const relativeY = owner.y - actor.y;
-  const approach = (relativeX * actor.facingX + relativeY * actor.facingY) / Math.max(0.1, len2(relativeX, relativeY));
+  const ticks = ACTION_CONTACT_TICKS[state] ?? 0;
+  // A good defender reads where the ball is going; a poor one kicks at where it was.
+  const read = ticks / 60 * clamp(0.35 + m.stat(actor, 'defending') / 150, 0.35, 1);
+  const lunge = sliding ? T.tackle.slideLunge : T.tackle.standingLunge;
+  const toX = m.ball.x + (owner.vx - actor.vx) * read - actor.x, toY = m.ball.y + (owner.vy - actor.vy) * read - actor.y;
+  const length = len2(toX, toY);
+  const aimX = length > 0.05 ? toX / length : actor.facingX, aimY = length > 0.05 ? toY / length : actor.facingY;
   const speed = len2(actor.vx - owner.vx, actor.vy - owner.vy);
-  // A carrier who is not sprinting, with the defender behind, shields the ball.
-  const behind = (-relativeX * owner.facingX - relativeY * owner.facingY) / Math.max(0.1, len2(relativeX, relativeY)) < -0.2;
-  const shieldingBase = behind && len2(owner.vx, owner.vy) < m.maxSpeed(owner, false) * 0.95 ? 0.12 * m.stat(owner,'physical') / 80 : 0;
-  // A carrier who actively shields (held button) is protected on top of that.
+  const keep = sliding ? 0.4 : 0.8;
+  actor.vx = actor.vx * keep + aimX * lunge;
+  actor.vy = actor.vy * keep + aimY * lunge;
+  if (sliding) { actor.facingX = aimX; actor.facingY = aimY; }
+  // Going in costs time whatever comes of it; winning the ball cuts it short.
+  m.startRecovery(actor, sliding ? T.recovery.slideMissTicks : T.recovery.tackleMissTicks);
+  (m.football.pendingTackles ??= []).push({
+    actorId: actor.player.id, startTick: m.tick, contactTick: m.tick + ticks, sliding, aimX, aimY, speed, ...(jockeyed && { jockeyed }),
+  });
+}
+
+/** Tackles whose foot arrives this tick. */
+export function processTackles(m: ArcadeMatch): void {
+  const pending = m.football.pendingTackles;
+  if (!pending?.length) return;
+  for (const tackle of [...pending]) {
+    if (m.tick < tackle.contactTick) continue;
+    pending.splice(pending.indexOf(tackle), 1);
+    const actor = m.actors.find((candidate) => candidate.player.id === tackle.actorId && candidate.active);
+    const owner = m.owner();
+    // Knocked over on the way, or the ball already belongs to a team-mate: the leg swings through without a result.
+    if (!actor || actor.action !== (tackle.sliding ? 'slide' : 'standing-tackle') || owner?.side === actor.side) continue;
+    const outcome = resolveContact(m, actor, owner, tackle);
+    m.football.lastTackle = { tick: m.tick, actorId: actor.player.id, outcome };
+    // A foul stops the game and clears whatever else was under way.
+    if (outcome === 'foul') return;
+  }
+}
+
+/** The five outcomes. No dice: the same positions, speeds and players always give the same result. */
+function resolveContact(m: ArcadeMatch, actor: ArcadeActor, owner: ArcadeActor | undefined, tackle: PendingTackle): TackleOutcome {
+  const { sliding, aimX, aimY, speed } = tackle;
+  const ball = m.ball;
+  const defending = m.stat(actor, 'defending');
+  // The Kaiser slide: a clean, well-timed slide that reaches a little further.
+  const kaiser = sliding && canUse(m.statsOf(actor), 'kaiser-slide');
+  const reach = (sliding ? T.tackle.slideReach : T.tackle.standingReach) + defending * T.tackle.reachPerDefending + (kaiser ? T.tackle.kaiserReach : 0);
+  const window = (sliding ? T.tackle.slideWindow : T.tackle.standingWindow) + defending * T.tackle.windowPerDefending;
+  const ballX = ball.x - actor.x, ballY = ball.y - actor.y;
+  const ballAlong = ballX * aimX + ballY * aimY, ballAcross = Math.abs(ballX * aimY - ballY * aimX);
+  const onBall = !tackle.evaded && ball.z < 0.65 && ballAlong > -0.2 && ballAlong <= reach && ballAcross <= window;
+
+  // The ball ran loose in the meantime: whoever gets a foot to it sends it on.
+  if (!owner) {
+    if (!onBall || !m.legalRestartTouch(actor)) return 'missed';
+    knockBall(m, actor, aimX * 5, aimY * 5, 0);
+    return 'poked';
+  }
+
+  const relativeX = owner.x - actor.x, relativeY = owner.y - actor.y, gap = Math.max(0.1, len2(relativeX, relativeY));
+  const manAlong = relativeX * aimX + relativeY * aimY, manAcross = Math.abs(relativeX * aimY - relativeY * aimX);
+  const manInPath = manAlong > 0 && manAlong - T.tackle.legWidth <= reach && manAcross <= T.tackle.legWidth + (sliding ? 0.12 : 0);
+  const manFirst = manInPath && manAlong < ballAlong - 0.05;
+  const approach = (relativeX * actor.facingX + relativeY * actor.facingY) / gap;
+  const behind = (-relativeX * owner.facingX - relativeY * owner.facingY) / gap < -0.2;
+
+  // A carrier who is not sprinting, with the defender behind, shields the ball; holding the button protects it on top of that.
+  const shieldingBase = behind && len2(owner.vx, owner.vy) < m.maxSpeed(owner, false) * 0.95 ? 0.12 * m.stat(owner, 'physical') / 80 : 0;
   const shielding = m.hook(owner, HK.shielding, shieldingBase + (m.isHumanControlled(owner) && m.previousInput.jockey ? 0.14 : 0));
-  const jockeyBonus = (!sliding && wasJockeying ? 0.06 : 0) + (actor.side === 'home' ? ARCADE_MATCH_TUNING.homeComposure * 0.3 : 0);
-  const winChance = clamp(m.hook(actor, HK.tackleWin, 0.28 + m.stat(actor,'defending') / 170 - m.stat(owner,'dribbling') / 260 + approach * 0.12 + (sliding ? 0.08 : 0) + (kaiser ? 0.05 : 0) - shielding + jockeyBonus), 0.12, 0.82);
-  const ballReach = distance(actor, m.ball) <= (sliding ? 1.9 : 1.15) && m.ball.z < .65;
-  if (ballReach && m.rng.bool(winChance)) {
-    if (!m.legalRestartTouch(actor)) return;
-    m.ball.ownerId = actor.player.id;
-    m.ball.lastTouch = actor.side;
-    m.ball.lastTouchPlayerId = actor.player.id;
-    m.ball.controlledTouch = 0;
-    actor.contact = {tick:m.tick,x:m.ball.x,y:m.ball.y,z:m.ball.z,kind:'foot',foot:'right'};
-    m.stats(actor.side).tacklesWon++;
-    m.recordRoleAction(actor, 'tacklesWon');
-    m.ratings[actor.player.id] = clamp((m.ratings[actor.player.id] ?? 6.5) + 0.09, 1, 10);
-    m.adjustRating(owner.player.id, -0.06);
-    m.startRecovery(actor, 6);
-    return;
+
+  if (onBall && !manFirst) {
+    const jockeyBonus = (!sliding && tackle.jockeyed ? 0.06 : 0) + (actor.side === 'home' ? ARCADE_MATCH_TUNING.homeComposure * 0.3 : 0);
+    const skill = clamp(m.hook(actor, HK.tackleWin, 0.28 + defending / 170 - m.stat(owner, 'dribbling') / 260 + approach * 0.12 + (sliding ? 0.08 : 0) + (kaiser ? 0.05 : 0) - shielding + jockeyBonus), 0.12, 0.82);
+    // How well the foot meets the ball: in the middle of the sweep, and not at full stretch.
+    const clean = (1 - ballAcross / window) * 0.6 + (1 - clamp(ballAlong / reach, 0, 1)) * 0.4;
+    const quality = skill + (clean - 0.5) * 0.5;
+    if (quality >= T.tackle.blocked) {
+      if (!m.legalRestartTouch(actor)) return 'missed';
+      if (quality >= (sliding && !kaiser ? T.tackle.slideWon : T.tackle.won)) {
+        touchBall(m, actor);
+        ball.ownerId = actor.player.id;
+        creditTackle(m, actor, owner);
+        m.startRecovery(actor, 6);
+        return 'won';
+      }
+      if (quality >= T.tackle.poked) {
+        // Past the carrier, on the side the ball already was.
+        const side = Math.sign(ballX * aimY - ballY * aimX) || 1;
+        const power = sliding ? 7 : 5;
+        knockBall(m, actor, aimX * power + aimY * side * power * 0.45, aimY * power - aimX * side * power * 0.45, sliding ? 1.2 : 0.4);
+        creditTackle(m, actor, owner);
+        m.startRecovery(owner, 8);
+        if (!sliding) m.startRecovery(actor, 10);
+        return 'poked';
+      }
+      // Both feet on the ball: it squirts out sideways, and neither has it.
+      const side = Math.sign(owner.facingX * aimY - owner.facingY * aimX) || 1;
+      knockBall(m, actor, -aimY * side * 3.2 + owner.vx * 0.3, aimX * side * 3.2 + owner.vy * 0.3, 1.4);
+      m.startRecovery(owner, 12);
+      if (!sliding) m.startRecovery(actor, 12);
+      return 'blocked';
+    }
   }
-  // A carrier who leans on a defender while shielding can give away a foul himself.
-  if (behind && shielding >= 0.2 && !sliding && m.rng.bool(0.035)) {
-    m.callFoul(owner, actor, false, 2.5);
-    return;
+
+  if (manInPath && !tackle.evaded) {
+    // A carrier who backs into the defender while shielding gives the foul away himself.
+    const backing = -(owner.vx * relativeX + owner.vy * relativeY) / gap;
+    if (behind && shielding >= 0.2 && !sliding && backing > 2.2) { m.callFoul(owner, actor, false, 2.5); return 'foul'; }
+    // The man before the ball: at walking pace the leg is simply held off, with speed or on the ground it takes him down.
+    if (sliding || speed > T.tackle.foulSpeed) { m.callFoul(actor, owner, sliding, speed); return 'foul'; }
   }
-  // Missing costs time: the player is out of the play for a moment.
-  m.startRecovery(actor, sliding ? T.recovery.slideMissTicks * 0.75 : T.recovery.tackleMissTicks);
-  const foulRisk = clamp((sliding ? 0.22 : 0.07) + speed * 0.018 + Math.max(0, -approach) * 0.12, 0.03, 0.68);
-  if (m.rng.bool(foulRisk)) m.callFoul(actor, owner, sliding, speed);
+  return 'missed';
+}
+
+function touchBall(m: ArcadeMatch, actor: ArcadeActor): void {
+  const ball = m.ball;
+  actor.contact = { tick: m.tick, x: ball.x, y: ball.y, z: ball.z, kind: 'foot', foot: controlFoot(m, actor) };
+  ball.lastTouch = actor.side;
+  ball.lastTouchPlayerId = actor.player.id;
+  ball.controlledTouch = 0;
+}
+
+function knockBall(m: ArcadeMatch, actor: ArcadeActor, vx: number, vy: number, vz: number): void {
+  touchBall(m, actor);
+  Object.assign(m.ball, { ownerId: null, vx, vy, vz, spin: 0, topspin: 0 });
+}
+
+function creditTackle(m: ArcadeMatch, actor: ArcadeActor, owner: ArcadeActor): void {
+  m.stats(actor.side).tacklesWon++;
+  m.recordRoleAction(actor, 'tacklesWon');
+  m.ratings[actor.player.id] = clamp((m.ratings[actor.player.id] ?? 6.5) + 0.09, 1, 10);
+  m.adjustRating(owner.player.id, -0.06);
 }

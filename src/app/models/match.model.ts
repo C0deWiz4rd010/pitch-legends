@@ -228,6 +228,26 @@ export interface PendingKick {
   curl?: number;
 }
 
+/** How a tackle ended: ball taken, poked loose, blocked between both feet, nothing touched, or the man instead of the ball. */
+export type TackleOutcome = 'won' | 'poked' | 'blocked' | 'missed' | 'foul';
+
+/** A tackle between the press and the moment the foot arrives: the leg goes where the ball was expected when it started. */
+export interface PendingTackle {
+  actorId: string;
+  startTick: number;
+  contactTick: number;
+  sliding: boolean;
+  /** Direction of the leg (unit vector on the pitch). */
+  aimX: number;
+  aimY: number;
+  /** How fast the two were closing in on each other before the lunge (m/s). */
+  speed: number;
+  /** The defender was containing the carrier before he went in. */
+  jockeyed?: boolean;
+  /** The carrier moved the ball away inside the wind-up. */
+  evaded?: boolean;
+}
+
 export interface MatchCommand extends Required<InputFrame> {
   aimX: number;
   aimY: number;
@@ -471,6 +491,9 @@ export interface MatchCheckpoint {
       recoveryUntil?: Record<string, number>;
       /** The kick between release and ball contact (wind-up); at most one, as only one player owns the ball. */
       pendingKick?: PendingKick | null;
+      /** Tackles whose foot has not arrived yet, and how the latest one ended. */
+      pendingTackles?: PendingTackle[];
+      lastTackle?: { tick: number; actorId: string; outcome: TackleOutcome };
       /** The release of a shoot press that only served as the timing tap of a finish is not a shot of its own. */
       ignoreRelease?: boolean;
       /** A team-mate sent on a run in behind (the "request run" button). */

@@ -72,7 +72,7 @@ describe('Goalkeeper 2.0', () => {
 
   it('keeps the ball for a moment after a catch and never longer than the limit', () => {
     let holds = 0, longest = 0, shortest = Infinity;
-    for (const seed of [11, 12, 13, 14]) {
+    for (const seed of [11, 12, 13, 14, 15, 16, 17, 18]) {
       const match = autoMatch(seed);
       let since: { id: string; tick: number } | null = null;
       for (let tick = 0; tick < 150_000 && !match.finished; tick++) {

@@ -64,7 +64,7 @@ import { inCrossingZone, cross, crossRunner, registerPass, selectReceiver, pass,
 import { shoot, shotValue, curlSign, blockShot, recordShotOnTarget } from '../football/actions/shot';
 import { executeFootballAction, scheduleKick, processPendingKick, performKick, cancelKick, feint } from '../football/actions/kick';
 import { tieOrder, tryBallControl } from '../football/actions/reception';
-import { resolvePressureTackles, attemptTackle } from '../football/actions/tackle';
+import { resolvePressureTackles, attemptTackle, processTackles } from '../football/actions/tackle';
 import { performSkill, tryAiSkill, dribbleFoot } from '../football/actions/skill';
 import { directDribbleTouch } from '../football/actions/dribble';
 import { tryHeader, headAtGoal, predictBall, tryAerialStrike, strikeAerial, defensiveHeader } from '../football/actions/aerial';
@@ -406,6 +406,9 @@ export class ArcadeMatch {
         this.moveActor(actor, 0, 0, false, safeDt);
       } else if ((actor.action === 'flying-header' || actor.action === 'bicycle-kick') && actionIsPlaying(actor.action, actor.actionStartedTick, this.tick)) {
         this.committedMove(actor, safeDt);
+      } else if (actor.action === 'slide' && this.ball.ownerId !== actor.player.id && actionIsPlaying('slide', actor.actionStartedTick, this.tick)) {
+        // On the ground there is no steering: the slide runs out in the direction it was started.
+        this.committedMove(actor, safeDt);
       } else if (keeperRush || supportPresser?.player.id === actor.player.id) {
         this.setAction(actor, keeperRush ? 'keeper-rush' : 'support-press');
         this.moveActor(actor, this.ball.x - actor.x, this.ball.y - actor.y, true, safeDt);
@@ -415,6 +418,7 @@ export class ArcadeMatch {
     this.resolvePlayerCollisions();
     if (input.request && !this.previousInput.request) this.requestRun();
     this.processPendingKick();
+    this.processTackles();
     this.handleActions(input, safeDt);
     this.resolvePressureTackles(safeDt);
     this.updateBall(safeDt, input);
@@ -534,6 +538,7 @@ export class ArcadeMatch {
     this.pendingOffsideTargetId = null;
     this.football.queuedAction = null;
     this.football.pendingKick = null;
+    this.football.pendingTackles = undefined;
     this.football.runRequest = null;
     this.football.oneTwoReturn = null;
     this.football.restartRelease = null;
@@ -1380,6 +1385,8 @@ export class ArcadeMatch {
   releaseBall(actor: ArcadeActor, vx: number, vy: number, vz: number, spin: number, topspin = 0, recoveryTicks = 7): void { return releaseBall(this, actor, vx, vy, vz, spin, topspin, recoveryTicks); }
 
   resolvePressureTackles(dt: number): void { return resolvePressureTackles(this, dt); }
+
+  processTackles(): void { return processTackles(this); }
 
   attemptTackle(actor: ArcadeActor, sliding: boolean): void { return attemptTackle(this, actor, sliding); }
 

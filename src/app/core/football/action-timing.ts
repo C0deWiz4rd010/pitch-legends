@@ -18,6 +18,7 @@ export const ACTION_DURATION_TICKS: Partial<Record<PlayerActionState, number>> =
  */
 export const ACTION_CONTACT_TICKS: Partial<Record<PlayerActionState, number>> = {
   pass: 3, 'through-pass': 3, lob: 4, shot: 5, 'low-shot': 5, 'finesse-shot': 5, 'chip-shot': 4,
+  'standing-tackle': 4, slide: 7,
   volley: 4, 'side-volley': 6, 'bicycle-kick': 10, 'flying-header': 12,
 };
 

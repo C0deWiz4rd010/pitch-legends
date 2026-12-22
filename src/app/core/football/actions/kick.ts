@@ -3,6 +3,7 @@ import { clamp } from '../../util';
 import { ACTION_CONTACT_TICKS } from '../action-timing';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, PITCH, distance } from '../match-types';
 import { MATCH_TUNING as T } from '../tuning';
+import { evadeTackles } from './skill';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
 /** A released human action: the kick is committed now and the ball is struck ACTION_CONTACT_TICKS later (the wind-up). */
@@ -84,6 +85,7 @@ export function cancelKick(m: ArcadeMatch, actor: ArcadeActor): void {
 export function feint(m: ArcadeMatch, actor: ArcadeActor): void {
   m.football.pendingKick = null;
   m.setAction(actor, 'fake-shot', true);
+  evadeTackles(m);
   m.startRecovery(actor, 8);
   for (const defender of m.actors) {
     if (!defender.active || defender.side === actor.side || defender.player.positionGroup === 'GK') continue;

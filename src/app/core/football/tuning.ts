@@ -80,8 +80,31 @@ export const MATCH_TUNING = {
     throwRange: 30,
   },
   tackle: {
-    /** How far away a slide may start. */
+    /** How far away a slide or a standing tackle may start; the foot may still fall short. */
     slideLungeReach: 3.2,
+    standingLungeReach: 2.1,
+    /** Forward push of the body when going in (m/s). */
+    slideLunge: 5.5,
+    standingLunge: 1.8,
+    /** Reach of the foot from the middle of the body without any defending, and what each point adds (metres). */
+    standingReach: 1.02,
+    slideReach: 1.72,
+    kaiserReach: 0.3,
+    reachPerDefending: 0.0036,
+    /** Half the width the foot sweeps, for a standing tackle and a slide, and what each point of defending adds. */
+    standingWindow: 0.3,
+    slideWindow: 0.42,
+    windowPerDefending: 0.003,
+    /** Quality needed to take the ball, to poke it away and to block it; a slide needs more to come away with the ball. */
+    won: 0.6,
+    slideWon: 0.74,
+    poked: 0.47,
+    blocked: 0.38,
+    /** Half the width of the carrier's legs, and the closing speed from which hitting them is a foul. */
+    legWidth: 0.3,
+    foulSpeed: 1.6,
+    /** How much less often the AI goes in when the carrier's body is between it and the ball. */
+    behindCaution: 0.75,
   },
   shot: {
     /** Assist levels with a timing finish: a second shoot press inside the wind-up cleans up the strike (off for the strongest assist). */

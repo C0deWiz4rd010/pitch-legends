@@ -38,7 +38,7 @@ describe('Presentation 2', () => {
     const { model, state } = figure();
     poseFootballer(model, state, 0, 1.0, true);
     const idle = pose(model);
-    Object.assign(state, { action: 'standing-tackle', actionStartedTick: 0 });
+    Object.assign(state, { action: 'stumble', actionStartedTick: 0 });
     poseFootballer(model, state, 5, 1.0, true);
     pose(model).forEach((q, i) => expect(q.angleTo(idle[i])).toBeLessThan(1e-6));
     poseFootballer(model, state, 6, 1.07, true);
@@ -46,7 +46,7 @@ describe('Presentation 2', () => {
     poseFootballer(model, state, 6, 1.3, true);
     const settled = pose(model);
     const fresh = figure();
-    Object.assign(fresh.state, { action: 'standing-tackle', actionStartedTick: 0 });
+    Object.assign(fresh.state, { action: 'stumble', actionStartedTick: 0 });
     poseFootballer(fresh.model, fresh.state, 6, 5, true);
     pose(fresh.model).forEach((q, i) => expect(q.angleTo(settled[i])).toBeLessThan(1e-5));
     expect(midway.some((q, i) => q.angleTo(idle[i]) > 1e-3 && q.angleTo(settled[i]) > 1e-3)).toBe(true);

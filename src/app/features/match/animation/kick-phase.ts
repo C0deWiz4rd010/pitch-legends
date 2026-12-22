@@ -65,6 +65,19 @@ export function fakeSwing(ticks: number, duration: number): number {
   return -easeOut(rise) * (1 - smooth(8, duration, ticks));
 }
 
+/**
+ * How far the tackling leg is out: a short lift (below 0) while the player goes in, 1 exactly when the foot arrives
+ * (`contact` ticks after the press), held for `hold` ticks and drawn back until the action is over.
+ */
+export function tackleReach(ticks: number, contact: number, duration: number, hold: number): number {
+  if (ticks <= 0 || ticks >= duration) return 0;
+  if (ticks < contact) {
+    const share = ticks / contact;
+    return share < 0.4 ? -0.3 * easeOut(share / 0.4) : -0.3 + 1.3 * smooth(0.4, 1, share);
+  }
+  return 1 - smooth(contact + hold, duration, ticks);
+}
+
 /** Length of the cross-fade into an action: short for kicks with a wind-up, so the swing is not smeared out by the blend. */
 export function blendSecondsFor(contactTicks: number | undefined, base = 0.14): number {
   return contactTicks && contactTicks > 0 ? Math.max(0.025, Math.min(base, contactTicks / 60 * 0.35)) : base;

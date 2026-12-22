@@ -11,6 +11,7 @@ export function setRestart(m: ArcadeMatch, phase: RuleState['phase'], side: Side
   m.teleportEpoch++;
   m.football.queuedAction = null;
   m.football.pendingKick = null;
+  m.football.pendingTackles = undefined;
   m.football.keeperHold = null;
   m.football.oneTwoReturn = null;
   m.applyPendingCards();
@@ -130,6 +131,7 @@ export function resetKickoff(m: ArcadeMatch, side: Side): void {
   m.football.restartRelease = null;
   m.football.queuedAction = null;
   m.football.pendingKick = null;
+  m.football.pendingTackles = undefined;
   m.football.keeperHold = null;
   m.football.runRequest = null;
   m.football.oneTwoReturn = null;

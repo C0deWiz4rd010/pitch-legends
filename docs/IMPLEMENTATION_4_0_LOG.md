@@ -16,3 +16,30 @@ Plan: [PITCH_LEGENDS_4_0_PLAN.md](PITCH_LEGENDS_4_0_PLAN.md)
 | Unentschieden / Heimsiege | 29,4 % / 43,2 % |
 | Fouls | 0,68 |
 | Gewonnene Tacklings | 1,61 |
+
+## B. Vergleichsszenen
+
+- `node tools/scene-capture.mjs <name> [szene ...]` stellt acht feste Szenen, rechnet sie Tick für Tick und fotografiert Spielkamera
+  und Nahaufnahme nach `tmp/scenes/<name>/` (Dev-Server auf Port 4200 nötig, immer stumm).
+- Ausgangslage bei 1600×900: 6–7 ms pro Bild, 49–78 Draw-Calls, 44.000–79.000 Dreiecke.
+
+## C. Zweikampf
+
+- Der Knopfdruck startet das Tackling, entschieden wird beim Fußkontakt: Stellungstackling nach 4, Grätsche nach 7 Ticks.
+- Ausschlaggebend sind Lage von Ball, Bein und Gegner sowie die Werte beider Spieler. Kein Zufall mehr, auch nicht im Schulterduell.
+  Ausnahme bleibt der Schutz des Torwarts mit Ball in der Hand (80 % Foul).
+- Ergebnisse: gewonnen, weggespitzelt, Pressball, verfehlt, Foul. Ein Foul ist es, wenn der Mann vor dem Ball getroffen wird.
+- Ein Trick oder eine Schussfinte während des Ausholens lässt das Tackling ins Leere laufen, auch direkt am Mann.
+- Der Kontaktfuß folgt der Ballseite. Eine Grätsche ist nicht mehr lenkbar. Zu frühes Tackling (bis 2,1 m) ist sichtbar und kostet Zeit;
+  vorher passierte beim Drücken nichts.
+- Checkpoint bleibt Version 2: Die neuen Felder sind optional, alte Zwischenstände laden weiter.
+
+| 500 Spiele | vorher | nachher |
+|---|---|---|
+| Tore | 2,41 | 2,60 |
+| Gewonnene Tacklings | 1,61 | 1,66 |
+| Fouls | 0,68 | 0,57 |
+| Unentschieden / Heimsiege | 29,4 / 43,2 % | 28,2 / 44,8 % |
+| Passquote | 68,3 % | 68,3 % |
+
+Das Zeitlimit von 600 ms pro Spiel verfehlt dieser Laptop auch mit dem alten Stand (654 ms alt, 660 ms neu, direkt verglichen).

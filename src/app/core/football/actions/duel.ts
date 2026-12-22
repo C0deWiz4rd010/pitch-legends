@@ -1,5 +1,6 @@
 import { clamp } from '../../util';
 import { ArcadeActor, len2 } from '../match-types';
+import { controlFoot } from './skill';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
 /** Closing speed (m/s) from which a collision between opponents can knock one of them off balance, and a hard one. */
@@ -69,7 +70,8 @@ export function resolveContacts(m: ArcadeMatch, contacts: readonly { a: ArcadeAc
 
 /**
  * A shoulder-to-shoulder duel in a running race for the ball. The heavier, steadier body wins it: the challenger takes the
- * ball, or bounces off and staggers. Going in from behind is a foul more often than not.
+ * ball, or bounces off and staggers. Going in from behind is a foul. The same two bodies in the same positions always end the
+ * same way.
  */
 export function shoulderCharge(m: ArcadeMatch, actor: ArcadeActor, carrier: ArcadeActor): void {
   actor.tackleCooldown = 0.6;
@@ -77,16 +79,16 @@ export function shoulderCharge(m: ArcadeMatch, actor: ArcadeActor, carrier: Arca
   const dx = carrier.x - actor.x, dy = carrier.y - actor.y, gap = len2(dx, dy) || 1;
   const speed = len2(carrier.vx, carrier.vy) || 1;
   const behind = (dx * carrier.vx + dy * carrier.vy) / (gap * speed) > 0.55;
-  if (behind && m.rng.bool(0.55)) { m.callFoul(actor, carrier, false, len2(actor.vx - carrier.vx, actor.vy - carrier.vy) + 2); return; }
+  if (behind) { m.callFoul(actor, carrier, false, len2(actor.vx - carrier.vx, actor.vy - carrier.vy) + 2); return; }
   const edge = heft(m, actor) - heft(m, carrier);
   const win = clamp(0.45 + edge * 0.9 + (m.stat(actor, 'defending') - m.stat(carrier, 'dribbling')) / 400, 0.15, 0.8);
-  if (m.rng.bool(win)) {
+  if (win >= 0.5) {
     if (!m.legalRestartTouch(actor)) return;
     m.ball.ownerId = actor.player.id;
     m.ball.lastTouch = actor.side;
     m.ball.lastTouchPlayerId = actor.player.id;
     m.ball.controlledTouch = 0;
-    actor.contact = { tick: m.tick, x: m.ball.x, y: m.ball.y, z: m.ball.z, kind: 'foot', foot: 'right' };
+    actor.contact = { tick: m.tick, x: m.ball.x, y: m.ball.y, z: m.ball.z, kind: 'foot', foot: controlFoot(m, actor) };
     m.stats(actor.side).tacklesWon++;
     m.recordRoleAction(actor, 'tacklesWon');
     // Shoved off it: a clear win puts the carrier off balance.
@@ -97,5 +99,4 @@ export function shoulderCharge(m: ArcadeMatch, actor: ArcadeActor, carrier: Arca
   // Bounced off: the challenger staggers away from the stronger man.
   if (edge < -0.2) knockDown(m, actor, false, -dx / gap, -dy / gap);
   else m.startRecovery(actor, 14);
-  if (m.rng.bool(0.04)) m.callFoul(actor, carrier, false, 3);
 }

@@ -14,7 +14,8 @@ export function performSkill(m: ArcadeMatch, actor: ArcadeActor, dx: number, dy:
   if (actor.skillCooldown > 0 || m.ball.ownerId !== actor.player.id) return;
   actor.skillCooldown = 0.75;
   const opponentGap = m.closestOpponent(actor);
-  if (opponentGap < 1.05) {
+  // Moving the ball inside the wind-up of a tackle beats that tackle; without one, a defender this close simply takes it.
+  if (!evadeTackles(m) && opponentGap < 1.05) {
     m.releaseBall(actor, actor.facingX * 4 + m.rng.float(-2, 2), actor.facingY * 4 + m.rng.float(-2, 2), 0.5, 0, 0, 0);
     m.setAction(actor, 'skill-failed');
     return;
@@ -51,6 +52,12 @@ export function performSkill(m: ArcadeMatch, actor: ArcadeActor, dx: number, dy:
     const gap = distance(opponent, actor);
     if (gap > 3.6) continue;
     // Each defender is beaten (or not) on his own: dribbling against defending, and whether he faces the carrier.
+    if (m.football.pendingTackles?.some((tackle) => tackle.evaded && tackle.actorId === opponent.player.id)) {
+      // He has already gone in: his weight is on the wrong foot, there is nothing left to read.
+      beaten = true;
+      opponent.tackleCooldown = Math.max(opponent.tackleCooldown, 0.2 + quality * 0.35);
+      continue;
+    }
     const facing = gap > 0.01 ? (opponent.facingX * (actor.x - opponent.x) + opponent.facingY * (actor.y - opponent.y)) / gap : 1;
     // The step-over talent: a rehearsed move that wrong-foots a little more often.
     const stepOver = canUse(m.statsOf(actor), 'step-over') ? 0.06 : 0;
@@ -71,6 +78,13 @@ export function performSkill(m: ArcadeMatch, actor: ArcadeActor, dx: number, dy:
     return;
   }
   if (beaten && m.anySignatureEvents) m.fireSignature('skillWon', actor, null);
+}
+
+/** A skill or feint of the carrier while a foot is on its way to the ball: that tackle goes into thin air. True if there was one. */
+export function evadeTackles(m: ArcadeMatch): boolean {
+  let any = false;
+  for (const tackle of m.football.pendingTackles ?? []) if (!tackle.evaded) any = tackle.evaded = true;
+  return any;
 }
 
 /** Good dribblers take a defender on when one closes down from the front. */

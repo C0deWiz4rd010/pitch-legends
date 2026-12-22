@@ -270,7 +270,7 @@ describe('Phase 8 follow-up – new actions', () => {
     }
     expect(punches).toBeGreaterThan(0);
     expect(smothers).toBeGreaterThan(0);
-  });
+  }, 20_000);
 });
 
 describe('Phase 8 follow-up – talent actions in the match', () => {

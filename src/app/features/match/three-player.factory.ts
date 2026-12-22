@@ -11,7 +11,7 @@ import { buildBody } from './player-body';
 import { PlayerStyle, createPlayerStyle } from '../../core/player-style';
 import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS } from '../../core/football/action-timing';
 import { advanceGait, GaitMemory, newGait, strideFor, turnStepAmount } from './animation/locomotion';
-import { blendSecondsFor, limpLoad } from './animation/kick-phase';
+import { blendSecondsFor, limpLoad, smooth, tackleReach } from './animation/kick-phase';
 import { poseBicycleKick, poseFakeShot, poseFlyingHeader, poseKeeperPunch, poseKeeperSmother, poseKick, poseWallJump } from './animation/action-poses';
 import { boneSlot, clipSet, ClipSet, sampleLocomotion, sampleSingle } from './animation/clip-store';
 import { KIT_PATTERN_ID, PlayerTraces, PrintCell, ShirtCrest, Surface, acquirePrint, createCompactFootballerMaterial, createFootballerMaterial } from './player-material';
@@ -612,6 +612,8 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
     const lateral = (lookAt.x - state.x) * state.facingY - (lookAt.y - state.y) * state.facingX;
     if (Math.abs(lateral) > 0.12 && Math.hypot(lookAt.x - state.x, lookAt.y - state.y) < 3) ballSide = lateral > 0 ? 'left' : 'right';
   }
+  // Once the tackling foot has met the ball that foot stays the working one, wherever the ball flies.
+  if ((state.action === 'standing-tackle' || state.action === 'slide') && state.contact?.kind === 'foot' && state.contact.foot && state.contact.tick >= state.actionStartedTick) ballSide = state.contact.foot;
   const ballOther = ballSide === 'right' ? 'left' : 'right';
   if (state.action === 'receive' || state.action === 'close-control' || state.action === 'ball-roll' || state.action === 'drag-back') {
     const envelope=Math.sin(Math.min(age/actionDuration,1)*Math.PI) ** 2;
@@ -654,14 +656,42 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
     j.head.rotation.x -= 0.12;
   }
   if (state.action === 'standing-tackle' && age < actionDuration) {
-    const extend = Math.sin(Math.min(age / actionDuration, 1) * Math.PI) ** 2;
-    j[`${ballSide}Thigh`].rotation.x = THREE.MathUtils.lerp(j[`${ballSide}Thigh`].rotation.x,-0.85,extend);
-    j[`${ballSide}Shin`].rotation.x = THREE.MathUtils.lerp(j[`${ballSide}Shin`].rotation.x,0.15,extend);
-    j.spine.rotation.x += 0.2 * extend;
+    // Lift, stab at the ball on the contact tick, and back: the standing leg gives, the arms go out for balance.
+    const reach = tackleReach(ticks, contactTicks, ACTION_DURATION_TICKS['standing-tackle'] ?? 20, 4);
+    const extend = Math.max(0, reach), lift = Math.max(0, -reach) / 0.3, turn = ballSide === 'right' ? 1 : -1;
+    const thigh = j[`${ballSide}Thigh`], shin = j[`${ballSide}Shin`];
+    thigh.rotation.x = THREE.MathUtils.lerp(thigh.rotation.x, -0.95, extend) + 0.3 * lift;
+    shin.rotation.x = THREE.MathUtils.lerp(shin.rotation.x, 0.12, extend) + 0.75 * lift;
+    j[`${ballSide}Foot`].rotation.y -= turn * 0.5 * extend;
+    j[`${ballOther}Thigh`].rotation.x = THREE.MathUtils.lerp(j[`${ballOther}Thigh`].rotation.x, -0.42, extend);
+    j[`${ballOther}Shin`].rotation.x = THREE.MathUtils.lerp(j[`${ballOther}Shin`].rotation.x, 0.85, extend);
+    j.hips.position.y -= 0.09 * extend;
+    j.spine.rotation.x += 0.26 * extend;
+    j.chest.rotation.y += turn * 0.22 * extend;
+    j.leftArm.rotation.z += 0.7 * extend; j.rightArm.rotation.z -= 0.7 * extend;
   }
-  if (state.action === 'slide' || state.action === 'injured') {
+  if (state.action === 'slide' && age < actionDuration) {
+    // Down on the hip of the folded leg by the time the foot arrives, along the ground, and up again at the end.
+    const duration = ACTION_DURATION_TICKS.slide ?? 38, turn = ballSide === 'right' ? 1 : -1;
+    const down = smooth(0, contactTicks, ticks) * (1 - smooth(duration - 13, duration, ticks));
+    const extend = Math.max(0, tackleReach(ticks, contactTicks, duration, duration - contactTicks - 14));
+    j.hips.position.y -= down * 0.68;
+    j.hips.rotation.x = -down * 0.92;
+    j.hips.rotation.z = turn * 0.3 * down;
+    j[`${ballSide}Thigh`].rotation.x = THREE.MathUtils.lerp(j[`${ballSide}Thigh`].rotation.x, -0.72, extend);
+    j[`${ballSide}Shin`].rotation.x = THREE.MathUtils.lerp(j[`${ballSide}Shin`].rotation.x, 0.06, extend);
+    j[`${ballOther}Thigh`].rotation.x = THREE.MathUtils.lerp(j[`${ballOther}Thigh`].rotation.x, -0.95, down);
+    j[`${ballOther}Shin`].rotation.x = THREE.MathUtils.lerp(j[`${ballOther}Shin`].rotation.x, 1.75, down);
+    j.spine.rotation.x += 0.38 * down;
+    j.head.rotation.x += 0.3 * down;
+    // One hand behind him on the turf, the other in the air.
+    j[`${ballOther}Arm`].rotation.x = THREE.MathUtils.lerp(j[`${ballOther}Arm`].rotation.x, 0.85, down);
+    j[`${ballOther}Arm`].rotation.z += turn * 0.55 * down;
+    j[`${ballSide}Arm`].rotation.z -= turn * 1.05 * down;
+  }
+  if (state.action === 'injured') {
     // Injured players go down, stay down and get up again before limping on.
-    const envelope = state.action === 'injured' ? Math.min(1, age / .35, Math.max(0, actionDuration - age) / .6) : Math.sin(Math.min(age / actionDuration, 1) * Math.PI) ** 2;
+    const envelope = Math.min(1, age / .35, Math.max(0, actionDuration - age) / .6);
     j.hips.position.y -= envelope * 0.62;
     j.hips.rotation.x = -envelope * 0.8;
     // The leg on the ball's side leads the slide, the other folds underneath.
