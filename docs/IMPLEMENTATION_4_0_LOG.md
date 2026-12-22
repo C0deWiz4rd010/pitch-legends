@@ -43,3 +43,11 @@ Plan: [PITCH_LEGENDS_4_0_PLAN.md](PITCH_LEGENDS_4_0_PLAN.md)
 | Passquote | 68,3 % | 68,3 % |
 
 Das Zeitlimit von 600 ms pro Spiel verfehlt dieser Laptop auch mit dem alten Stand (654 ms alt, 660 ms neu, direkt verglichen).
+
+## I. Pilotfigur (wartet auf Entscheidung)
+
+- `tools/blender/build_footballer.py` baut die Figur vollständig per Skript in Blender 4.5 LTS; kein fremder Körper, keine Lizenz nötig.
+- `node tools/pilot-viewer.mjs [--shots]` erzeugt die Vergleichsseite `tmp/pilot/index.html` und Bilder neben der heutigen Figur.
+- Nahmodell 24.957 Dreiecke (809 KB), Spielmodell 9.024 Dreiecke (298 KB; Ziel 9.000). Beide nutzen das heutige Skelett mit 16 Knochen,
+  den heutigen Stoff-Shader und den heutigen Trikotdruck; alle Posen des Spiels laufen unverändert.
+- Noch nicht im Spiel eingebaut: Vielfalt von Körper, Gesicht und Frisur, Mimik, Finger- und Zehenbewegung, 22 Figuren gleichzeitig.
