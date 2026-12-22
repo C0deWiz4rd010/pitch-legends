@@ -113,6 +113,8 @@ export interface ActiveShot {
   xG: number;
   targetY: number;
   checkedKeeper: boolean;
+  releasedTick?: number;
+  awaitingOnTarget?: true;
   /** The keeper's fixed form for this shot (0-1), drawn the first time he is in range. */
   keeperQuality?: number;
 }

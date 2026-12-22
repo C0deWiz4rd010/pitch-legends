@@ -57,7 +57,7 @@ import { resolveMatchKits } from '../../core/kit-visuals';
 import { contrastRatio, mixHex } from '../../core/visual-identity';
 import { ShotMapComponent } from '../../shared/components/shot-map.component';
 import { XgTimelineComponent } from '../../shared/components/xg-timeline.component';
-import type { ShotRecord } from '../../models/match.model';
+import type { FootballContact, ShotRecord } from '../../models/match.model';
 import { ARCADE_MATCH_TUNING, ArcadeMatch, FIELD_LENGTH, FIELD_WIDTH, MATCH_TICK, ShootoutPrompt } from '../../core/services/arcade-match';
 import { AudioService } from '../../core/services/audio.service';
 import { GraphicsPrefsService } from '../../core/services/graphics-prefs.service';
@@ -841,11 +841,17 @@ export class MatchPage implements OnDestroy {
         this.arcade.step(MATCH_TICK, command);
         this.challenge?.afterStep();
         this.currentRenderState = this.arcade.renderState(spare);
-        for(const actor of this.arcade.actors) if(actor.contact?.tick===this.arcade.tick) {
+        const ball = this.arcade.ball;
+        let lastContact: FootballContact | undefined;
+        for (const actor of this.arcade.actors) {
+          if (actor.contact?.tick !== this.arcade.tick) continue;
           if (actor.contact.directPass) this.lastDirectPassTick = this.arcade.tick;
-          // Placed on the pitch as the camera sees it: left to right along the pitch, flipped with the attack direction.
-          const pan=Math.max(-.7,Math.min(.7,(actor.contact.x-FIELD_LENGTH/2)/(FIELD_LENGTH/2)*this.arcade.currentAttackDirection*.7));
-          this.audio.contact(actor.contact,Math.hypot(this.arcade.ball.vx,this.arcade.ball.vy),pan);
+          if (!lastContact || actor.player.id === ball.lastTouchPlayerId) lastContact = actor.contact;
+        }
+        if (lastContact) {
+          // When two players touch the ball in a tick, the final contact controls the audible outcome.
+          const pan = Math.max(-0.7, Math.min(0.7, (lastContact.x - FIELD_LENGTH / 2) / (FIELD_LENGTH / 2) * this.arcade.currentAttackDirection * 0.7));
+          this.audio.contact(lastContact, Math.hypot(ball.vx, ball.vy), pan);
         }
         this.fixedAccumulator -= MATCH_TICK;
         steps++;

@@ -64,10 +64,10 @@ export function headAtGoal(m: ArcadeMatch, actor: ArcadeActor, aimInput: number,
   if (actor.contact) actor.contact.kind = 'head';
   m.setAction(actor, action);
   m.stats(actor.side).shots++;
-  if (Math.abs(targetY - FIELD_WIDTH / 2) <= GOAL_WIDTH / 2) m.stats(actor.side).shotsOnTarget++;
   m.stats(actor.side).xG = round(m.stats(actor.side).xG + headerXg, 2);
-  m.activeShot = { shooterId: actor.player.id, side: actor.side, xG: headerXg, targetY, checkedKeeper: false };
-  m.registerShotForSignatures(actor, headerXg);
+  m.activeShot = { shooterId: actor.player.id, side: actor.side, xG: headerXg, targetY, checkedKeeper: false,
+    releasedTick: m.tick, awaitingOnTarget: true };
+  m.registerShotForSignatures(actor, headerXg, 'header', goalDistance);
   m.football.queuedAction = null;
   m.events.push({ minute: m.footballMinute, type: 'shot', side: actor.side, playerId: actor.player.id, params: { player: playerName(actor.player), xG: round(headerXg, 2), distance: round(goalDistance, 1) } });
 }

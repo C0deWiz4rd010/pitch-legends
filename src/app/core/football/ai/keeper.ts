@@ -6,6 +6,7 @@ import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, PITCH, distance, len2 } from '.
 import { closestOpponentDistance } from '../pitch-analysis';
 import { HK } from '../../rpg/effects';
 import { MATCH_TUNING as T } from '../tuning';
+import { recordShotOnTarget } from '../actions/shot';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
 export function handlePostsAndKeeper(m: ArcadeMatch): void {
@@ -30,7 +31,9 @@ export function handlePostsAndKeeper(m: ArcadeMatch): void {
   if (shot) form = shot.keeperQuality ??= m.rng.next();
   const keeperLevel = m.aiLevel(keeper.side);
   const levelSkill = keeperLevel === 'hard' ? 0.04 : keeperLevel === 'easy' ? -0.05 : 0;
-  const effectiveReach = m.keeperReach(keeper) * clamp(T.keeper.reachBase + levelSkill + reaction * 0.3 + form * 0.3 - speed * 0.004, 0.45, 1);
+  const reacted = shot?.releasedTick === undefined || m.tick - shot.releasedTick >= 8;
+  const effectiveReach = m.keeperReach(keeper) * clamp(T.keeper.reachBase + levelSkill + reaction * 0.3 + form * 0.3 - speed * 0.004, 0.45, 1)
+    * (reacted ? 1 : 0.8);
   if (reachDistance > 0.4 && reachDistance > effectiveReach) return;
   if (!m.legalRestartTouch(keeper)) return;
   if (shot) shot.checkedKeeper = true;
@@ -42,7 +45,7 @@ export function handlePostsAndKeeper(m: ArcadeMatch): void {
   // Close to the body he holds most balls; at full stretch he still holds the slower ones instead of pushing everything away.
   const stretch = reachDistance < 1.15 ? 0 : T.keeper.stretchCatchCost;
   const catchBall = reachDistance < T.keeper.catchReach && m.rng.bool(clamp(0.45 + reaction * 0.5 - difficulty - stretch + (oneOnOne ? 0.06 : 0) - (crowd ? 0.2 : 0), stretch ? 0.03 : 0.15, 0.92));
-  if (shot && shot.side !== keeper.side) {
+  if (shot && shot.side !== keeper.side && recordShotOnTarget(m, true)) {
     m.stats(keeper.side).saves++;
     m.recordRoleAction(keeper, 'saves');
     m.addFocus(keeper.side, 4);
@@ -53,6 +56,7 @@ export function handlePostsAndKeeper(m: ArcadeMatch): void {
   m.ball.lastTouch = keeper.side;
   m.ball.lastTouchPlayerId = keeper.player.id;
   m.ball.controlledTouch = 0;
+  m.ball.spin = m.ball.topspin = 0;
   if (catchBall) {
     m.ball.ownerId = keeper.player.id;
     m.ball.vx = m.ball.vy = m.ball.vz = 0;

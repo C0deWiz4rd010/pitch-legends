@@ -11,7 +11,7 @@ import type { ArcadeMatch } from '../../services/arcade-match';
 
 export function inCrossingZone(m: ArcadeMatch, actor: ArcadeActor): boolean {
   const goalDistance = m.attackDirection(actor.side) > 0 ? FIELD_LENGTH - actor.x : actor.x;
-  return goalDistance < 34 && Math.abs(actor.y - FIELD_WIDTH / 2) > 13;
+  return goalDistance < 34 * FIELD_LENGTH / 105 && Math.abs(actor.y - FIELD_WIDTH / 2) > 13 * FIELD_WIDTH / 68;
 }
 
 /** Delivery to the best-placed runner in the box, timed to arrive at head height (high) or at the feet (driven). */
@@ -59,10 +59,13 @@ export function crossRunner(m: ArcadeMatch, actor: ArcadeActor, aimX: number, ai
   const aim = len2(aimX, aimY);
   const stick = aim > 0.35;
   const cutBack = stick && aimX * direction < -0.4;
+  const depthScale = FIELD_LENGTH / 105;
+  const widthScale = FIELD_WIDTH / 68;
   return m.actors
     .filter(candidate => candidate.active && candidate.side === actor.side && candidate.player.id !== actor.player.id
-      && candidate.player.positionGroup !== 'GK' && Math.abs(candidate.y - FIELD_WIDTH / 2) < 17
-      && (cutBack ? Math.abs(goalX - candidate.x) > 9 && Math.abs(goalX - candidate.x) < 30 : Math.abs(goalX - candidate.x) < 18))
+      && candidate.player.positionGroup !== 'GK' && Math.abs(candidate.y - FIELD_WIDTH / 2) < 17 * widthScale
+      && (cutBack ? Math.abs(goalX - candidate.x) > 9 * depthScale && Math.abs(goalX - candidate.x) < 30 * depthScale
+        : Math.abs(goalX - candidate.x) < 18 * depthScale))
     .map(candidate => {
       const launch = human ? crossLaunch(m.ball, candidate, driven, power) : undefined;
       const dx = launch?.dx ?? candidate.x - actor.x, dy = launch?.dy ?? candidate.y - actor.y;

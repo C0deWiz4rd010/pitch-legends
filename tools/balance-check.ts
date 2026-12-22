@@ -24,6 +24,7 @@ let xG = 0;
 let offsides = 0;
 let shotDistance = 0;
 let recordedShots = 0;
+const shotBreakdown: Record<string, { attempts: number; goals: number; xG: number }> = {};
 
 for (let index = 0; index < count; index++) {
   const config: MatchConfig = {
@@ -33,6 +34,14 @@ for (let index = 0; index < count; index++) {
     camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true },
   };
   const result = new ArcadeMatch(home, away, config).result();
+  for (const shot of result.shots ?? []) {
+    if (shot.distance === undefined || !shot.kind) continue;
+    const range = shot.distance < 12 ? 'close' : shot.distance < 24 ? 'mid' : 'long';
+    const group = shotBreakdown[`${shot.kind}/${range}`] ??= { attempts: 0, goals: 0, xG: 0 };
+    group.attempts++;
+    if (shot.goal) group.goals++;
+    group.xG += shot.xG;
+  }
   for (const event of result.events) if (event.type === 'shot' && typeof event.params?.['distance'] === 'number') { shotDistance += event.params['distance']; recordedShots++; }
   onTarget += result.homeStats.shotsOnTarget + result.awayStats.shotsOnTarget;
   saves += result.homeStats.saves + result.awayStats.saves;
@@ -67,6 +76,8 @@ const report = {
 };
 
 console.log(JSON.stringify(report, null, 2));
+for (const group of Object.values(shotBreakdown)) group.xG = round(group.xG);
+console.log(JSON.stringify({ shotBreakdown }, null, 2));
 
 // Tactic telemetry: the sliders must visibly move the team. Same squad, the home side changes one slider; the figures are
 // sampled every half second over a few short matches. High pressing must close the ball carrier down sooner and push the

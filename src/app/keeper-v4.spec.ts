@@ -43,9 +43,36 @@ describe('Goalkeeper 2.0', () => {
     expect(out.x).toBeLessThan(ball.x);
   });
 
+  it('reads curl after the release while a shot is still reachable', () => {
+    const match = autoMatch(3);
+    const keeper = match.actors.find(actor => actor.side === 'home' && actor.player.positionGroup === 'GK')!;
+    Object.assign(keeper, { x: 2, y: FIELD_WIDTH / 2, action: 'keeper-ready' });
+    const shot = { shooterId: 'x', side: 'away' as const, xG: 0.1, targetY: 34, checkedKeeper: false, releasedTick: 100 };
+    const ball = { ...match.ball, ownerId: null, x: 9, y: 35, z: 0.9, vx: -20, vy: 2, vz: 1.2, spin: -6 };
+    expect(keeperDiveTarget(keeper, ball, shot, 80, false, 102)).toBeNull();
+    const curled = keeperDiveTarget(keeper, ball, shot, 80, false, 120);
+    const straight = keeperDiveTarget(keeper, { ...ball, spin: 0 }, shot, 80, false, 120);
+    expect(curled?.y).toBeGreaterThan(straight!.y + 0.2);
+  });
+
+  it('counts a hand contact as a save only if the untouched flight would enter the goal', () => {
+    for (const vy of [0, 20]) {
+      const match = autoMatch(4);
+      const keeper = match.actors.find(actor => actor.side === 'home' && actor.player.positionGroup === 'GK')!;
+      Object.assign(keeper, { x: 4, y: FIELD_WIDTH / 2, action: 'keeper-ready' });
+      match.rule.phase = 'playing';
+      match.activeShot = { shooterId: 'x', side: 'away', xG: 0.1, targetY: 34, checkedKeeper: false, awaitingOnTarget: true };
+      Object.assign(match.ball, { x: 4.2, y: keeper.y, z: 0.5, vx: -18, vy, vz: 0, controlledTouch: 0.4 });
+      match.handlePostsAndKeeper();
+      expect(keeper.contact?.kind).toBe('hand');
+      expect(match.awayStats.shotsOnTarget).toBe(vy === 0 ? 1 : 0);
+      expect(match.homeStats.saves).toBe(vy === 0 ? 1 : 0);
+    }
+  });
+
   it('keeps the ball for a moment after a catch and never longer than the limit', () => {
     let holds = 0, longest = 0, shortest = Infinity;
-    for (const seed of [11, 12, 13]) {
+    for (const seed of [11, 12, 13, 14]) {
       const match = autoMatch(seed);
       let since: { id: string; tick: number } | null = null;
       for (let tick = 0; tick < 150_000 && !match.finished; tick++) {

@@ -37,7 +37,8 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
     // Phase H balance: a little more willing to shoot (about 11 shots per team instead of 9), see the wider shot dispersion.
     const style = attackStyle(actor);
     // A driven striker pulls the trigger earlier, a team player waits for the better chance.
-    const shotThreshold = (level === 'easy' ? .16 : level === 'hard' ? .09 : .098) + style.shotBias;
+    const distanceCost = clamp((goalDistance / FIELD_LENGTH * 105 - 20) * 0.0028, 0, 0.042);
+    const shotThreshold = (level === 'easy' ? .16 : level === 'hard' ? .09 : .098) + style.shotBias + distanceCost;
     const captain = team.tactics.captainId === actor.player.id;
     const patience = team.tactics.tempo === 'slow' ? .16 : team.tactics.tempo === 'fast' ? .40 : .26;
     if (actor.player.positionGroup === 'GK') {
@@ -61,7 +62,7 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
       if (pressured || passes || (shotValue >= shotThreshold && goalDistance < shotRange)) {
         const cutback = option && goalDistance < 16 * FIELD_LENGTH / 105
           && (actor.x - option.target.x) * direction > 1 && Math.abs(option.target.y - FIELD_WIDTH / 2) < FIELD_WIDTH * 0.19;
-        const cross = !cutback && goalDistance < 26 && Math.abs(actor.y-FIELD_WIDTH/2) > Math.min(16, FIELD_WIDTH/4);
+        const cross = !cutback && goalDistance < 26 * FIELD_LENGTH / 105 && Math.abs(actor.y-FIELD_WIDTH/2) > Math.min(16, FIELD_WIDTH/4);
         if (cross) {
           const driven = m.rng.bool(.3);
           if (m.crossRunner(actor, 0, 0)) {
@@ -100,7 +101,8 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
     // Without the ball there is nothing left to hold (a whistle or a lost ball ends it).
     if (m.football.keeperHold?.id === actor.player.id) m.football.keeperHold = null;
     const claim = keeperClaimTarget(m, actor, direction);
-    const intent = claim ? { action: 'keeper-rush' as const, ...claim } : keeperPositionIntent(actor, m.ball, !!owner, direction, keeperIsAlone(m, actor, owner, direction));
+    const intent = claim ? { action: 'keeper-rush' as const, ...claim } : keeperPositionIntent(actor, m.ball, !!owner, direction,
+      keeperIsAlone(m, actor, owner, direction), m.config.weather !== 'clear');
     m.setAction(actor, intent.action);
     actor.intentX = intent.x;
     actor.intentY = intent.y;

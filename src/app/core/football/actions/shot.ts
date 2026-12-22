@@ -2,8 +2,9 @@ import { playerName } from '../../ratings';
 import { clamp, round } from '../../util';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, GOAL_HEIGHT, GOAL_WIDTH, distance, len2 } from '../match-types';
 import { HK } from '../../rpg/effects';
-import { shotAngleQuality, shotXg } from '../xg';
+import { goalAngleQuality, shotXg } from '../xg';
 import { MATCH_TUNING as T } from '../tuning';
+import { BALL_RADIUS, ballAtX } from '../ball-physics';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
 /** `accuracy` scales the strike's errors: below 1 for a timed finish, above 1 for an acrobatic one. */
@@ -14,18 +15,20 @@ export function shoot(m: ArcadeMatch, actor: ArcadeActor, power: number, aimX: n
   const goalCentre = FIELD_WIDTH / 2;
   const inputZone = clamp(aimY, -1, 1) * (GOAL_WIDTH * 0.43);
   const distanceToGoal = len2(goalX - actor.x, goalCentre - actor.y);
-  const angleQuality = shotAngleQuality(actor.y - goalCentre, FIELD_WIDTH);
   const pressure = clamp((5 - m.closestOpponent(actor)) / 5, 0, 1);
-  const balance = clamp(1 - len2(actor.vx, actor.vy) / 18, 0.35, 1);
-  const shotLateral = direction * (goalCentre - actor.y);
-  const weakFoot = actor.player.foot === 'Both' ? 0 : actor.player.foot === 'Right' === (shotLateral < 0) ? 0.07 : 0;
+  const shotLateral = actor.facingX * (goalCentre + inputZone - actor.y) - actor.facingY * (goalX - actor.x);
+  const plant = clamp((actor.facingX * (goalX - actor.x) + actor.facingY * (goalCentre - actor.y)) / Math.max(1, distanceToGoal), -1, 1);
+  const balance = clamp(1 - len2(actor.vx, actor.vy) / 24 - (1 - plant) * 0.15, 0.35, 1);
+  const weakFoot = (actor.player.foot === 'Right' && shotLateral < -1) || (actor.player.foot === 'Left' && shotLateral > 1) ? 0.18 : 0;
   const fatigue = actor.stamina < 30 ? (30 - actor.stamina) / 120 : 0;
   // Striking a bouncing or dropping ball (volley) and hitting it with full force are both harder to place.
   const volley = forceVolley || m.ball.z > 0.35;
-  const techniqueFactor = (driven ? 1.3 : 1) * (volley ? 1.2 : 1) * accuracy;
+  const placedFinish = low && distanceToGoal < 16 * FIELD_LENGTH / 105 && pressure < 0.45;
+  const techniqueFactor = (driven ? 1.3 : placedFinish ? 0.76 : low ? 0.88 : 1) * (volley ? 1.2 : 1) * accuracy;
   const baseError = m.hook(actor, HK.shotError, ((100 - m.stat(actor,'shooting')) / 100 * 2.15 + pressure * 1.35 + (1 - balance) * 0.9 + weakFoot + fatigue + Math.max(0, distanceToGoal - 20) * 0.15) * techniqueFactor);
-  const assistFactor = T.shot.assistError[m.config.assist];
-  const manual = m.isHumanControlled(actor) && m.config.assist === 'manual';
+  const human = m.isHumanControlled(actor);
+  const assistFactor = T.shot.assistError[human ? m.config.assist : 'balanced'];
+  const manual = human && m.config.assist === 'manual';
   const manualX = Math.abs(aimX) > 0.04 ? aimX : direction * 0.04;
   const aimedY = manual ? actor.y + aimY / manualX * (goalX - actor.x) : goalCentre + inputZone;
   // Shot dispersion uses a real standard deviation (× 2.4 since Phase H: about 55 % on target); the general generator's
@@ -40,7 +43,8 @@ export function shoot(m: ArcadeMatch, actor: ArcadeActor, power: number, aimX: n
   const dy = launchY - actor.y;
   const length = len2(dx, dy) || 1;
   const speed = m.hook(actor, HK.shotPower, 19 + power * 14 + m.stat(actor,'shooting') * 0.035 + (driven ? 6 : 0) + (volley ? 2 : 0));
-  const xG = shotXg(distanceToGoal, actor.y - goalCentre, m.stat(actor,'shooting'), pressure, false, FIELD_WIDTH);
+  const aperture = goalAngleQuality(Math.abs(goalX - actor.x), actor.y - goalCentre, GOAL_WIDTH);
+  const xG = shotXg(distanceToGoal, actor.y - goalCentre, m.stat(actor,'shooting'), pressure, false, FIELD_WIDTH, aperture);
   const stats = m.stats(actor.side);
   stats.shots++;
   stats.xG = round(stats.xG + xG, 2);
@@ -50,10 +54,10 @@ export function shoot(m: ArcadeMatch, actor: ArcadeActor, power: number, aimX: n
   const heightSpread = chip ? 0 : low ? 0.2 : (0.55 + power * 0.75 + (100 - m.stat(actor,'shooting')) / 100 * 0.9 + pressure * 0.4) * techniqueFactor * (finesse ? 0.8 : 1);
   const heightError = heightSpread ? m.rng.normal(power * 0.35, heightSpread) : 0;
   const vz = baseVz + heightError / Math.max(0.2, flightTime);
-  const heightAtGoal = m.ball.z + vz * flightTime - 4.905 * flightTime * flightTime;
-  if (Math.abs(targetY - goalCentre) <= GOAL_WIDTH / 2 && heightAtGoal <= GOAL_HEIGHT) stats.shotsOnTarget++;
-  m.activeShot = { shooterId: actor.player.id, side: actor.side, xG, targetY, checkedKeeper: false };
-  m.registerShotForSignatures(actor, xG);
+  m.activeShot = { shooterId: actor.player.id, side: actor.side, xG, targetY, checkedKeeper: false,
+    releasedTick: m.tick, awaitingOnTarget: true };
+  const kind = volley ? 'volley' : chip ? 'chip' : driven ? 'power' : finesse ? 'finesse' : low ? 'placed' : 'normal';
+  m.registerShotForSignatures(actor, xG, kind, distanceToGoal);
   m.intendedReceiverId = null;
   // Driven and hard shots carry topspin (they dip); chips carry backspin (they float and check up).
   const topspin = chip ? -3 : driven ? 4 : power > 0.7 && !finesse ? 1.5 : 0;
@@ -63,25 +67,47 @@ export function shoot(m: ArcadeMatch, actor: ArcadeActor, power: number, aimX: n
   m.events.push({ minute: m.footballMinute, type: 'shot', side: actor.side, playerId: actor.player.id, params: { player: playerName(actor.player), xG, distance: round(distanceToGoal,1) } });
 }
 
+/** Count a confirmed goal or a keeper contact that prevents the free ball from crossing inside the goal. */
+export function recordShotOnTarget(m: ArcadeMatch, keeperContact: boolean): boolean {
+  const shot = m.activeShot;
+  if (!shot) return false;
+  if (!shot.awaitingOnTarget) return true;
+  if (keeperContact) {
+    const direction = m.attackDirection(shot.side);
+    const goalX = direction > 0 ? FIELD_LENGTH + BALL_RADIUS : -BALL_RADIUS;
+    const crossing = ballAtX(m.ball, goalX, m.config.weather !== 'clear', 3);
+    if (!crossing || Math.abs(crossing.y - FIELD_WIDTH / 2) > GOAL_WIDTH / 2 - BALL_RADIUS || crossing.z > GOAL_HEIGHT - BALL_RADIUS) return false;
+  }
+  m.stats(shot.side).shotsOnTarget++;
+  delete shot.awaitingOnTarget;
+  return true;
+}
+
 /** Expected value of shooting now: chance quality, blocked lanes and a keeper caught off the line. */
 export function shotValue(m: ArcadeMatch, actor: ArcadeActor): number {
   const direction = m.attackDirection(actor.side);
   const goalX = direction > 0 ? FIELD_LENGTH : 0;
   const goalDistance = Math.abs(goalX - actor.x);
   const pressure = clamp((5 - m.closestOpponent(actor)) / 5, 0, 1);
-  const xG = shotXg(goalDistance, actor.y - FIELD_WIDTH / 2, m.stat(actor,'shooting'), pressure, false, FIELD_WIDTH);
-  const goal = { x: goalX, y: FIELD_WIDTH / 2 };
+  const lateral = actor.y - FIELD_WIDTH / 2;
+  const xG = shotXg(goalDistance, lateral, m.stat(actor,'shooting'), pressure, false, FIELD_WIDTH, goalAngleQuality(goalDistance, lateral, GOAL_WIDTH));
+  const blockers = shotLaneBlockers(m, actor, goalX, FIELD_WIDTH / 2);
+  const keeper = m.actors.find(other => other.active && other.side !== actor.side && other.player.positionGroup === 'GK');
+  const offLine = keeper ? clamp(Math.abs(keeper.y - (FIELD_WIDTH / 2 + (actor.y - FIELD_WIDTH / 2) * 0.12)) / 3, 0, 1) : 1;
+  return xG * Math.pow(0.4, blockers) * (1 + offLine * 0.35);
+}
+
+export function shotLaneBlockers(m: ArcadeMatch, actor: ArcadeActor, goalX: number, targetY: number): number {
+  const dx = goalX - actor.x, dy = targetY - actor.y;
+  const length2 = dx * dx + dy * dy || 1;
   let blockers = 0;
   for (const other of m.actors) {
     if (!other.active || other.side === actor.side || other.player.positionGroup === 'GK') continue;
-    const dx = goal.x - actor.x, dy = goal.y - actor.y, length2 = dx * dx + dy * dy || 1;
     const t = ((other.x - actor.x) * dx + (other.y - actor.y) * dy) / length2;
     if (t <= 0 || t >= 1) continue;
     if (len2(other.x - (actor.x + dx * t), other.y - (actor.y + dy * t)) < 1.3) blockers++;
   }
-  const keeper = m.actors.find(other => other.active && other.side !== actor.side && other.player.positionGroup === 'GK');
-  const offLine = keeper ? clamp(Math.abs(keeper.y - (FIELD_WIDTH / 2 + (actor.y - FIELD_WIDTH / 2) * 0.12)) / 3, 0, 1) : 1;
-  return xG * Math.pow(0.4, blockers) * (1 + offLine * 0.35);
+  return blockers;
 }
 
 /** +1 curls to the left of the travel direction (right foot), -1 to the right (left foot). */

@@ -2,6 +2,7 @@ import { clamp } from '../../util';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, distance } from '../match-types';
 import type { PlayerPersonality } from '../../../models/player.model';
 import type { ArcadeMatch } from '../../services/arcade-match';
+import { shotLaneBlockers } from '../actions/shot';
 
 /** How a player's character colours his attacking decisions. Neutral is 0 everywhere. */
 export interface AttackStyle {
@@ -56,9 +57,11 @@ export function planShot(m: ArcadeMatch, actor: ArcadeActor, goalDistance: numbe
   // Gaps between the keeper's reach and each post; the shot goes for the bigger one, a little inside the post.
   const low = centre - half, high = centre + half;
   const gapLow = clamp(seenY - reach - low, 0, GOAL_WIDTH), gapHigh = clamp(high - (seenY + reach), 0, GOAL_WIDTH);
-  const side = gapHigh >= gapLow ? 1 : -1;
-  const gap = Math.max(gapLow, gapHigh);
-  const target = side > 0 ? high - Math.min(gap, 2.2) * 0.42 : low + Math.min(gap, 2.2) * 0.42;
+  const nearLow = low + Math.min(gapLow, 2.2) * 0.42;
+  const nearHigh = high - Math.min(gapHigh, 2.2) * 0.42;
+  const lowScore = gapLow - shotLaneBlockers(m, actor, goalX, nearLow) * 1.35;
+  const highScore = gapHigh - shotLaneBlockers(m, actor, goalX, nearHigh) * 1.35;
+  const target = highScore >= lowScore ? nearHigh : nearLow;
   const level = m.aiLevel(actor.side);
   const noise = level === 'easy' ? 0.34 : level === 'hard' ? 0.12 : 0.2;
   const aimY = clamp((target - centre) / (GOAL_WIDTH * 0.43) + m.rng.float(-noise, noise), -1, 1);

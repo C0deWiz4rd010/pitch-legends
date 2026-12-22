@@ -61,7 +61,7 @@ import { shotAngleQuality, shotXg } from '../football/xg';
 import { ARCADE_MATCH_TUNING, MATCH_TUNING as T } from '../football/tuning';
 
 import { inCrossingZone, cross, crossRunner, registerPass, selectReceiver, pass, releaseBall } from '../football/actions/pass';
-import { shoot, shotValue, curlSign, blockShot } from '../football/actions/shot';
+import { shoot, shotValue, curlSign, blockShot, recordShotOnTarget } from '../football/actions/shot';
 import { executeFootballAction, scheduleKick, processPendingKick, performKick, cancelKick, feint } from '../football/actions/kick';
 import { tieOrder, tryBallControl } from '../football/actions/reception';
 import { resolvePressureTackles, attemptTackle } from '../football/actions/tackle';
@@ -1186,7 +1186,7 @@ export class ArcadeMatch {
 
   moveAi(actor: ArcadeActor, dt: number): void {
     if(actor.player.positionGroup==='GK') {
-      const dive=keeperDiveTarget(actor,this.ball,this.activeShot,this.stat(actor,'goalkeeping'));
+      const dive=keeperDiveTarget(actor,this.ball,this.activeShot,this.stat(actor,'goalkeeping'),this.config.weather !== 'clear',this.tick);
       if(dive) {
         this.setAction(actor,'keeper-dive');
         actor.actionTarget=dive;
@@ -1416,11 +1416,12 @@ export class ArcadeMatch {
   updateBall(dt: number, input = this.previousInput): void {
     const owner = this.owner();
     this.ball.controlledTouch += dt;
-    if(owner?.player.positionGroup==='GK' && owner.action==='keeper-catch') {
+    if(owner?.player.positionGroup==='GK' && (this.football.keeperHold?.id === owner.player.id || owner.action==='keeper-catch')) {
       const blend=1-Math.exp(-16*dt);
       this.ball.x+=(owner.x+owner.facingX*.35-this.ball.x)*blend;
       this.ball.y+=(owner.y+owner.facingY*.35-this.ball.y)*blend;
-      this.ball.z+=(1.10-this.ball.z)*blend;
+      const heldHeight = owner.action === 'keeper-smother' && actionIsPlaying(owner.action, owner.actionStartedTick, this.tick) ? 0.42 : 1.1;
+      this.ball.z += (heldHeight - this.ball.z) * blend;
       this.ball.vx=this.ball.vy=this.ball.vz=0;
       return;
     }
@@ -1528,6 +1529,7 @@ export class ArcadeMatch {
   defensiveHeader(actor: ArcadeActor, attackingGoalDistance: number): void { return defensiveHeader(this, actor, attackingGoalDistance); }
 
   scoreGoal(side: Side): void {
+    if (this.activeShot?.side === side) recordShotOnTarget(this, false);
     if (!this.activeShot) {
       const stats = this.stats(side);
       stats.shots++;
@@ -2170,10 +2172,10 @@ export class ArcadeMatch {
   }
 
   /** A shot: credits awake signatures of the shooter and wakes the defenders' reactions. */
-  registerShotForSignatures(shooter: ArcadeActor, xG: number): void {
+  registerShotForSignatures(shooter: ArcadeActor, xG: number, kind: NonNullable<ShotRecord['kind']>, distance: number): void {
     if (xG >= 0.12) this.recordRoleAction(shooter, 'qualityShots');
     const forward = this.attackDirection(shooter.side) > 0;
-    this.shotLog.push({ minute: this.footballMinute, side: shooter.side, playerId: shooter.player.id, x: round(forward ? shooter.x : FIELD_LENGTH - shooter.x, 1), y: round(forward ? shooter.y : FIELD_WIDTH - shooter.y, 1), xG: round(xG, 2), goal: false });
+    this.shotLog.push({ minute: this.footballMinute, side: shooter.side, playerId: shooter.player.id, x: round(forward ? shooter.x : FIELD_LENGTH - shooter.x, 1), y: round(forward ? shooter.y : FIELD_WIDTH - shooter.y, 1), xG: round(xG, 2), goal: false, kind, distance: round(distance, 1) });
     this.addFocus(shooter.side, 2);
     if (shooter.sig) for (const runtime of shooter.sig) {
       if (!runtime.awake) continue;

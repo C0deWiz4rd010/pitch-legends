@@ -21,6 +21,18 @@ function restart(match:ArcadeMatch, phase:RuleState['phase'], x=80,y=34) {
 }
 
 describe('Complete football matches',()=>{
+  it('plays a neutral short corner on the ground towards the nearby outlet', () => {
+    const match = scene();
+    restart(match, 'corner', 105, 0);
+    tick(match, { pass: true });
+    tick(match, {}, 25);
+    expect(match.rule.phase).toBe('playing');
+    const outlet = match.actors.find(actor => actor.player.id === match.intendedReceiverId);
+    expect(outlet?.y).toBeCloseTo(6, 0);
+    expect(match.ball.vx).toBeLessThan(0);
+    expect(match.ball.vy).toBeGreaterThan(0);
+    expect(match.ball.vz).toBeLessThan(1);
+  });
   it('buffers a short restart press, waits for setup and then releases a moving ball',()=>{
     const match=scene();
     restart(match,'freeKick');

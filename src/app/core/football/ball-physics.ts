@@ -5,6 +5,25 @@ const FRAME_RADIUS = 0.06;
 export interface MovingBall { x: number; y: number; z: number; vx: number; vy: number; vz: number; }
 export interface SpinningBall extends MovingBall { spin: number; topspin: number; }
 
+/** Predict a crossing of a plane perpendicular to the touchlines using the free-ball integrator. */
+export function ballAtX(ball: SpinningBall, x: number, wet: boolean, horizon: number): { y: number; z: number; time: number } | null {
+  const h = 1 / 120;
+  const remaining = x - ball.x;
+  if (remaining * ball.vx <= 0 || Math.abs(remaining) > Math.abs(ball.vx) * horizon + BALL_RADIUS) return null;
+  const direction = Math.sign(remaining);
+  const step = { ...ball };
+  for (let time = 0; time < horizon; time += h) {
+    const beforeX = step.x, beforeY = step.y, beforeZ = step.z;
+    integrateBall(step, h, wet);
+    if ((step.x - x) * direction >= 0) {
+      const fraction = (x - beforeX) / (step.x - beforeX);
+      return { y: beforeY + (step.y - beforeY) * fraction, z: beforeZ + (step.z - beforeZ) * fraction, time: time + h * fraction };
+    }
+    if (step.vx * direction < 0.1) return null;
+  }
+  return null;
+}
+
 export const BALL_PHYSICS = {
   gravity: 9.81,
   /** Lateral Magnus acceleration per unit of side spin and metre per second of speed. */

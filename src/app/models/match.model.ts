@@ -167,6 +167,8 @@ export interface ShotRecord {
   y: number;
   xG: number;
   goal: boolean;
+  distance?: number;
+  kind?: 'normal' | 'placed' | 'power' | 'finesse' | 'chip' | 'volley' | 'header';
 }
 
 export interface InputFrame {
@@ -491,7 +493,7 @@ export interface MatchCheckpoint {
     lastPasser: { id: string; side: Side; at: number; received?: boolean } | null;
     pendingOffsideTargetId: string | null;
     intendedReceiverId: string | null;
-    activeShot: { shooterId: string; side: Side; xG: number; targetY: number; checkedKeeper: boolean } | null;
+    activeShot: { shooterId: string; side: Side; xG: number; targetY: number; checkedKeeper: boolean; keeperQuality?: number; releasedTick?: number; awaitingOnTarget?: true } | null;
     /** Effect pipeline state that decides later ticks: situation flags, awake signatures and their tallies. */
     effects?: {
       possessionGainedTick: Record<Side, number>;

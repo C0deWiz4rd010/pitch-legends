@@ -11,6 +11,7 @@ export function setRestart(m: ArcadeMatch, phase: RuleState['phase'], side: Side
   m.teleportEpoch++;
   m.football.queuedAction = null;
   m.football.pendingKick = null;
+  m.football.keeperHold = null;
   m.football.oneTwoReturn = null;
   m.applyPendingCards();
   m.football.offsideCandidates = [];
@@ -76,11 +77,21 @@ export function updateRestart(m: ArcadeMatch, dt: number, input: MatchCommand): 
     m.penaltyNerves = 1;
     if (phase === 'penalty') m.keeperGuessesPenalty(side);
   } else {
-    const lob = phase === 'corner' || command?.kind === 'lob';
+    const short = command?.kind === 'pass' && (phase === 'corner' || phase === 'goalKick' || phase === 'throwIn' || phase === 'freeKick');
+    const lob = (phase === 'corner' && !short) || command?.kind === 'lob';
+    let outlet: ArcadeActor | undefined;
+    if (short && len2(command.aimX, command.aimY) <= 0.1) {
+      let closest = 16 * FIELD_LENGTH / 105;
+      for (const mate of m.actors) {
+        if (!mate.active || mate === taker || mate.side !== side || mate.player.positionGroup === 'GK') continue;
+        const gap = len2(mate.x - m.ball.x, mate.y - m.ball.y);
+        if (gap < closest && m.passLanePressure(taker, mate) === 0) { closest = gap; outlet = mate; }
+      }
+    }
     // A corner is a real delivery into the box, steered by the stick; without a target it falls back to a lofted pass.
-    const delivered = isCrossedRestart({ ...m.rule, phase, indirect }, goalDistance, Math.abs(m.ball.y - FIELD_WIDTH / 2))
+    const delivered = !short && isCrossedRestart({ ...m.rule, phase, indirect }, goalDistance, Math.abs(m.ball.y - FIELD_WIDTH / 2))
       && m.cross(taker, command?.kind === 'through', command?.power ?? .75, command ? aimX : 0, command ? aimY : 0);
-    if (!delivered) m.pass(taker,command?.kind==='through',lob,command?.power ?? (lob?.75:.4),aimX,aimY);
+    if (!delivered) m.pass(taker,command?.kind==='through',lob,command?.power ?? (lob?.75:.4),aimX,aimY,outlet);
     if (phase === 'throwIn') {
       // A throw leaves the hands at 8-14 m/s, not at passing speed.
       const throwSpeed = len2(m.ball.vx, m.ball.vy) || 1;
@@ -119,6 +130,7 @@ export function resetKickoff(m: ArcadeMatch, side: Side): void {
   m.football.restartRelease = null;
   m.football.queuedAction = null;
   m.football.pendingKick = null;
+  m.football.keeperHold = null;
   m.football.runRequest = null;
   m.football.oneTwoReturn = null;
   m.applyPendingCards();

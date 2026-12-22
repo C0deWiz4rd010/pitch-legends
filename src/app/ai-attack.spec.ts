@@ -44,6 +44,17 @@ describe('AI attack', () => {
     expect(planShot(match, shooter, 18).aimY).toBeLessThan(-0.3);
   });
 
+  it('chooses the open corner when a defender closes the other shooting lane', () => {
+    const { match, shooter, keeper, place } = scene();
+    const defender = match.actors.find(actor => actor.side === 'away' && actor.player.positionGroup === 'DEF')!;
+    const centre = FIELD_WIDTH / 2;
+    place(shooter, 11, centre);
+    place(keeper, 1, centre - 0.3);
+    expect(planShot(match, shooter, 11).aimY).toBeGreaterThan(0);
+    place(defender, 2, centre + 2.5);
+    expect(planShot(match, shooter, 11).aimY).toBeLessThan(0);
+  });
+
   it('chips a keeper who has come far out, passes it into the corner one on one and hits it hard from distance', () => {
     const { match, shooter, keeper, place } = scene();
     place(shooter, 20, FIELD_WIDTH / 2);

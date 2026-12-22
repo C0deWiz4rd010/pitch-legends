@@ -938,15 +938,29 @@ export class ThreePitchRenderer {
     const limitX = Math.max(4, FIELD_LENGTH / 2 - 9.5), limitZ = Math.max(3, FIELD_WIDTH / 2 - 10);
     // The player camera hangs on the controlled player; every other angle follows the ball and the player together.
     const own = this.presetFor(match) === 'player' && !!selected;
+    const reduced = match.config.camera.reducedMotion;
     const ballShare = own ? 0.18 : 0.55;
-    let targetX = THREE.MathUtils.clamp(bx * ballShare + sx * (1 - ballShare) + state.ball.vx * mirror * lead, -limitX, limitX);
+    const ourPossession = !replay && selected && state.ball.ownerId === selected.id;
+    const forwardRoom = ourPossession && !own ? Math.max(0, selected.facingX * mirror) * (reduced ? 2 : 4) : 0;
+    let targetX = THREE.MathUtils.clamp(bx * ballShare + sx * (1 - ballShare) + state.ball.vx * mirror * lead + forwardRoom, -limitX, limitX);
     let targetZ = THREE.MathUtils.clamp(bz * ballShare + sz * (1 - ballShare) + state.ball.vy * lead * 0.5, -limitZ, limitZ);
     // The cage is small: frame it tighter.
     const frame = match.pitch.id === 'small' ? 0.62 : 1;
     const preset = CAMERA_PRESETS[this.presetFor(match)];
-    const reduced = match.config.camera.reducedMotion;
     const baseWidth = (replay && !reduced ? 34 : 48) * frame;
     let targetWidth = (own ? Math.max(baseWidth, Math.abs(bx - sx) * 1.1 + 12 * frame) : Math.max(baseWidth, Math.abs(bx - sx) * 1.25 + 25 * frame)) * preset.width / THREE.MathUtils.clamp(match.config.camera.zoom || 1, 0.6, 1.4);
+    if (!replay && !own && !state.ball.ownerId && state.ball.z > 1.2) {
+      const landing = match.flightLanding();
+      if (landing && landing.seconds > 0.18) {
+        const lx = (landing.x - FIELD_LENGTH / 2) * mirror;
+        const lz = landing.y - FIELD_WIDTH / 2;
+        const share = reduced ? 0.22 : 0.35;
+        targetX = THREE.MathUtils.clamp(THREE.MathUtils.lerp(targetX, lx, share), -limitX, limitX);
+        targetZ = THREE.MathUtils.clamp(THREE.MathUtils.lerp(targetZ, lz, share), -limitZ, limitZ);
+        const span = Math.max(Math.abs(lx - bx), Math.abs(lz - bz) * Math.max(1, this.width / this.height));
+        targetWidth = Math.max(targetWidth, Math.min(74 * frame, span + 18 * frame));
+      }
+    }
     // Set pieces in the attacking third are framed on the goal: the camera moves towards it and closes in.
     const restart = match.rule.phase;
     if (!replay && (restart === 'corner' || restart === 'penalty' || restart === 'freeKick') && Math.abs(bx) > FIELD_LENGTH / 2 - 38 * frame) {

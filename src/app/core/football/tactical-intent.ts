@@ -3,7 +3,7 @@ import type { Team } from '../../models/team.model';
 import type { Difficulty } from '../../models/game.model';
 import type { PlayerActionState } from '../../models/match.model';
 import { clamp } from '../util';
-import { FIELD_LENGTH, FIELD_WIDTH, len2 } from './match-types';
+import { FIELD_LENGTH, FIELD_WIDTH, PITCH, len2 } from './match-types';
 
 export interface TacticalIntent { x: number; y: number; action: PlayerActionState; }
 
@@ -162,8 +162,19 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
   // Easy opponents do not read the game: no lane cover, no pressing triggers, no overlapping runs.
   const reads = level !== 'easy';
   if (!owner) {
-    const receiver = teammates.reduce((best, other) => len2(other.x-ball.x,other.y-ball.y)<len2(best.x-ball.x,best.y-ball.y)?other:best,teammates[0]);
+    let meetX = ball.x, meetY = ball.y;
+    if (PITCH.id === 'small') {
+      // Meet the second ball in the cage after it comes back off the side board.
+      const projectedY = ball.y + ball.vy * 0.35;
+      const board = projectedY < 0 ? 0 : projectedY > FIELD_WIDTH ? FIELD_WIDTH : null;
+      if (board !== null) {
+        meetY = clamp(board - (projectedY - board) * 0.62, 1, FIELD_WIDTH - 1);
+        meetX = clamp(ball.x + ball.vx * 0.32, 1, FIELD_LENGTH - 1);
+      }
+    }
+    const receiver = teammates.reduce((best, other) => len2(other.x-meetX,other.y-meetY)<len2(best.x-meetX,best.y-meetY)?other:best,teammates[0]);
     if (receiver === actor) {
+      if (meetY !== ball.y) return { x: meetX, y: meetY, action: 'press' };
       const horizon = clamp(len2(actor.x-ball.x,actor.y-ball.y)/7,0,.45);
       return {x:clamp(ball.x+ball.vx*horizon,1,FIELD_LENGTH-1),y:clamp(ball.y+ball.vy*horizon,1,FIELD_WIDTH-1),action:'press'};
     }
@@ -179,6 +190,7 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     if (reads && t.pressing !== 'low' && context.lostTicks < COUNTER_PRESS_TICKS && ballDepth > FIELD_LENGTH / 2) count++;
     if (chasing) count++;
     if (protecting || context.shortHanded) count = Math.max(1, count - 1);
+    if (PITCH.id === 'small') count = Math.min(2, count);
     const rank = frame.pressers.indexOf(actor);
     if (rank < count && rank >= 0 && (t.pressing !== 'low' || ballDepth < 60 * sx || !owner)) {
       const cover = rank === 0 ? 0 : -direction * (2.5 + rank) * sx;

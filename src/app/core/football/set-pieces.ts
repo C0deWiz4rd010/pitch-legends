@@ -105,5 +105,29 @@ export function arrangeRestart(taker: ArcadeActor, rule: RuleState, ball: Arcade
   }
   // A delivery into the box: corners, and free kicks too far out or too wide for a shot.
   const crossed = rule.phase === 'corner' || (rule.phase === 'freeKick' && !wallPlayers.length && Math.abs(goalX - ball.x) < 40 && Math.abs(goalX - ball.x) > 17);
-  if (crossed) placeBoxPlayers(taker, ball, actors, goalX, direction, wallPlayers);
+  const outlet = placeShortOutlet(taker, rule, ball, actors, direction);
+  if (crossed) placeBoxPlayers(taker, ball, actors, goalX, direction, outlet ? [...wallPlayers, outlet] : wallPlayers);
+}
+
+function placeShortOutlet(taker: ArcadeActor, rule: RuleState, ball: ArcadeBall, actors: readonly ArcadeActor[], direction: 1 | -1): ArcadeActor | undefined {
+  if (rule.phase !== 'corner' && rule.phase !== 'goalKick' && rule.phase !== 'throwIn' && rule.phase !== 'freeKick') return undefined;
+  const scale = FIELD_LENGTH / 105;
+  const inward = ball.y < FIELD_WIDTH / 2 ? 1 : -1;
+  const advance = rule.phase === 'corner' ? -5 : rule.phase === 'goalKick' ? 11 : 5;
+  const width = rule.phase === 'throwIn' || rule.phase === 'corner' ? 6 : 10;
+  const x = clamp(ball.x + direction * advance * scale, 1, FIELD_LENGTH - 1);
+  const y = clamp(ball.y + inward * width * scale, 1, FIELD_WIDTH - 1);
+  let outlet: ArcadeActor | undefined;
+  let closest = Infinity;
+  for (const actor of actors) {
+    if (!actor.active || actor.side !== taker.side || actor === taker || actor.player.positionGroup === 'GK') continue;
+    const gap = len2(actor.x - x, actor.y - y);
+    if (gap < closest) { closest = gap; outlet = actor; }
+  }
+  if (outlet) {
+    outlet.x = outlet.intentX = x;
+    outlet.y = outlet.intentY = y;
+    outlet.decisionCooldown = Math.max(outlet.decisionCooldown, 0.48);
+  }
+  return outlet;
 }
