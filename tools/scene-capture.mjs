@@ -1,5 +1,6 @@
 // Comparison pictures: plays eight fixed scenes tick by tick and photographs each one with the match camera and from close up.
 //   node tools/scene-capture.mjs <label> [scene ...]      (needs the dev server on port 4200)
+// FIGURES=classic photographs the players built in code instead of the modelled ones.
 // Pictures, a contact sheet and the render figures land in tmp/scenes/<label>/. Always muted.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -51,12 +52,16 @@ const SCENES = {
   celebration: { title: 'Torjubel', focus: ['home', 9], shots: [20, 50, 90, 140], celebrate: true, home: [{ index: 9, x: L - 14, y: mid - 8 }, { index: 10, x: L - 18, y: mid - 4 }, { index: 7, x: L - 20, y: mid - 10 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 0.2, y: mid }, inputs: [] },
 };
 
+// A whole match played by the AI: all 22 players for the render figures.
+SCENES.full = { title: 'Ganzes Spiel', focus: ['home', 9], shots: [240, 420, 600], full: true, home: [], inputs: [] };
+
 const names = only.length ? only : Object.keys(SCENES);
 const out = `tmp/scenes/${label}`;
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath, args: ['--mute-audio'] });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
 page.on('pageerror', (error) => console.error('page error:', error.message));
+if (process.env['FIGURES'] === 'classic') await page.addInitScript(() => location.protocol.startsWith('http') && localStorage.setItem('pitch-legends:graphics:v1', JSON.stringify({ quality: 'auto', frameCap: 0, renderScale: 1, figures: 'classic' })));
 await page.goto(`${base}/play`);
 const canvas = page.locator('canvas[aria-label="Live football pitch"]');
 await canvas.waitFor({ timeout: 60_000 });
@@ -90,8 +95,8 @@ await page.evaluate(() => {
     start(setup) {
       scene = setup; tick = 0; focus = null;
       if (arcade.phase === 'goalReplay') arcade.endReplay();
-      arcade.controllerMode = 'human';
-      arcade.setupScenario(setup);
+      arcade.controllerMode = setup.full ? 'auto' : 'human';
+      if (!setup.full) arcade.setupScenario(setup);
       arcade.football.lastTackle = undefined;
       arcade.football.recoveryUntil = {};
       for (const actor of arcade.actors) { actor.tackleCooldown = actor.skillCooldown = 0; actor.contact = undefined; arcade.setAction(actor, 'formation', true); }
@@ -115,12 +120,17 @@ await page.evaluate(() => {
       return { action: players.action, owner: arcade.ball.ownerId === players.player.id, phase: arcade.rule.phase, tackle: arcade.football.lastTackle?.outcome };
     },
     view(close) { focus = close ? players.player.id : null; previous = current; draw(); draw(); },
+    /** The hardest case: the whole pitch in view and every player in the full close-up model. */
+    allNear() {
+      renderer.updateCamera = () => { renderer.camera.fov = 50; renderer.camera.position.set(0, 48, 72); renderer.camera.lookAt(0, 0, 0); renderer.camera.updateProjectionMatrix(); };
+      for (const model of renderer.models.values()) { model.setDetail('near'); model.setDetail = () => {}; }
+    },
     measure() {
       const gl = renderer.renderer.getContext(), times = [], pixel = new Uint8Array(4);
       for (let i = 0; i < 40; i++) { const start = performance.now(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); times.push(performance.now() - start); }
       times.sort((a, b) => a - b);
       const { drawCalls, triangles } = renderer.diagnostics();
-      return { frameMs: +times[20].toFixed(1), p95Ms: +times[37].toFixed(1), drawCalls, triangles };
+      return { players: [...renderer.models.values()].filter((model) => model.mesh.visible).length, frameMs: +times[20].toFixed(1), p95Ms: +times[37].toFixed(1), drawCalls, triangles };
     },
   };
 });
@@ -143,6 +153,10 @@ for (const name of names) {
   }
   await page.evaluate(() => window.scene.view(false));
   report[name].render = await page.evaluate(() => window.scene.measure());
+  if (scene.full) {
+    await page.evaluate(() => window.scene.allNear());
+    report[name].allNear = await page.evaluate(() => window.scene.measure());
+  }
 }
 await writeFile(`${out}/report.json`, JSON.stringify(report, null, 2));
 
@@ -154,4 +168,4 @@ for (const close of [false, true]) {
   await page.screenshot({ path: `${out}/sheet-${close ? 'close' : 'game'}.jpg`, type: 'jpeg', quality: 85, fullPage: true });
 }
 await browser.close();
-for (const [name, entry] of Object.entries(report)) console.log(name.padEnd(12), JSON.stringify(entry.render), entry.frames.map((f) => `${f.tick}:${f.action}${f.owner ? '*' : ''}${f.tackle ? `(${f.tackle})` : ''}`).join(' '));
+for (const [name, entry] of Object.entries(report)) console.log(name.padEnd(12), JSON.stringify(entry.render), entry.allNear ? `all near: ${JSON.stringify(entry.allNear)}` : '', entry.frames.map((f) => `${f.tick}:${f.action}${f.owner ? '*' : ''}${f.tackle ? `(${f.tackle})` : ''}`).join(' '));

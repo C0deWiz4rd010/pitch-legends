@@ -15,7 +15,15 @@
       "installMode": "prefetch",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/assets/**", "/media/**", "/*.(svg|png|webp|woff|woff2)"]
+        "files": ["/assets/**", "!/assets/figures/**", "/media/**", "/*.(svg|png|webp|woff|woff2)"]
+      }
+    },
+    {
+      "name": "figures",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/assets/figures/**"]
       }
     }
   ],

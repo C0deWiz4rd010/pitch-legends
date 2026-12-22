@@ -71,6 +71,13 @@
       </div>
     </div>
     <div class="setting">
+      <span>{{ i18n.pick('Spielerfiguren', 'Player figures') }}</span>
+      <div class="mini-seg" role="group" [attr.aria-label]="i18n.pick('Spielerfiguren', 'Player figures')">
+        <button [class.active]="graphics.prefs().figures !== 'classic'" [attr.aria-pressed]="graphics.prefs().figures !== 'classic'" (click)="graphics.update({ figures: undefined })">{{ i18n.pick('NEU', 'NEW') }}</button>
+        <button [class.active]="graphics.prefs().figures === 'classic'" [attr.aria-pressed]="graphics.prefs().figures === 'classic'" (click)="graphics.update({ figures: 'classic' })">{{ i18n.pick('KLASSISCH', 'CLASSIC') }}</button>
+      </div>
+    </div>
+    <div class="setting">
       <span>{{ i18n.pick('Bildrate', 'Frame rate') }}</span>
       <div class="mini-seg" role="group" [attr.aria-label]="i18n.pick('Bildrate', 'Frame rate')">
         @for (cap of frameCaps; track cap.value) {

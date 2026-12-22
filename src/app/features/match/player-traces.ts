@@ -22,7 +22,12 @@ export function newMarks(store: Map<string, PlayerMarks>, id: string, seed: numb
 }
 
 /** Enter a higher detail level above its threshold and leave it below a separate lower threshold. */
-export function figureDetail(previous: FootballerDetail, pixels: number, allowNear: boolean): FootballerDetail {
+export function figureDetail(previous: FootballerDetail, pixels: number, allowNear: boolean, modelled = false): FootballerDetail {
+  // The modelled figure keeps its face and hands in the middle level; the full one is for close-ups and replays.
+  if (modelled) {
+    if (allowNear && pixels >= (previous === 'near' ? 150 : 175)) return 'near';
+    return pixels >= (previous === 'far' ? 44 : 38) ? 'medium' : 'far';
+  }
   if (allowNear && pixels >= (previous === 'near' ? 60 : 72)) return 'near';
   return pixels >= (previous === 'far' ? 30 : 24) ? 'medium' : 'far';
 }

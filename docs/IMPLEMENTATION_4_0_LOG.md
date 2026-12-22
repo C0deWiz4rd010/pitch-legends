@@ -61,3 +61,24 @@ Das Zeitlimit von 600 ms pro Spiel verfehlt dieser Laptop auch mit dem alten Sta
 - Das Trikot wird mit angehobenen Armen modelliert und in die Ruhehaltung zurückgerechnet; vorher waren Ärmel und Rumpf verwachsen.
 - Größte Kantendehnung über zwölf Posen: 13,3 vor der Korrektur, danach 4,5 (Grenze der Projekttests: 4,6; heutige Figur in denselben Posen: 3,8).
 - Offen: Korrekturformen für Schulter, Hüfte und Knie; `tools/bake-animations.mjs` bleibt unverändert, solange Clips die Helfer nicht selbst bewegen.
+
+## P. Einbau ins Match (vor K bis O gezogen)
+
+- `features/match/footballer/figure-assets.ts` lädt drei Stufen aus `public/assets/figures/` (zusammen 1,2 MB; der Service Worker lädt sie erst bei Bedarf),
+  `modelled-footballer.ts` baut daraus Spieler hinter der bestehenden Schnittstelle `ProceduralFootballer`.
+- Form und Trikotkoordinaten liegen einmal im Grafikspeicher; je Spieler kommen nur Farben und Druck dazu. Größe, Körperbau und Kopfform stecken
+  in den inversen Bindematrizen und kosten beim Zeichnen nichts.
+- Schalter unter Einstellungen > Spielerfiguren (Neu / Klassisch), wirksam ab dem nächsten Match. Die klassische Figur bleibt bei Ladefehlern,
+  Software-Grafik und auf Touch-Geräten sowie in Werkstatt und Porträts.
+- Stufen: nah ab 175 px Figurhöhe (24.960 Dreiecke), Spiel (9.024), fern unter 38 px (2.919).
+
+| 1600x900, dieser Laptop, Median | klassisch | neu |
+|---|---|---|
+| Spielkamera, 12 Spieler im Bild | 7,9 ms | 8,3 ms |
+| Totale, alle 22 im Nahmodell | 8,1 ms | 9,8 ms |
+
+Dabei behoben (beide Figuren): Beim Stellungstackling kippte der Schuh des Standbeins in den Rasen, und nach jedem
+Ballkontakt am Boden blieb die Hüfte neun Ticks unten und sprang dann hoch; sie kommt jetzt mit dem Bein zurück.
+
+Noch nicht dargestellt: Frisuren außer Glatze und Rasur (alle anderen tragen dasselbe Haarmodell), Kopfbedeckung, Brillen, Tape, Unterziehhose,
+Stutzenhöhe, Schuhvarianten; Bärte sind nur Farbe. Das folgt mit K bis N.

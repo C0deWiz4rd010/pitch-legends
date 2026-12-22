@@ -14,8 +14,10 @@ import { decideQuality } from './quality-policy';
 import { DEFAULT_GRAPHICS_PREFS, GraphicsPrefs } from '../../core/graphics-prefs';
 import { loadClipSet } from './animation/clip-store';
 import { createPlayerVisualIdentity } from '../../core/visual-identity';
-import { celebrationVariant, createPlayerFootballer, createProceduralFootballer, FootballerDetail, poseFootballer, ProceduralFootballer } from './three-player.factory';
+import { celebrationVariant, FootballerDetail, poseFootballer, ProceduralFootballer } from './three-player.factory';
 import { setFootballerRim } from './player-material';
+import { loadFigureAssets } from './footballer/figure-assets';
+import { createMatchFootballer, createRefereeFigure } from './footballer/modelled-footballer';
 import { PlayerMarks, breathDue, figureDetail, markPlayer, newMarks } from './player-traces';
 import { interpolateThreeFrame, playerInCameraSpace, RenderInterpolationScratch } from './three-render-state';
 import { graphicsAdapter } from './graphics-capabilities';
@@ -244,6 +246,8 @@ export class ThreePitchRenderer {
   private stableSamples = 0;
   private downgrades = 0;
   private readonly software: boolean;
+  /** The figures modelled in Blender; phones and software rendering keep the lighter ones built in code. */
+  private readonly modelled: boolean;
   private readonly integratedAuto: boolean;
   private readonly cadence: RenderCadence;
   private pixelRatio: number;
@@ -304,6 +308,7 @@ export class ThreePitchRenderer {
     const adapter = graphicsAdapter();
     this.software = adapter.software;
     this.adaptive = prefs.quality === 'auto';
+    this.modelled = prefs.figures !== 'classic' && !this.software && !this.mobile;
     this.integratedAuto = this.adaptive && adapter.integrated;
     this.quality = prefs.quality !== 'auto' ? prefs.quality : this.mobile || this.integratedAuto ? 'balanced' : 'high';
     this.pixelRatio = this.pixelRatioFor(this.quality);
@@ -477,7 +482,7 @@ export class ThreePitchRenderer {
   async prepare(match: ArcadeMatch, intro = false): Promise<void> {
     if (this.disposed) return;
     // The baked animation clips are optional: without them the procedural poses carry on.
-    await loadClipSet();
+    await Promise.all([loadClipSet(), this.modelled ? loadFigureAssets() : null]);
     if (this.disposed) return;
     this.ensureMatch(match);
     for (const side of ['home', 'away'] as const) {
@@ -604,7 +609,7 @@ export class ThreePitchRenderer {
     this.camera.updateMatrixWorld();
     this.cullFrustum.setFromProjectionMatrix(this.cullMatrix.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));
     const mirror = state.attackDirection;
-    const lookAt = { x: mirror > 0 ? state.ball.x : -state.ball.x, y: state.ball.y };
+    const lookAt = { x: mirror > 0 ? state.ball.x : -state.ball.x, y: state.ball.y, z: state.ball.z };
     this.watchEvents(match);
     let index = 0;
     let mastIndex = 0;
@@ -644,7 +649,7 @@ export class ThreePitchRenderer {
       const feet = this.figureFeet.copy(model.mesh.position).project(this.camera);
       const head = this.figureHead.copy(model.mesh.position).setY(model.recipe.height).project(this.camera);
       const pixels = Math.abs(head.y - feet.y) * this.height * .5;
-      const detail = figureDetail(marks.detail, pixels, this.quality !== 'low' && !this.software);
+      const detail = figureDetail(marks.detail, pixels, this.quality !== 'low' && !this.software, !!model.finishPose);
       if (detail !== marks.detail) {
         marks.detail = detail;
         model.setDetail(detail);
@@ -1182,7 +1187,7 @@ export class ThreePitchRenderer {
     for (const actor of match.actors) this.ensurePlayerModel(match, actor.player, actor.side);
     if (!this.referee && !this.software && this.quality !== 'low') {
       const black = { ...this.kits!.home, shirt: '#151515', secondary: '#151515', trim: '#e9c46a', shorts: '#151515', socks: '#151515', number: '#151515' };
-      const model = createProceduralFootballer(createPlayerVisualIdentity(`referee-${match.matchId}`), black, 0, false, false, this.software, '');
+      const model = createRefereeFigure(createPlayerVisualIdentity(`referee-${match.matchId}`), black, this.modelled);
       this.scene.add(model.mesh);
       this.referee = new RefereeRig(model);
     }
@@ -1194,7 +1199,7 @@ export class ThreePitchRenderer {
       ? side === 'home' ? this.kits!.homeGoalkeeper : this.kits!.awayGoalkeeper
       : side === 'home' ? this.kits!.home : this.kits!.away;
     const team = side === 'home' ? match.home : match.away;
-    const model = createPlayerFootballer(player, kit, this.software, team.tactics.captainId === player.id, 'medium',
+    const model = createMatchFootballer(player, kit, this.modelled, this.software, team.tactics.captainId === player.id, 'medium',
       { design: team.visuals.crest, shortName: team.shortName });
     if (side === match.controlledSide && this.cosmetics.cheer !== undefined) model.cheer = this.cosmetics.cheer;
     this.models.set(player.id, model);

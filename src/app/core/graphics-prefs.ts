@@ -9,6 +9,8 @@ export interface GraphicsPrefs {
   frameCap: FrameCap;
   /** Share of the normal render resolution, 0.5 to 1. */
   renderScale: number;
+  /** `classic` keeps the players built in code; without it the match uses the modelled ones where the device allows. */
+  figures?: 'classic';
 }
 
 export const GRAPHICS_PREFS_KEY = 'pitch-legends:graphics:v1';
@@ -21,5 +23,5 @@ export function sanitizeGraphicsPrefs(value: unknown): GraphicsPrefs {
   const quality = ['auto', 'high', 'balanced', 'low'].includes(input['quality'] as string) ? (input['quality'] as GraphicsQualityPref) : DEFAULT_GRAPHICS_PREFS.quality;
   const frameCap = input['frameCap'] === 30 || input['frameCap'] === 60 ? input['frameCap'] : 0;
   const scale = typeof input['renderScale'] === 'number' && Number.isFinite(input['renderScale']) ? Math.min(1, Math.max(0.5, input['renderScale'])) : 1;
-  return { quality, frameCap, renderScale: scale };
+  return { quality, frameCap, renderScale: scale, ...(input['figures'] === 'classic' ? { figures: 'classic' as const } : {}) };
 }

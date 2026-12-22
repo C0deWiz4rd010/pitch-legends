@@ -84,6 +84,8 @@ export interface ProceduralFootballer {
   /** What the match has left on him: mud, soaked cloth, sweat. Only drawn. */
   setTraces(traces: PlayerTraces): void;
   setExpression(jaw: number, brows: number): void;
+  /** Bones that follow from the finished pose (modelled figures only); `gaze` is the ball in the space of the figure. */
+  finishPose?(action: string, speed: number, gaze?: { x: number; y: number; z: number }): void;
   destroy(): void;
 }
 
@@ -336,6 +338,18 @@ export function placeFoot(model: ProceduralFootballer, side: 'left' | 'right', x
   j[`${side}Foot`].rotation.set(leg.ankle, 0, -tilt);
 }
 
+const ANKLE = new THREE.Vector3();
+/** Bend the knee until the ankle is back at its height above the turf, after the hips went down; the pitch of the boot stays. */
+function liftBuriedFoot(model: ProceduralFootballer, side: 'left' | 'right'): void {
+  const j = model.joints, thigh = j[`${side}Thigh`], shin = j[`${side}Shin`], foot = j[`${side}Foot`];
+  thigh.updateMatrix(); shin.updateMatrix();
+  ANKLE.copy(foot.position).applyMatrix4(shin.matrix).applyMatrix4(thigh.matrix);
+  if (j.hips.position.y + ANKLE.y >= 0.11) return;
+  const pitch = thigh.rotation.x + shin.rotation.x + foot.rotation.x;
+  placeFoot(model, side, ANKLE.x, 0.11, ANKLE.z);
+  foot.rotation.x += pitch;
+}
+
 /** Actions whose pose covers the whole body; the baked locomotion must not be laid under them. */
 const NO_CLIP_ACTIONS: ReadonlySet<string> = new Set(['slide', 'injured', 'celebrate', 'bicycle-kick', 'flying-header']);
 const CLIP_UPPER_BODY = ['spine', 'chest', 'head', 'leftArm', 'leftForearm', 'rightArm', 'rightForearm'] as const;
@@ -398,6 +412,7 @@ const KICK_ACTIONS: ReadonlySet<string> = new Set(['pass', 'through-pass', 'lob'
 const BLEND_SECONDS = 0.14;
 const BLEND_TARGET = new THREE.Quaternion();
 // Scratch for keeper and contact IK, which run every frame for several players.
+const GAZE = { x: 0, y: 0, z: 0 };
 const KEEPER_TARGET = new THREE.Vector3();
 const CATCH_POINT = new THREE.Vector3(0, 1.10, .35);
 const SMOTHER_POINT = new THREE.Vector3(0, 0.30, .42);
@@ -465,7 +480,7 @@ export function hurtLeg(model: ProceduralFootballer): 'left' | 'right' { return 
  */
 const GAIT_ACTIONS = new Set(['jog', 'sprint', 'carry', 'press', 'support-press', 'jockey']);
 
-export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntimeSnapshot, tick: number, time: number, reducedMotion = false, chargePower = 0, lookAt?: { x: number; y: number }, limp = 0): void {
+export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntimeSnapshot, tick: number, time: number, reducedMotion = false, chargePower = 0, lookAt?: { x: number; y: number; z?: number }, limp = 0): void {
   const j = model.joints;
   const memory = poseMemory(model);
   const speed = Math.hypot(state.vx, state.vy);
@@ -663,9 +678,12 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
     thigh.rotation.x = THREE.MathUtils.lerp(thigh.rotation.x, -0.95, extend) + 0.3 * lift;
     shin.rotation.x = THREE.MathUtils.lerp(shin.rotation.x, 0.12, extend) + 0.75 * lift;
     j[`${ballSide}Foot`].rotation.y -= turn * 0.5 * extend;
-    j[`${ballOther}Thigh`].rotation.x = THREE.MathUtils.lerp(j[`${ballOther}Thigh`].rotation.x, -0.42, extend);
-    j[`${ballOther}Shin`].rotation.x = THREE.MathUtils.lerp(j[`${ballOther}Shin`].rotation.x, 0.85, extend);
     j.hips.position.y -= 0.09 * extend;
+    // The standing boot stays flat on the turf while the knee gives.
+    const stand = solveLeg(model.thighLength, model.shinLength, 0.02, j.hips.position.y - 0.11);
+    j[`${ballOther}Thigh`].rotation.x = THREE.MathUtils.lerp(j[`${ballOther}Thigh`].rotation.x, stand.hip, extend);
+    j[`${ballOther}Shin`].rotation.x = THREE.MathUtils.lerp(j[`${ballOther}Shin`].rotation.x, stand.knee, extend);
+    j[`${ballOther}Foot`].rotation.x = THREE.MathUtils.lerp(j[`${ballOther}Foot`].rotation.x, stand.ankle, extend);
     j.spine.rotation.x += 0.26 * extend;
     j.chest.rotation.y += turn * 0.22 * extend;
     j.leftArm.rotation.z += 0.7 * extend; j.rightArm.rotation.z -= 0.7 * extend;
@@ -818,16 +836,25 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
     if (state.action !== 'bicycle-kick' && reachable) {
       const weight = Math.max(0, 1 - (tick - contact.tick) / 9);
       const targetDrop = Math.sqrt(Math.max(0.2, maximumReach * maximumReach - distance * distance));
-      if (!raised) j.hips.position.y = Math.min(j.hips.position.y, 0.11 + targetDrop);
+      // The hips come back up with the leg; held down they would push the standing boot into the turf.
+      if (!raised) j.hips.position.y = THREE.MathUtils.lerp(j.hips.position.y, Math.min(j.hips.position.y, 0.11 + targetDrop), weight);
       const thigh = j[`${contact.foot}Thigh`], shin = j[`${contact.foot}Shin`], foot = j[`${contact.foot}Foot`];
       CONTACT_OLD[0].copy(thigh.quaternion); CONTACT_OLD[1].copy(shin.quaternion); CONTACT_OLD[2].copy(foot.quaternion);
       placeFoot(model, contact.foot, lateral, ankle, forward);
       thigh.quaternion.copy(CONTACT_OLD[0].slerp(thigh.quaternion, weight));
       shin.quaternion.copy(CONTACT_OLD[1].slerp(shin.quaternion, weight));
       foot.quaternion.copy(CONTACT_OLD[2].slerp(foot.quaternion, weight));
+      if (!raised && state.action !== 'slide') liftBuriedFoot(model, contact.foot === 'right' ? 'left' : 'right');
     }
   }
   if (state.action === 'celebrate') poseCelebration(model, age, reducedMotion, clips);
+  if (model.finishPose) {
+    if (lookAt) {
+      const dx = lookAt.x - state.x, dy = lookAt.y - state.y;
+      GAZE.x = dx * state.facingY - dy * state.facingX; GAZE.y = (lookAt.z ?? 0) + 0.11; GAZE.z = dx * state.facingX + dy * state.facingY;
+    }
+    model.finishPose(state.action, speed, lookAt && state.action !== 'celebrate' ? GAZE : undefined);
+  }
   memory.facing = facing;
   memory.time = time;
   memory.initialised = true;

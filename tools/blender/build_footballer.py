@@ -1,7 +1,7 @@
 """
 Pilot footballer: a stylised athletic body modelled from smooth volumes (no downloaded base mesh, no licence attached).
 
-    blender -b --factory-startup --python tools/blender/build_footballer.py -- <out.glb> [near|game]
+    blender -b --factory-startup --python tools/blender/build_footballer.py -- <out.glb> [near|game|far]
 
 All measures are metres in the game's space: x to the wearer's left, y up, z forward, feet on y = 0. Every part is a signed
 distance function; it is meshed on a grid, reduced to its triangle budget, and gets its normals and its soft shading straight
@@ -629,8 +629,8 @@ def everything(p):
 
 def mesh_part(part):
     name, volume, (half, y0, y1, z0, z1), voxel, near, game, weigh, slot = part
-    if LEVEL == 'game':
-        voxel *= 1.35
+    if LEVEL != 'near':
+        voxel *= 1.35 if LEVEL == 'game' else 2.0
     lo = np.array([-half - 2 * voxel, y0 - 2 * voxel, z0 - 2 * voxel])
     size = (np.array([2 * half, y1 - y0, z1 - z0]) / voxel).astype(int) + 5
     axes = [lo[i] + np.arange(size[i], dtype=np.float32) * voxel for i in range(3)]
@@ -655,7 +655,7 @@ def mesh_part(part):
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.scene.collection.objects.link(obj)
     bpy.context.view_layer.objects.active = obj
-    target = near if LEVEL == 'near' else game
+    target = near if LEVEL == 'near' else game if LEVEL == 'game' else max(60, game * .34)
     modifier = obj.modifiers.new('reduce', 'DECIMATE')
     modifier.ratio = min(1, target / max(1, len(quads) * 2))
     modifier.use_symmetry = True
@@ -705,12 +705,18 @@ def occlusion(p, n):
     return np.clip((.38 + .62 * total) * np.where(n[:, 1] < 0, 1 - (1 - ground) * -n[:, 1], 1), 0, 1)
 
 
+# From the far side of the pitch these are smaller than a pixel.
+TOO_SMALL = ('iris', 'pupil', 'lashes', 'brows', 'lips', 'mouth', 'laces', 'marks')
+
+
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bones = list(JOINTS) + [name.replace('left', 'right') for name in JOINTS if name.startswith('left')]
     all_p, all_n, all_t, all_s, all_o, all_w = [], [], [], [], [], []
     offset = 0
     for part in PARTS:
+        if LEVEL == 'far' and part[0] in TOO_SMALL:
+            continue
         name, p, n, tris, weights, slot = mesh_part(part)
         w = np.zeros((len(p), len(bones)), np.float32)
         for bone, value in weights.items():
