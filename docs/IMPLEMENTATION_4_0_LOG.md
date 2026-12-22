@@ -80,5 +80,17 @@ Das Zeitlimit von 600 ms pro Spiel verfehlt dieser Laptop auch mit dem alten Sta
 Dabei behoben (beide Figuren): Beim Stellungstackling kippte der Schuh des Standbeins in den Rasen, und nach jedem
 Ballkontakt am Boden blieb die Hüfte neun Ticks unten und sprang dann hoch; sie kommt jetzt mit dem Bein zurück.
 
-Noch nicht dargestellt: Frisuren außer Glatze und Rasur (alle anderen tragen dasselbe Haarmodell), Kopfbedeckung, Brillen, Tape, Unterziehhose,
-Stutzenhöhe, Schuhvarianten; Bärte sind nur Farbe. Das folgt mit K bis N.
+## K und L. Vielfalt: Frisuren, Bärte, Gesichter, Statur
+
+- `build_footballer.py <datei> <stufe> heads` baut 40 austauschbare Teile: 28 Frisuren (Glatze braucht keine), vier Bärte, Stirnband, Kopfschutz,
+  Sportbrille, Nasenpflaster, Augenschwarz, Haargummis. `only=<teil>,<teil>` baut zum Ansehen nur einzelne.
+- `footballer/figure-shape.ts` verbindet Körper und Teile beim Laden zu einem Netz je Spieler (weiter eine Zeichnung) und verformt es:
+  acht Gesichtsformen, vier Nasen, vier Augenformen, Brauen, Lippen und Ohren aus dem Seed, vier Staturen. Die Verformung biegt den Raum,
+  deshalb passen Haare, Bart und Trikot mit. Die Form liegt dafür nicht mehr gemeinsam im Grafikspeicher.
+- Handgelenk-Tape ist Farbe auf der Haut. Stoppeln bleiben Farbe.
+- Modelldaten zusammen 4,4 MB (Budget 6 MB). Ein Nahmodell zusammenzusetzen dauert rund 17 ms und passiert im Ladebildschirm.
+- Bildzeit (1600x900, Median): Spielkamera 8,4 ms, alle 22 im Nahmodell 10,1 ms.
+- Ansehen: `node tools/pilot-viewer.mjs --gallery` schreibt `tmp/pilot/gallery-*.jpg`.
+
+Noch nicht dargestellt: Ohrringe, Unterziehhose, Stutzenhöhe, Schuhvarianten, weibliche Körperbasis, Narben und Tattoos. Werkstatt und Porträts
+zeigen weiter die klassische Figur.

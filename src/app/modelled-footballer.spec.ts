@@ -6,12 +6,15 @@ import { createClubVisualIdentity, createPlayerVisualIdentity } from './core/vis
 import { sanitizeGraphicsPrefs } from './core/graphics-prefs';
 import { PlayerActionState, PlayerRuntimeSnapshot } from './models/match.model';
 import { checkPose, checkWeights } from './features/match/animation/rig-check';
-import { FigureAssets, installFigureAssets, parseFigureAssets } from './features/match/footballer/figure-assets';
+import { FigureAssets, HEAD_PARTS, installFigureAssets, parseFigureAssets } from './features/match/footballer/figure-assets';
 import { createMatchFootballer, createModelledFootballer } from './features/match/footballer/modelled-footballer';
+import { applyWarps, buildWarp, composeFigure, faceWarp, headPartsOf } from './features/match/footballer/figure-shape';
+import { createPlayerLook, FACE_WEAR, HEAD_WEAR } from './core/player-appearance';
+import { PLAYER_HAIR_STYLES, PlayerLook } from './models/visual.model';
 import { figureDetail } from './features/match/player-traces';
 import { createProceduralFootballer, poseFootballer, ProceduralFootballer } from './features/match/three-player.factory';
 
-const file = (name: string): ArrayBuffer => new Uint8Array(readFileSync(`public/assets/figures/footballer-${name}.glb`)).buffer;
+const file = (name: string): ArrayBuffer => new Uint8Array(readFileSync(`public/assets/figures/${name}.glb`)).buffer;
 const kit = createClubVisualIdentity('Test', 'TST', '#18bb99', '#102844', 3).kits.home;
 const { home, away } = createPracticeTeams();
 const base: PlayerRuntimeSnapshot = { ...new ArcadeMatch(home, away, home.id).snapshot().players[1], x: 0, y: 0, vx: 0, vy: 0, facingX: 0, facingY: 1, animationDistance: 0, actionStartedTick: 0, contact: undefined };
@@ -31,15 +34,18 @@ function posed(model: ProceduralFootballer): { low: number; high: number } {
 }
 
 describe('Modelled footballer', () => {
-  beforeAll(async () => { assets = await parseFigureAssets({ near: file('near'), medium: file('game'), far: file('far') }); });
+  beforeAll(async () => { assets = await parseFigureAssets({
+    near: { body: file('footballer-near'), heads: file('heads-near') }, medium: { body: file('footballer-game'), heads: file('heads-game') }, far: { body: file('footballer-far'), heads: file('heads-far') },
+  }); });
   afterEach(() => installFigureAssets(null));
 
   it('ships three detail levels within their budget on one skeleton', () => {
     expect(assets.bones).toHaveLength(33);
-    expect(assets.levels.near.index.count / 3).toBeLessThanOrEqual(25_000);
-    expect(assets.levels.medium.index.count / 3).toBeLessThanOrEqual(9_100);
-    expect(assets.levels.far.index.count / 3).toBeLessThanOrEqual(3_500);
+    expect(assets.levels.near.index.length / 3).toBeLessThanOrEqual(25_000);
+    expect(assets.levels.medium.index.length / 3).toBeLessThanOrEqual(9_100);
+    expect(assets.levels.far.index.length / 3).toBeLessThanOrEqual(3_500);
     for (const detail of ['near', 'medium', 'far'] as const) {
+      expect([...assets.heads[detail].keys()].length).toBe(HEAD_PARTS.length - (detail === 'far' ? 2 : 0));
       const model = figure('weights', detail);
       expect(checkWeights(model)).toMatchObject({ badWeights: 0, invalid: 0 });
       model.destroy();
@@ -100,17 +106,60 @@ describe('Modelled footballer', () => {
     }
   });
 
-  it('shares the shape between players and leaves it intact when one of them goes', () => {
-    const one = figure('one'), two = figure('two');
-    const shape = two.mesh.geometry.getAttribute('position');
-    expect(one.mesh.geometry.getAttribute('position')).toBe(shape);
-    expect(one.mesh.geometry.getAttribute('color')).not.toBe(two.mesh.geometry.getAttribute('color'));
-    const lost: string[] = [], geometry = one.mesh.geometry;
-    geometry.addEventListener('dispose', () => lost.push(...Object.keys(geometry.attributes)));
-    one.destroy();
-    expect(lost.sort()).toEqual(['color', 'kitB', 'printUv']);
-    expect(two.mesh.geometry.getAttribute('position')).toBe(shape);
-    two.destroy();
+  const lookOf = (change: { face?: Partial<PlayerLook['face']>; hair?: Partial<PlayerLook['hair']>; gear?: Partial<PlayerLook['gear']>; frame?: PlayerLook['body']['frame'] }): PlayerLook => {
+    const look = createPlayerLook(createPlayerVisualIdentity('look'));
+    return { ...look, face: { ...look.face, ...change.face }, hair: { ...look.hair, ...change.hair }, gear: { ...look.gear, headwear: 'none', facewear: 'none', ...change.gear }, body: { ...look.body, frame: change.frame ?? 'balanced' } };
+  };
+
+  it('has a shape of its own for every hairstyle, beard and piece of headgear', () => {
+    const plain = { hair: { style: 0, beard: 0 } };
+    expect(headPartsOf(lookOf(plain))).toEqual([]);
+    const seen = new Set<string>();
+    PLAYER_HAIR_STYLES.forEach((style, index) => {
+      const parts = headPartsOf(lookOf({ hair: { style: index, beard: 0 } }));
+      expect(parts[0], style).toBe(style === 'bald' ? undefined : style);
+      parts.forEach((part) => seen.add(part));
+    });
+    for (let beard = 0; beard < 6; beard++) headPartsOf(lookOf({ hair: { style: 0, beard } })).forEach((part) => seen.add(part));
+    for (const headwear of HEAD_WEAR) headPartsOf(lookOf({ ...plain, gear: { headwear } })).forEach((part) => seen.add(part));
+    for (const facewear of FACE_WEAR) headPartsOf(lookOf({ ...plain, gear: { facewear } })).forEach((part) => seen.add(part));
+    expect([...seen].sort()).toEqual([...HEAD_PARTS].sort());
+    // The padded cap replaces the hair.
+    expect(headPartsOf(lookOf({ hair: { style: PLAYER_HAIR_STYLES.indexOf('afro'), beard: 0 }, gear: { headwear: 'protective-cap' } }))).toEqual(['protective-cap']);
+  });
+
+  it('stays within the near budget and sound with every hairstyle', () => {
+    PLAYER_HAIR_STYLES.forEach((style, index) => {
+      const level = composeFigure(assets, 'near', lookOf({ hair: { style: index, beard: 5 }, gear: { facewear: 'goggles' } })), count = level.slot.length;
+      expect(level.index.length / 3, style).toBeLessThanOrEqual(29_000);
+      expect(Math.max(...level.index), style).toBeLessThan(count);
+      expect(level.position.every(Number.isFinite) && level.normal.every(Number.isFinite), style).toBe(true);
+    });
+  });
+
+  it('bends faces and builds without folding the surface or turning a normal', () => {
+    const level = assets.levels.near;
+    const warps = [
+      ...Array.from({ length: 32 }, (_, i) => [`face ${i}`, faceWarp({ shape: i % 8, nose: i % 4, eyes: (i >> 2) % 4, brows: (i >> 3) % 4, skin: 0, detailSeed: Math.imul(i + 1, 0x9e3779b1) >>> 0 })] as const),
+      ...(['lean', 'compact', 'powerful'] as const).map((frame) => [frame, buildWarp(frame)!] as const),
+    ];
+    for (const [name, warp] of warps) {
+      const position = level.position.slice(), normal = level.normal.slice();
+      applyWarps(position, normal, [warp]);
+      let moved = 0, turned = 1;
+      for (let i = 0; i < position.length; i += 3) {
+        moved = Math.max(moved, Math.hypot(position[i] - level.position[i], position[i + 1] - level.position[i + 1], position[i + 2] - level.position[i + 2]));
+        turned = Math.min(turned, normal[i] * level.normal[i] + normal[i + 1] * level.normal[i + 1] + normal[i + 2] * level.normal[i + 2]);
+      }
+      expect(moved, name).toBeGreaterThan(0.002);
+      expect(moved, name).toBeLessThan(0.03);
+      expect(turned, name).toBeGreaterThan(0.6);
+    }
+  });
+
+  it('gives a squad different heads', () => {
+    const heads = new Set(Array.from({ length: 22 }, (_, i) => { const { face, hair } = createPlayerLook(createPlayerVisualIdentity(`squad-${i}`)); return `${hair.style}|${hair.beard}|${face.shape}|${face.nose}|${face.eyes}`; }));
+    expect(heads.size).toBe(22);
   });
 
   it('falls back to the figure built in code without the model, when unwanted and in software rendering', () => {

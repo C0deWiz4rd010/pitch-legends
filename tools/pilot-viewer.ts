@@ -17,7 +17,7 @@ import { PlayerActionState, PlayerRuntimeSnapshot } from '../src/app/models/matc
 import { KitDesign, PLAYER_HAIR_STYLES, PlayerLook, PlayerVisualIdentity } from '../src/app/models/visual.model';
 import { createPlayerLook } from '../src/app/core/player-appearance';
 
-declare const PILOT_NEAR: string, PILOT_GAME: string, PILOT_FAR: string, CLIP_DATA: string;
+declare const PILOT_NEAR: string, PILOT_GAME: string, PILOT_FAR: string, HEADS_NEAR: string, HEADS_GAME: string, HEADS_FAR: string, CLIP_DATA: string;
 
 const kit: KitDesign = { shirt: '#19b8a6', shorts: '#0d4f4a', socks: '#19b8a6', trim: '#f4f7f5', secondary: '#0d4f4a', number: '#ffffff', pattern: 'sash', collar: 'crew', sleeve: 'cuff' };
 const bytes = (text: string): ArrayBuffer => Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer;
@@ -100,7 +100,9 @@ function worstEdges(model: ProceduralFootballer, pose: Pose): string[] {
 
 async function start(): Promise<void> {
   installClipSet(clipIndex, bytes(CLIP_DATA));
-  const assets = await parseFigureAssets({ near: bytes(PILOT_NEAR), medium: bytes(PILOT_GAME), far: bytes(PILOT_FAR) });
+  const assets = await parseFigureAssets({
+    near: { body: bytes(PILOT_NEAR), heads: bytes(HEADS_NEAR) }, medium: { body: bytes(PILOT_GAME), heads: bytes(HEADS_GAME) }, far: { body: bytes(PILOT_FAR), heads: bytes(HEADS_FAR) },
+  });
   const make = (detail: 'near' | 'medium') => createModelledFootballer(assets, { identity, kit, kitNumber: 10, backName: 'PILOT', look, detail });
   const pilots = { near: make('near'), game: make('medium') };
   scene.add(current.mesh, pilots.near.mesh, pilots.game.mesh);
@@ -133,6 +135,27 @@ async function start(): Promise<void> {
   apply(); view('body');
   Object.assign(window, { pilot: { set(options: { pose?: string; turn?: number; view?: string; level?: 'near' | 'game' }) {
     pose = options.pose ?? pose; turn = options.turn ?? turn; level = options.level ?? level; apply(); view(options.view ?? 'body'); renderer.render(scene, camera);
+  }, gallery(cells: { look?: { face?: object; hair?: object; body?: object; gear?: object }; seed?: string; back?: boolean; close?: boolean; detail?: 'near' | 'medium' | 'far'; body?: boolean }[]) {
+    // One picture per cell: heads (or whole bodies) of different players.
+    current.mesh.visible = pilots.near.mesh.visible = pilots.game.mesh.visible = false;
+    renderer.setPixelRatio(1); renderer.setSize(300, 300); camera.aspect = 1;
+    const pictures = cells.map((cell) => {
+      const who = cell.seed ? createPlayerVisualIdentity(cell.seed) : identity, own = cell.seed ? createPlayerLook(who) : look;
+      const model = createModelledFootballer(assets, { identity: who, kit, kitNumber: 10, detail: cell.detail ?? 'near', look: {
+        ...own, face: { ...own.face, ...cell.look?.face }, hair: { ...own.hair, ...cell.look?.hair }, body: { ...own.body, ...cell.look?.body }, gear: { ...own.gear, ...cell.look?.gear } } });
+      scene.add(model.mesh); show(model, POSES['stand']);
+      for (const joint of ['spine', 'chest', 'head'] as const) model.joints[joint].rotation.set(0, 0, 0);
+      model.mesh.position.set(0, 0, 0); model.mesh.rotation.y = cell.back ? 2.5 : -.55;
+      const eye = model.joints.head.getWorldPosition(new THREE.Vector3()).y + .085;
+      if (cell.body) { camera.position.set(0, 1.1, 6); controls.target.set(0, .95, 0); camera.fov = 21; }
+      else { camera.position.set(0, eye + .10, 2.2); controls.target.set(0, eye, 0); camera.fov = cell.close ? 5 : 12; }
+      camera.updateProjectionMatrix(); controls.update(); renderer.render(scene, camera);
+      const url = renderer.domElement.toDataURL('image/jpeg', .9);
+      scene.remove(model.mesh); model.destroy();
+      return url;
+    });
+    current.mesh.visible = true; resize(); apply();
+    return pictures;
   }, check() {
     // Stretch of the skin in every pose.
     const report: Record<string, unknown> = {};

@@ -1,7 +1,10 @@
 """
 Pilot footballer: a stylised athletic body modelled from smooth volumes (no downloaded base mesh, no licence attached).
 
-    blender -b --factory-startup --python tools/blender/build_footballer.py -- <out.glb> [near|game|far]
+    blender -b --factory-startup --python tools/blender/build_footballer.py -- <out.glb> [near|game|far] [heads] [only=<part>,<part>]
+
+With `heads` the file holds the exchangeable parts instead of the body: every hairstyle, the beards and what is worn on the
+head. Each corner then also carries the number of its part (see HEAD_PARTS); the game joins them to the body.
 
 All measures are metres in the game's space: x to the wearer's left, y up, z forward, feet on y = 0. Every part is a signed
 distance function; it is meshed on a grid, reduced to its triangle budget, and gets its normals and its soft shading straight
@@ -18,9 +21,12 @@ import openvdb
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = ARGS[0] if ARGS else 'footballer.glb'
 LEVEL = ARGS[1] if len(ARGS) > 1 else 'near'
+HEADS = 'heads' in ARGS[2:]
+# only=quiff,goatee builds a few parts for a quick look; such a file is not complete.
+ONLY = next((arg[5:].split(',') for arg in ARGS if arg.startswith('only=')), None)
 
 SLOTS = {name: i for i, name in enumerate(
-    ['skin', 'shirt', 'shorts', 'sock', 'trim', 'boot', 'sole', 'hair', 'white', 'iris', 'pupil', 'lip', 'lace', 'fade', 'mouth'])}
+    ['skin', 'shirt', 'shorts', 'sock', 'trim', 'boot', 'sole', 'hair', 'white', 'iris', 'pupil', 'lip', 'lace', 'fade', 'mouth', 'brow', 'beard', 'gear'])}
 
 # Bind pose; the names are the ones the existing poses use.
 JOINTS = {
@@ -225,7 +231,9 @@ def brow_shape(q):
 
 def eyes(p):
     q = mirrored(p)
-    return np.sqrt((q[0] - EYE[0]) ** 2 + (q[1] - EYE[1]) ** 2 + (q[2] - EYE[2]) ** 2) - .0172
+    ball = np.sqrt((q[0] - EYE[0]) ** 2 + (q[1] - EYE[1]) ** 2 + (q[2] - EYE[2]) ** 2) - .0172
+    # Only what the lids can show; the rest of the ball would come through at the temple.
+    return smax(ball, np.maximum(np.sqrt(((q[0] - EYE[0]) / .0152) ** 2 + ((q[1] - EYE[1]) / .0105) ** 2) * .0105 - .0105, EYE[2] + .004 - q[2]), .001)
 
 
 def eye_disc(radius, lift):
@@ -246,23 +254,389 @@ def lashes(p):
     return smax(np.maximum(np.abs(almond) - .0010, np.abs(ball - .0190) - .0011), np.maximum(EYE[1] - .0005 - q[1] + (q[0] - EYE[0]) * .10, EYE[2] - q[2]), .0004)
 
 
-def hair(p):
-    q = mirrored(p)
+# ---------------------------------------------------------------- hair
+SKULL, SKULL_R = (0, 1.722, -.016), (.0835, .0960, .1010)
+
+
+def skull(p, grow):
+    return ell(p, SKULL, tuple(r + grow for r in SKULL_R))
+
+
+def hair_line(p, front=1.752, nape=1.634, side=1.704):
+    """Height of the edge of the hair: high over the forehead, down in front of the ear, round it and across the nape."""
+    x, z = np.abs(p[0]), p[2]
+    line = front - .010 * smooth(.02, .06, x)
+    line = np.where(z < .050, np.maximum(line - (.050 - z) * 1.05, side), line)
+    line = np.where(z < .012, side + np.clip(-.018 - z, -.03, 0) * .4, line)
+    return np.where(z < -.030, side - np.clip((-.030 - z) / .035, 0, 1) * (side - nape), line)
+
+
+def trimmed(p, d, **line):
+    return smax(d, hair_line(p, **line) - p[1], .004)
+
+
+def strands(p, amount, along='z', density=210):
+    """Combed grooves running along one axis."""
     x, y, z = p
-    # Short sides that hug the skull, a fuller textured top brushed up and forward.
-    side = ell(q, (0, 1.722, -.016), (.0866, .0990, .1040))
-    top = ell(q, (0, 1.7700, .000), (.0740, .0640, .0980), -.06)
-    top = smin(top, ell(q, (0, 1.8080, .0560), (.0520, .0260, .0400), -.35), .030)
-    strands = .0040 * np.sin(x * 210 + 26 * z + 2.4 * np.sin(z * 55)) * np.cos(z * 62 + x * 40 + 1.3 * np.sin(x * 90))
-    strands += .0022 * np.sin(x * 420 + z * 130)
-    top = top - strands * smooth(1.752, 1.785, y)
-    d = smin(side, top, .010)
-    # Hair line: high over the forehead, down in front of the ear, round it and across the nape.
-    line = 1.7520 - .010 * smooth(.02, .06, q[0])
-    line = np.where(z < .050, line - (.050 - z) * 1.05, line)
-    line = np.where(z < .012, 1.7040 + np.clip(-.018 - z, -.03, 0) * .4, line)
-    line = np.where(z < -.030, 1.7040 - np.clip((-.030 - z) / .035, 0, 1) * .070, line)
+    a, b = {'z': (x, z), 'x': (z, x), 'y': (np.arctan2(x, z + .016) * .09, y)}[along]
+    return amount * (np.sin(a * density + 26 * b + 2.2 * np.sin(b * 50)) + .5 * np.sin(a * density * 2.1 + b * 60))
+
+
+def curls(p, amount, size=.026):
+    """Round lobes of about `size`, pushed around so that they do not line up."""
+    k = 2 * math.pi / size
+    x, y, z = p
+    x, y, z = x + .005 * np.sin(z * 90 + y * 40), y + .005 * np.sin(x * 80), z + .005 * np.sin(y * 85 + x * 30)
+    return amount * (np.sin(x * k) * np.sin(y * k + 1) + np.sin(y * k + 2) * np.sin(z * k) + np.sin(z * k + 1) * np.sin(x * k + 2)) * .7
+
+
+def on_skull(angle, polar, grow):
+    """A point over the skull: angle 0 is the wearer's left, a quarter turn the face; polar runs down from the crown."""
+    r = math.sin(polar)
+    return (SKULL[0] + math.cos(angle) * r * (SKULL_R[0] + grow), SKULL[1] + math.cos(polar) * (SKULL_R[1] + grow), SKULL[2] + math.sin(angle) * r * (SKULL_R[2] + grow))
+
+
+def spread(count, reach):
+    """Evenly scattered (angle, polar) pairs from the crown down to `reach`."""
+    return [(i * 2.399963, reach * math.sqrt((i + .5) / count)) for i in range(count)]
+
+
+def union(parts, k=.004):
+    d = None
+    for part in parts:
+        d = part if d is None else smin(d, part, k)
+    return d
+
+
+def braid(p, points, radius, taper=.55, knot=.024):
+    """A plait: a tube whose three strands show as alternating bulges."""
+    x, y, z = p
+    n = len(points)
+    d = chain(p, points, [radius * (1 - (1 - taper) * i / (n - 1)) for i in range(n)])
+    return d - radius * .20 * np.sin(y * 2 * math.pi / knot + 2.4 * np.sign(x - points[0][0]) * smooth(0, radius, np.abs(x - points[0][0])))
+
+
+def sleek(p, grow=.0055, **line):
+    """Hair tied back tightly."""
+    return trimmed(p, skull(p, grow) - strands(p, .0007, 'z', 260), **line)
+
+
+def close(p, grow=.0028):
+    return trimmed(p, skull(p, grow))
+
+
+def top_only(p, d, low=1.752, k=.010):
+    """Volume above the faded sides."""
+    return smax(d, low - p[1], k)
+
+
+def curtain_back(p, low, wide=.090, deep=.050):
+    """Long hair falling behind the ears to `low`, open at the face and hollow for the neck."""
+    x, y, z = p
+    d = cone(p, (0, 1.715, -.040), (0, low + .040, -.056), wide, wide * .86, 1, deep / wide * 1.45)
+    d = smax(d, z - (.004 - .05 * smooth(1.70, 1.60, y)), .012)
+    return smax(d, low + .010 * np.sin(x * 95) * .6 - y, .008)
+
+
+def h_quiff(p):
+    x, y, z = p
+    top = ell(p, (0, 1.7700, .000), (.0740, .0640, .0980), -.06)
+    top = smin(top, ell(p, (0, 1.8080, .0560), (.0520, .0260, .0400), -.35), .030)
+    wave = .0040 * np.sin(x * 210 + 26 * z + 2.4 * np.sin(z * 55)) * np.cos(z * 62 + x * 40 + 1.3 * np.sin(x * 90))
+    wave += .0022 * np.sin(x * 420 + z * 130)
+    return trimmed(p, smin(skull(p, .0030), top - wave * smooth(1.752, 1.785, y), .010))
+
+
+def tapered(p, grow, low=1.722, high=1.785):
+    """Longer on top, running out into the clipped sides without an edge."""
+    return skull(p, .0026) - (grow - .0026) * smooth(low, high, p[1])
+
+
+def h_crop(p):
+    d = tapered(p, .0100) - strands(p, .0011) * smooth(1.74, 1.77, p[1])
+    fringe = smax(ell(p, (0, 1.757, .060), (.062, .022, .033), .35) - strands(p, .0014), hair_line(p, front=1.738) - p[1], .003)
+    return smin(trimmed(p, d), fringe, .006)
+
+
+def h_textured_crop(p):
+    d = tapered(p, .0135) - curls(p, .0036, .021) * smooth(1.735, 1.775, p[1])
+    fringe = smax(ell(p, (0, 1.762, .058), (.062, .023, .037), .35) - curls(p, .0034, .019), hair_line(p, front=1.742) - p[1], .003)
+    return smin(trimmed(p, d), fringe, .006)
+
+
+def h_afro(p):
+    d = ell(p, (0, 1.768, -.022), (.124, .108, .126)) - curls(p, .0030, .017)
+    # The face stays free: the edge follows the temples.
+    return smax(d, np.maximum(hair_line(p, front=1.757, side=1.690) - p[1], (p[2] - .060) * .9 - np.maximum(p[1] - 1.757, 0) * 1.2 - .012), .010)
+
+
+def h_bun(p):
+    bun = ell(p, (0, 1.836, -.052), (.036, .032, .036)) - .0016 * np.sin(p[1] * 330 + p[0] * 120)
+    return smin(sleek(p, .0065), bun, .006)
+
+
+def h_mohawk(p):
+    x, y, z = p
+    around = np.arctan2(y - SKULL[1], z - SKULL[2])
+    height = .046 + .009 * np.sin(around * 17 + 1.5 * np.sin(x * 160))
+    height = height - .034 * smooth(1.745, 1.665, y)
+    ridge = smax(ell(p, SKULL, (.12, SKULL_R[1] + .040, SKULL_R[2] + .034)) - (height - .044), np.abs(x) - (.021 - .30 * np.maximum(skull(p, 0), 0)), .006)
+    ridge = smax(ridge, np.maximum(1.752 - y, 0) * .8 - .006 - np.where(z < 0, .055, 0), .006)
+    return np.minimum(close(p, .0024), smax(ridge, hair_line(p, front=1.756, nape=1.66) - y, .004))
+
+
+def h_curls(p):
+    d = smin(skull(p, .0110), ell(p, (0, 1.782, -.006), (.086, .058, .100)), .014) - curls(p, .0058, .027)
+    return smax(d, hair_line(p, front=1.748, side=1.694) - p[1], .006)
+
+
+def h_curl_fade(p):
+    d = ell(p, (0, 1.800, -.002), (.080, .052, .096)) - curls(p, .0058, .025)
+    return np.minimum(close(p), top_only(p, d, 1.758, .012))
+
+
+def h_side_part(p):
+    x, y, z = p
+    d = smin(skull(p, .0080), ell(p, (.014, 1.782, .004), (.070, .050, .094), .0), .016)
+    d = smin(d, ell(p, (.030, 1.797, .050), (.044, .023, .038), -.25), .018)
+    part = np.exp(-((x + .040 + z * .06) / .0040) ** 2) * smooth(1.77, 1.79, y) * smooth(-.075, -.04, z)
+    d = d + .0085 * part - strands(p, .0014, 'x', 190) * smooth(1.755, 1.78, y)
+    return trimmed(p, d)
+
+
+def h_slick_back(p):
+    d = smin(skull(p, .0060), ell(p, (0, 1.776, -.012), (.070, .054, .108), .10), .016)
+    d = smin(d, ell(p, (0, 1.690, -.098), (.050, .046, .024)), .020)
+    return trimmed(p, d - strands(p, .0017, 'z', 230) * smooth(1.70, 1.76, p[1]), front=1.757)
+
+
+def h_curtains(p):
+    x, y, z = p
+    q = mirrored(p)
+    d = smin(skull(p, .0070), ell(q, (.034, 1.778, .000), (.050, .046, .094)), .012)
+    d = d + .007 * np.exp(-(x / .0035) ** 2) * smooth(1.765, 1.785, y) * smooth(-.07, -.03, z)
+    d = trimmed(p, d - strands((q[0], y, z), .0014, 'x', 190) * smooth(1.70, 1.76, y), front=1.760)
+    # Two locks fall from the parting over the temples.
+    lock = chain(q, [(.010, 1.808, .064), (.038, 1.796, .074), (.064, 1.766, .066), (.079, 1.733, .046), (.0835, 1.706, .030)], [.012, .017, .015, .011, .004], .010)
+    return smin(d, lock - strands((q[0], y, z), .0012, 'x', 230), .010)
+
+
+def h_undercut(p):
+    x, y, z = p
+    d = tapered(p, .0120, 1.735, 1.780)
+    d = smin(d, ell(p, (.014, 1.790, .004), (.066, .040, .090), -.18, 'z'), .012)
+    d = trimmed(p, d - strands(p, .0015, 'x', 180) * smooth(1.75, 1.78, y), front=1.760)
+    # The long side is swept over to the wearer's left and hangs to the temple.
+    for back, low in ((.066, 1.728), (.036, 1.712), (.004, 1.722)):
+        lock = chain(p, [(-.018, 1.822 - .1 * back, back - .010), (.036, 1.814 - .1 * back, back), (.074, 1.780, back * .86), (.092 - .10 * back, low, back * .62)], [.012, .018, .017, .005], .010)
+        d = smin(d, lock - strands(p, .0012, 'x', 200), .009)
+    return d
+
+
+def h_swept_fringe(p):
+    x, y, z = p
+    d = smin(skull(p, .0090), ell(p, (-.006, 1.782, .000), (.074, .046, .094)), .014)
+    d = smin(d, chain(p, [(-.052, 1.792, .050), (-.005, 1.780, .078), (.044, 1.752, .076), (.074, 1.722, .052)], [.016, .018, .014, .005], .010), .012)
+    d = d - strands((x + y * .6, y, z), .0015, 'x', 170) * smooth(1.70, 1.76, y)
+    line = np.where(z > .02, 1.752 - .42 * np.clip(x + .01, 0, .09), hair_line(p))
     return smax(d, line - y, .004)
+
+
+def h_flat_top(p):
+    x, y, z = p
+    block = np.maximum(np.maximum(np.abs(x) - (.066 + (y - 1.78) * .10), np.abs(z + .012) - (.084 + (y - 1.78) * .10)), y - (1.848 + z * .05))
+    block = smax(ell(p, (0, 1.79, -.012), (.082, .120, .100)), smax(block, y - (1.848 + z * .05), .010), .016) - curls(p, .0010, .011)
+    return np.minimum(close(p), top_only(p, block, 1.762, .008))
+
+
+def h_spikes(p):
+    d = skull(p, .0090) - strands(p, .0012)
+    for angle, polar in spread(24, 1.02):
+        a, b = on_skull(angle, polar, .002), on_skull(angle, polar * .86, .040 - polar * .012)
+        d = smin(d, cone(p, a, (b[0], b[1], b[2] + .010), .0170, .0022), .008)
+    return trimmed(p, d)
+
+
+def h_cornrows(p):
+    x, y, z = p
+    around = np.arctan2(y - SKULL[1], z - SKULL[2])
+    # Rows run from the forehead over the crown to the nape and close up towards the back.
+    lane = np.arctan2(x, np.sqrt((y - SKULL[1]) ** 2 + (z - SKULL[2]) ** 2)) * 2 * math.pi / .205
+    row = np.cos(lane)
+    d = skull(p, .0030) - .0042 * np.clip(row + .25, -.3, 1.25) - .0011 * np.sin(around * 58 + 2.2 * np.sin(lane)) * np.clip(row, 0, 1)
+    return trimmed(p, d)
+
+
+def h_long(p):
+    d = smin(skull(p, .0100), curtain_back(p, 1.530), .014)
+    d = smin(d, smax(ell(mirrored(p), (.083, 1.665, .006), (.016, .085, .030)), 1.585 - p[1], .01), .012)
+    d = d - strands(p, .0014, 'y', 240)
+    d = d + .005 * np.exp(-(p[0] / .0035) ** 2) * smooth(1.77, 1.79, p[1]) * smooth(-.06, -.02, p[2])
+    return smax(d, np.where(p[2] > .034, hair_line(p, front=1.757), 1.40) - p[1], .004)
+
+
+def h_band(p):
+    d = smin(skull(p, .0085), curtain_back(p, 1.545, .088, .048), .014) - strands(p, .0014, 'y', 240)
+    return smax(d, np.where(p[2] > -.012, hair_line(p, front=1.757), 1.40) - p[1], .005)
+
+
+def hair_band(p):
+    """Thin band that holds long hair off the forehead."""
+    plane = (p[1] - 1.778) + (p[2] + .016) * -.20
+    return smax(np.abs(skull(p, .0100)) - .0024, np.abs(plane) - .0060, .002)
+
+
+def h_waves(p):
+    x, y, z = p
+    s = .006 * np.sin(y * 105 + 1.5 * np.sin(x * 40))
+    w = (x + s * np.sign(x) * smooth(0, .03, np.abs(x)), y, z + s * .8)
+    d = smin(skull(p, .0125), curtain_back(w, 1.510, .098, .056), .014)
+    side = chain(mirrored(w), [(.045, 1.800, .050), (.082, 1.740, .038), (.096, 1.680, .012), (.092, 1.600, -.008), (.084, 1.555, -.020)], [.018, .020, .021, .019, .010], .012)
+    d = smin(d, side, .012) - strands(p, .0016, 'y', 200)
+    return smax(d, np.where(z > .034, hair_line(p, front=1.757, side=1.690), 1.40) - y, .005)
+
+
+def h_dreads(p):
+    d = trimmed(p, skull(p, .0080) - curls(p, .0016, .016))
+    for i in range(17):
+        a = -.10 - i / 16 * (math.pi - .20)
+        low = 1.560 + .016 * (i % 3)
+        start, mid = on_skull(a, 1.12, .004), on_skull(a, 1.62, .016)
+        d = smin(d, chain(p, [start, mid, (mid[0] * .96, 1.64, mid[2] * .98), (mid[0] * .90, low, mid[2] * .94)], [.0095, .0100, .0095, .0060]) - .0008 * np.sin(p[1] * 520), .003)
+    for angle, polar in spread(9, .70):
+        d = smin(d, cone(p, on_skull(angle, polar, .006), on_skull(angle + .5, polar + .28, .012), .0110, .0100), .003)
+    return d
+
+
+def h_short_locs(p):
+    d = trimmed(p, skull(p, .0050))
+    for i, (angle, polar) in enumerate(spread(34, 1.28)):
+        # They lie on the head and drop over the edge instead of standing out.
+        turn, down = angle + .22 * (-1) ** i, polar + .30
+        points = [on_skull(angle, polar, .004), on_skull(angle + .10 * (-1) ** i, polar + .14, .015), on_skull(turn, down, .012 + .003 * (i % 2))]
+        d = smin(d, chain(p, points, [.0095, .0100, .0072]), .002)
+    front = np.where(p[2] > .03, 1.722, np.where(p[2] > -.03, 1.690, 1.655))
+    return smax(d, front - p[1], .004)
+
+
+def h_rope_twists(p):
+    d = trimmed(p, skull(p, .0055))
+    for i in range(18):
+        a = (i + .5) / 18 * 2 * math.pi
+        end = 1.62 - .36 * smooth(-.2, .9, math.sin(a))
+        points = [on_skull(a - .10, .40, .008), on_skull(a + .05, .80, .015), on_skull(a, 1.15 if end > 1.2 else 1.0, .015), on_skull(a + .04, float(end), .011)]
+        d = smin(d, chain(p, points, [.0100, .0108, .0100, .0068]), .002)
+    around = np.arctan2(p[0], p[2] + .016)
+    return d - .0011 * np.sin(p[1] * 360 + around * 22)
+
+
+def h_low_bun(p):
+    bun = ell(p, (0, 1.660, -.128), (.036, .031, .028)) - .0016 * np.sin(p[1] * 300 + p[0] * 160)
+    return smin(sleek(p, .0075), bun, .008)
+
+
+def h_double_buns(p):
+    q = mirrored(p)
+    d = sleek(p, .0065)
+    d = d + .004 * np.exp(-(p[0] / .0030) ** 2) * smooth(1.70, 1.74, p[1])
+    return smin(d, ell(q, (.052, 1.812, -.062), (.030, .029, .030)) - .0014 * np.sin(p[1] * 330 + q[0] * 200), .005)
+
+
+def h_ponytail(p):
+    tail = chain(p, [(0, 1.752, -.112), (0, 1.752, -.146), (0, 1.700, -.166), (0, 1.630, -.160), (0, 1.565, -.146)], [.013, .020, .023, .019, .004], .010)
+    return smin(sleek(p, .0065), tail - strands(p, .0014, 'y', 260), .004)
+
+
+def hair_tie(p):
+    return cone(p, (0, 1.752, -.117), (0, 1.752, -.127), .0190, .0190, 1, .7)
+
+
+def h_braided_ponytail(p):
+    tail = braid(p, [(0, 1.752, -.122), (0, 1.735, -.150), (0, 1.680, -.160), (0, 1.590, -.152), (0, 1.505, -.138)], .0200)
+    return smin(sleek(p, .0065), tail, .004)
+
+
+def h_twin_braids(p):
+    q = mirrored(p)
+    d = sleek(p, .0070)
+    d = d + .004 * np.exp(-(p[0] / .0030) ** 2) * smooth(1.70, 1.74, p[1])
+    return smin(d, braid(q, [(.046, 1.668, -.092), (.054, 1.620, -.112), (.054, 1.560, -.122), (.052, 1.480, -.124)], .0165), .006)
+
+
+def braid_ties(p):
+    return cone(mirrored(p), (.052, 1.492, -.124), (.052, 1.484, -.124), .0125, .0125)
+
+
+# ---------------------------------------------------------------- beards and what is worn on the head
+def beard_area(p):
+    """Negative inside a full beard: jaw, chin and the strip down from the ear, free lips and throat."""
+    x, y, z = mirrored(p)
+    # Low on the cheek, then a narrow strip in front of the ear that meets the hair.
+    cheek = y - (1.6030 + .032 * smooth(.088, .040, z) + .066 * smooth(.034, .010, z))
+    lips = .0125 - np.sqrt((x * .42) ** 2 + (y - 1.6170) ** 2)
+    burn = .004 - z - .18 * np.maximum(1.64 - y, 0)
+    return np.maximum(np.maximum(cheek, lips), np.maximum(burn, 1.566 + .10 * np.maximum(.05 - z, 0) - y))
+
+
+def moustache_area(p):
+    q = mirrored(p)
+    d = np.minimum(flat(q, (.0010, 1.6292), (.0170, 1.6268), .0044, .0042), flat(q, (.0170, 1.6268), (.0290, 1.6165), .0042, .0022))
+    return np.maximum(d, .05 - q[2])
+
+
+def goatee_area(p):
+    x, y, z = mirrored(p)
+    d = np.maximum(np.sqrt((x / .024) ** 2 + ((y - 1.588) / .0195) ** 2) * .02 - .02, y - 1.6062)
+    return np.maximum(d, .03 - z)
+
+
+def grown_on(area, thickness, grain):
+    """Hair on the skin inside an area; it thins out towards the edge."""
+    def part(p):
+        inside = area(p)
+        depth = max(thickness, .0065 if LEVEL == 'far' else .0036 if LEVEL == 'game' else 0) * smooth(.001, -.012, inside) * (1 - .72 * smooth(1.606, 1.640, p[1])) + (.0025 if LEVEL == 'far' else .0007)
+        depth = depth + grain * np.sin(p[0] * 330 + 2 * np.sin(p[1] * 90)) * np.sin(p[1] * 210 + p[2] * 160) * smooth(0, -.008, inside)
+        return smax(np.abs(head(p)) - depth, inside, .001)
+    return part
+
+
+def with_moustache(area):
+    return lambda p: smin(area(p), moustache_area(p), .003)
+
+
+def headband(p):
+    plane = (p[1] - 1.750) + (p[2] + .016) * -.08
+    return smax(np.abs(skull(p, .0060)) - .0045, np.abs(plane) - .0115, .003)
+
+
+def scrum_cap(p):
+    """Padded cap that covers the hair and the ears, with a strap under the jaw."""
+    x, y, z = p
+    pads = np.maximum(np.abs(np.sin(x * 105)), np.abs(np.sin(np.arctan2(y - SKULL[1], z - SKULL[2]) * 7)))
+    d = skull(p, .0110) + .0040 * smooth(.92, 1, pads)
+    d = smin(d, ell(mirrored(p), (.090, 1.680, -.012), (.013, .040, .032)), .012)
+    d = smax(d, np.where(z > .030, 1.747, np.where(z > -.03, 1.636, 1.650)) - y, .006)
+    q = mirrored(p)
+    strap = np.maximum(np.abs(head(p) - .0010) - .0022, np.maximum(np.abs(z - .010 - (1.62 - y) * .25) - .0070, np.maximum(y - 1.665, 1.572 - y)))
+    return np.minimum(d, strap)
+
+
+def goggles(p):
+    x, y, z = q = mirrored(p)
+    lens = ell(q, (.0335, 1.6850, .0790), (.0290, .0185, .0190))
+    lens = smin(lens, cone(q, (0, 1.6900, .0960), (.012, 1.6900, .0930), .0048, .0060), .006)
+    strap = np.maximum(np.abs(skull(p, .0070)) - .0022, np.maximum(np.abs(y - 1.690) - .0075, z - .064))
+    return smin(lens, strap, .004)
+
+
+def nose_strip(p):
+    q = mirrored(p)
+    return smax(np.abs(head(p) - .0004) - .0010, np.maximum(flat(q, (0, 1.6715), (.0135, 1.6680), .0042, .0040), .07 - q[2]), .0006)
+
+
+def eye_black(p):
+    q = mirrored(p)
+    return smax(np.abs(head(p) - .0002) - .0010, np.maximum(flat(q, (.0240, 1.6610), (.0450, 1.6630), .0036, .0030), .04 - q[2]), .0006)
 
 
 # ---------------------------------------------------------------- kit
@@ -583,22 +957,16 @@ def one(slot):
     return lambda p, n: np.full(p[0].shape, SLOTS[slot], np.int32)
 
 
-def slot_hair(p, n):
-    # Cut short above ear and nape: skin shows through.
-    return np.where(p[1] < HEAD_BASE + (.162 - .0) * HEAD_SIZE + smooth(.02, .09, p[2]) * .03, SLOTS['fade'], SLOTS['hair']).astype(np.int32)
-
-
 # name, volume, bounds (half width, y0, y1, z0, z1), voxel, triangles near / game, weights, slots
 PARTS = [
     ('head', sized(head), grown(.110, 1.425, 1.835, -.130, .135), .0018, 5600, 2000, weigh_head, one('skin')),
     ('eyes', sized(eyes), grown(.055, 1.660, 1.710, .050, .097), .0012, 500, 140, weigh_eyes, one('white')),
-    ('iris', sized(eye_disc(.0086, .0004)), grown(.046, 1.672, 1.697, .074, .092), .0007, 260, 60, weigh_eyes, one('iris')),
-    ('pupil', sized(eye_disc(.0042, .0008)), grown(.040, 1.677, 1.692, .074, .092), .0005, 160, 40, weigh_eyes, one('pupil')),
-    ('lashes', sized(lashes), grown(.052, 1.680, 1.698, .068, .094), .0006, 260, 60, weigh_head, one('hair')),
-    ('brows', sized(drawn(brow_shape, .0022)), grown(.060, 1.700, 1.720, .045, .105), .0009, 360, 80, weigh_head, one('hair')),
+    ('iris', sized(eye_disc(.0086, .0004 if LEVEL == 'near' else .0011)), grown(.046, 1.672, 1.697, .074, .092), .0007, 260, 60, weigh_eyes, one('iris')),
+    ('pupil', sized(eye_disc(.0042, .0008 if LEVEL == 'near' else .0019)), grown(.040, 1.677, 1.692, .074, .092), .0005, 160, 40, weigh_eyes, one('pupil')),
+    ('lashes', sized(lashes), grown(.052, 1.680, 1.698, .068, .094), .0006, 260, 60, weigh_head, one('brow')),
+    ('brows', sized(drawn(brow_shape, .0022)), grown(.060, 1.700, 1.720, .045, .105), .0009, 360, 80, weigh_head, one('brow')),
     ('lips', sized(drawn(lip_shape, .0010)), grown(.028, 1.605, 1.627, .060, .108), .0008, 380, 80, weigh_head, one('lip')),
     ('mouth', sized(drawn(mouth_line, .0015)), grown(.030, 1.613, 1.622, .060, .108), .0006, 200, 50, weigh_head, one('mouth')),
-    ('hair', sized(hair), grown(.100, 1.600, 1.860, -.135, .115), .0019, 2000, 760, weigh_head, slot_hair),
     ('arms', arms, (.330, .735, 1.345, -.085, .095), .0024, 3000, 1150, weigh_arms, one('skin')),
     ('legs', legs, (.200, .430, .730, -.110, .110), .0032, 700, 400, weigh_legs, one('skin')),
     ('shirt', shirt_raised, (.490, .850, 1.540, -.172, .172), .0030, 3300, 1450, weigh_shirt_raised, one('shirt')),
@@ -613,6 +981,71 @@ PARTS = [
     ('laces', laces, (.140, .050, .120, .005, .110), .0014, 420, 90, weigh_feet, one('lace')),
     ('marks', boot_stripe, (.170, .015, .085, -.010, .120), .0014, 420, 110, weigh_feet, one('lace')),
 ]
+
+
+def faded(low, wide=.0):
+    """Cut short below `low`: skin shows through."""
+    return lambda p, n: np.where(p[1] < HEAD_BASE + (low - HEAD_BASE) * HEAD_SIZE + smooth(.02, .09, p[2]) * wide, SLOTS['fade'], SLOTS['hair']).astype(np.int32)
+
+
+def under_top(volume):
+    """Hair where the longer top lies over the clipped sides, stubble elsewhere."""
+    def slot(p, n):
+        q = (p[0] / HEAD_SIZE, HEAD_BASE + (p[1] - HEAD_BASE) / HEAD_SIZE, p[2] / HEAD_SIZE)
+        return np.where(skull(q, .0036) < .0008, SLOTS['fade'], SLOTS['hair']).astype(np.int32)
+    return slot
+
+
+def slot_rows(p, n):
+    q = (p[0] / HEAD_SIZE, HEAD_BASE + (p[1] - HEAD_BASE) / HEAD_SIZE, p[2] / HEAD_SIZE)
+    return np.where(skull(q, .0036) < 0, SLOTS['fade'], SLOTS['hair']).astype(np.int32)
+
+
+def weigh_hair(p):
+    return {'head': np.ones(p[0].shape, np.float32)}
+
+
+SHORT, TALL, LONG = (.108, 1.600, 1.880, -.135, .115), (.140, 1.600, 1.905, -.160, .130), (.120, 1.470, 1.890, -.200, .115)
+# hairstyle: volumes, bounds, triangles near / game, slots. The names are those of PLAYER_HAIR_STYLES in the game.
+HAIR = {
+    'buzz': (lambda p: close(p, .0030), SHORT, 700, 260, one('fade')),
+    'crop': (h_crop, SHORT, 1700, 640, under_top(None)), 'afro': (h_afro, TALL, 2200, 700, one('hair')), 'quiff': (h_quiff, SHORT, 2000, 760, faded(1.722, .03)),
+    'bun': (h_bun, SHORT, 1500, 560, one('hair')), 'mohawk': (h_mohawk, SHORT, 1700, 640, under_top(None)), 'curls': (h_curls, TALL, 2400, 800, one('hair')),
+    'side-part': (h_side_part, SHORT, 1900, 700, faded(1.715, .03)), 'ponytail': (h_ponytail, LONG, 1900, 680, one('hair')),
+    'flat-top': (h_flat_top, SHORT, 1700, 600, under_top(None)), 'dreads': (h_dreads, LONG, 3000, 1100, one('hair')), 'spikes': (h_spikes, TALL, 2300, 820, one('hair')),
+    'long': (h_long, LONG, 1900, 680, one('hair')), 'slick-back': (h_slick_back, SHORT, 1800, 660, faded(1.705, .03)), 'cornrows': (h_cornrows, SHORT, 2600, 900, slot_rows),
+    'curtains': (h_curtains, SHORT, 1900, 700, one('hair')), 'band': (h_band, LONG, 1800, 640, one('hair')), 'curl-fade': (h_curl_fade, SHORT, 2200, 780, under_top(None)),
+    'undercut': (h_undercut, SHORT, 1900, 700, under_top(None)), 'short-locs': (h_short_locs, TALL, 2800, 1000, one('hair')),
+    'twin-braids': (h_twin_braids, LONG, 2300, 820, one('hair')), 'low-bun': (h_low_bun, LONG, 1600, 580, one('hair')), 'waves': (h_waves, LONG, 2300, 800, one('hair')),
+    'textured-crop': (h_textured_crop, SHORT, 2100, 760, under_top(None)), 'rope-twists': (h_rope_twists, SHORT, 2800, 980, one('hair')),
+    'swept-fringe': (h_swept_fringe, SHORT, 1900, 700, one('hair')), 'double-buns': (h_double_buns, SHORT, 1800, 640, one('hair')),
+    'braided-ponytail': (h_braided_ponytail, LONG, 2200, 780, one('hair')),
+}
+CHIN = (.095, 1.555, 1.700, -.020, .125)
+WORN = [
+    ('moustache', grown_on(moustache_area, .0050, .0008), (.040, 1.605, 1.642, .045, .120), .0010, 420, 130, weigh_head, one('beard')),
+    ('goatee', grown_on(with_moustache(goatee_area), .0055, .0009), (.045, 1.560, 1.642, .025, .125), .0011, 700, 200, weigh_head, one('beard')),
+    ('short-beard', grown_on(with_moustache(beard_area), .0040, .0007), CHIN, .0013, 1300, 380, weigh_head, one('beard')),
+    ('full-beard', grown_on(with_moustache(beard_area), .0105, .0014), CHIN, .0014, 1500, 440, weigh_head, one('beard')),
+    ('headband', headband, (.105, 1.725, 1.785, -.130, .105), .0018, 600, 240, weigh_hair, one('trim')),
+    ('protective-cap', scrum_cap, (.120, 1.535, 1.850, -.140, .110), .0020, 1800, 640, weigh_head, one('gear')),
+    ('goggles', goggles, (.100, 1.655, 1.715, -.130, .110), .0014, 900, 300, weigh_hair, one('gear')),
+    ('nose-strip', nose_strip, (.022, 1.660, 1.680, .060, .115), .0007, 120, 40, weigh_head, one('white')),
+    ('eye-black', eye_black, (.055, 1.650, 1.672, .035, .100), .0007, 200, 60, weigh_head, one('gear')),
+    ('hair-band', hair_band, (.105, 1.745, 1.815, -.130, .105), .0016, 500, 160, weigh_hair, one('trim')),
+    ('hair-tie', hair_tie, (.030, 1.725, 1.780, -.150, -.090), .0014, 160, 60, weigh_hair, one('trim')),
+    ('braid-ties', braid_ties, (.075, 1.465, 1.512, -.145, -.100), .0014, 200, 70, weigh_hair, one('trim')),
+]
+# Styles that are not the same left and right.
+LOPSIDED = {'side-part', 'undercut', 'swept-fringe', 'dreads', 'short-locs', 'rope-twists', 'spikes', 'curls', 'afro', 'curl-fade', 'textured-crop', 'quiff'}
+HEAD_PARTS = [*HAIR, *(part[0] for part in WORN)]
+
+
+def head_parts():
+    for name, (volume, bounds, near, game, slot) in HAIR.items():
+        yield name, sized(volume), grown(*bounds), .0020, near, game, weigh_hair, slot
+    for name, volume, bounds, voxel, near, game, weigh, slot in WORN:
+        yield name, sized(volume), grown(*bounds), voxel, near, game, weigh, slot
 
 
 def everything(p):
@@ -658,7 +1091,7 @@ def mesh_part(part):
     target = near if LEVEL == 'near' else game if LEVEL == 'game' else max(60, game * .34)
     modifier = obj.modifiers.new('reduce', 'DECIMATE')
     modifier.ratio = min(1, target / max(1, len(quads) * 2))
-    modifier.use_symmetry = True
+    modifier.use_symmetry = name not in LOPSIDED
     modifier.symmetry_axis = 'X'
     reduced = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
     bpy.data.objects.remove(obj)
@@ -683,6 +1116,14 @@ def mesh_part(part):
     flat = np.cross(p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]])
     if (flat * normal[tris].mean(1)).sum() < 0:
         tris = tris[:, ::-1]
+    # Where the function has a crease its gradient can point anywhere: such corners take the direction of their triangles.
+    flat = np.cross(p[tris[:, 1]] - p[tris[:, 0]], p[tris[:, 2]] - p[tris[:, 0]])
+    around = np.zeros_like(p)
+    for k in range(3):
+        np.add.at(around, tris[:, k], flat)
+    around /= np.maximum(np.linalg.norm(around, axis=1, keepdims=True), 1e-12)
+    stray = (around * normal).sum(1) < .35
+    normal[stray] = around[stray]
     q = tuple(p.T)
     weights, slots = weigh(q), slot(q, normal)
     if volume is shirt_raised:
@@ -695,10 +1136,12 @@ def gradient(volume, p, h):
     return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
 
 
-def occlusion(p, n):
+def occlusion(p, n, own=None):
     total = np.zeros(len(p), np.float32)
     for h, weight in ((.006, .30), (.018, .35), (.045, .35)):
         d = everything(tuple((p + n * h).T))
+        if own:
+            d = np.minimum(d, own(tuple((p + n * h).T)))
         total += weight * np.clip(d / h, 0, 1)
     # The ground takes light from below.
     ground = .55 + .45 * smooth(0, .30, p[:, 1])
@@ -706,16 +1149,16 @@ def occlusion(p, n):
 
 
 # From the far side of the pitch these are smaller than a pixel.
-TOO_SMALL = ('iris', 'pupil', 'lashes', 'brows', 'lips', 'mouth', 'laces', 'marks')
+TOO_SMALL = ('iris', 'pupil', 'lashes', 'brows', 'lips', 'mouth', 'laces', 'marks', 'nose-strip', 'eye-black')
 
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
     bones = list(JOINTS) + [name.replace('left', 'right') for name in JOINTS if name.startswith('left')]
-    all_p, all_n, all_t, all_s, all_o, all_w = [], [], [], [], [], []
+    all_p, all_n, all_t, all_s, all_o, all_w, all_i = [], [], [], [], [], [], []
     offset = 0
-    for part in PARTS:
-        if LEVEL == 'far' and part[0] in TOO_SMALL:
+    for part in head_parts() if HEADS else PARTS:
+        if (LEVEL == 'far' and part[0] in TOO_SMALL) or (ONLY and part[0] not in ONLY):
             continue
         name, p, n, tris, weights, slot = mesh_part(part)
         w = np.zeros((len(p), len(bones)), np.float32)
@@ -726,7 +1169,8 @@ def build():
         np.put_along_axis(w, order, 0, axis=1)
         w /= np.maximum(w.sum(1, keepdims=True), 1e-6)
         all_p.append(p); all_n.append(n); all_t.append(tris + offset); all_s.append(slot); all_w.append(w)
-        all_o.append(occlusion(p, n))
+        all_o.append(occlusion(p, n, part[1] if HEADS else None))
+        all_i.append(np.full(len(p), HEAD_PARTS.index(name) if HEADS else 0))
         offset += len(p)
         print(f'PART {name:8s} {len(p):6d} corners {len(tris):6d} triangles')
     p, n, tris = np.concatenate(all_p), np.concatenate(all_n), np.concatenate(all_t)
@@ -736,7 +1180,10 @@ def build():
     mesh.from_pydata(to_blender(p).tolist(), [], tris.tolist())
     mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
     mesh.normals_split_custom_set_from_vertices(to_blender(n).tolist())
-    for key, values in (('_SLOT', np.concatenate(all_s)), ('_SHADE', np.concatenate(all_o))):
+    marks = [('_SLOT', np.concatenate(all_s)), ('_SHADE', np.concatenate(all_o))]
+    if HEADS:
+        marks.append(('_PART', np.concatenate(all_i)))
+    for key, values in marks:
         mesh.attributes.new(key, 'FLOAT', 'POINT').data.foreach_set('value', values.astype(np.float32))
     obj = bpy.data.objects.new('footballer', mesh)
     bpy.context.scene.collection.objects.link(obj)

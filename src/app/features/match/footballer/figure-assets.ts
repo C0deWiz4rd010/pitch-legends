@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import type { FootballerDetail } from '../three-player.factory';
 
-/** One detail level of the modelled footballer as it comes out of tools/blender/build_footballer.py. */
+/** The body, or one exchangeable part of the head, as it comes out of tools/blender/build_footballer.py. */
 export interface FigureLevel {
-  /** Shared by every player: shape, normals, skin and index. Colours are added per player. */
-  attributes: Record<'position' | 'normal' | 'skinIndex' | 'skinWeight' | 'faceMotion', THREE.BufferAttribute | THREE.InterleavedBufferAttribute>;
-  index: THREE.BufferAttribute;
+  position: Float32Array;
+  normal: Float32Array;
+  skinIndex: Uint8Array;
+  skinWeight: Float32Array;
+  index: Uint16Array;
   /** What each corner is made of (see Slot) and how much light reaches it, 0 to 1. */
   slot: Uint8Array;
   shade: Float32Array;
@@ -13,11 +15,24 @@ export interface FigureLevel {
 
 export interface FigureAssets {
   levels: Record<FootballerDetail, FigureLevel>;
+  /** Hairstyles, beards and headgear by name. */
+  heads: Record<FootballerDetail, Map<string, FigureLevel>>;
   /** Bones in skinning order with their parent and rest position in metres. */
   bones: { name: string; parent: number; rest: THREE.Vector3 }[];
 }
 
-const FILES: Record<FootballerDetail, string> = { near: 'footballer-near.glb', medium: 'footballer-game.glb', far: 'footballer-far.glb' };
+export interface FigureFiles { body: ArrayBuffer; heads: ArrayBuffer }
+
+const LEVELS = ['near', 'medium', 'far'] as const;
+const SUFFIX: Record<FootballerDetail, string> = { near: 'near', medium: 'game', far: 'far' };
+
+/** Order of the parts in the head files: HEAD_PARTS in the Blender script. */
+export const HEAD_PARTS = [
+  'buzz', 'crop', 'afro', 'quiff', 'bun', 'mohawk', 'curls', 'side-part', 'ponytail', 'flat-top', 'dreads', 'spikes', 'long', 'slick-back', 'cornrows',
+  'curtains', 'band', 'curl-fade', 'undercut', 'short-locs', 'twin-braids', 'low-bun', 'waves', 'textured-crop', 'rope-twists', 'swept-fringe',
+  'double-buns', 'braided-ponytail', 'moustache', 'goatee', 'short-beard', 'full-beard', 'headband', 'protective-cap', 'goggles', 'nose-strip',
+  'eye-black', 'hair-band', 'hair-tie', 'braid-ties',
+] as const;
 
 let current: FigureAssets | null = null;
 let loading: Promise<FigureAssets | null> | null = null;
@@ -25,32 +40,57 @@ let loading: Promise<FigureAssets | null> | null = null;
 /** The loaded model, or null: then the figures built in code stay in use. */
 export function figureAssets(): FigureAssets | null { return current; }
 
-export async function parseFigureAssets(files: Record<FootballerDetail, ArrayBuffer>): Promise<FigureAssets> {
+export async function parseFigureAssets(files: Record<FootballerDetail, FigureFiles>): Promise<FigureAssets> {
   const { GLTFLoader } = await import('three/examples/jsm/loaders/GLTFLoader.js');
-  const levels = {} as Record<FootballerDetail, FigureLevel>;
   let bones: FigureAssets['bones'] | null = null;
-  for (const level of ['near', 'medium', 'far'] as const) {
-    const gltf = await new GLTFLoader().parseAsync(files[level], '');
+  const read = async (data: ArrayBuffer): Promise<{ whole: FigureLevel; part: ArrayLike<number> | null }> => {
+    const gltf = await new GLTFLoader().parseAsync(data, '');
     gltf.scene.updateMatrixWorld(true);
     let source: THREE.SkinnedMesh | undefined;
     gltf.scene.traverse((node) => { if ((node as THREE.SkinnedMesh).isSkinnedMesh) source = node as THREE.SkinnedMesh; });
-    if (!source) throw new Error(`No skinned mesh in ${FILES[level]}`);
+    if (!source) throw new Error('No skinned mesh in the model of the footballer');
     const own = source.skeleton.bones;
     const list = own.map((bone) => ({ name: bone.name, parent: own.indexOf(bone.parent as THREE.Bone), rest: bone.getWorldPosition(new THREE.Vector3()) }));
-    if (bones && list.some((bone, i) => bone.name !== bones![i]?.name)) throw new Error('The detail levels have different skeletons');
+    if (bones && list.some((bone, i) => bone.name !== bones![i]?.name)) throw new Error('The models have different skeletons');
     bones ??= list;
-    const geometry = source.geometry, attribute = (name: string) => geometry.getAttribute(name);
-    const count = attribute('position').count, slots = attribute('_slot'), shades = attribute('_shade');
-    if (!slots || !shades || !geometry.index) throw new Error(`Incomplete model ${FILES[level]}`);
-    levels[level] = {
-      attributes: { position: attribute('position'), normal: attribute('normal'), skinIndex: attribute('skinIndex'), skinWeight: attribute('skinWeight'),
-        faceMotion: new THREE.BufferAttribute(new Uint8Array(count * 2), 2) },
-      index: geometry.index,
-      slot: Uint8Array.from({ length: count }, (_, i) => Math.round(slots.getX(i))),
-      shade: Float32Array.from({ length: count }, (_, i) => shades.getX(i)),
+    const geometry = source.geometry;
+    const values = (name: string, optional = false): Float32Array => {
+      const attribute = geometry.getAttribute(name);
+      if (!attribute) { if (optional) return new Float32Array(); throw new Error(`The model of the footballer lacks ${name}`); }
+      const { itemSize, count } = attribute, result = new Float32Array(count * itemSize);
+      for (let i = 0; i < count; i++) for (let k = 0; k < itemSize; k++) result[i * itemSize + k] = attribute.getComponent(i, k);
+      return result;
     };
+    if (!geometry.index) throw new Error('The model of the footballer has no index');
+    const part = values('_part', true);
+    return { part: part.length ? part : null, whole: {
+      position: values('position'), normal: values('normal'), skinIndex: Uint8Array.from(values('skinIndex')), skinWeight: values('skinWeight'),
+      index: Uint16Array.from(geometry.index.array), slot: Uint8Array.from(values('_slot'), Math.round), shade: values('_shade'),
+    } };
+  };
+  const levels = {} as FigureAssets['levels'], heads = {} as FigureAssets['heads'];
+  for (const level of LEVELS) {
+    levels[level] = (await read(files[level].body)).whole;
+    const { whole, part } = await read(files[level].heads);
+    if (!part) throw new Error('The head parts are not numbered');
+    heads[level] = splitParts(whole, part);
   }
-  return { levels, bones: bones! };
+  return { levels, heads, bones: bones! };
+}
+
+function splitParts(whole: FigureLevel, part: ArrayLike<number>): Map<string, FigureLevel> {
+  const corners: number[][] = HEAD_PARTS.map(() => []), faces: number[][] = HEAD_PARTS.map(() => []), local = new Uint16Array(part.length);
+  for (let i = 0; i < part.length; i++) local[i] = corners[Math.round(part[i])].push(i) - 1;
+  for (const corner of whole.index) faces[Math.round(part[corner])].push(local[corner]);
+  const pick = <T extends Float32Array | Uint8Array>(from: T, list: number[], size: number): T => {
+    const to = new (from.constructor as new (length: number) => T)(list.length * size);
+    list.forEach((corner, i) => { for (let k = 0; k < size; k++) to[i * size + k] = from[corner * size + k]; });
+    return to;
+  };
+  return new Map(HEAD_PARTS.flatMap((name, i) => !corners[i].length ? [] : [[name as string, {
+    position: pick(whole.position, corners[i], 3), normal: pick(whole.normal, corners[i], 3), skinIndex: pick(whole.skinIndex, corners[i], 4),
+    skinWeight: pick(whole.skinWeight, corners[i], 4), slot: pick(whole.slot, corners[i], 1), shade: pick(whole.shade, corners[i], 1), index: Uint16Array.from(faces[i]),
+  }] as const]));
 }
 
 export function installFigureAssets(assets: FigureAssets | null): void { current = assets; }
@@ -61,12 +101,16 @@ export function loadFigureAssets(baseUrl?: string): Promise<FigureAssets | null>
   return loading ??= (async () => {
     try {
       const base = baseUrl ?? new URL('assets/figures/', document.baseURI).href;
-      const load = async (level: FootballerDetail) => {
-        const response = await fetch(base + FILES[level]);
-        if (!response.ok) throw new Error(`${response.status} ${FILES[level]}`);
+      const load = async (file: string) => {
+        const response = await fetch(`${base}${file}.glb`);
+        if (!response.ok) throw new Error(`${response.status} ${file}`);
         return response.arrayBuffer();
       };
-      const [near, medium, far] = await Promise.all([load('near'), load('medium'), load('far')]);
+      const both = async (level: FootballerDetail): Promise<FigureFiles> => {
+        const [body, heads] = await Promise.all([load(`footballer-${SUFFIX[level]}`), load(`heads-${SUFFIX[level]}`)]);
+        return { body, heads };
+      };
+      const [near, medium, far] = await Promise.all(LEVELS.map(both));
       return current = await parseFigureAssets({ near, medium, far });
     } catch (error) {
       console.warn('Modelled footballers unavailable, using the built-in figures.', error);
