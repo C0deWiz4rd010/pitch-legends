@@ -1,3 +1,5 @@
+import { availableParallelism } from 'node:os';
+import { Worker, isMainThread, parentPort } from 'node:worker_threads';
 import { ArcadeMatch } from '../src/app/core/services/arcade-match';
 import { createNewGame } from '../src/app/data/generators';
 import { EMPTY_MATCH_COMMAND, MatchConfig } from '../src/app/models/match.model';
@@ -11,73 +13,54 @@ const source = createNewGame({ managerName: 'Balance', clubName: 'Balance FC', s
 const home = structuredClone(source.teams[0]);
 const away = cloneAsOpponent(home);
 const started = performance.now();
-let goals = 0;
-let shots = 0;
-let passAccuracy = 0;
-let passAttempts = 0;
-let passCompletions = 0;
-let draws = 0;
-let homeWins = 0;
-let onTarget = 0;
-let saves = 0;
-let xG = 0;
-let offsides = 0;
-let shotDistance = 0;
-let recordedShots = 0;
-const shotBreakdown: Record<string, { attempts: number; goals: number; xG: number }> = {};
 
-for (let index = 0; index < count; index++) {
-  const config: MatchConfig = {
-    mode: 'instant', controllerMode: 'auto', seed: 90_000 + index, fixtureId: `balance-${index}`,
-    controlledTeamId: home.id, halfMinutes: 3, difficulty: 'normal', assist: 'balanced',
-    playerLockId: null, weather: 'clear', effects, inputDevice: 'ai',
-    camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true },
-  };
-  const result = new ArcadeMatch(home, away, config).result();
-  for (const shot of result.shots ?? []) {
-    if (shot.distance === undefined || !shot.kind) continue;
-    const range = shot.distance < 12 ? 'close' : shot.distance < 24 ? 'mid' : 'long';
-    const group = shotBreakdown[`${shot.kind}/${range}`] ??= { attempts: 0, goals: 0, xG: 0 };
-    group.attempts++;
-    if (shot.goal) group.goals++;
-    group.xG += shot.xG;
+interface ShotGroup { attempts: number; goals: number; xG: number }
+/** Sums over a block of matches; blocks add up to the same figures whichever thread played them. */
+interface Totals { sums: Record<string, number>; shotBreakdown: Record<string, ShotGroup> }
+type Job = { kind: 'matches'; from: number; to: number } | { kind: 'telemetry'; variant: Variant };
+type Variant = 'low' | 'high' | 'narrow' | 'wide';
+
+function playMatches(from: number, to: number): Totals {
+  let goals = 0, shots = 0, passAccuracy = 0, passAttempts = 0, passCompletions = 0, draws = 0, homeWins = 0;
+  let onTarget = 0, saves = 0, xG = 0, offsides = 0, shotDistance = 0, recordedShots = 0, fouls = 0, tackles = 0;
+  const shotBreakdown: Record<string, ShotGroup> = {};
+  const begin = performance.now();
+  for (let index = from; index < to; index++) {
+    const config: MatchConfig = {
+      mode: 'instant', controllerMode: 'auto', seed: 90_000 + index, fixtureId: `balance-${index}`,
+      controlledTeamId: home.id, halfMinutes: 3, difficulty: 'normal', assist: 'balanced',
+      playerLockId: null, weather: 'clear', effects, inputDevice: 'ai',
+      camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true },
+    };
+    const result = new ArcadeMatch(home, away, config).result();
+    for (const shot of result.shots ?? []) {
+      if (shot.distance === undefined || !shot.kind) continue;
+      const range = shot.distance < 12 ? 'close' : shot.distance < 24 ? 'mid' : 'long';
+      const group = shotBreakdown[`${shot.kind}/${range}`] ??= { attempts: 0, goals: 0, xG: 0 };
+      group.attempts++;
+      if (shot.goal) group.goals++;
+      group.xG += shot.xG;
+    }
+    for (const event of result.events) if (event.type === 'shot' && typeof event.params?.['distance'] === 'number') { shotDistance += event.params['distance']; recordedShots++; }
+    onTarget += result.homeStats.shotsOnTarget + result.awayStats.shotsOnTarget;
+    saves += result.homeStats.saves + result.awayStats.saves;
+    xG += result.homeStats.xG + result.awayStats.xG;
+    offsides += result.homeStats.offsides + result.awayStats.offsides;
+    goals += result.homeScore + result.awayScore;
+    shots += result.homeStats.shots + result.awayStats.shots;
+    passAccuracy += result.homeStats.passAccuracy + result.awayStats.passAccuracy;
+    passAttempts += result.homeStats.passesAttempted + result.awayStats.passesAttempted;
+    passCompletions += result.homeStats.passesCompleted + result.awayStats.passesCompleted;
+    fouls += result.homeStats.fouls + result.awayStats.fouls;
+    tackles += result.homeStats.tacklesWon + result.awayStats.tacklesWon;
+    if (result.homeScore === result.awayScore) draws++;
+    if (result.homeScore > result.awayScore) homeWins++;
   }
-  for (const event of result.events) if (event.type === 'shot' && typeof event.params?.['distance'] === 'number') { shotDistance += event.params['distance']; recordedShots++; }
-  onTarget += result.homeStats.shotsOnTarget + result.awayStats.shotsOnTarget;
-  saves += result.homeStats.saves + result.awayStats.saves;
-  xG += result.homeStats.xG + result.awayStats.xG;
-  offsides += result.homeStats.offsides + result.awayStats.offsides;
-  goals += result.homeScore + result.awayScore;
-  shots += result.homeStats.shots + result.awayStats.shots;
-  passAccuracy += result.homeStats.passAccuracy + result.awayStats.passAccuracy;
-  passAttempts += result.homeStats.passesAttempted + result.awayStats.passesAttempted;
-  passCompletions += result.homeStats.passesCompleted + result.awayStats.passesCompleted;
-  if (result.homeScore === result.awayScore) draws++;
-  if (result.homeScore > result.awayScore) homeWins++;
+  return {
+    sums: { goals, shots, passAccuracy, passAttempts, passCompletions, draws, homeWins, onTarget, saves, xG, offsides, shotDistance, recordedShots, fouls, tackles, matchMs: performance.now() - begin },
+    shotBreakdown,
+  };
 }
-
-const report = {
-  seeds: count,
-  effects,
-  averageGoals: round(goals / count),
-  averageShotDistance: round(shotDistance / Math.max(1, recordedShots)),
-  averageOnTarget: round(onTarget / count),
-  averageSaves: round(saves / count),
-  averageXG: round(xG / count),
-  averageOffsides: round(offsides / count),
-  averageShotsPerTeam: round(shots / count / 2),
-  averagePassAccuracy: round(passAccuracy / count / 2),
-  averagePassAttemptsPerTeam: round(passAttempts / count / 2),
-  averagePassCompletionsPerTeam: round(passCompletions / count / 2),
-  drawPercent: round(draws / count * 100),
-  homeWinPercent: round(homeWins / count * 100),
-  elapsedMs: Math.round(performance.now() - started),
-  averageMatchMs: round((performance.now() - started) / count),
-};
-
-console.log(JSON.stringify(report, null, 2));
-for (const group of Object.values(shotBreakdown)) group.xG = round(group.xG);
-console.log(JSON.stringify({ shotBreakdown }, null, 2));
 
 // Tactic telemetry: the sliders must visibly move the team. Same squad, the home side changes one slider; the figures are
 // sampled every half second over a few short matches. High pressing must close the ball carrier down sooner and push the
@@ -120,26 +103,101 @@ function measure(change: (team: Team) => void): Telemetry {
   }
   return { depth: total.depth / Math.max(1, total.samples), spread: total.spread / Math.max(1, total.samples), pressGap: total.pressGap / Math.max(1, pressSamples), samples: total.samples };
 }
-const low = measure((team) => { team.tactics.pressing = 'low'; team.tactics.defensiveLine = 'deep'; });
-const high = measure((team) => { team.tactics.pressing = 'gegenpress'; team.tactics.defensiveLine = 'high'; });
-const narrow = measure((team) => { team.tactics.width = 'narrow'; });
-const wide = measure((team) => { team.tactics.width = 'wide'; });
-console.log(JSON.stringify({ tacticTelemetry: { matches: telemetryMatches, lowPress: low, highPress: high, narrow, wide } }, null, 2));
+const VARIANTS: Record<Variant, (team: Team) => void> = {
+  low: (team) => { team.tactics.pressing = 'low'; team.tactics.defensiveLine = 'deep'; },
+  high: (team) => { team.tactics.pressing = 'gegenpress'; team.tactics.defensiveLine = 'high'; },
+  narrow: (team) => { team.tactics.width = 'narrow'; },
+  wide: (team) => { team.tactics.width = 'wide'; },
+};
 
-const failures = [
-  high.pressGap < low.pressGap - 0.25 ? '' : 'high pressing must close the carrier down at least 0.25 m closer than low pressing',
-  high.depth > low.depth + 1.5 ? '' : 'a high line with gegenpress must sit at least 1.5 m higher up the pitch than a deep line',
-  wide.spread > narrow.spread + 1 ? '' : 'a wide set-up must spread the team at least 1 m more across the pitch than a narrow one',
-  inRange(report.averageGoals, 2.2, 3.4) ? '' : 'averageGoals must be 2.2-3.4',
-  inRange(report.averageShotsPerTeam, 8, 18) ? '' : 'averageShotsPerTeam must be 8-18',
-  inRange(report.averagePassAccuracy, 65, 88) ? '' : 'averagePassAccuracy must be 65-88',
-  inRange(report.drawPercent, 20, 32) ? '' : 'drawPercent must be 20-32',
-  inRange(report.homeWinPercent, 42, 52) ? '' : 'homeWinPercent must be 42-52',
-  report.averageMatchMs <= 600 ? '' : 'averageMatchMs must be at most 600',
-].filter(Boolean);
-if (failures.length) {
-  console.error(`Balance check failed:\n- ${failures.join('\n- ')}`);
-  process.exitCode = 1;
+const runJob = (job: Job): Totals | Telemetry => job.kind === 'matches' ? playMatches(job.from, job.to) : measure(VARIANTS[job.variant]);
+
+if (!isMainThread) {
+  parentPort!.on('message', (job: Job) => parentPort!.postMessage(runJob(job)));
+} else await main();
+
+/** Every match is seeded on its own, so the blocks can run on several cores without changing a single result. */
+async function runJobs(jobs: Job[]): Promise<(Totals | Telemetry)[]> {
+  const results: (Totals | Telemetry)[] = new Array(jobs.length);
+  let next = 0;
+  const threads = Math.min(jobs.length, Math.max(1, availableParallelism() - 3));
+  await Promise.all(Array.from({ length: threads }, () => new Promise<void>((resolve, reject) => {
+    const worker = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2) });
+    let current = -1;
+    const advance = () => {
+      if (next >= jobs.length) { void worker.terminate(); resolve(); return; }
+      current = next++;
+      worker.postMessage(jobs[current]);
+    };
+    worker.on('message', (result: Totals | Telemetry) => { results[current] = result; advance(); });
+    worker.on('error', reject);
+    advance();
+  })));
+  return results;
+}
+
+async function main(): Promise<void> {
+  const jobs: Job[] = (['low', 'high', 'narrow', 'wide'] as const).map((variant) => ({ kind: 'telemetry', variant }));
+  const block = 10;
+  for (let from = 0; from < count; from += block) jobs.push({ kind: 'matches', from, to: Math.min(count, from + block) });
+  // The time per match is taken alone on one thread, before the other cores get busy; the first match only warms up the engine.
+  playMatches(0, 1);
+  const timed = Math.min(count, 8);
+  const matchMs = playMatches(0, timed).sums['matchMs'];
+  const results = await runJobs(jobs);
+  const [low, high, narrow, wide] = results.slice(0, 4) as Telemetry[];
+  const shotBreakdown: Record<string, ShotGroup> = {};
+  const sums: Record<string, number> = {};
+  for (const part of results.slice(4) as Totals[]) {
+    for (const [key, value] of Object.entries(part.sums)) sums[key] = (sums[key] ?? 0) + value;
+    for (const [key, value] of Object.entries(part.shotBreakdown)) {
+      const group = shotBreakdown[key] ??= { attempts: 0, goals: 0, xG: 0 };
+      group.attempts += value.attempts; group.goals += value.goals; group.xG += value.xG;
+    }
+  }
+  const { goals, shots, passAccuracy, passAttempts, passCompletions, draws, homeWins, onTarget, saves, xG, offsides, shotDistance, recordedShots, fouls, tackles } = sums;
+
+  const report = {
+    seeds: count,
+    effects,
+    averageGoals: round(goals / count),
+    averageShotDistance: round(shotDistance / Math.max(1, recordedShots)),
+    averageOnTarget: round(onTarget / count),
+    averageSaves: round(saves / count),
+    averageXG: round(xG / count),
+    averageOffsides: round(offsides / count),
+    averageFouls: round(fouls / count),
+    averageTacklesWon: round(tackles / count),
+    averageShotsPerTeam: round(shots / count / 2),
+    averagePassAccuracy: round(passAccuracy / count / 2),
+    averagePassAttemptsPerTeam: round(passAttempts / count / 2),
+    averagePassCompletionsPerTeam: round(passCompletions / count / 2),
+    drawPercent: round(draws / count * 100),
+    homeWinPercent: round(homeWins / count * 100),
+    elapsedMs: Math.round(performance.now() - started),
+    averageMatchMs: round(matchMs / timed),
+  };
+
+  console.log(JSON.stringify(report, null, 2));
+  for (const group of Object.values(shotBreakdown)) group.xG = round(group.xG);
+  console.log(JSON.stringify({ shotBreakdown }, null, 2));
+  console.log(JSON.stringify({ tacticTelemetry: { matches: telemetryMatches, lowPress: low, highPress: high, narrow, wide } }, null, 2));
+
+  const failures = [
+    high.pressGap < low.pressGap - 0.25 ? '' : 'high pressing must close the carrier down at least 0.25 m closer than low pressing',
+    high.depth > low.depth + 1.5 ? '' : 'a high line with gegenpress must sit at least 1.5 m higher up the pitch than a deep line',
+    wide.spread > narrow.spread + 1 ? '' : 'a wide set-up must spread the team at least 1 m more across the pitch than a narrow one',
+    inRange(report.averageGoals, 2.2, 3.4) ? '' : 'averageGoals must be 2.2-3.4',
+    inRange(report.averageShotsPerTeam, 8, 18) ? '' : 'averageShotsPerTeam must be 8-18',
+    inRange(report.averagePassAccuracy, 65, 88) ? '' : 'averagePassAccuracy must be 65-88',
+    inRange(report.drawPercent, 20, 32) ? '' : 'drawPercent must be 20-32',
+    inRange(report.homeWinPercent, 42, 52) ? '' : 'homeWinPercent must be 42-52',
+    report.averageMatchMs <= 600 ? '' : 'averageMatchMs must be at most 600',
+  ].filter(Boolean);
+  if (failures.length) {
+    console.error(`Balance check failed:\n- ${failures.join('\n- ')}`);
+    process.exitCode = 1;
+  }
 }
 
 function cloneAsOpponent(team: Team): Team {
