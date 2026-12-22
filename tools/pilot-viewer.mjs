@@ -11,7 +11,7 @@ const heads = process.env['HEADS'] ?? 'public/assets/figures';
 const base64 = async (path) => JSON.stringify((await readFile(path)).toString('base64'));
 const result = await build({
   entryPoints: ['tools/pilot-viewer.ts'], bundle: true, write: false, format: 'iife', platform: 'browser', minify: true, logLevel: 'warning',
-  define: { PILOT_NEAR: await base64(`public/assets/figures/footballer-near.glb`), PILOT_GAME: await base64(`public/assets/figures/footballer-game.glb`), PILOT_FAR: await base64(`public/assets/figures/footballer-far.glb`), HEADS_NEAR: await base64(`${heads}/heads-near.glb`), HEADS_GAME: await base64(`${heads}/heads-game.glb`), HEADS_FAR: await base64(`${heads}/heads-far.glb`), CLIP_DATA: await base64('public/assets/anim/clips.bin') },
+  define: { PILOT_NEAR: await base64(`public/assets/figures/footballer-near.glb`), PILOT_GAME: await base64(`public/assets/figures/footballer-game.glb`), PILOT_FAR: await base64(`public/assets/figures/footballer-far.glb`), HEADS_NEAR: await base64(`${heads}/heads-near.glb`), HEADS_GAME: await base64(`${heads}/heads-game.glb`), HEADS_FAR: await base64(`${heads}/heads-far.glb`), ...Object.fromEntries(await Promise.all(['near', 'game', 'far'].map(async (l) => [`GEAR_${l.toUpperCase()}`, await base64(`public/assets/figures/gear-${l}.glb`)]))), CLIP_DATA: await base64('public/assets/anim/clips.bin') },
 });
 const style = 'body{margin:0;overflow:hidden;background:#1b2a2c;color:#eef;font:14px system-ui}canvas{display:block}nav{position:fixed;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:6px}button{background:#0f1d1f;color:#eef;border:1px solid #3d5b5e;border-radius:6px;padding:8px 12px;font:inherit;cursor:pointer}button:hover{background:#19484a}header{position:fixed;top:12px;left:0;right:0;display:flex;justify-content:space-evenly;font-size:18px;font-weight:600;pointer-events:none}';
 await writeFile(`${dir}/index.html`, `<!DOCTYPE html><html lang="de"><meta charset="utf-8"><title>Pilotfigur im Vergleich</title><style>${style}</style><header><span>Heute</span><span>Pilot</span></header><nav></nav><script>${result.outputFiles[0].text.replaceAll('</script', '<\\/script')}</script></html>`);
@@ -43,7 +43,16 @@ if (process.argv.includes('--shots') || process.argv.includes('--gallery')) {
       close: range(6, (i) => ({ seed: `squad-${[0, 5, 8, 9, 10, 22][i]}`, close: true })),
       far: range(12, (i) => ({ seed: `squad-${i}`, detail: i % 2 ? 'far' : 'medium' })),
     };
-    for (const [name, cells] of Object.entries(galleries)) {
+    const gear = (own, more) => ({ ...more, look: { gear: own } });
+    Object.assign(galleries, {
+      kit: [...['loose', 'tucked'].flatMap((shirt) => [gear({ shirt }, { at: 'legs' }), gear({ shirt }, { at: 'legs', back: true })]), gear({ underShorts: true }, { at: 'legs' }), gear({ shirt: 'tucked', underShorts: true }, { at: 'legs', pose: 'sprint' }),
+        ...['high', 'low', 'over-knee'].flatMap((socks) => [gear({ socks }, { at: 'legs' }), gear({ socks }, { at: 'legs', pose: 'sprint' })]),
+        ...['slide', 'tackle', 'cheer'].flatMap((pose) => ['loose', 'tucked'].map((shirt) => gear({ shirt, socks: 'low' }, { body: true, pose })))],
+      boots: [...['classic', 'stripes', 'two-tone', 'neon-sole', 'collar'].flatMap((boot) => [gear({ boot }, { at: 'boots' }), gear({ boot }, { at: 'boots', back: true })]),
+        ...range(6, (gloves) => gear({ gloves }, { at: 'hands', keeper: true })), gear({ gloves: 1 }, { at: 'hands', keeper: true, pose: 'dive' }), gear({ gloves: 1 }, { body: true, keeper: true })],
+    });
+    const only = process.argv.find((arg) => arg.startsWith('only='))?.slice(5).split(',');
+    for (const [name, cells] of Object.entries(galleries).filter(([name]) => !only || only.includes(name))) {
       const pictures = await page.evaluate((list) => window.pilot.gallery(list), cells);
       const sheet = await browser.newPage({ viewport: { width: name === 'builds' ? 1200 : 1500, height: 400 } });
       await sheet.setContent(`<style>body{margin:0;background:#111;color:#fff;font:14px sans-serif;display:grid;grid-template-columns:repeat(${name === 'builds' ? 4 : 6},1fr);gap:3px}div{position:relative}b{position:absolute;left:5px;top:3px}img{width:100%;display:block}</style>${pictures.map((data, i) => `<div><b>${i}</b><img src="${data}"></div>`).join('')}`);

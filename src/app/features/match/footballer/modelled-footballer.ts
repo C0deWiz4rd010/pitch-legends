@@ -5,12 +5,12 @@ import { KitDesign, PLAYER_HAIR_STYLES, PlayerLook, PlayerVisualIdentity } from 
 import { acquirePrint, createFootballerMaterial, KIT_PATTERN_ID, ShirtCrest, Surface } from '../player-material';
 import { createAppearanceRecipe, createPlayerFootballer, createProceduralFootballer, FootballerDetail, PlayerAppearanceRecipe, ProceduralFootballer } from '../three-player.factory';
 import { FigureAssets, figureAssets, FigureLevel } from './figure-assets';
-import { composeFigure } from './figure-shape';
+import { composeFigure, gearPartsOf } from './figure-shape';
 import { HELPER_BONES, HelperBones, poseHelperBones } from './helper-bones';
 
 /** What a corner of the model is made of; the order is the one of SLOTS in the Blender script. */
-const enum Slot { Skin, Shirt, Shorts, Sock, Trim, Boot, Sole, Hair, White, Iris, Pupil, Lip, Lace, Fade, Mouth, Brow, Beard, Gear }
-const SLOT_COUNT = 18;
+const enum Slot { Skin, Shirt, Shorts, Sock, Trim, Boot, Sole, Hair, White, Iris, Pupil, Lip, Lace, Fade, Mouth, Brow, Beard, Gear, Accent, Under, Glove, Strap, Knit }
+const SLOT_COUNT = 23;
 const SHIRT_HALF = 0.186, SHIRT_LOW = 0.90, SHIRT_HEIGHT = 0.56;
 const GLOVE_COLORS = ['#f5f1d7', '#e1ff70', '#4ccbd4', '#4ccbd4', '#f5f1d7', '#e1ff70'];
 const ARMBAND = '#ffd23f';
@@ -30,14 +30,14 @@ export interface FigureOptions {
 }
 
 /** Shirt coordinates, pattern and the kind of surface of every corner. */
-function kitCoordinates(level: FigureLevel, pattern: number, longSleeves: boolean, goalkeeper: boolean): THREE.BufferAttribute {
+function kitCoordinates(level: FigureLevel, pattern: number, longSleeves: boolean, gloved: boolean): THREE.BufferAttribute {
   const { slot, position } = level, data = new Float32Array(slot.length * 4);
   for (let i = 0; i < slot.length; i++) {
     const kind = slot[i], x = position[i * 3], y = position[i * 3 + 1];
     const arm = kind === Slot.Skin && Math.abs(x) > 0.18 && y < 1.32;
     let surface: Surface = Surface.Other;
-    if (kind === Slot.Shirt || kind === Slot.Shorts || kind === Slot.Sock || kind === Slot.Trim) surface = Surface.Fabric;
-    else if (kind === Slot.Skin || kind === Slot.Lip || kind === Slot.Fade) surface = arm && y < HAND_TOP ? goalkeeper ? Surface.Other : Surface.Skin : arm && longSleeves ? Surface.Fabric : Surface.Skin;
+    if (kind === Slot.Shirt || kind === Slot.Shorts || kind === Slot.Sock || kind === Slot.Trim || kind === Slot.Under || kind === Slot.Knit) surface = Surface.Fabric;
+    else if (kind === Slot.Skin || kind === Slot.Lip || kind === Slot.Fade) surface = arm && y < HAND_TOP ? gloved ? Surface.Other : Surface.Skin : arm && longSleeves ? Surface.Fabric : Surface.Skin;
     if (kind === Slot.Shirt) { data[i * 4] = x / SHIRT_HALF; data[i * 4 + 1] = (y - SHIRT_LOW) / SHIRT_HEIGHT; data[i * 4 + 2] = pattern; }
     data[i * 4 + 3] = surface;
   }
@@ -53,20 +53,25 @@ function sleeveColor(recipe: PlayerAppearanceRecipe, kit: KitDesign, goalkeeper:
 
 /** Colours of one player: his kit, skin and hair, darkened where the model has creases and cover. */
 function playerColors(level: FigureLevel, recipe: PlayerAppearanceRecipe, options: FigureOptions, far: boolean): THREE.BufferAttribute {
-  const { kit } = options, { look } = recipe;
+  const { kit } = options, { look, style: worn } = recipe;
   const skin = new THREE.Color(recipe.skin), hair = new THREE.Color(recipe.hair), warm = new THREE.Color('#b5523c');
   const style = PLAYER_HAIR_STYLES[look.hair.style];
   const palette: THREE.Color[] = new Array(SLOT_COUNT);
   palette[Slot.Skin] = skin;
   palette[Slot.Shirt] = new THREE.Color(kit.shirt); palette[Slot.Shorts] = new THREE.Color(kit.shorts);
   palette[Slot.Sock] = new THREE.Color(kit.socks); palette[Slot.Trim] = new THREE.Color(kit.trim);
-  palette[Slot.Boot] = new THREE.Color(look.gear.bootColor); palette[Slot.Sole] = new THREE.Color('#1c2226');
+  palette[Slot.Boot] = new THREE.Color(look.gear.bootColor); palette[Slot.Sole] = new THREE.Color(worn.boots !== 'neon-sole' ? '#1c2226' : worn.accent === '#101820' ? '#c8ff3e' : worn.accent);
+  // An accent in the colour of the boot would disappear.
+  palette[Slot.Accent] = new THREE.Color(worn.accent === look.gear.bootColor ? '#f4f5ee' : worn.accent); palette[Slot.Knit] = palette[Slot.Boot].clone().multiplyScalar(0.6);
+  palette[Slot.Under] = new THREE.Color(kit.shorts).lerp(new THREE.Color(kit.trim), 0.17);
   palette[Slot.Hair] = hair; palette[Slot.White] = far ? skin.clone().multiplyScalar(0.3) : new THREE.Color('#f3f1ec');
   // Far away the model has no iris: a dark eye reads better than a white one.
   palette[Slot.Iris] = new THREE.Color(EYE_COLORS[look.face.detailSeed % EYE_COLORS.length]); palette[Slot.Pupil] = new THREE.Color('#0b0a0a');
   palette[Slot.Lip] = skin.clone().lerp(new THREE.Color('#9c4a42'), 0.38); palette[Slot.Lace] = new THREE.Color('#fdf6ea');
   palette[Slot.Fade] = skin.clone().lerp(hair, style === 'buzz' ? 0.66 : 0.55); palette[Slot.Gear] = new THREE.Color('#1c2733'); palette[Slot.Mouth] = new THREE.Color('#54231d');
-  const glove = options.goalkeeper ? new THREE.Color(GLOVE_COLORS[look.gear.gloves % GLOVE_COLORS.length]) : null;
+  const glove = options.goalkeeper ? new THREE.Color(GLOVE_COLORS[look.gear.gloves % GLOVE_COLORS.length]) : worn.gloves ? new THREE.Color('#171b22') : null;
+  palette[Slot.Glove] = glove ?? skin; palette[Slot.Strap] = palette[Slot.Glove].clone().lerp(new THREE.Color('#111d28'), 0.54);
+  const sweatband = worn.wrist === 'double-sweatband' ? 'both' : worn.wrist === 'none' ? 'none' : recipe.seed % 2 === 0 ? 'left' : 'right';
   const band = options.captain ? new THREE.Color(ARMBAND) : null;
   // Beards and brows grow darker than the hair and let the skin through; bleached hair does not bleach them.
   const beard = [0, 0.32, 0.08, 0.14, 0.4, 0.5][look.hair.beard];
@@ -86,6 +91,7 @@ function playerColors(level: FigureLevel, recipe: PlayerAppearanceRecipe, option
       if (x > 0.18 && y < 1.32) {
         if (y < HAND_TOP) { if (glove) { c.copy(glove); flesh = false; } }
         else if (y < 1.0 && (tape === 'both' || tape === (position[i * 3] > 0 ? 'left' : 'right'))) { c.set('#f2efe6'); flesh = false; }
+        else if (y < 1.0 && !options.goalkeeper && (sweatband === 'both' || sweatband === (position[i * 3] > 0 ? 'left' : 'right'))) { c.set(worn.accent); flesh = false; }
         else if (sleeve) { c.copy(sleeve); flesh = false; }
       } else if (y > 1.56) {
         const cheek = z > 0.03 ? Math.exp(-(((x - 0.05) / 0.02) ** 2 + ((y - 1.652) / 0.018) ** 2)) : 0;
@@ -168,7 +174,7 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
   const build = (detail: FootballerDetail): THREE.BufferGeometry => {
     let geometry = geometries.get(detail);
     if (geometry) return geometry;
-    const level = composeFigure(assets, detail, recipe.look), count = level.slot.length;
+    const level = composeFigure(assets, detail, recipe.look, gearPartsOf(recipe.style, recipe.look, goalkeeper)), count = level.slot.length;
     geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(level.position, 3));
     geometry.setAttribute('normal', new THREE.BufferAttribute(level.normal, 3));
@@ -177,7 +183,7 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
     geometry.setAttribute('faceMotion', new THREE.BufferAttribute(new Uint8Array(count * 2), 2));
     geometry.setIndex(new THREE.BufferAttribute(level.index, 1));
     geometry.setAttribute('color', playerColors(level, recipe, options, detail === 'far'));
-    geometry.setAttribute('kitA', kitCoordinates(level, KIT_PATTERN_ID[kit.pattern] ?? 0, sleeveColor(recipe, kit, goalkeeper) !== null, goalkeeper));
+    geometry.setAttribute('kitA', kitCoordinates(level, KIT_PATTERN_ID[kit.pattern] ?? 0, sleeveColor(recipe, kit, goalkeeper) !== null, goalkeeper || recipe.style.gloves));
     geometry.setAttribute('kitB', constant(count, [second.r, second.g, second.b]));
     geometry.setAttribute('printUv', constant(count, print?.uv ?? [-1, -1, -1, -1], (i) => level.slot[i] === Slot.Shirt && Math.abs(level.position[i * 3]) < 0.16));
     geometries.set(detail, geometry);

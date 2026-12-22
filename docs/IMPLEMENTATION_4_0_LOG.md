@@ -102,5 +102,15 @@ Ballkontakt am Boden blieb die Hüfte neun Ticks unten und sprang dann hoch; sie
 - Unterziehshirt und lange Torwartärmel fehlten der neuen Figur und sind jetzt auch im Match zu sehen.
 - Die kleinen Galeriebilder bleiben gezeichnete Vorschauen (`thumbnail`), sie brauchen keine Grafikkarte.
 
-Noch nicht dargestellt: Ohrringe, Trikotbund, Unterziehshorts, Stutzenhöhe, Schuhvarianten, weibliche Körperbasis, Narben und Tattoos.
-Die Werkstatt sagt das bei der Ausrüstung dazu.
+## M und N. Ausrüstung
+
+- `build_footballer.py <datei> <stufe> gear` baut 17 Teile, die sich je Spieler unterscheiden: Trikot lose oder eingesteckt (mit Hose und Bund),
+  Stutzen hoch, tief oder übers Knie (jeweils mit passendem Beinstück), Unterziehshorts, vier Schuhteile und Schnürung, drei Torwarthandschuhe,
+  Halswärmer, Ohrringe, Knöcheltape. Der Körper (`footballer-*.glb`) enthält nur noch, was alle gemeinsam haben.
+- `gearPartsOf` in `figure-shape.ts` wählt die Teile aus `PlayerStyle`. Neon-Sohle, Schweißband und Feldspielerhandschuhe sind Farbe.
+- Die Beine enden knapp innerhalb der Hose. Vorher blitzte beim Sprint Haut durch die Falte am Oberschenkel.
+- Modelldaten zusammen 5,6 MB (Budget 6 MB). Angezogene Zufallsspieler: höchstens 29.000 / 10.500 / 3.800 Dreiecke je Stufe.
+- Bildzeit (1600x900, Median): Spielkamera 8,4 ms, alle 22 im Nahmodell 9,8 ms.
+- Ansehen: `node tools/pilot-viewer.mjs --gallery only=kit,boots`.
+
+Noch nicht dargestellt: Oberschenkeltape, weibliche Körperbasis, Narben und Tattoos.

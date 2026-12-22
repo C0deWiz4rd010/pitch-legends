@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { FootballerDetail } from '../three-player.factory';
 
-/** The body, or one exchangeable part of the head, as it comes out of tools/blender/build_footballer.py. */
+/** The body, or one exchangeable part, as it comes out of tools/blender/build_footballer.py. */
 export interface FigureLevel {
   position: Float32Array;
   normal: Float32Array;
@@ -15,13 +15,13 @@ export interface FigureLevel {
 
 export interface FigureAssets {
   levels: Record<FootballerDetail, FigureLevel>;
-  /** Hairstyles, beards and headgear by name. */
-  heads: Record<FootballerDetail, Map<string, FigureLevel>>;
+  /** Hairstyles, beards, headgear and kit variants by name. */
+  parts: Record<FootballerDetail, Map<string, FigureLevel>>;
   /** Bones in skinning order with their parent and rest position in metres. */
   bones: { name: string; parent: number; rest: THREE.Vector3 }[];
 }
 
-export interface FigureFiles { body: ArrayBuffer; heads: ArrayBuffer }
+export interface FigureFiles { body: ArrayBuffer; heads: ArrayBuffer; gear: ArrayBuffer }
 
 const LEVELS = ['near', 'medium', 'far'] as const;
 const SUFFIX: Record<FootballerDetail, string> = { near: 'near', medium: 'game', far: 'far' };
@@ -32,6 +32,12 @@ export const HEAD_PARTS = [
   'curtains', 'band', 'curl-fade', 'undercut', 'short-locs', 'twin-braids', 'low-bun', 'waves', 'textured-crop', 'rope-twists', 'swept-fringe',
   'double-buns', 'braided-ponytail', 'moustache', 'goatee', 'short-beard', 'full-beard', 'headband', 'protective-cap', 'goggles', 'nose-strip',
   'eye-black', 'hair-band', 'hair-tie', 'braid-ties',
+] as const;
+
+/** Order of the parts in the gear files: GEAR_PARTS in the Blender script. */
+export const GEAR_PARTS = [
+  'shirt-loose', 'shirt-tucked', 'socks-high', 'socks-low', 'socks-over-knee', 'under-shorts', 'boot-laces', 'boot-classic', 'boot-stripes',
+  'boot-two-tone', 'boot-collar', 'glove-slim', 'glove-wide', 'glove-long', 'snood', 'earring', 'ankle-tape',
 ] as const;
 
 let current: FigureAssets | null = null;
@@ -68,18 +74,21 @@ export async function parseFigureAssets(files: Record<FootballerDetail, FigureFi
       index: Uint16Array.from(geometry.index.array), slot: Uint8Array.from(values('_slot'), Math.round), shade: values('_shade'),
     } };
   };
-  const levels = {} as FigureAssets['levels'], heads = {} as FigureAssets['heads'];
+  const levels = {} as FigureAssets['levels'], parts = {} as FigureAssets['parts'];
   for (const level of LEVELS) {
     levels[level] = (await read(files[level].body)).whole;
-    const { whole, part } = await read(files[level].heads);
-    if (!part) throw new Error('The head parts are not numbered');
-    heads[level] = splitParts(whole, part);
+    parts[level] = new Map();
+    for (const [file, names] of [['heads', HEAD_PARTS], ['gear', GEAR_PARTS]] as const) {
+      const { whole, part } = await read(files[level][file]);
+      if (!part) throw new Error('The parts of the footballer are not numbered');
+      for (const [name, piece] of splitParts(whole, part, names)) parts[level].set(name, piece);
+    }
   }
-  return { levels, heads, bones: bones! };
+  return { levels, parts, bones: bones! };
 }
 
-function splitParts(whole: FigureLevel, part: ArrayLike<number>): Map<string, FigureLevel> {
-  const corners: number[][] = HEAD_PARTS.map(() => []), faces: number[][] = HEAD_PARTS.map(() => []), local = new Uint16Array(part.length);
+function splitParts(whole: FigureLevel, part: ArrayLike<number>, names: readonly string[]): Map<string, FigureLevel> {
+  const corners: number[][] = names.map(() => []), faces: number[][] = names.map(() => []), local = new Uint16Array(part.length);
   for (let i = 0; i < part.length; i++) local[i] = corners[Math.round(part[i])].push(i) - 1;
   for (const corner of whole.index) faces[Math.round(part[corner])].push(local[corner]);
   const pick = <T extends Float32Array | Uint8Array>(from: T, list: number[], size: number): T => {
@@ -87,7 +96,7 @@ function splitParts(whole: FigureLevel, part: ArrayLike<number>): Map<string, Fi
     list.forEach((corner, i) => { for (let k = 0; k < size; k++) to[i * size + k] = from[corner * size + k]; });
     return to;
   };
-  return new Map(HEAD_PARTS.flatMap((name, i) => !corners[i].length ? [] : [[name as string, {
+  return new Map(names.flatMap((name, i) => !corners[i].length ? [] : [[name, {
     position: pick(whole.position, corners[i], 3), normal: pick(whole.normal, corners[i], 3), skinIndex: pick(whole.skinIndex, corners[i], 4),
     skinWeight: pick(whole.skinWeight, corners[i], 4), slot: pick(whole.slot, corners[i], 1), shade: pick(whole.shade, corners[i], 1), index: Uint16Array.from(faces[i]),
   }] as const]));
@@ -107,8 +116,8 @@ export function loadFigureAssets(baseUrl?: string): Promise<FigureAssets | null>
         return response.arrayBuffer();
       };
       const both = async (level: FootballerDetail): Promise<FigureFiles> => {
-        const [body, heads] = await Promise.all([load(`footballer-${SUFFIX[level]}`), load(`heads-${SUFFIX[level]}`)]);
-        return { body, heads };
+        const [body, heads, gear] = await Promise.all(['footballer', 'heads', 'gear'].map((kind) => load(`${kind}-${SUFFIX[level]}`)));
+        return { body, heads, gear };
       };
       const [near, medium, far] = await Promise.all(LEVELS.map(both));
       return current = await parseFigureAssets({ near, medium, far });

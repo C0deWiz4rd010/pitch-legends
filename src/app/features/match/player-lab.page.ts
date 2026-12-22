@@ -222,9 +222,6 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
                   </label>
                 }
               </div>
-              @if (group === 'gear' && modelled()) {
-                <p class="note">{{ i18n.pick('Trikotbund, Unterziehshorts, Stutzen und Schuhstil sind bisher nur an der klassischen Figur zu sehen.', 'Shirt fit, compression shorts, socks and boot style only show on the classic figure so far.') }}</p>
-              }
               @if (group === 'hair' && editLook().gear.headwear === 'protective-cap' && editLook().hair.style > 0) {
                 <p class="note">{{ i18n.pick('Der Kopfschutz verdeckt diese Frisur.', 'The protective cap covers this hair.') }}
                   <button type="button" (click)="removeProtectiveCap()">{{ i18n.pick('Kopfschutz abnehmen', 'Remove protective cap') }}</button>

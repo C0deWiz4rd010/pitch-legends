@@ -1,10 +1,11 @@
 """
 Pilot footballer: a stylised athletic body modelled from smooth volumes (no downloaded base mesh, no licence attached).
 
-    blender -b --factory-startup --python tools/blender/build_footballer.py -- <out.glb> [near|game|far] [heads] [only=<part>,<part>]
+    blender -b --factory-startup --python tools/blender/build_footballer.py -- <out.glb> [near|game|far] [heads|gear] [only=<part>,<part>]
 
 With `heads` the file holds the exchangeable parts instead of the body: every hairstyle, the beards and what is worn on the
-head. Each corner then also carries the number of its part (see HEAD_PARTS); the game joins them to the body.
+head. With `gear` it holds the kit that differs between players: shirt in or out of the shorts, sock heights, boots, gloves.
+Each corner then also carries the number of its part (see HEAD_PARTS, GEAR_PARTS); the game joins them to the body.
 
 All measures are metres in the game's space: x to the wearer's left, y up, z forward, feet on y = 0. Every part is a signed
 distance function; it is meshed on a grid, reduced to its triangle budget, and gets its normals and its soft shading straight
@@ -21,12 +22,13 @@ import openvdb
 ARGS = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else []
 OUT = ARGS[0] if ARGS else 'footballer.glb'
 LEVEL = ARGS[1] if len(ARGS) > 1 else 'near'
-HEADS = 'heads' in ARGS[2:]
+HEADS, GEAR = 'heads' in ARGS[2:], 'gear' in ARGS[2:]
 # only=quiff,goatee builds a few parts for a quick look; such a file is not complete.
 ONLY = next((arg[5:].split(',') for arg in ARGS if arg.startswith('only=')), None)
 
 SLOTS = {name: i for i, name in enumerate(
-    ['skin', 'shirt', 'shorts', 'sock', 'trim', 'boot', 'sole', 'hair', 'white', 'iris', 'pupil', 'lip', 'lace', 'fade', 'mouth', 'brow', 'beard', 'gear'])}
+    ['skin', 'shirt', 'shorts', 'sock', 'trim', 'boot', 'sole', 'hair', 'white', 'iris', 'pupil', 'lip', 'lace', 'fade', 'mouth', 'brow', 'beard', 'gear',
+     'accent', 'under', 'glove', 'strap', 'knit'])}
 
 # Bind pose; the names are the ones the existing poses use.
 JOINTS = {
@@ -674,16 +676,25 @@ def trunk(p):
     return smin(body, cone(q, (.050, 1.478, -.020), (.172, 1.440, -.010), .034, .056), .04)
 
 
-def shirt_of(p, q, arm):
+WAIST = .986
+
+
+def waist(p):
+    """The trunk with the shirt tucked in: drawn together at the waistband, with cloth hanging over it."""
+    y = p[1]
+    return trunk(p) + .036 * smooth(1.045, .985, y) - .007 * np.exp(-((y - 1.040) / .026) ** 2)
+
+
+def shirt_of(p, q, arm, tucked=False):
     """The shirt around a trunk at q and a sleeve at arm (both on the left side)."""
     x, y, z = p
     axis = (SLEEVE_B - SLEEVE_A) / np.linalg.norm(SLEEVE_B - SLEEVE_A)
     along = (arm[0] - SLEEVE_B[0]) * axis[0] + (arm[1] - SLEEVE_B[1]) * axis[1]
     # Only the sleeve ends at the elbow; the side of the trunk runs on down to the hem.
     tube = cone(arm, SLEEVE_A, SLEEVE_B, .0700, .0680, 1, 1.04)
-    d = smin(trunk(p), smax(tube, along, .004), .030)
+    d = smin(waist(p) if tucked else trunk(p), smax(tube, along, .004), .030)
     # Folds: gathered cloth over the shorts, pulls running from the armpits, rings on the sleeve.
-    low = smooth(1.16, 1.02, y) * smooth(.86, .93, y)
+    low = smooth(1.16, 1.02, y) * (smooth(.990, 1.025, y) if tucked else smooth(.86, .93, y))
     folds = .0042 * low * np.sin(y * 74 + x * 17 + 2.2 * np.sin(x * 15 + z * 11))
     pull = np.exp(-(((q[0] - .135) / .060) ** 2 + ((y - 1.255) / .10) ** 2))
     folds += .0036 * pull * np.sin((y * .75 - q[0] * .95) * 118 + z * 14)
@@ -692,10 +703,13 @@ def shirt_of(p, q, arm):
     d = d - folds
     # Open sleeve and hem: the edge is a lip, not a lid.
     d = smax(d, -np.maximum(cone(arm, SLEEVE_A, SLEEVE_B + axis * .02, .0590, .0600, 1, 1.04), -.030 - along), .003)
-    hem = .868 + .005 * np.cos(x * 16) - z * .06
-    d = smax(d, hem - y, .004)
-    inner = (np.sqrt((q[0] / .188) ** 2 + (z / .136) ** 2) - 1) * .14
-    d = smax(d, -np.maximum(inner, y - .905), .003)
+    if tucked:
+        d = smax(d, .955 - y, .004)
+    else:
+        hem = .868 + .005 * np.cos(x * 16) - z * .06
+        d = smax(d, hem - y, .004)
+        inner = (np.sqrt((q[0] / .188) ** 2 + (z / .136) ** 2) - 1) * .14
+        d = smax(d, -np.maximum(inner, y - .905), .003)
     # Neck opening.
     return smax(d, -np.maximum(neckline(p), 1.40 - y), .003)
 
@@ -707,6 +721,10 @@ def shirt(p):
 def shirt_raised(p):
     """Sleeve and trunk only separate cleanly at the armpit while the arm is away from the body."""
     return shirt_of(p, mirrored(p), lowered(p))
+
+
+def shirt_tucked(p):
+    return shirt_of(p, mirrored(p), lowered(p), True)
 
 
 def neckline(p):
@@ -730,7 +748,7 @@ def shorts_leg(p, extra=0.0):
     return cone(mirrored(p), (.088, .93, -.004), (.122, .640, .004), .088 + extra, .0945 + extra, 1, 1.12)
 
 
-def shorts(p):
+def shorts_of(p, tucked):
     x, y, z = p
     q = mirrored(p)
     d = smin(shorts_leg(p), ell(q, (0, .940, -.004), (.150, .085, .108)), .030)
@@ -741,10 +759,32 @@ def shorts(p):
     d = d - .0030 * np.exp(-((y - .885) / .035) ** 2) * np.sin(q[0] * 70 + y * 95)
     hem = .640 - (q[0] - .10) * .10
     d = smax(d, hem - y, .004)
-    d = smax(d, y - .975, .01)
-    # Tucked under the shirt wherever the shirt covers it.
-    d = np.where(y > .850, smax(d, trunk(p) + .0130 - .03 * smooth(.885, .850, y), .006), d)
+    if tucked:
+        # The waistband closes over the shirt.
+        d = smax(smin(d, np.maximum(waist(p) - .0045, .915 - y), .02), waist(p) - .0045 - .05 * smooth(.950, .880, y), .006)
+        d = smax(d, y - WAIST, .003)
+    else:
+        d = smax(d, y - .975, .01)
+        # Tucked under the shirt wherever the shirt covers it.
+        d = np.where(y > .850, smax(d, trunk(p) + .0130 - .03 * smooth(.885, .850, y), .006), d)
     return smax(d, -np.maximum(shorts_leg(p, -.0085), y - hem - .045), .003)
+
+
+def shorts(p):
+    return shorts_of(p, False)
+
+
+def shorts_waisted(p):
+    return shorts_of(p, True)
+
+
+def waistband(p):
+    return smax(np.abs(waist(p) - .0045) - .0030, np.abs(p[1] - WAIST + .013) - .0150, .003)
+
+
+def under_shorts(p):
+    """Compression shorts: skin tight, a hand's breadth longer than the shorts."""
+    return smax(legs(p) - .0045, np.abs(p[1] - .632) - .055, .003)
 
 
 def shorts_stripe(p):
@@ -767,6 +807,59 @@ def socks(p):
 def sock_band(p):
     y = p[1]
     return smax(shin_sleeve(p) - .0030, np.abs(y - .450) - .0170, .005)
+
+
+def rolled_sock(p):
+    y = p[1]
+    # Pushed down to the calf: the cloth bunches in rings.
+    d = legs(p) - .0055 - .0032 * smooth(.16, .24, y) * np.sin(y * 210) - .0016 * smooth(.20, .13, y) * np.sin(y * 330)
+    return smax(d, np.maximum(y - .292, .085 - y), .003)
+
+
+def rolled_band(p):
+    return smax(legs(p) - .0120, np.abs(p[1] - .290) - .0140, .009)
+
+
+def long_sock(p):
+    y = p[1]
+    return smax(shin_sleeve(p), np.maximum(y - .562, .085 - y), .003)
+
+
+def long_band(p):
+    return smax(shin_sleeve(p) - .0025, np.abs(p[1] - .558) - .0130, .005)
+
+
+def ankle_tape(p):
+    return smax(legs(p) - .0085 - .0008 * np.sin(p[1] * 380 + p[0] * 60), np.abs(p[1] - .163) - .026, .003)
+
+
+def snood(p):
+    x, y, z = p
+    d = (np.sqrt((x / .0700) ** 2 + ((z + .006) / .0715) ** 2) - 1) * .070 - .0030 * np.sin(y * 260 + x * 30)
+    return smax(d, np.abs(y - 1.530) - .030, .010)
+
+
+def earring(p):
+    q = mirrored(p)
+    return ell(q, (.0935, 1.655, -.008), (.0042, .0042, .0042))
+
+
+def glove(grow, top, wide=0.0):
+    """Foam over the whole hand; `wide` spreads the palm."""
+    def volume(p):
+        q = mirrored(p)
+        d = hands(p) - grow
+        if wide:
+            d = smin(d, ell(q, (.290, .880, .010), (.0205 + wide * .4, .056, .046 + wide)), .012)
+        return smax(d, q[1] - top, .004)
+    return volume
+
+
+def glove_strap(low, top):
+    def volume(p):
+        q = mirrored(p)
+        return smax(arms(p) - .0090 - .0020 * smooth(low, top, q[1]), np.abs(q[1] - (low + top) / 2) - (top - low) / 2, .004)
+    return volume
 
 
 def boots(p):
@@ -801,10 +894,31 @@ def laces(p):
     return smax(np.abs(boots(p)) - .0034, np.maximum(np.maximum(bars, on_top), q[1] - .112), .0018)
 
 
+def toe_cap(p):
+    q = mirrored(p)
+    # The front of the boot and a heel counter in the second colour.
+    area = np.minimum(.098 + (q[1] - .040) * .55 - q[2], np.maximum(q[2] + .046, q[1] - .092))
+    return smax(np.abs(boots(p)) - .0024, np.maximum(area, .020 - q[1]), .002)
+
+
+def boot_collar(p):
+    q = mirrored(p)
+    d = cone(q, (.108, .085, -.008), (.108, .205, -.004), .0505, .0440)
+    d = smin(d, legs(p) - .0095, .010) - .0008 * np.sin(q[1] * 420)
+    # A clean hem just above the bulge of the heel and the instep.
+    return smax(d, np.maximum(q[1] - .186, .108 + q[2] * .22 - q[1]), .003)
+
+
+def tongue(p):
+    """The old-fashioned flap folded over the laces."""
+    q = mirrored(p)
+    flap = np.maximum(np.abs(q[0] - .1095) - .0205, np.abs((q[2] - .040) * .86 - (q[1] - .085) * .5) - .0230)
+    return smax(np.abs(boots(p) - .0030) - .0024, np.maximum(flap, .058 - q[1]), .003)
+
+
 def boot_stripe(p):
     q = mirrored(p)
-    band = np.abs((q[2] - .040) * .86 + (q[1] - .045) * .75) - .0065
-    band = np.minimum(band, np.abs((q[2] - .066) * .86 + (q[1] - .045) * .75) - .0065)
+    band = np.min([np.abs((q[2] - at) * .86 + (q[1] - .045) * .75) - .0055 for at in (.018, .042, .066)], axis=0)
     return smax(np.abs(boots(p)) - .0022, np.maximum(band, np.maximum(.026 - q[1], q[1] - .072)), .002)
 
 
@@ -901,6 +1015,15 @@ def weigh_shirt_raised(p):
     return weigh_shirt(p, lowered(p))
 
 
+def weigh_shirt_tucked(p):
+    """The waistband holds the hem: no share for the thighs."""
+    out, arm = {}, lowered(p)
+    share = smooth(-.045, .045, trunk(p) - cone(arm, SLEEVE_A, SLEEVE_B, .0700, .0680, 1, 1.04)) * smooth(.110, .200, np.abs(p[0]))
+    torso_weights(p, 1 - share, out)
+    arm_weights((arm[0] * np.sign(p[0]), arm[1], arm[2]), share, out)
+    return out
+
+
 def weigh_arms(p):
     out = {}
     arm_weights(p, 1, out)
@@ -968,19 +1091,63 @@ PARTS = [
     ('lips', sized(drawn(lip_shape, .0010)), grown(.028, 1.605, 1.627, .060, .108), .0008, 380, 80, weigh_head, one('lip')),
     ('mouth', sized(drawn(mouth_line, .0015)), grown(.030, 1.613, 1.622, .060, .108), .0006, 200, 50, weigh_head, one('mouth')),
     ('arms', arms, (.330, .735, 1.345, -.085, .095), .0024, 3000, 1150, weigh_arms, one('skin')),
-    ('legs', legs, (.200, .430, .730, -.110, .110), .0032, 700, 400, weigh_legs, one('skin')),
-    ('shirt', shirt_raised, (.490, .850, 1.540, -.172, .172), .0030, 3300, 1450, weigh_shirt_raised, one('shirt')),
     ('collar', collar, (.110, 1.415, 1.545, -.110, .110), .0020, 560, 170, weigh_shirt, one('trim')),
     ('cuffs', cuffs, (.330, 1.170, 1.270, -.090, .090), .0020, 520, 170, weigh_arms, one('trim')),
-    ('shorts', shorts, (.240, .600, 1.040, -.150, .150), .0032, 1700, 760, weigh_shorts, one('shorts')),
     ('stripe', shorts_stripe, (.240, .600, .910, -.030, .030), .0020, 240, 90, weigh_shorts, one('trim')),
-    ('socks', socks, (.180, .075, .460, -.095, .075), .0028, 1100, 420, weigh_legs, one('sock')),
-    ('bands', sock_band, (.180, .425, .475, -.095, .085), .0022, 500, 170, weigh_legs, one('trim')),
     ('boots', boots, (.170, .005, .150, -.090, .215), .0022, 1500, 520, weigh_feet, one('boot')),
     ('soles', soles, (.170, -.004, .030, -.085, .205), .0017, 1300, 260, weigh_feet, one('sole')),
-    ('laces', laces, (.140, .050, .120, .005, .110), .0014, 420, 90, weigh_feet, one('lace')),
-    ('marks', boot_stripe, (.170, .015, .085, -.010, .120), .0014, 420, 110, weigh_feet, one('lace')),
 ]
+
+
+# Kit that differs between players. Several rows can share a part: the name before the slash counts.
+# The legs end just inside the shorts: further up they would show through the crease of a raised thigh.
+BARE = (.200, .430, .676, -.110, .110)
+GEAR_ROWS = [
+    ('shirt-loose/shirt', shirt_raised, (.490, .850, 1.540, -.172, .172), .0030, 3300, 1450, weigh_shirt_raised, one('shirt')),
+    ('shirt-loose/shorts', shorts, (.240, .600, 1.040, -.150, .150), .0032, 1700, 760, weigh_shorts, one('shorts')),
+    ('shirt-tucked/shirt', shirt_tucked, (.490, .940, 1.540, -.172, .172), .0030, 3200, 1420, weigh_shirt_tucked, one('shirt')),
+    ('shirt-tucked/shorts', shorts_waisted, (.240, .600, 1.000, -.150, .150), .0032, 1900, 840, weigh_shorts, one('shorts')),
+    ('shirt-tucked/band', waistband, (.200, .950, 1.000, -.140, .140), .0022, 420, 160, weigh_shorts, one('trim')),
+    ('socks-high/legs', legs, BARE, .0032, 700, 400, weigh_legs, one('skin')),
+    ('socks-high/socks', socks, (.180, .075, .460, -.095, .075), .0028, 1100, 420, weigh_legs, one('sock')),
+    ('socks-high/bands', sock_band, (.180, .425, .475, -.095, .085), .0022, 500, 170, weigh_legs, one('trim')),
+    ('socks-low/legs', legs, (.200, .262, .676, -.110, .110), .0032, 1300, 620, weigh_legs, one('skin')),
+    ('socks-low/socks', rolled_sock, (.180, .075, .300, -.100, .080), .0026, 1000, 360, weigh_legs, one('sock')),
+    ('socks-low/bands', rolled_band, (.180, .265, .315, -.110, .090), .0022, 460, 150, weigh_legs, one('trim')),
+    ('socks-over-knee/legs', legs, (.200, .540, .676, -.110, .110), .0032, 520, 300, weigh_legs, one('skin')),
+    ('socks-over-knee/socks', long_sock, (.200, .075, .570, -.105, .095), .0028, 1500, 580, weigh_legs, one('sock')),
+    ('socks-over-knee/bands', long_band, (.200, .535, .580, -.100, .100), .0022, 440, 150, weigh_legs, one('trim')),
+    ('under-shorts', under_shorts, (.210, .570, .710, -.115, .115), .0030, 700, 320, weigh_legs, one('under')),
+    ('boot-laces', laces, (.140, .050, .120, .005, .110), .0014, 420, 90, weigh_feet, one('lace')),
+    ('boot-classic', tongue, (.140, .050, .130, .000, .090), .0014, 260, 80, weigh_feet, one('lace')),
+    ('boot-stripes', boot_stripe, (.170, .015, .085, -.030, .120), .0014, 560, 140, weigh_feet, one('accent')),
+    ('boot-two-tone', toe_cap, (.170, .010, .100, -.095, .215), .0016, 900, 220, weigh_feet, one('accent')),
+    ('boot-collar', boot_collar, (.170, .058, .195, -.070, .060), .0018, 800, 240, weigh_feet, one('knit')),
+    ('glove-slim/hand', glove(.0035, .950), (.345, .725, .955, -.065, .105), .0022, 1700, 520, weigh_arms, one('glove')),
+    ('glove-slim/strap', glove_strap(.936, .968), (.345, .930, .975, -.065, .075), .0020, 360, 120, weigh_arms, one('strap')),
+    ('glove-wide/hand', glove(.0065, .950, .004), (.355, .720, .955, -.075, .110), .0022, 1700, 520, weigh_arms, one('glove')),
+    ('glove-wide/strap', glove_strap(.934, .976), (.345, .928, .982, -.065, .075), .0020, 400, 130, weigh_arms, one('strap')),
+    ('glove-long/hand', glove(.0052, .950, .002), (.355, .720, .955, -.075, .110), .0022, 1700, 520, weigh_arms, one('glove')),
+    ('glove-long/strap', glove_strap(.934, 1.010), (.345, .928, 1.016, -.065, .080), .0022, 520, 170, weigh_arms, one('strap')),
+    ('snood', snood, (.090, 1.490, 1.570, -.095, .085), .0022, 700, 240, weigh_shirt, one('gear')),
+    ('earring', sized(earring), grown(.105, 1.645, 1.665, -.018, .002), .0008, 120, 40, weigh_head, one('accent')),
+    ('ankle-tape', ankle_tape, (.170, .130, .195, -.070, .055), .0020, 420, 130, weigh_legs, one('lace')),
+]
+GEAR_PARTS = list(dict.fromkeys(row[0].split('/')[0] for row in GEAR_ROWS))
+# What the body wears for the shading of creases unless a part takes its place.
+USUAL = ('shirt-loose', 'socks-high')
+
+
+def part_of(name):
+    return name.split('/')[0]
+
+
+def worn_with(name):
+    """The rows that are on the body together with this one."""
+    part = part_of(name)
+    kept = [usual for usual in USUAL if usual.split('-')[0] != part.split('-')[0]]
+    # Bare legs of low socks run on under the shorts; gloves, boots and the rest are worn on top.
+    return PARTS + [row for row in GEAR_ROWS if part_of(row[0]) in kept or (part in GEAR_PARTS and part_of(row[0]) == part)]
 
 
 def faded(low, wide=.0):
@@ -1048,13 +1215,13 @@ def head_parts():
         yield name, sized(volume), grown(*bounds), voxel, near, game, weigh, slot
 
 
-def everything(p):
+def everything(p, rows):
     """The whole figure as one volume, for the soft shading in creases and under cloth."""
     d = np.full(p[0].shape, 1.0, np.float32)
-    for name, volume, bounds, *_ in PARTS:
+    for name, volume, bounds, *_ in rows:
         half, y0, y1, z0, z1 = bounds
         near = (np.abs(p[0]) < half + .02) & (p[1] > y0 - .02) & (p[1] < y1 + .02) & (p[2] > z0 - .02) & (p[2] < z1 + .02)
-        if name in ('laces', 'marks', 'eyes', 'iris', 'pupil', 'lashes', 'lips', 'mouth', 'brows') or not near.any():
+        if part_of(name).startswith(('boot-', 'earring')) or name in ('eyes', 'iris', 'pupil', 'lashes', 'lips', 'mouth', 'brows') or not near.any():
             continue
         d[near] = np.minimum(d[near], volume(tuple(c[near] for c in p)))
     return d
@@ -1126,7 +1293,7 @@ def mesh_part(part):
     normal[stray] = around[stray]
     q = tuple(p.T)
     weights, slots = weigh(q), slot(q, normal)
-    if volume is shirt_raised:
+    if volume in (shirt_raised, shirt_tucked):
         p, normal = lower_arms(p, normal, weights)
     return name, p, normal, tris, weights, slots
 
@@ -1136,10 +1303,10 @@ def gradient(volume, p, h):
     return g / np.maximum(np.linalg.norm(g, axis=1, keepdims=True), 1e-9)
 
 
-def occlusion(p, n, own=None):
+def occlusion(p, n, rows, own=None):
     total = np.zeros(len(p), np.float32)
     for h, weight in ((.006, .30), (.018, .35), (.045, .35)):
-        d = everything(tuple((p + n * h).T))
+        d = everything(tuple((p + n * h).T), rows)
         if own:
             d = np.minimum(d, own(tuple((p + n * h).T)))
         total += weight * np.clip(d / h, 0, 1)
@@ -1149,7 +1316,7 @@ def occlusion(p, n, own=None):
 
 
 # From the far side of the pitch these are smaller than a pixel.
-TOO_SMALL = ('iris', 'pupil', 'lashes', 'brows', 'lips', 'mouth', 'laces', 'marks', 'nose-strip', 'eye-black')
+TOO_SMALL = ('iris', 'pupil', 'lashes', 'brows', 'lips', 'mouth', 'boot-laces', 'boot-classic', 'earring', 'nose-strip', 'eye-black')
 
 
 def build():
@@ -1157,8 +1324,9 @@ def build():
     bones = list(JOINTS) + [name.replace('left', 'right') for name in JOINTS if name.startswith('left')]
     all_p, all_n, all_t, all_s, all_o, all_w, all_i = [], [], [], [], [], [], []
     offset = 0
-    for part in head_parts() if HEADS else PARTS:
-        if (LEVEL == 'far' and part[0] in TOO_SMALL) or (ONLY and part[0] not in ONLY):
+    numbers = HEAD_PARTS if HEADS else GEAR_PARTS
+    for part in head_parts() if HEADS else GEAR_ROWS if GEAR else PARTS:
+        if (LEVEL == 'far' and part[0] in TOO_SMALL) or (ONLY and part_of(part[0]) not in ONLY):
             continue
         name, p, n, tris, weights, slot = mesh_part(part)
         w = np.zeros((len(p), len(bones)), np.float32)
@@ -1169,10 +1337,10 @@ def build():
         np.put_along_axis(w, order, 0, axis=1)
         w /= np.maximum(w.sum(1, keepdims=True), 1e-6)
         all_p.append(p); all_n.append(n); all_t.append(tris + offset); all_s.append(slot); all_w.append(w)
-        all_o.append(occlusion(p, n, part[1] if HEADS else None))
-        all_i.append(np.full(len(p), HEAD_PARTS.index(name) if HEADS else 0))
+        all_o.append(occlusion(p, n, worn_with(name), part[1] if HEADS or GEAR else None))
+        all_i.append(np.full(len(p), numbers.index(part_of(name)) if HEADS or GEAR else 0))
         offset += len(p)
-        print(f'PART {name:8s} {len(p):6d} corners {len(tris):6d} triangles')
+        print(f'PART {name:22s} {len(p):6d} corners {len(tris):6d} triangles')
     p, n, tris = np.concatenate(all_p), np.concatenate(all_n), np.concatenate(all_t)
     # Game space to Blender: y up becomes z up, z forward becomes -y; the exporter turns it back.
     to_blender = lambda a: np.stack([a[:, 0], -a[:, 2], a[:, 1]], 1)
@@ -1181,7 +1349,7 @@ def build():
     mesh.polygons.foreach_set('use_smooth', [True] * len(mesh.polygons))
     mesh.normals_split_custom_set_from_vertices(to_blender(n).tolist())
     marks = [('_SLOT', np.concatenate(all_s)), ('_SHADE', np.concatenate(all_o))]
-    if HEADS:
+    if HEADS or GEAR:
         marks.append(('_PART', np.concatenate(all_i)))
     for key, values in marks:
         mesh.attributes.new(key, 'FLOAT', 'POINT').data.foreach_set('value', values.astype(np.float32))
