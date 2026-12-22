@@ -1,0 +1,157 @@
+// Comparison pictures: plays eight fixed scenes tick by tick and photographs each one with the match camera and from close up.
+//   node tools/scene-capture.mjs <label> [scene ...]      (needs the dev server on port 4200)
+// Pictures, a contact sheet and the render figures land in tmp/scenes/<label>/. Always muted.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { chromium } from '@playwright/test';
+
+const [label = 'current', ...only] = process.argv.slice(2);
+const base = process.env['SCENE_URL'] ?? 'http://localhost:4200';
+const executablePath = process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] ?? (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined);
+const L = 105, mid = 34;
+const between = (from, to, command) => ({ from, to, command });
+
+/** Positions by formation index; `inputs` are held over a range of ticks; `shots` are the ticks to photograph, the first number of a scene is tick 0. */
+const SCENES = {
+  cut: {
+    title: 'Antritt mit Haken', focus: ['home', 9], shots: [30, 46, 54, 62],
+    home: [{ index: 9, x: 60, y: 30 }], away: [{ index: 3, x: 72, y: 31 }], ball: { x: 60.6, y: 30, owner: { side: 'home', index: 9 } },
+    inputs: [between(0, 44, { moveX: 1, sprint: true }), between(44, 47, { moveX: 0.3, moveY: 1, skill: true }), between(47, 90, { moveX: 0.6, moveY: 0.8, sprint: true })],
+  },
+  'one-two': {
+    title: 'Doppelpass', focus: ['home', 9], shots: [8, 16, 34, 60],
+    home: [{ index: 9, x: 60, y: 30 }, { index: 10, x: 68, y: 38 }], away: [{ index: 3, x: 70, y: 30 }], ball: { x: 60.6, y: 30, owner: { side: 'home', index: 9 } },
+    inputs: [between(0, 12, { moveX: 1, aimX: 0.7, aimY: 0.7, sprint: true, pass: true }), between(12, 100, { moveX: 1, aimX: 0.7, aimY: 0.7, sprint: true })],
+  },
+  duel: {
+    title: 'Zweikampf', focus: ['home', 3], shots: [9, 11, 13, 22],
+    home: [{ index: 3, x: 40, y: 34 }], away: [{ index: 9, x: 41.9, y: 34.4 }], ball: { x: 41.3, y: 34.3, owner: { side: 'away', index: 9 } },
+    inputs: [between(0, 8, { moveX: 0.6 }), between(8, 11, { moveX: 0.6, pass: true })],
+  },
+  slide: {
+    title: 'Grätsche', focus: ['home', 3], shots: [6, 10, 18, 34],
+    home: [{ index: 3, x: 40, y: 32 }], away: [{ index: 9, x: 42.2, y: 33.3 }], ball: { x: 41.7, y: 33.1, owner: { side: 'away', index: 9 } },
+    inputs: [between(0, 2, { moveX: 0.6, moveY: 0.6, sprint: true }), between(2, 5, { moveX: 0.6, moveY: 0.6, shoot: true })],
+  },
+  save: {
+    title: 'Schuss mit Parade', focus: ['away', 0], shots: [24, 36, 46, 58],
+    home: [{ index: 9, x: L - 22, y: mid - 5 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 21.4, y: mid - 5, owner: { side: 'home', index: 9 } },
+    inputs: [between(0, 22, { moveX: 0.4, aimX: 1, aimY: 0.35, shoot: true }), between(22, 23, { aimX: 1, aimY: 0.35 })],
+  },
+  cross: {
+    title: 'Flanke mit Kopfball', focus: ['home', 9], shots: [30, 70, 84, 96],
+    home: [{ index: 7, x: L - 14, y: 8 }, { index: 9, x: L - 11, y: mid - 3 }], away: [{ index: 0, x: L - 1.2, y: mid }, { index: 3, x: L - 9, y: mid + 3 }], ball: { x: L - 13.4, y: 8, owner: { side: 'home', index: 7 } },
+    inputs: [between(0, 26, { aimX: 0.1, aimY: 1, lob: true }), between(26, 27, { aimX: 0.1, aimY: 1 }), between(72, 76, { shoot: true })],
+  },
+  corner: {
+    title: 'Ecke', focus: ['home', 9], shots: [10, 90, 130, 160],
+    home: [{ index: 7, x: L - 1, y: 1 }, { index: 9, x: L - 9, y: mid - 2 }, { index: 3, x: L - 11, y: mid + 4 }, { index: 10, x: L - 14, y: mid }],
+    away: [{ index: 0, x: L - 1.2, y: mid }, { index: 2, x: L - 7, y: mid - 3 }, { index: 3, x: L - 8, y: mid + 3 }, { index: 5, x: L - 12, y: mid }],
+    ball: { x: L, y: 0 }, restart: { phase: 'corner', side: 'home' }, inputs: [between(60, 84, { aimX: 0, aimY: 1, lob: true })],
+  },
+  celebration: { title: 'Torjubel', focus: ['home', 9], shots: [20, 50, 90, 140], celebrate: true, home: [{ index: 9, x: L - 14, y: mid - 8 }, { index: 10, x: L - 18, y: mid - 4 }, { index: 7, x: L - 20, y: mid - 10 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 0.2, y: mid }, inputs: [] },
+};
+
+const names = only.length ? only : Object.keys(SCENES);
+const out = `tmp/scenes/${label}`;
+await mkdir(out, { recursive: true });
+const browser = await chromium.launch({ executablePath, args: ['--mute-audio'] });
+const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+page.on('pageerror', (error) => console.error('page error:', error.message));
+await page.goto(`${base}/play`);
+const canvas = page.locator('canvas[aria-label="Live football pitch"]');
+await canvas.waitFor({ timeout: 60_000 });
+await page.waitForFunction(() => document.querySelector('canvas[aria-label="Live football pitch"]')?.dataset['graphics'], undefined, { timeout: 60_000 });
+
+await page.evaluate(() => {
+  const host = window.ng.getComponent(document.querySelector('app-match'));
+  host.loop = () => {};
+  cancelAnimationFrame(host.raf);
+  const { renderer, arcade } = host;
+  renderer.setQuality('high');
+  renderer.adaptQuality = () => {};
+  const matchCamera = renderer.updateCamera.bind(renderer);
+  let focus = null;
+  renderer.updateCamera = (match, state, dt, replay) => {
+    matchCamera(match, state, dt, replay);
+    if (!focus) return;
+    const player = state.players.find((p) => p.id === focus);
+    const x = (player.x - 52.5) * state.attackDirection, z = player.y - 34;
+    renderer.camera.fov = 30;
+    renderer.camera.position.set(x + 2.2, 1.75, z + 5.2);
+    renderer.camera.lookAt(x, 0.9, z);
+    renderer.camera.updateProjectionMatrix();
+  };
+  const empty = { ...arcade.previousInput };
+  for (const key of Object.keys(empty)) empty[key] = typeof empty[key] === 'number' ? 0 : false;
+  let current, previous, tick = 0, scene, players;
+  const draw = () => renderer.render(arcade, { previous, current, alpha: 1, deltaSeconds: 1 / 60 });
+  const actorOf = ([side, index]) => arcade.actors.filter((a) => a.side === side)[index];
+  window.scene = {
+    start(setup) {
+      scene = setup; tick = 0; focus = null;
+      if (arcade.phase === 'goalReplay') arcade.endReplay();
+      arcade.controllerMode = 'human';
+      arcade.setupScenario(setup);
+      arcade.football.lastTackle = undefined;
+      arcade.football.recoveryUntil = {};
+      for (const actor of arcade.actors) { actor.tackleCooldown = actor.skillCooldown = 0; actor.contact = undefined; arcade.setAction(actor, 'formation', true); }
+      if (!setup.celebrate) arcade.selectedPlayerId = actorOf(setup.home[0] ? ['home', setup.home[0].index] : setup.focus).player.id;
+      players = actorOf(setup.focus);
+      if (setup.celebrate) players.facingX = 0, players.facingY = 1;
+      previous = current = arcade.renderState();
+      for (let i = 0; i < 90; i++) draw();
+    },
+    advance(to) {
+      for (; tick < to; tick++) {
+        const held = Object.assign({}, empty, ...scene.inputs.filter((i) => tick >= i.from && tick < i.to).map((i) => i.command));
+        previous = arcade.renderState();
+        if (scene.celebrate) {
+          arcade.tick++;
+          for (const actor of arcade.actors) if (actor.active && actor.side === 'home' && actor.action !== 'celebrate') arcade.setAction(actor, 'celebrate');
+        } else arcade.step(1 / 60, held);
+        current = arcade.renderState();
+        draw();
+      }
+      return { action: players.action, owner: arcade.ball.ownerId === players.player.id, phase: arcade.rule.phase, tackle: arcade.football.lastTackle?.outcome };
+    },
+    view(close) { focus = close ? players.player.id : null; previous = current; draw(); draw(); },
+    measure() {
+      const gl = renderer.renderer.getContext(), times = [], pixel = new Uint8Array(4);
+      for (let i = 0; i < 40; i++) { const start = performance.now(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, pixel); times.push(performance.now() - start); }
+      times.sort((a, b) => a - b);
+      const { drawCalls, triangles } = renderer.diagnostics();
+      return { frameMs: +times[20].toFixed(1), p95Ms: +times[37].toFixed(1), drawCalls, triangles };
+    },
+  };
+});
+
+const report = {}, cells = [];
+for (const name of names) {
+  const scene = SCENES[name];
+  if (!scene) throw new Error(`unknown scene ${name}`);
+  await page.evaluate((setup) => window.scene.start(setup), scene);
+  report[name] = { frames: [] };
+  for (const tick of scene.shots) {
+    const state = await page.evaluate((to) => window.scene.advance(to), tick);
+    for (const close of [false, true]) {
+      await page.evaluate((value) => window.scene.view(value), close);
+      const file = `${name}-${tick}-${close ? 'close' : 'game'}.jpg`;
+      await canvas.screenshot({ path: `${out}/${file}`, type: 'jpeg', quality: 88 });
+      cells.push({ file, close, caption: `${scene.title} · Tick ${tick} · ${state.action}` });
+    }
+    report[name].frames.push({ tick, ...state });
+  }
+  await page.evaluate(() => window.scene.view(false));
+  report[name].render = await page.evaluate(() => window.scene.measure());
+}
+await writeFile(`${out}/report.json`, JSON.stringify(report, null, 2));
+
+for (const close of [false, true]) {
+  const sheet = await Promise.all(cells.filter((cell) => cell.close === close).map(async (cell) =>
+    `<figure><img src="data:image/jpeg;base64,${(await readFile(`${out}/${cell.file}`)).toString('base64')}"><figcaption>${cell.caption}</figcaption></figure>`));
+  await page.goto('about:blank');
+  await page.setContent(`<style>body{margin:0;background:#111;color:#eee;font:15px sans-serif;display:grid;grid-template-columns:repeat(4,1fr);gap:4px}figure{margin:0}img{width:100%;display:block}figcaption{padding:3px 6px}</style>${sheet.join('')}`);
+  await page.screenshot({ path: `${out}/sheet-${close ? 'close' : 'game'}.jpg`, type: 'jpeg', quality: 85, fullPage: true });
+}
+await browser.close();
+for (const [name, entry] of Object.entries(report)) console.log(name.padEnd(12), JSON.stringify(entry.render), entry.frames.map((f) => `${f.tick}:${f.action}${f.owner ? '*' : ''}${f.tackle ? `(${f.tackle})` : ''}`).join(' '));
