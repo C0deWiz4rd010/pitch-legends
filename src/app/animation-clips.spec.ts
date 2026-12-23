@@ -1,9 +1,10 @@
+import { Vector3 } from 'three';
 import { ArcadeMatch } from './core/services/arcade-match';
 import { createPracticeTeams } from './core/football/practice';
 import { createClubVisualIdentity, createPlayerVisualIdentity } from './core/visual-identity';
 import { PlayerRuntimeSnapshot } from './models/match.model';
-import { clearClipSet, clipSet, gaitWeights, installClipSet, sampleLocomotion, sampleSingle, setClipsEnabled } from './features/match/animation/clip-store';
-import { celebrationVariant, createProceduralFootballer, poseFootballer } from './features/match/three-player.factory';
+import { accumulateClip, clearClipSet, clipSet, gaitWeights, installClipSet, sampleLocomotion, setClipsEnabled } from './features/match/animation/clip-store';
+import { celebrationVariant, createAppearanceRecipe, createProceduralFootballer, poseFootballer } from './features/match/three-player.factory';
 
 const BONES = ['hips', 'spine', 'chest', 'head', 'leftThigh', 'leftShin', 'leftFoot', 'rightThigh', 'rightShin', 'rightFoot', 'leftArm', 'leftForearm', 'leftHand', 'rightArm', 'rightForearm', 'rightHand'];
 const FRAME = BONES.length * 4 + 3;
@@ -68,12 +69,12 @@ describe('Baked clips – sampling', () => {
     const set = clipSet()!;
     const frame = new Float32Array(set.frameSize);
     const a = new Float32Array(set.frameSize), b = new Float32Array(set.frameSize);
-    sampleSingle(set, 'dance', 0.9999, a);
-    sampleSingle(set, 'dance', 0.0001, b);
+    accumulateClip(set, 'dance', 0.9999, 1, a);
+    accumulateClip(set, 'dance', 0.0001, 1, b);
     const spine = BONES.indexOf('spine') * 4;
     expect(a[spine]).toBeCloseTo(b[spine], 3);
     // Frames alternate -0.03 / +0.03 around a mean of zero.
-    sampleSingle(set, 'dance', 0, frame);
+    accumulateClip(set, 'dance', 0, 1, frame);
     expect(Math.abs(frame[BONES.length * 4 + 1])).toBeCloseTo(0.03, 5);
   });
 });
@@ -102,12 +103,13 @@ describe('Baked clips – on the footballer', () => {
     installSynthetic();
     const withClips = createProceduralFootballer(createPlayerVisualIdentity('legs'), kit, 7);
     poseFootballer(withClips, baseState({ ...jog }), 60, 1, true);
-    const thigh = withClips.joints.leftThigh.quaternion.clone(), shin = withClips.joints.leftShin.quaternion.clone();
+    // The legs follow the hips of the clip; what must not depend on it is where the boots are.
+    const boots = (model: typeof withClips) => { model.mesh.updateMatrixWorld(true); return [model.joints.leftFoot, model.joints.rightFoot].map(foot => foot.getWorldPosition(new Vector3())); };
+    const places = boots(withClips);
     setClipsEnabled(false);
     const plain = createProceduralFootballer(createPlayerVisualIdentity('legs'), kit, 7);
     poseFootballer(plain, baseState({ ...jog }), 60, 1, true);
-    expect(thigh.angleTo(plain.joints.leftThigh.quaternion)).toBeLessThan(1e-6);
-    expect(shin.angleTo(plain.joints.leftShin.quaternion)).toBeLessThan(1e-6);
+    boots(plain).forEach((place, i) => expect(place.distanceTo(places[i])).toBeLessThan(0.005));
     withClips.destroy(); plain.destroy();
   });
 
@@ -117,7 +119,7 @@ describe('Baked clips – on the footballer', () => {
     // Facing +Z while moving along X: no forward component.
     const side = baseState({ vx: 4.5, vy: 0, action: 'jog' });
     poseFootballer(model, { ...side, vx: 0, vy: 4.5, animationDistance: 0 }, 60, 1, true);
-    const forwardPitch = model.joints.spine.rotation.x;
+    const forward = model.joints.spine.quaternion.clone();
     const sampled: number[] = [];
     for (let i = 1; i <= 60; i++) {
       poseFootballer(model, { ...side, animationDistance: i * 0.07 }, 60 + i, 1 + i / 60, true);
@@ -125,22 +127,24 @@ describe('Baked clips – on the footballer', () => {
     }
     // The clip pitch (0.2) eases towards the procedural one; no frame jumps by more than a small step.
     for (let i = 1; i < sampled.length; i++) expect(Math.abs(sampled[i] - sampled[i - 1])).toBeLessThan(0.08);
-    expect(Math.abs(sampled[sampled.length - 1] - forwardPitch)).toBeGreaterThan(0.05);
+    expect(forward.angleTo(model.joints.spine.quaternion)).toBeGreaterThan(0.05);
     model.destroy();
   });
 
-  it('dances for one celebration variant when clips are there and raises the arms when they are not', () => {
+  it('dances for one celebration variant, with the baked clips or without them', () => {
     let seed = 0;
-    let dancer = createProceduralFootballer(createPlayerVisualIdentity('dance-0'), kit, 7);
-    while (celebrationVariant(dancer) !== 5 && seed < 200) { dancer.destroy(); dancer = createProceduralFootballer(createPlayerVisualIdentity(`dance-${++seed}`), kit, 7); }
+    while (createAppearanceRecipe(createPlayerVisualIdentity(`dance-${seed}`)).seed % 12 !== 5) seed++;
+    const dancer = createProceduralFootballer(createPlayerVisualIdentity(`dance-${seed}`), kit, 7);
     expect(celebrationVariant(dancer)).toBe(5);
     const celebrate = baseState({ action: 'celebrate' });
+    // The dance is keyed by hand: it is the same with the library and without, and it moves.
+    const dance = () => [60, 75].map((tick) => { poseFootballer(dancer, celebrate, tick, tick / 60, true); poseFootballer(dancer, celebrate, tick, tick / 60, false); return dancer.joints.leftArm.quaternion.clone(); });
     installSynthetic();
-    poseFootballer(dancer, celebrate, 60, 1, false);
-    expect(dancer.joints.spine.rotation.x).toBeCloseTo(0.7, 1);
+    const withClips = dance();
     clearClipSet();
-    poseFootballer(dancer, celebrate, 60, 1, false);
-    expect(dancer.joints.leftArm.rotation.z).toBeGreaterThan(2);
+    const without = dance();
+    withClips.forEach((arm, index) => expect(arm.angleTo(without[index])).toBeLessThan(0.05));
+    expect(without[0].angleTo(without[1])).toBeGreaterThan(0.1);
     dancer.destroy();
   });
 });

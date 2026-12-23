@@ -111,7 +111,7 @@ export function accumulateClip(set: ClipSet, name: string, phase: number, weight
     let qy = set.data[a + k + 1] * (1 - t) + set.data[b + k + 1] * t * flipFrames;
     let qz = set.data[a + k + 2] * (1 - t) + set.data[b + k + 2] * t * flipFrames;
     let qw = set.data[a + k + 3] * (1 - t) + set.data[b + k + 3] * t * flipFrames;
-    const length = Math.hypot(qx, qy, qz, qw) || 1;
+    const length = Math.sqrt(qx * qx + qy * qy + qz * qz + qw * qw) || 1;
     qx /= length; qy /= length; qz /= length; qw /= length;
     const alignment = out[k] * qx + out[k + 1] * qy + out[k + 2] * qz + out[k + 3] * qw < 0 ? -1 : 1;
     out[k] += qx * weight * alignment; out[k + 1] += qy * weight * alignment; out[k + 2] += qz * weight * alignment; out[k + 3] += qw * weight * alignment;
@@ -124,7 +124,7 @@ export function accumulateClip(set: ClipSet, name: string, phase: number, weight
 export function normaliseFrame(set: ClipSet, out: Float32Array): void {
   for (let bone = 0; bone < set.bones.length; bone++) {
     const k = bone * 4;
-    const length = Math.hypot(out[k], out[k + 1], out[k + 2], out[k + 3]);
+    const length = Math.sqrt(out[k] * out[k] + out[k + 1] * out[k + 1] + out[k + 2] * out[k + 2] + out[k + 3] * out[k + 3]);
     if (length < 1e-6) { out[k] = out[k + 1] = out[k + 2] = 0; out[k + 3] = 1; } else { out[k] /= length; out[k + 1] /= length; out[k + 2] /= length; out[k + 3] /= length; }
   }
 }
@@ -156,12 +156,5 @@ export function sampleLocomotion(set: ClipSet, speed: number, gaitPhase: number,
   accumulateClip(set, 'walk', gaitPhase, WEIGHTS.walk, out);
   accumulateClip(set, 'jog', gaitPhase, WEIGHTS.jog, out);
   accumulateClip(set, 'sprint', gaitPhase, WEIGHTS.sprint, out);
-  normaliseFrame(set, out);
-}
-
-/** One whole clip frame (a celebration), not mixed with anything. */
-export function sampleSingle(set: ClipSet, name: string, phase: number, out: Float32Array): void {
-  out.fill(0);
-  accumulateClip(set, name, phase, 1, out);
   normaliseFrame(set, out);
 }

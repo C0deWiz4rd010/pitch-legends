@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Joint, ProceduralFootballer } from '../three-player.factory';
 import type { PoseContext, Side } from './pose-context';
+import { ARM_OF, FOOT_OF, FOREARM_OF, HAND_OF, SHIN_OF, THIGH_OF } from './pose-math';
 
 /**
  * Football motion written down as key poses.
@@ -221,6 +222,9 @@ export const UPPER_BODY: JointMask = jointMask(LEGS, 1);
 /** Hips and legs. */
 export const LOWER_BODY: JointMask = Float32Array.from(UPPER_BODY, (weight) => 1 - weight);
 
+/** The entry of a mask that counts for a channel: hips for their place, thighs for the feet, arms for the hands. */
+const MASKED_BY = Uint8Array.from({ length: LEFT_HAND + 2 }, (_, channel) => channel < HIPS_AT ? channel : channel === HIPS_AT ? 0 : channel >= LEFT_HAND ? channel === LEFT_HAND ? 10 : 13 : channel === LEFT_FOOT ? 4 : 7);
+
 const TURN = new THREE.Quaternion(), ANGLES = new THREE.Euler();
 const FEET = [new Float64Array(WIDTH), new Float64Array(WIDTH)], HANDS = [new Float64Array(WIDTH), new Float64Array(WIDTH)];
 const SIDES: readonly Side[] = ['left', 'right'];
@@ -237,9 +241,11 @@ export function applyClip(model: ProceduralFootballer, clip: KeyedClip, time: nu
   FEET[0][HOLD] = FEET[1][HOLD] = HANDS[0][HOLD] = HANDS[1][HOLD] = 0;
   for (let track = 0; track < clip.channel.length; track++) {
     const authored = clip.channel[track], channel = mirror ? MIRRORED[authored] : authored, flip = mirror ? -1 : 1;
+    const masked = mask ? mask[MASKED_BY[authored]] : 1;
+    if (masked <= 0) continue;
     sampleTrack(clip, track, at);
     if (authored < HIPS_AT) {
-      const share = weight * SAMPLE[HOLD] * (mask ? mask[authored] : 1);
+      const share = weight * SAMPLE[HOLD] * masked;
       if (share <= 0) continue;
       const joint = j[JOINTS[channel]];
       TURN.setFromEuler(ANGLES.set(SAMPLE[0], SAMPLE[1] * flip, SAMPLE[2] * flip, ORDERS[channel]));
@@ -247,16 +253,16 @@ export function applyClip(model: ProceduralFootballer, clip: KeyedClip, time: nu
       else if (share < 1) joint.quaternion.slerp(TURN, share);
       else joint.quaternion.copy(TURN);
     } else if (authored === HIPS_AT) {
-      const share = weight * SAMPLE[HOLD] * (mask ? mask[0] : 1), p = j.hips.position;
+      const share = weight * SAMPLE[HOLD] * masked, p = j.hips.position;
       const x = SAMPLE[0] * flip * scale, y = SAMPLE[1] * scale, z = SAMPLE[2] * scale;
       if (additive) p.set(p.x + x * share, p.y + y * share, p.z + z * share);
       else p.set(p.x + (x - p.x) * share, p.y + (model.hipHeight + y - p.y) * share, p.z + (z - p.z) * share);
     } else {
-      const hand = authored >= LEFT_HAND, right = (authored - (hand ? LEFT_HAND : LEFT_FOOT)) === 1;
+      const hand = authored >= LEFT_HAND;
       const target = (hand ? HANDS : FEET)[channel - (hand ? LEFT_HAND : LEFT_FOOT)];
       target[0] = SAMPLE[0] * flip * scale; target[1] = SAMPLE[1] * scale; target[2] = SAMPLE[2] * scale;
       target[3] = SAMPLE[3]; target[4] = SAMPLE[4] * flip; target[5] = SAMPLE[5] * flip;
-      target[HOLD] = weight * SAMPLE[HOLD] * (mask ? mask[hand ? right ? 13 : 10 : right ? 7 : 4] : 1);
+      target[HOLD] = weight * SAMPLE[HOLD] * masked;
     }
   }
   // Solved last, when trunk and hips are where they belong: first the height both legs can bear, then each limb.
@@ -288,14 +294,10 @@ const IDENTITY = new THREE.Quaternion();
 const TARGET = new THREE.Vector3(), POINT = new THREE.Vector3(), HINGE = new THREE.Vector3(), UPPER = new THREE.Vector3(), CROSS = new THREE.Vector3(), POLE = new THREE.Vector3();
 const FRAME = new THREE.Quaternion(), LIMB = new THREE.Quaternion(), LOWER = new THREE.Quaternion(), BOOT = new THREE.Quaternion();
 const BASIS = new THREE.Matrix4(), X_AXIS = new THREE.Vector3(1, 0, 0);
-/** Corners of the sole seen from the ankle: toes and heel. */
-const SOLE = [[0.045, 0.17], [-0.045, 0.17], [0.035, -0.07], [-0.035, -0.07]] as const;
-
-/** Where the ankle has to be at least for no corner of the boot to be in the turf. Reads BOOT. */
-function ankleClearance(): number {
-  let lowest = 0;
-  for (let i = 0; i < SOLE.length; i++) lowest = Math.min(lowest, POINT.set(SOLE[i][0], -ANKLE_HEIGHT, SOLE[i][1]).applyQuaternion(BOOT).y);
-  return -lowest;
+/** Height of the lowest corner of a boot (toes and heel, seen from the ankle) that is turned like this, against its ankle. */
+export function soleBelow({ x, y, z, w }: THREE.Quaternion): number {
+  const across = 2 * Math.abs(x * y + w * z), along = 2 * (y * z - w * x);
+  return Math.min(0.17 * along - 0.045 * across, -0.07 * along - 0.035 * across) - ANKLE_HEIGHT * (1 - 2 * (x * x + z * z));
 }
 
 /** How far the hips have to sink (at most 25 cm) until the leg reaches the place for its ankle in FEET. */
@@ -303,7 +305,7 @@ function hipsOver(model: ProceduralFootballer, foot: number): number {
   const place = FEET[foot];
   if (place[HOLD] <= 0) return 0;
   const hips = model.joints.hips, reach = model.thighLength + model.shinLength - 0.012;
-  POINT.copy(model.joints[`${SIDES[foot]}Thigh`].position).applyQuaternion(hips.quaternion).add(hips.position);
+  POINT.copy(model.joints[THIGH_OF[SIDES[foot]]].position).applyQuaternion(hips.quaternion).add(hips.position);
   const highest = ANKLE_HEIGHT + place[1] + Math.sqrt(Math.max(0, reach * reach - (place[0] - POINT.x) ** 2 - (place[2] - POINT.z) ** 2));
   return THREE.MathUtils.clamp(POINT.y - highest, 0, 0.25) * place[HOLD];
 }
@@ -314,10 +316,10 @@ function hipsOver(model: ProceduralFootballer, foot: number): number {
  * toes. The boot stays above the turf; only a place out of reach of hips that lie on the ground can press it in by up to 2.5 cm.
  */
 export function aimFoot(model: ProceduralFootballer, side: Side, x: number, height: number, z: number, pitch = 0, yaw = 0, roll = 0, weight = 1): void {
-  const j = model.joints, thigh = j[`${side}Thigh`], shin = j[`${side}Shin`], foot = j[`${side}Foot`];
+  const j = model.joints, thigh = j[THIGH_OF[side]], shin = j[SHIN_OF[side]], foot = j[FOOT_OF[side]];
   const upper = model.thighLength, lower = model.shinLength;
   BOOT.setFromEuler(ANGLES.set(pitch, yaw, roll, 'YXZ'));
-  TARGET.set(x, Math.max(ANKLE_HEIGHT + height, ankleClearance()), z);
+  TARGET.set(x, Math.max(ANKLE_HEIGHT + height, -soleBelow(BOOT)), z);
   // Into the frame of the hips, seen from the hip joint.
   FRAME.copy(j.hips.quaternion).invert();
   TARGET.sub(j.hips.position).applyQuaternion(FRAME).sub(thigh.position);
@@ -328,12 +330,13 @@ export function aimFoot(model: ProceduralFootballer, side: Side, x: number, heig
   HINGE.addScaledVector(TARGET, -HINGE.dot(TARGET));
   if (HINGE.lengthSq() < 1e-6) HINGE.set(0, 0, 1);
   HINGE.normalize();
-  const bend = Math.acos(THREE.MathUtils.clamp((upper * upper + distance * distance - lower * lower) / (2 * upper * distance), -1, 1));
-  const knee = Math.PI - Math.acos(THREE.MathUtils.clamp((upper * upper + lower * lower - distance * distance) / (2 * upper * lower), -1, 1));
-  UPPER.copy(TARGET).applyAxisAngle(HINGE, -bend).negate();
+  // Law of cosines for hip and knee. The angles themselves are never needed, which saves the angle functions.
+  const bend = THREE.MathUtils.clamp((upper * upper + distance * distance - lower * lower) / (2 * upper * distance), -1, 1);
+  const knee = THREE.MathUtils.clamp((upper * upper + lower * lower - distance * distance) / (2 * upper * lower), -1, 1);
+  UPPER.crossVectors(HINGE, TARGET).multiplyScalar(Math.sqrt(1 - bend * bend)).addScaledVector(TARGET, -bend);
   BASIS.makeBasis(HINGE, UPPER, CROSS.crossVectors(HINGE, UPPER));
   LIMB.setFromRotationMatrix(BASIS);
-  LOWER.setFromAxisAngle(X_AXIS, knee);
+  LOWER.set(Math.sqrt((1 + knee) / 2), 0, 0, Math.sqrt((1 - knee) / 2));
   BOOT.premultiply(FRAME).premultiply(TURN.copy(LIMB).multiply(LOWER).invert());
   if (weight < 1) { thigh.quaternion.slerp(LIMB, weight); shin.quaternion.slerp(LOWER, weight); foot.quaternion.slerp(BOOT, weight); }
   else { thigh.quaternion.copy(LIMB); shin.quaternion.copy(LOWER); foot.quaternion.copy(BOOT); }
@@ -344,7 +347,7 @@ export function aimFoot(model: ProceduralFootballer, side: Side, x: number, heig
  * updated, which makes it much cheaper than `pointHand`.
  */
 export function aimHand(model: ProceduralFootballer, side: Side, x: number, y: number, z: number, weight = 1): void {
-  const j = model.joints, arm = j[`${side}Arm`], forearm = j[`${side}Forearm`], hand = j[`${side}Hand`];
+  const j = model.joints, arm = j[ARM_OF[side]], forearm = j[FOREARM_OF[side]], hand = j[HAND_OF[side]];
   const upper = forearm.position.length(), lower = hand.position.length();
   TARGET.set(x, y, z).sub(j.hips.position).applyQuaternion(FRAME.copy(j.hips.quaternion).invert()).sub(j.spine.position);
   TARGET.applyQuaternion(FRAME.copy(j.spine.quaternion).invert()).sub(j.chest.position);

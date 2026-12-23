@@ -1,9 +1,8 @@
-import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS } from './core/football/action-timing';
+import { ACTION_CONTACT_TICKS } from './core/football/action-timing';
 import { BALL_RADIUS } from './core/football/ball-physics';
 import { ArcadeActor } from './core/football/match-types';
 import { createPracticeTeams } from './core/football/practice';
 import { ArcadeMatch, MATCH_TICK } from './core/services/arcade-match';
-import { tackleReach } from './features/match/animation/kick-phase';
 import { EMPTY_MATCH_COMMAND, MatchCommand, TackleOutcome } from './models/match.model';
 
 interface Duel { gap?: number; across?: number; ballAhead?: number; carrierFacing?: number; carrierVx?: number; carrierVy?: number; defenderVx?: number; defending?: number; dribbling?: number; seed?: number }
@@ -136,17 +135,5 @@ describe('Tackle timing', () => {
     expect(scene.match.football.lastTackle).toBeDefined();
     expect(copy.football.lastTackle).toEqual(scene.match.football.lastTackle);
     expect(copy.stateHash()).toBe(scene.match.stateHash());
-  });
-});
-
-describe('Tackle pose', () => {
-  it('has the leg out exactly when the foot arrives and back when the action ends', () => {
-    for (const action of ['standing-tackle', 'slide'] as const) {
-      const contact = ACTION_CONTACT_TICKS[action]!, duration = ACTION_DURATION_TICKS[action]!;
-      expect(tackleReach(contact, contact, duration, 4)).toBe(1);
-      expect(tackleReach(contact * 0.4, contact, duration, 4)).toBeLessThan(0);
-      expect(tackleReach(contact - 1, contact, duration, 4)).toBeLessThan(1);
-      expect(tackleReach(duration, contact, duration, 4)).toBe(0);
-    }
   });
 });

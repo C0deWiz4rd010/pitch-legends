@@ -210,3 +210,28 @@ Rechenzeit unverändert (im direkten Wechsel, schnellster Lauf: 605 bis 674 ms g
   selbst die Taktik. Das Elfmeterbrett nannte einen Sieger, bevor geschossen war.
 - **Offen**: Wischen vom Tackling zur Grätsche scheitert vermutlich an der Sperre von 0,45 s in `tackle.ts`. Die Anzeige im Canvas kennt keine
   Kamera-Aussparung und keine verschobenen Touch-Tasten. Nicht getestet: echtes Handy, echtes Gamepad, Firefox, WebKit, ein ganzes Elfmeterschießen.
+
+## Q, R, S. Animation
+
+Abweichung vom Plan: Fußballbewegungen sind Schlüsselposen im Code (`animation/keyed-clip.ts`) statt in Blender geschlüsselte Clips. Die Kontaktmarke liegt
+dadurch genau auf dem Kontakt-Tick, links und rechts wird gespiegelt, und es ist kein Download nötig. Die Simulation ist unverändert.
+
+- **Aufbau**: `poseFootballer` ist in `src/app/features/match/animation/` nach Bereichen getrennt (Laufen, Ball, Körperkontakt, Torwart, Emotion).
+- **Q Laufen** (`foot-planner.ts`): Der Standfuß bleibt an seinem Platz und rollt von der Ferse zum Zeh ab. Antritt, Abbremsen, Haken, seitwärts, rückwärts,
+  Lauf mit Ball, müder Lauf, Stehen mit Gewichtswechsel.
+- **R Ballaktionen** (`clips-ball.ts`): Pässe, Schüsse, Volleys, Kopfbälle, Annahme und Tricks mit Kontaktmarke; Varianten bei häufigen Aktionen.
+- **S Körper und Torwart**: Grätsche am Ball, Sturz nach Richtung, Aufstehen über Hände und Knie, Hechten nach Höhe, Fangen, Fausten, Abwurf.
+- **S Emotionen**: zwölf Jubel, Mannschaftsjubel, Enttäuschung, Reklamieren (`match-moods.ts`; wird nur gezeichnet, nie zurückgemeldet).
+- **Gespiegelte Hälfte**: Neigung und ballnaher Fuß werden jetzt mitgespiegelt. Schüsse und Tricks behalten den starken Fuß.
+- **Werkzeuge**: `node tools/pose-film.mjs` rendert Bildstreifen, `npm run motion:check` misst zwei KI-Spiele.
+
+| Messung (zwei KI-Spiele) | vorher | nachher |
+|---|---|---|
+| Fußrutschen geradeaus, Median / P95 je Schritt | 16,7 / 38,5 cm | 0,4 / 2,7 cm |
+| Fußrutschen beim Drehen im Lauf | 25,7 / 65,1 cm | 2,8 / 10,7 cm |
+| Fußrutschen seitwärts | 37,7 / 78,3 cm | 4,6 / 10,8 cm |
+| Gelenkdrehungen über 25° je Tick, je 1000 Posen | 47,9 | 18,0 |
+| Rechenzeit je Pose (gleicher Lauf) | 16,7 µs | 31,4 µs |
+
+- **Offen**: Seitwärts und beim Drehen auf der Stelle (5,8 / 23,5 cm) ist das Ziel von 3 cm verfehlt. Bei einzelnen Kontakten bleibt eine Lücke zum Ball, weil
+  die Simulation ihn außer Reichweite trifft oder der Kontakt auf Tick 0 liegt (Kopfball, Abwurf). Schnelle Schienbeindrehungen bis 67° in einem Tick.

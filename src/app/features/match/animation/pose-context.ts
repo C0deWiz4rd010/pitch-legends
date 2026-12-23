@@ -3,6 +3,7 @@ import type { PlayerActionState, PlayerRuntimeSnapshot } from '../../../models/m
 import type { Joint, ProceduralFootballer } from '../three-player.factory';
 import type { ClipSet } from './clip-store';
 import { GaitMemory, newGait } from './locomotion';
+import { ARM_OF, FOOT_OF, FOREARM_OF, HAND_OF, hypot, SHIN_OF, THIGH_OF } from './pose-math';
 
 /**
  * What the pose modules share: everything known about one figure in one frame, its memory, and the leg and arm solvers.
@@ -27,6 +28,8 @@ export interface PoseMood {
 /** Presentation-only memory per figure: last pose for cross-fades, gait, and facing for turn lean. */
 export interface PoseMemory {
   action: string;
+  /** Tick at which that action began. */
+  started: number;
   previous: THREE.Quaternion[];
   previousHips: THREE.Vector3;
   from: THREE.Quaternion[];
@@ -38,6 +41,14 @@ export interface PoseMemory {
   tick: number;
   x: number;
   y: number;
+  speed: number;
+  /** What else that pose was made from: the way he had run, and the switches of the picture. */
+  distance: number;
+  calm: boolean;
+  limp: number;
+  mood: string;
+  /** Tick of the contact that pose knew about, -1 for none. */
+  contact: number;
   yawRate: number;
   initialised: boolean;
   gait: GaitMemory;
@@ -50,8 +61,8 @@ export function poseMemory(model: ProceduralFootballer): PoseMemory {
   let memory = POSE_MEMORY.get(model);
   if (!memory) {
     const count = jointList(model).length;
-    memory = { action: '', previous: Array.from({ length: count }, () => new THREE.Quaternion()), previousHips: new THREE.Vector3(),
-      from: Array.from({ length: count }, () => new THREE.Quaternion()), fromHips: new THREE.Vector3(), blendStart: -1, facing: 0, time: 0, tick: 0, x: 0, y: 0, yawRate: 0, initialised: false, gait: newGait(), clipWeight: -1 };
+    memory = { action: '', started: -1, previous: Array.from({ length: count }, () => new THREE.Quaternion()), previousHips: new THREE.Vector3(),
+      from: Array.from({ length: count }, () => new THREE.Quaternion()), fromHips: new THREE.Vector3(), blendStart: -1, facing: 0, time: 0, tick: 0, x: 0, y: 0, speed: 0, distance: 0, calm: false, limp: 0, mood: '', contact: -1, yawRate: 0, initialised: false, gait: newGait(), clipWeight: -1 };
     POSE_MEMORY.set(model, memory);
   }
   return memory;
@@ -79,6 +90,8 @@ export interface PoseContext {
   elapsed: number;
   /** The last pose has nothing to do with this one (first pose, seek, teleport, long out of view): forget planted feet and springs. */
   fresh: boolean;
+  /** The very same moment once more (a pause, the freeze after a save): the picture stands still. */
+  still: boolean;
   /** Ticks and seconds since the action started. */
   ticks: number;
   age: number;
@@ -127,7 +140,7 @@ export interface PoseContext {
 }
 
 export const CONTEXT = {
-  tick: 0, time: 0, elapsed: 0, fresh: true, ticks: 0, age: 0, duration: 12, contactTicks: 0, speed: 0, run: 0, forwardVelocity: 1, sideVelocity: 0, facing: 0, yawRate: 0,
+  tick: 0, time: 0, elapsed: 0, fresh: true, still: false, ticks: 0, age: 0, duration: 12, contactTicks: 0, speed: 0, run: 0, forwardVelocity: 1, sideVelocity: 0, facing: 0, yawRate: 0,
   cycle: 0, phase: 0, stride: 1.5, moving: 0, clips: null, reducedMotion: false, chargePower: 0, lookAt: undefined, limp: 0, mood: undefined,
   kickSide: 'right', ballSide: 'right', ballOther: 'left', blendSeconds: 0.14, gazeWeight: 1, contactWeight: 1,
 } as unknown as PoseContext;
@@ -137,7 +150,7 @@ export function hurtLeg(model: ProceduralFootballer): Side { return model.recipe
 
 /** Solve a two-link leg towards a local-space foot target. Kept pure for contact tests. */
 export function solveLeg(upper: number, lower: number, forward: number, drop: number): { hip: number; knee: number; ankle: number } {
-  const distance = Math.max(0.01, Math.min(upper + lower - 0.001, Math.hypot(forward, drop)));
+  const distance = Math.max(0.01, Math.min(upper + lower - 0.001, hypot(forward, drop)));
   const angle = Math.acos(THREE.MathUtils.clamp((upper * upper + distance * distance - lower * lower) / (2 * upper * distance), -1, 1));
   const knee = Math.PI - Math.acos(THREE.MathUtils.clamp((upper * upper + lower * lower - distance * distance) / (2 * upper * lower), -1, 1));
   const hip = -Math.atan2(forward, drop) - angle;
@@ -147,22 +160,22 @@ export function solveLeg(upper: number, lower: number, forward: number, drop: nu
 /** A lateral hip rotation and two-link sagittal solution place the ankle in 3D. Assumes upright hips; see `aimFoot` in keyed-clip for any pose. */
 export function placeFoot(model: ProceduralFootballer, side: Side, x: number, y: number, z: number): void {
   const j = model.joints;
-  const hip = j[`${side}Thigh`];
+  const hip = j[THIGH_OF[side]];
   const lateral = x - hip.position.x;
   const drop = j.hips.position.y - y;
   const tilt = Math.atan2(lateral, drop);
-  const leg = solveLeg(model.thighLength, model.shinLength, z, Math.hypot(drop, lateral));
+  const leg = solveLeg(model.thighLength, model.shinLength, z, hypot(drop, lateral));
   hip.rotation.order = 'ZXY';
   hip.rotation.set(leg.hip, 0, tilt);
-  j[`${side}Shin`].rotation.x = leg.knee;
-  j[`${side}Foot`].rotation.order = 'XZY';
-  j[`${side}Foot`].rotation.set(leg.ankle, 0, -tilt);
+  j[SHIN_OF[side]].rotation.x = leg.knee;
+  j[FOOT_OF[side]].rotation.order = 'XZY';
+  j[FOOT_OF[side]].rotation.set(leg.ankle, 0, -tilt);
 }
 
 const ANKLE = new THREE.Vector3();
 /** Bend the knee until the ankle is back at its height above the turf, after the hips went down; the pitch of the boot stays. */
 export function liftBuriedFoot(model: ProceduralFootballer, side: Side): void {
-  const j = model.joints, thigh = j[`${side}Thigh`], shin = j[`${side}Shin`], foot = j[`${side}Foot`];
+  const j = model.joints, thigh = j[THIGH_OF[side]], shin = j[SHIN_OF[side]], foot = j[FOOT_OF[side]];
   thigh.updateMatrix(); shin.updateMatrix();
   ANKLE.copy(foot.position).applyMatrix4(shin.matrix).applyMatrix4(thigh.matrix);
   if (j.hips.position.y + ANKLE.y >= 0.11) return;
@@ -187,7 +200,7 @@ function aimBone(model: ProceduralFootballer, bone: THREE.Bone, child: THREE.Bon
  * (x to his left, y up from the turf, z ahead).
  */
 export function pointHand(model: ProceduralFootballer, side: Side, target: THREE.Vector3, weight: number, offsetX = 0, offsetZ = 0): void {
-  const arm = model.joints[`${side}Arm`], elbow = model.joints[`${side}Forearm`], hand = model.joints[`${side}Hand`];
+  const arm = model.joints[ARM_OF[side]], elbow = model.joints[FOREARM_OF[side]], hand = model.joints[HAND_OF[side]];
   IK_OLD_ARM.copy(arm.quaternion); IK_OLD_ELBOW.copy(elbow.quaternion);
   model.mesh.updateMatrixWorld(true);
   const origin = arm.getWorldPosition(IK_ORIGIN);
