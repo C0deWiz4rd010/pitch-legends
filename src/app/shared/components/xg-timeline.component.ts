@@ -21,10 +21,10 @@ import { xgAxisEnd, xgPath, xgSteps } from './shot-charts';
   `,
   styles: [`
     .xg { width: 100%; height: auto; display: block; }
-    .grid line { stroke: rgba(236, 244, 222, 0.16); stroke-width: 0.6; }
-    .grid text { fill: rgba(236, 244, 222, 0.62); font: 10px var(--font-body, monospace); }
-    .line { fill: none; stroke-width: 2.2; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 1px rgba(2, 8, 14, 0.9)); }
-    .goal { stroke: #f4f4df; stroke-width: 1.2; }
+    .grid line { stroke: var(--border-soft); stroke-width: 0.6; }
+    .grid text { fill: var(--text-dim); font: 10px var(--font-body, monospace); }
+    .line { fill: none; stroke-width: 2.2; stroke-linejoin: round; paint-order: stroke; filter: drop-shadow(0 0 1px var(--ink-950)); }
+    .goal { stroke: var(--text); stroke-width: 1.2; }
   `],
 })
 export class XgTimelineComponent {

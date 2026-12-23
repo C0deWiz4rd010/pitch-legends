@@ -11,11 +11,12 @@ import { AudioService } from '../../core/services/audio.service';
 import { GraphicsPrefsService } from '../../core/services/graphics-prefs.service';
 import { FrameCap, GraphicsQualityPref } from '../../core/graphics-prefs';
 import { APP_VERSION } from '../../core/version';
+import { HudSettingsComponent } from '../../shared/components/hud-settings.component';
 import { ManagerPortraitComponent } from '../../shared/components/manager-portrait.component';
 
 @Component({
   selector: 'app-settings',
-  imports: [I18nPipe, ManagerPortraitComponent, RouterLink],
+  imports: [I18nPipe, HudSettingsComponent, ManagerPortraitComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.scss',
@@ -78,10 +79,6 @@ export class SettingsPage {
 
   protected toggleCameraShake(): void {
     this.gs.patchSettings((settings) => (settings.cameraShake = !settings.cameraShake));
-  }
-
-  protected toggleReducedMotion(): void {
-    this.gs.patchSettings((settings) => (settings.reducedMotion = !settings.reducedMotion));
   }
 
   protected setVolume(kind: 'musicVolume' | 'sfxVolume' | 'crowdVolume', event: Event): void {

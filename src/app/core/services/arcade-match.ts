@@ -465,7 +465,8 @@ export class ArcadeMatch {
   }
 
   setPaused(value: boolean): void {
-    if (this.finished) return;
+    // The break only ends with `resumeSecondHalf`.
+    if (this.finished || this.phase === 'halftime') return;
     this.paused = value;
     if (value) this.phase = 'paused';
     else this.phase = this.halftimeReached ? 'secondHalf' : 'firstHalf';

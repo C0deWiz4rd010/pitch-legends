@@ -1,5 +1,6 @@
 @use './styles/tokens';
 @use './styles/mixins' as *;
+@use './styles/accessibility';
 
 * { box-sizing: border-box; }
 
@@ -153,18 +154,22 @@ textarea {
 // No forwards fill: a kept transform would trap fixed bars and overlays inside the page.
 .fade-up { animation: rise-in var(--t-med) backwards; }
 
-body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after {
+body.reduce-motion, body.reduce-motion *, body.reduce-motion *::before, body.reduce-motion *::after, body.reduce-motion *::backdrop {
   scroll-behavior: auto !important;
+  animation-delay: 0s !important;
   animation-duration: 1ms !important;
   animation-iteration-count: 1 !important;
+  transition-delay: 0s !important;
   transition-duration: 1ms !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *, *::before, *::after, *::backdrop {
     scroll-behavior: auto !important;
+    animation-delay: 0s !important;
     animation-duration: 1ms !important;
     animation-iteration-count: 1 !important;
+    transition-delay: 0s !important;
     transition-duration: 1ms !important;
   }
 }

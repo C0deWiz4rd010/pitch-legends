@@ -1,4 +1,4 @@
-import { CONTROL_BINDINGS, CONTROL_INPUT_MAP, MOVEMENT_KEYS, PICK_KEYS, TOUCH_BUTTONS } from './data/control-bindings';
+import { CONTROL_BINDINGS, CONTROL_INPUT_MAP, MOVEMENT_KEYS, PICK_KEYS, TOUCH_BUTTONS, TOUCH_PADS, TOUCH_SWIPES } from './data/control-bindings';
 
 describe('shared control bindings', () => {
   const touchButtons = TOUCH_BUTTONS.flatMap((group) => group.actions);
@@ -27,6 +27,20 @@ describe('shared control bindings', () => {
       const binding = CONTROL_BINDINGS.find((candidate) => candidate.action === action)!;
       expect(binding.keyboard.length).toBeGreaterThan(0);
       expect(binding.gamepad.length).toBeGreaterThan(0);
+    }
+  });
+
+  it('reaches every action in the gesture layout, by button or by swipe', () => {
+    const reachable = new Set([...TOUCH_PADS.map((pad) => pad.action), ...TOUCH_SWIPES.flatMap((swipe) => swipe.actions)]);
+    expect([...reachable].sort()).toEqual(Object.keys(CONTROL_INPUT_MAP).sort());
+    for (const swipe of TOUCH_SWIPES) expect(TOUCH_PADS.some((pad) => pad.action === swipe.on)).toBe(true);
+    const starts = TOUCH_SWIPES.map((swipe) => `${swipe.on}-${swipe.direction}`);
+    expect(new Set(starts).size).toBe(starts.length);
+  });
+
+  it('explains actions without a button of their own for the gesture layout', () => {
+    for (const action of ['through', 'lob', 'modifier', 'request', 'keeper']) {
+      expect(CONTROL_BINDINGS.find((binding) => binding.action === action)?.touch?.gestures.de, action).toContain('Wische');
     }
   });
 

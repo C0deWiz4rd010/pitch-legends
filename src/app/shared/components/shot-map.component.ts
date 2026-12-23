@@ -19,14 +19,15 @@ import { shotMarker } from './shot-charts';
         <rect x="99.1" y="24.84" width="5.5" height="18.32" />
       </g>
       @for (shot of markers(); track $index) {
-        <circle [attr.cx]="shot.x" [attr.cy]="shot.y" [attr.r]="shot.r" [attr.fill]="shot.goal ? shot.color : 'rgba(6, 18, 24, 0.55)'" [attr.stroke]="shot.goal ? '#f4f4df' : shot.color" class="shot" />
+        <circle [attr.cx]="shot.x" [attr.cy]="shot.y" [attr.r]="shot.r" [attr.fill]="shot.goal ? shot.color : 'var(--ink-950)'" [attr.stroke]="shot.goal ? 'var(--text)' : shot.color" class="shot" />
       }
     </svg>
   `,
   styles: [`
     .shot-map { width: 100%; height: auto; display: block; }
-    .turf { fill: #1c5f3a; }
-    .lines rect, .lines line, .lines circle { fill: none; stroke: rgba(236, 244, 222, 0.5); stroke-width: 0.35; }
+    /* Dark instead of green, so that green shirts stay visible. */
+    .turf { fill: var(--ink-950); }
+    .lines rect, .lines line, .lines circle { fill: none; stroke: var(--text-mute); stroke-width: 0.35; }
     .shot { stroke-width: 0.6; }
   `],
 })

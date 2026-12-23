@@ -1,7 +1,8 @@
 import { BUTTON_ACTIONS, ButtonAction, MOVE_ACTIONS, buttonFor, buttonLabel, keyLabel, primaryKey } from '../../core/controls/control-prefs';
+import { swipeSide } from '../../core/controls/touch-gestures';
 import { ControlPrefsService } from '../../core/services/control-prefs.service';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
-import { CONTROL_BINDINGS, CONTROL_CHAPTERS, ControlBinding, ControlGlyph, HumanInputDevice, TOUCH_BUTTONS } from '../../data/control-bindings';
+import { CONTROL_BINDINGS, CONTROL_CHAPTERS, ControlBinding, ControlGlyph, HumanInputDevice, TOUCH_BUTTONS, TOUCH_PADS, TOUCH_SWIPES } from '../../data/control-bindings';
 import { I18nService } from '../../core/services/i18n.service';
 import { ControlHelpService } from '../../core/services/control-help.service';
 import { TouchControlsComponent } from './touch-controls.component';
@@ -62,8 +63,30 @@ export class ControlHandbookComponent {
         ? [{ label: buttonLabel(buttonFor(prefs, action)) }] : binding.gamepad;
     }
     if (binding.action === 'move') return [{ label: this.text('Stick', 'Stick') }];
+    if (this.layout().gestures) return this.gestureGlyphs(action);
     const button = TOUCH_BUTTONS.flatMap(group => group.actions).find(candidate => candidate.action === action);
     return button ? [{ label: this.text(button.label.de, button.label.en), tone: button.tone }] : [];
+  }
+
+  protected description(binding: ControlBinding): string {
+    const touch = this.help.device() === 'touch' ? binding.touch : undefined;
+    const own = this.layout().gestures ? touch?.gestures : touch?.buttons;
+    const text = own ?? binding.description;
+    return this.text(text.de, text.en);
+  }
+
+  /** The button itself, or the buttons whose swipes trigger the action. */
+  private gestureGlyphs(action: ButtonAction): readonly ControlGlyph[] {
+    const pad = TOUCH_PADS.find((candidate) => candidate.action === action);
+    if (pad) {
+      const labels = action === 'jockey' && pad.offBall ? [pad.offBall, pad.label] : [pad.label];
+      return labels.map((label) => ({ label: this.text(label.de, label.en), tone: pad.tone }));
+    }
+    return TOUCH_SWIPES.filter((swipe) => swipe.actions[0] === action).map((swipe) => {
+      const from = TOUCH_PADS.find((candidate) => candidate.action === swipe.on)!;
+      const arrow = { up: '↑', left: '←', right: '→' }[swipeSide(swipe.direction, this.layout().leftHanded)];
+      return { label: `${this.text(from.label.de, from.label.en)} ${arrow}`, tone: from.tone };
+    });
   }
 
   protected dismiss(event: Event): void {

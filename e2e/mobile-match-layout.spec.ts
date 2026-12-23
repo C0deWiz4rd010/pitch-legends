@@ -35,7 +35,9 @@ test.describe('mobile landscape match chrome', () => {
     await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });
     await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
     await expect(page.locator('.touch-controls')).toBeVisible({ timeout: 10_000 });
-    await expect(page.locator('.match-toolbar')).toBeHidden();
+    // Only the round menu button of the desktop picture is missing: its place is the pause button at the top left.
+    await expect(page.locator('.menu-button')).toBeHidden();
+    await expect(page.locator('.auto-chip')).toHaveCount(0);
 
     for (const viewport of [{ width: 844, height: 390 }, { width: 932, height: 430 }]) {
       await page.setViewportSize(viewport);
@@ -57,10 +59,10 @@ test.describe('mobile landscape match chrome', () => {
           hitsPitch: hit?.matches('canvas[aria-label="Live football pitch"]'),
           interactiveRatio: [stick, ...actionButtons].reduce((area, item) => area + item.width * item.height, 0) / (innerWidth * innerHeight),
           overlaps,
-          inside: [stick, rect('.mobile-match-nav'), rect('.auto-chip'), ...actionButtons].every((item) =>
+          inside: [stick, rect('.mobile-match-nav'), rect('.scoreboard'), ...actionButtons].every((item) =>
             item.left >= 0 && item.top >= 0 && item.right <= innerWidth && item.bottom <= innerHeight),
           controlsClearOfScore: rect('.mobile-match-nav').right < rect('.scoreboard').left
-            && rect('.auto-chip').left > rect('.scoreboard').right,
+            && [stick, ...actionButtons].every((item) => item.top > rect('.scoreboard').bottom),
           scroll: [document.documentElement.scrollWidth, document.documentElement.scrollHeight],
         };
       });
@@ -83,14 +85,26 @@ test.describe('mobile landscape match chrome', () => {
       }, { timeout: 12_000 }).toBeGreaterThan(1);
     } finally { await page.mouse.up(); }
 
-    await page.getByRole('button', { name: 'Steuerung erklären', exact: true }).click();
+    await page.getByRole('button', { name: 'Match pausieren' }).click();
+    const pause = page.getByRole('dialog', { name: 'Pausenmenü' });
+    await expect(pause).toBeVisible();
+    await pause.getByRole('button', { name: 'Steuerung', exact: true }).click();
     const guide = page.getByRole('dialog', { name: 'So spielst du' });
     await expect(guide.getByRole('button', { name: 'Touch', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await guide.getByRole('button', { name: 'Verstanden', exact: true }).click();
     await expect(guide).toBeHidden();
-    await page.getByRole('button', { name: 'Match pausieren' }).click();
-    await expect(page.getByRole('dialog', { name: 'Pausenmenü' })).toBeVisible();
+    // With the AI in charge its chip sits at the top right, clear of the score.
+    await pause.getByRole('button', { name: 'KI spielen lassen' }).click();
     await page.getByRole('button', { name: 'Weiterspielen' }).click();
+    await expect(pause).toHaveCount(0);
+    const auto = page.locator('.auto-chip');
+    await expect(auto).toBeVisible();
+    const chip = (await auto.boundingBox())!, score = (await page.locator('.scoreboard').boundingBox())!;
+    expect(chip.x).toBeGreaterThan(score.x + score.width);
+    expect(chip.x + chip.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    expect(chip.y).toBeGreaterThanOrEqual(0);
+    await auto.click();
+    await expect(page.locator('.touch-controls')).toBeVisible();
 
     if (process.env['MOBILE_MATCH_SCREENSHOT']) {
       await page.screenshot({ path: testInfo.outputPath('mobile-match-layout.png') });

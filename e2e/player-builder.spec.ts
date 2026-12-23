@@ -43,11 +43,12 @@ test('builds a player, preserves locked face, reuses a preset in the different m
   await expect(page).toHaveURL(/\/play$/, { timeout: 30_000 });
   const pitch = page.locator('canvas[aria-label="Live football pitch"]');
   const graphicsLoading = page.locator('.graphics-loading');
-  const exitMatch = page.locator('.practice-bar').getByRole('link');
-  await expect(exitMatch).toHaveText(/Spielerwerkstatt/);
+  const exitMatch = page.locator('.pause-layer').getByRole('link');
   await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });
   await expect(graphicsLoading).toHaveCount(0, { timeout: 30_000 });
 
+  await page.keyboard.press('Escape');
+  await expect(exitMatch).toHaveText(/Spielerwerkstatt/);
   await exitMatch.click();
   await page.getByRole('link', { name: 'Im Schnellspiel aufstellen' }).click();
   for (const format of ['11 v 11', /5 v 5/]) {
@@ -58,6 +59,7 @@ test('builds a player, preserves locked face, reuses a preset in the different m
     await page.getByRole('button', { name: /ansto(ß|ss)|kick off/i }).click();
     await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });
     await expect(graphicsLoading).toHaveCount(0, { timeout: 30_000 });
+    await page.keyboard.press('Escape');
     await exitMatch.click();
   }
   expect(await readStore(page, CAREER)).toBeNull();

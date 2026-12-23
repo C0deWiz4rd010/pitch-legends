@@ -1,0 +1,77 @@
+<section class="graphic">
+  <header class="head">
+    <h2 class="sr">{{ summary() }}</h2>
+    <div class="club club--home" aria-hidden="true">
+      @if (home(); as team) {
+        <app-club-crest class="crest" [team]="team" [size]="64" />
+        <span class="name"><b class="full">{{ team.name }}</b><b class="short">{{ team.shortName }}</b></span>
+      }
+    </div>
+    <div class="result" aria-hidden="true">
+      <span class="kicker">{{ kicker() }}</span>
+      <span class="score"><b>{{ homeScore() }}</b><i>:</i><b>{{ awayScore() }}</b></span>
+    </div>
+    <div class="club club--away" aria-hidden="true">
+      @if (away(); as team) {
+        <app-club-crest class="crest" [team]="team" [size]="64" />
+        <span class="name"><b class="full">{{ team.name }}</b><b class="short">{{ team.shortName }}</b></span>
+      }
+    </div>
+    @if (note()) { <p class="note">{{ note() }}</p> }
+  </header>
+  <div class="extra"><ng-content /></div>
+
+  <div class="body" [class.body--single]="!rows().length">
+    @if (rows().length) {
+      <section class="compare">
+        <h3><span class="key key--home" aria-hidden="true">{{ home()?.shortName }}</span>{{ i18n.pick('Vergleich', 'Comparison') }}<span class="key key--away" aria-hidden="true">{{ away()?.shortName }}</span></h3>
+        <ul>
+          @for (row of bars(); track $index) {
+            <li [style.--i]="$index">
+              <span class="sr">{{ row.label }}: {{ home()?.name }} {{ row.home }}, {{ away()?.name }} {{ row.away }}</span>
+              <div class="figures" aria-hidden="true">
+                <b [class.lead]="row.lead === 'home'">{{ row.home }}</b><span>{{ row.label }}</span><b [class.lead]="row.lead === 'away'">{{ row.away }}</b>
+              </div>
+              <div class="bars" aria-hidden="true">
+                <span><i class="bar bar--home" [style.width.%]="row.homeShare * 100"></i></span><span><i class="bar bar--away" [style.width.%]="row.awayShare * 100"></i></span>
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+    <section class="scenes">
+      <h3>{{ i18n.pick('Schlüsselszenen', 'Key scenes') }}</h3>
+      @if (cards().length) {
+        <ol [class.many]="many()" [class.sketched]="sketched()" [style.--half]="half()">
+          @for (scene of cards(); track $index) {
+            <li [class]="'scene scene--' + scene.kind + ' ' + (scene.side ?? 'neutral')" [style.--i]="$index">
+              <span class="minute">{{ scene.minute }}'</span>
+              @if (scene.team; as team) { <app-club-crest class="side" [team]="team" [size]="24" aria-hidden="true" /><span class="sr">{{ team.name }}:</span> }
+              <div class="text"><b>{{ scene.title || scene.team?.name }}</b><span>{{ scene.detail }}</span></div>
+              @if (scene.sketch; as s) {
+                <svg class="sketch" viewBox="0 -3 68 45" aria-hidden="true" focusable="false">
+                  <rect class="turf" x="0" y="-3" width="68" height="45" />
+                  <g class="lines">
+                    <path d="M0 0H68" />
+                    <rect [attr.x]="s.area.x" y="0" [attr.width]="s.area.width" [attr.height]="s.area.height" />
+                    <rect [attr.x]="s.goalArea.x" y="0" [attr.width]="s.goalArea.width" [attr.height]="s.goalArea.height" />
+                    <rect class="goal" [attr.x]="s.goal.x" y="-2" [attr.width]="s.goal.width" height="2" />
+                  </g>
+                  <line class="path" [attr.x1]="s.x" [attr.y1]="s.y" x2="34" y2="0" />
+                  <circle class="ball" [attr.cx]="s.x" [attr.cy]="s.y" r="3.8" />
+                </svg>
+              } @else {
+                <svg class="mark" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  @if (scene.kind === 'red') { <rect class="card-red" x="7" y="4" width="10" height="16" rx="1" /> } @else { <circle class="ball" cx="12" cy="12" r="6" /> }
+                </svg>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="none">{{ i18n.pick('Keine großen Szenen', 'No big scenes') }}</p>
+      }
+    </section>
+  </div>
+</section>

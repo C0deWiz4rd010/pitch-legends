@@ -1,0 +1,131 @@
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { RouterLink, type UrlTree } from '@angular/router';
+import { AudioService } from '../../../core/services/audio.service';
+import { I18nService } from '../../../core/services/i18n.service';
+import { Mentality, PressingIntensity, Width } from '../../../models/enums';
+import { MatchConfig, MatchEvent } from '../../../models/match.model';
+import { Player } from '../../../models/player.model';
+import { FocusMeterComponent } from '../../../shared/components/focus-meter.component';
+import { HudSettingsComponent } from '../../../shared/components/hud-settings.component';
+import { PitchEntry, SubstitutionPanelComponent } from '../../../shared/components/substitution-panel.component';
+import { ComparisonRow, MatchComparisonComponent } from './match-comparison.component';
+import { MatchTacticsComponent, TacticPreset } from './match-tactics.component';
+
+export type PauseSection = 'tactics' | 'subs' | 'camera' | 'display' | 'sound' | 'stats';
+export type CameraView = 'ARCADE' | 'TV' | 'TAKTIK' | 'SPIELER';
+export type SwitchPolicy = NonNullable<MatchConfig['autoSwitch']>;
+
+/** Everything that is not needed while the ball rolls: a rail with the next steps and sections, and one open section. */
+@Component({
+  selector: 'app-match-pause-menu',
+  imports: [RouterLink, FocusMeterComponent, HudSettingsComponent, SubstitutionPanelComponent, MatchComparisonComponent, MatchTacticsComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './match-pause-menu.component.html',
+  styleUrl: './match-pause-menu.component.scss',
+})
+export class MatchPauseMenuComponent implements OnInit {
+  protected readonly i18n = inject(I18nService);
+  protected readonly audio = inject(AudioService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  readonly homeName = input('');
+  readonly awayName = input('');
+  readonly homeScore = input(0);
+  readonly awayScore = input(0);
+  readonly minute = input('');
+  readonly message = input('');
+  /** Section that is open when the menu appears. */
+  readonly start = input<PauseSection>('tactics');
+  readonly auto = input(false);
+  readonly mentality = input<Mentality>();
+  readonly pressing = input<PressingIntensity>();
+  readonly width = input<Width>();
+  readonly counter = input(false);
+  readonly onPitch = input<PitchEntry[]>([]);
+  readonly bench = input<Player[]>([]);
+  readonly subsRemaining = input(0);
+  readonly camera = input<CameraView>('ARCADE');
+  readonly switchPolicy = input<SwitchPolicy>('receivers');
+  readonly rows = input<readonly ComparisonRow[]>([]);
+  readonly events = input<readonly MatchEvent[]>([]);
+  readonly colors = input.required<{ home: string; away: string }>();
+  /** Focus meter of the own side, or null without a Mythic player. */
+  readonly focus = input<number | null>(null);
+  readonly leaveUrl = input<string | UrlTree>('/');
+  readonly leaveLabel = input('');
+
+  readonly resume = output<void>();
+  readonly controls = output<MouseEvent>();
+  readonly autoToggle = output<void>();
+  readonly simulate = output<void>();
+  readonly forfeit = output<void>();
+  readonly preset = output<TacticPreset>();
+  readonly mentalityChange = output<Mentality>();
+  readonly pressingChange = output<PressingIntensity>();
+  readonly widthChange = output<Width>();
+  readonly counterToggle = output<void>();
+  readonly substitute = output<{ outId: string; inId: string }>();
+  readonly cameraChange = output<CameraView>();
+  readonly switchPolicyChange = output<SwitchPolicy>();
+
+  protected readonly section = signal<PauseSection>('tactics');
+  private readonly resumeButton = viewChild.required<ElementRef<HTMLButtonElement>>('resumeButton');
+  protected readonly latest = computed(() => [...this.events()].reverse().slice(0, 12));
+  protected readonly sections: readonly { key: PauseSection; de: string; en: string }[] = [
+    { key: 'tactics', de: 'Taktik', en: 'Tactics' },
+    { key: 'subs', de: 'Wechsel', en: 'Subs' },
+    { key: 'camera', de: 'Kamera', en: 'Camera' },
+    { key: 'display', de: 'Anzeige', en: 'Display' },
+    { key: 'sound', de: 'Ton', en: 'Sound' },
+    { key: 'stats', de: 'Statistik', en: 'Stats' },
+  ];
+  protected readonly cameras: readonly { key: CameraView; de: string; en: string; hintDe: string; hintEn: string }[] = [
+    { key: 'ARCADE', de: 'Arcade', en: 'Arcade', hintDe: 'Nah am Ball, der Standard', hintEn: 'Close to the ball, the default' },
+    { key: 'TV', de: 'TV', en: 'TV', hintDe: 'Mehr Abstand, wie im Fernsehen', hintEn: 'Further away, as on television' },
+    { key: 'TAKTIK', de: 'Taktik', en: 'Tactics', hintDe: 'Weit weg, mit Blick auf die Räume', hintEn: 'Far away, with an eye for space' },
+    { key: 'SPIELER', de: 'Spieler', en: 'Player', hintDe: 'Folgt dem Spieler, den du steuerst', hintEn: 'Follows the player you control' },
+  ];
+  protected readonly policies: readonly { key: SwitchPolicy; de: string; en: string; hintDe: string; hintEn: string }[] = [
+    { key: 'receivers', de: 'Ruhig', en: 'Calm', hintDe: 'Wechselt nur, wenn der Ball einen neuen Besitzer hat', hintEn: 'Switches only when somebody else has the ball' },
+    { key: 'assisted', de: 'Automatisch', en: 'Automatic', hintDe: 'Wechselt auch bei freien Bällen zum Nächsten', hintEn: 'Also switches to the closest player at loose balls' },
+    { key: 'manual', de: 'Von Hand', en: 'Manual', hintDe: 'Wechselt nur auf Tastendruck', hintEn: 'Switches only when you press the key' },
+  ];
+
+  constructor() {
+    afterNextRender(() => this.resumeButton().nativeElement.focus({ preventScroll: true }));
+  }
+
+  ngOnInit(): void {
+    this.section.set(this.start());
+  }
+
+  /** Opens a section from outside (the tactics key) and moves the focus to its tab. */
+  show(section: PauseSection): void {
+    this.section.set(section);
+    this.host.nativeElement.querySelector<HTMLElement>(`#pause-tab-${section}`)?.focus();
+  }
+
+  protected tabKey(event: KeyboardEvent, from: PauseSection): void {
+    const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
+    if (!step) return;
+    event.preventDefault();
+    const index = this.sections.findIndex((entry) => entry.key === from);
+    this.show(this.sections[(index + step + this.sections.length) % this.sections.length].key);
+  }
+
+  protected percent(value: number): string { return `${Math.round(value * 100)} %`; }
+
+  /** Tab stays inside the menu. */
+  protected trap(event: KeyboardEvent): void {
+    if (event.key !== 'Tab') return;
+    const items = [...this.host.nativeElement.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]')]
+      .filter((element) => element.offsetParent !== null);
+    if (!items.length) return;
+    const active = this.host.nativeElement.ownerDocument.activeElement as HTMLElement;
+    const last = items.length - 1, index = items.indexOf(active);
+    if (event.shiftKey ? index <= 0 : index === last || index < 0) {
+      event.preventDefault();
+      items[event.shiftKey ? last : 0].focus();
+    }
+  }
+}

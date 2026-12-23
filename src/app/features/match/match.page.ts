@@ -1,6 +1,5 @@
 import { Aim } from '../../core/football/shootout';
 import { ShootoutOutcomeView, ShootoutPanelComponent } from '../../shared/components/shootout-panel.component';
-import { FocusMeterComponent } from '../../shared/components/focus-meter.component';
 import { ShootoutBoardComponent } from '../../shared/components/shootout-board.component';
 import {
   ChangeDetectionStrategy,
@@ -28,7 +27,6 @@ import {
   MatchCommand,
   MatchEvent,
   MatchMode,
-  MatchConfig,
   MatchPhase,
   MatchRenderState,
   MatchResult,
@@ -36,6 +34,7 @@ import {
   MatchWeather,
   MatchSnapshot,
   SignatureReport,
+  TeamMatchStats,
 } from '../../models/match.model';
 import { Team } from '../../models/team.model';
 import { Player } from '../../models/player.model';
@@ -87,8 +86,24 @@ import { MetaService } from '../../core/services/meta.service';
 import { PersistentStore } from '../../core/storage/persistent-store';
 import { CHALLENGES, ChallengeController, ChallengeHud, ChallengeOutcome, loadChallengeRecords, saveChallengeResult } from '../../core/football/challenges';
 import type { ThreePitchRenderer } from './three-pitch.renderer';
+import { SAFE_TEAM_COLORS } from '../../core/hud-prefs';
+import { HudPrefsService } from '../../core/services/hud-prefs.service';
+import { HapticKind, HapticsService } from '../../core/services/haptics.service';
+import { MatchBroadcastComponent } from './broadcast/match-broadcast.component';
+import { keyScenes } from './broadcast/key-scenes';
+import { hudLayout } from './hud-layout';
+import { ComparisonRow, MatchComparisonComponent } from './live/match-comparison.component';
+import { HintSituation, SteadyValue, actsOnBall, hintSituation, hintsFor, keeperCanRush } from './live/match-hints';
+import { MatchHintsComponent } from './live/match-hints.component';
+import { CameraView, MatchPauseMenuComponent, PauseSection, SwitchPolicy } from './live/match-pause-menu.component';
+import { MatchScoreComponent } from './live/match-score.component';
+import { MatchTacticsComponent, TacticPreset } from './live/match-tactics.component';
+import { PressGate } from './live/press-gate';
 
 type PagePhase = 'preview' | 'intro' | 'simulating' | 'match' | 'halftime' | 'result';
+
+/** Leading rows of the comparison that the half-time and full-time graphic shows. */
+const BROADCAST_ROWS = 4;
 
 const EMPTY_MATCH_VIEW: MatchViewState = {
   footballMinute: 0,
@@ -111,8 +126,8 @@ const EMPTY_MATCH_VIEW: MatchViewState = {
 
 @Component({
   selector: 'app-match',
-  host: { '[class.practice-mode]': 'practice', '[class.live-match]': "phase() === 'match' || phase() === 'intro'", '[class.intro-mode]': "phase() === 'intro'" },
-  imports: [RouterLink, DecimalPipe, ClubCrestComponent, MiniKitComponent, ManagerPortraitComponent, SubstitutionPanelComponent, ConfirmDialogComponent, HeatmapComponent, ShootoutBoardComponent, FocusMeterComponent, ShootoutPanelComponent, ShotMapComponent, XgTimelineComponent, TouchControlsComponent],
+  host: { '[class.practice-mode]': 'practice', '[class.live-match]': "phase() === 'match' || phase() === 'intro'", '[class.high-contrast]': 'hud.prefs().highContrast', '[style.--hud-scale]': 'hud.prefs().scale' },
+  imports: [RouterLink, DecimalPipe, ClubCrestComponent, MiniKitComponent, ManagerPortraitComponent, SubstitutionPanelComponent, ConfirmDialogComponent, HeatmapComponent, ShootoutBoardComponent, ShootoutPanelComponent, ShotMapComponent, XgTimelineComponent, TouchControlsComponent, MatchBroadcastComponent, MatchComparisonComponent, MatchHintsComponent, MatchPauseMenuComponent, MatchScoreComponent, MatchTacticsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './match.page.html',
   styleUrls: ['./match.page.scss', './live-match.scss', './mobile-match.scss', './match-development.scss'],
@@ -125,6 +140,8 @@ export class MatchPage implements OnDestroy {
   private readonly store = inject(PersistentStore);
   private readonly meta = inject(MetaService);
   protected readonly controlPrefs = inject(ControlPrefsService);
+  protected readonly hud = inject(HudPrefsService);
+  private readonly haptics = inject(HapticsService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly practice = this.route.snapshot.routeConfig?.path === 'play';
@@ -208,18 +225,16 @@ export class MatchPage implements OnDestroy {
   protected readonly inputDevice = signal<InputDevice>('keyboard');
   protected readonly autoEnabled = signal(false);
   protected readonly fullscreenActive = signal(false);
-  protected readonly cameraView = signal<'ARCADE'|'TV'|'TAKTIK'|'SPIELER'>('ARCADE');
-  protected readonly switchPolicy = signal<NonNullable<MatchConfig['autoSwitch']>>('receivers');
+  protected readonly cameraView = signal<CameraView>('ARCADE');
+  protected readonly switchPolicy = signal<SwitchPolicy>('receivers');
   protected readonly matchView = signal<MatchViewState>(EMPTY_MATCH_VIEW);
   protected readonly committing = signal(false);
   protected readonly commitRejected = signal(false);
-  protected readonly showSubs = signal(false);
+  /** Quick tactics over the running match. */
   protected readonly showTactics = signal(false);
-  protected readonly showAudio = signal(false);
-  protected readonly subOutId = signal('');
-  protected readonly subInId = signal('');
+  private readonly pauseMenu = viewChild(MatchPauseMenuComponent);
+  protected readonly pauseSection = signal<PauseSection>('tactics');
   protected readonly confirmAction = signal<'forfeit' | 'simulate' | null>(null);
-  protected readonly showMinimap = signal(true);
   protected readonly reportTab = signal<'overview' | 'stats' | 'ratings' | 'development' | 'heatmap' | 'chances' | 'signatures' | 'timeline'>('overview');
   protected readonly heatmapPlayerId = signal('');
   protected readonly reportTabs = computed(() => ([
@@ -237,12 +252,6 @@ export class MatchPage implements OnDestroy {
     { key: 'coach', label: 'Coach', hintDe: 'Die KI spielt, du coachst von außen.', hintEn: 'The AI plays, you coach from the touchline.' },
     { key: 'instant', label: 'Sim', hintDe: 'Sofortergebnis.', hintEn: 'Instant result.' },
   ];
-  protected readonly tacticPresets = [
-    { key: 'attack', de: 'Angriff', en: 'Attack' },
-    { key: 'defend', de: 'Mauern', en: 'Defend' },
-    { key: 'press', de: 'Pressing', en: 'Press' },
-    { key: 'reset', de: 'Standard', en: 'Default' },
-  ] as const;
   private readonly touchX = signal(0);
   private readonly touchY = signal(0);
   private readonly touchActions = signal<Record<TouchAction, boolean>>({
@@ -289,28 +298,21 @@ export class MatchPage implements OnDestroy {
   private readonly keys = new Set<string>();
   private readonly edgeKeys = new Set<string>();
   private readonly touchEdges = new Set<TouchAction>();
-  private pausedForHelp = false;
+  protected readonly pausedForHelp = signal(false);
+  private readonly padGate = new PressGate();
+  private prevTackles = 0;
+  private readonly steadyHint = new SteadyValue<HintSituation | null>(null);
+  private readonly hintState = signal<{ situation: HintSituation | null; keeper: boolean; ultimate: boolean; locked: boolean }>({ situation: null, keeper: false, ultimate: false, locked: false },
+    { equal: (a, b) => a.situation === b.situation && a.keeper === b.keeper && a.ultimate === b.ultimate && a.locked === b.locked });
+  /** False while the opponents have the ball, pass it among themselves or take a restart; the touch buttons change their labels with it. */
+  protected readonly onBall = signal(true);
   private previousLearningPass = false;
   private pendingPassAttempt = -1;
   private readonly autoStartRequested = this.route.snapshot.queryParamMap.get('auto') === '1';
   private readonly instantStartRequested = this.route.snapshot.queryParamMap.get('mode') === 'instant';
 
-  protected readonly mentalities: Mentality[] = ['ultra-defensive', 'defensive', 'balanced', 'attacking', 'ultra-attacking'];
-  protected readonly pressings: PressingIntensity[] = ['low', 'medium', 'high', 'gegenpress'];
-  protected readonly widths: Width[] = ['narrow', 'balanced', 'wide'];
   protected readonly assists: AssistPreset[] = ['assisted', 'balanced', 'manual'];
 
-  /** The two starting elevens for the intro: the formation's slots in order, with kit numbers and surnames. */
-  protected readonly lineups = computed(() => {
-    const sides = [this.homeTeam(), this.awayTeam()];
-    return sides.map((team) => ({
-      id: team?.id ?? 'none',
-      players: (team?.formation.slots ?? []).flatMap((slot) => {
-        const player = team!.players.find((candidate) => candidate.id === slot.playerId);
-        return player ? [{ id: player.id, number: player.kitNumber, name: player.lastName || player.firstName }] : [];
-      }),
-    }));
-  });
   protected readonly homeTeam = computed<Team | null>(() => {
     if (this.practiceTeams) return this.practiceTeams.home;
     const result = this.result();
@@ -364,8 +366,18 @@ export class MatchPage implements OnDestroy {
   protected readonly homeScore = computed(() => this.result()?.homeScore ?? this.matchView().homeScore);
   protected readonly awayScore = computed(() => this.result()?.awayScore ?? this.matchView().awayScore);
   protected readonly matchPhase = computed(() => this.matchView().phase);
-  protected readonly tickerEvents = computed(() => [...this.revealed()].reverse());
-  protected readonly momentumHome = computed(() => this.matchView().momentumHome);
+  /** Rolling ball or a waiting restart, with nothing lying over the picture. */
+  protected readonly livePlay = computed(() => this.phase() === 'match' && this.playing() && !this.controlHelp.visible() && !this.graphicsLoading()
+    && !this.graphicsError() && !this.shootoutPrompt() && this.matchPhase() !== 'goalReplay');
+  protected readonly hints = computed(() => {
+    const device = this.inputDevice(), { situation, keeper, ultimate, locked } = this.hintState();
+    if (!this.livePlay() || !this.hud.prefs().hints || this.showTactics() || this.autoEnabled() || this.challengeHud() || (device !== 'keyboard' && device !== 'gamepad')
+      || (device === 'keyboard' && this.coarsePointer)) return [];
+    return hintsFor(situation, { prefs: this.controlPrefs.prefs(), device, pick: (de, en) => this.i18n.pick(de, en), keeper, ultimate, locked });
+  });
+  protected readonly leaveUrl = this.exhibition?.returnUrl ?? '/';
+  protected readonly leaveLabel = computed(() => this.exhibition ? this.i18n.pick(this.exhibition.returnLabel.de, this.exhibition.returnLabel.en)
+    : this.practice ? this.i18n.pick('Zum Menü', 'Main menu') : this.i18n.pick('Zur Karriere', 'Career'));
   protected readonly expectedWeather = computed<MatchWeather>(() => {
     const fixture = this.gs.nextFixture();
     if (!fixture) return 'clear';
@@ -387,7 +399,15 @@ export class MatchPage implements OnDestroy {
   });
 
   private readonly keyDown = (event: KeyboardEvent) => {
-    if (this.controlHelp.visible()) return;
+    if (this.controlHelp.visible() || this.confirmAction()) return;
+    if (this.phase() === 'match' && !this.playing()) {
+      // Paused: the menu owns every other key.
+      if (event.repeat || (event.code !== 'Escape' && event.code !== 'KeyQ')) return;
+      event.preventDefault();
+      if (event.code === 'Escape') this.togglePlay();
+      else this.pauseMenu()?.show('tactics');
+      return;
+    }
     if((event.target as HTMLElement | null)?.closest('input,textarea,select,[contenteditable="true"]')) return;
     // Any confirming key, or the pass key that takes the kick-off, cuts the walk-on short.
     if (this.phase() === 'intro' && !event.repeat && ['Enter', 'NumpadEnter', 'Space', 'Escape', 'KeyJ'].includes(event.code)) {
@@ -395,6 +415,7 @@ export class MatchPage implements OnDestroy {
       this.skipIntro();
       return;
     }
+    if (this.phase() !== 'match' && this.phase() !== 'intro') return;
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(event.code)) event.preventDefault();
     // Freely bound keys such as / or ' must not open the browser's quick find mid-match.
     else if (this.phase() === 'match' && !event.ctrlKey && !event.metaKey && BINDABLE_ACTIONS.some((action) => keysFor(this.controlPrefs.prefs(), action).includes(event.code))) event.preventDefault();
@@ -403,14 +424,16 @@ export class MatchPage implements OnDestroy {
       this.togglePlay();
       return;
     }
-    if (event.code === 'KeyQ' && this.phase() === 'match' && !event.repeat) this.showTactics.update((value) => !value);
+    if (event.code === 'KeyQ' && this.livePlay() && !event.repeat) this.showTactics.update((value) => !value);
     if (!event.repeat) this.edgeKeys.add(event.code);
     this.keys.add(event.code);
     this.captureKeyboard(event.code, true);
   };
   private readonly keyUp = (event: KeyboardEvent) => { this.keys.delete(event.code); this.captureKeyboard(event.code, false); };
   private readonly visibilityChange = () => {
-    if (document.hidden && (this.phase() === 'match' || this.phase() === 'halftime')) this.pauseFor(this.i18n.pick('Match automatisch pausiert: Browser-Tab verlassen.', 'Match paused automatically: browser tab left.'));
+    if (!document.hidden) return;
+    if (this.phase() === 'halftime') { this.saveCheckpoint(); this.flushCheckpoint(); }
+    else this.pauseFor(this.i18n.pick('Match automatisch pausiert: Browser-Tab verlassen.', 'Match paused automatically: browser tab left.'));
   };
   private readonly flushCheckpoint = () => { void this.checkpoints.flush(); };
   private readonly blur = () => {
@@ -435,7 +458,7 @@ export class MatchPage implements OnDestroy {
     window.addEventListener('pagehide', this.flushCheckpoint);
     document.addEventListener('fullscreenchange', this.fullscreenChange);
     effect(() => {
-      this.document.body.classList.toggle('match-immersive', this.phase() === 'match');
+      this.document.body.classList.toggle('match-immersive', this.phase() === 'match' || this.phase() === 'intro');
       if(this.phase()==='match' && this.playing()) this.audio.startCrowd();
       else this.audio.stopCrowd();
     });
@@ -454,14 +477,25 @@ export class MatchPage implements OnDestroy {
       if (helpVisible && this.playing()) {
         this.resetInputs();
         this.fixedAccumulator = 0;
-        this.pausedForHelp = true;
+        this.pausedForHelp.set(true);
         this.playing.set(false);
         this.arcade.setPaused(true);
-      } else if (!helpVisible && this.pausedForHelp) {
-        this.pausedForHelp = false;
+      } else if (!helpVisible && this.pausedForHelp()) {
+        this.pausedForHelp.set(false);
+        this.padGate.close();
         this.playing.set(true);
         this.arcade.setPaused(false);
       }
+    });
+    effect(() => {
+      this.playing();
+      this.showTactics();
+      this.hud.prefs();
+      this.applyHud();
+    });
+    effect(() => {
+      const reducedMotion = this.reducedMotion();
+      if (this.arcade) this.arcade.config.camera.reducedMotion = reducedMotion;
     });
     const practiceAutoStart = this.practice && (!this.exhibition || this.exhibition.autoStart);
     if (this.autoStartRequested || this.instantStartRequested || practiceAutoStart) queueMicrotask(() => { this.kickOff(); if (this.practice) this.skipIntro(); });
@@ -510,33 +544,13 @@ export class MatchPage implements OnDestroy {
     return this.i18n.locale() === 'de' ? ({ W: 'S', D: 'U', L: 'N' } as const)[entry] : entry;
   }
 
-  protected switchLabel(): string {
-    const policy = this.switchPolicy();
-    return policy === 'receivers' ? this.i18n.pick('Ruhig', 'Calm') : policy === 'manual' ? this.i18n.pick('Manuell', 'Manual') : this.i18n.pick('Auto', 'Auto');
-  }
-
-  protected cameraLabel(): string {
-    const view = this.cameraView();
-    return view === 'ARCADE' ? 'Arcade' : view === 'TV' ? 'TV' : view === 'TAKTIK' ? this.i18n.pick('Taktik', 'Tactics') : this.i18n.pick('Spieler', 'Player');
-  }
-
-  protected deviceLabel(): string {
-    const device = this.inputDevice();
-    return device === 'keyboard' ? this.i18n.pick('Tastatur', 'Keyboard') : device === 'gamepad' ? 'Gamepad' : device === 'touch' ? 'Touch' : this.i18n.pick('KI', 'AI');
-  }
-
   protected arcadeInExtraTime(): boolean {
     return !!this.arcade?.inExtraTime;
   }
 
-  protected openPausePanel(panel: 'subs' | 'tactics'): void {
-    if (panel === 'subs') { this.showSubs.set(true); this.showTactics.set(false); }
-    else { this.showTactics.set(true); this.showSubs.set(false); }
-  }
-
-  protected toggleMinimap(): void {
-    this.showMinimap.update(value => !value);
-    this.renderer?.setMinimap(this.showMinimap());
+  private applyHud(): void {
+    const { scale, minimap, safeColors, highContrast } = this.hud.prefs();
+    this.renderer?.setHud({ scale, minimap, safeColors, highContrast, quiet: !this.playing() || this.showTactics() });
   }
 
   protected askConfirm(action: 'forfeit' | 'simulate'): void {
@@ -550,7 +564,7 @@ export class MatchPage implements OnDestroy {
     else if (action === 'simulate') this.simulateRemainder();
   }
 
-  protected applyTacticPreset(preset: 'attack' | 'defend' | 'press' | 'reset'): void {
+  protected applyTacticPreset(preset: TacticPreset): void {
     if (preset === 'attack') { this.setMentality('attacking'); this.setPressing('high'); this.setWidth('wide'); }
     else if (preset === 'defend') { this.setMentality('ultra-defensive'); this.setPressing('low'); this.setWidth('narrow'); }
     else if (preset === 'press') { this.setPressing('gegenpress'); this.setMentality('attacking'); }
@@ -566,14 +580,11 @@ export class MatchPage implements OnDestroy {
 
   protected doSubstitute(change: { outId: string; inId: string }): void {
     if (!this.arcade) return;
-    if (this.arcade.makeSub(change.outId, change.inId)) {
-      this.showSubs.set(false);
-      this.saveCheckpoint();
-    }
+    if (this.arcade.makeSub(change.outId, change.inId)) this.saveCheckpoint();
   }
 
-  protected statRows(report: MatchResult): { label: string; home: number; away: number }[] {
-    const h = report.homeStats, a = report.awayStats;
+  protected statRows(h: TeamMatchStats, a: TeamMatchStats): ComparisonRow[] {
+    // The first BROADCAST_ROWS are the figures of the half-time and full-time graphic.
     return [
       { label: 'xG', home: h.xG, away: a.xG },
       { label: this.i18n.pick('Schüsse', 'Shots'), home: h.shots, away: a.shots },
@@ -584,14 +595,42 @@ export class MatchPage implements OnDestroy {
       { label: this.i18n.pick('Geblockt', 'Blocks'), home: h.blocks ?? 0, away: a.blocks ?? 0 },
       { label: this.i18n.pick('Paraden', 'Saves'), home: h.saves, away: a.saves },
       { label: this.i18n.pick('Ecken', 'Corners'), home: h.corners, away: a.corners },
-      { label: this.i18n.pick('Fouls', 'Fouls'), home: h.fouls, away: a.fouls },
-      { label: this.i18n.pick('Gelb / Rot', 'Yellow / red'), home: h.yellows + h.reds, away: a.yellows + a.reds },
+      { label: this.i18n.pick('Fouls', 'Fouls'), home: h.fouls, away: a.fouls, fewerIsBetter: true },
+      { label: this.i18n.pick('Karten', 'Cards'), home: h.yellows + h.reds, away: a.yellows + a.reds, fewerIsBetter: true },
     ];
   }
 
-  protected goalEvents(report: MatchResult): MatchEvent[] {
-    return report.events.filter(event => event.type === 'goal');
+  /** Everything the graphic above the report tabs does not show yet. */
+  protected reportRows(report: MatchResult): ComparisonRow[] {
+    return this.statRows(report.homeStats, report.awayStats).slice(BROADCAST_ROWS);
   }
+
+  /** Both sides so far, for the pause menu. */
+  protected liveRows(): ComparisonRow[] {
+    return this.arcade ? this.statRows(this.arcade.homeStats, this.arcade.awayStats) : [];
+  }
+
+  /** Cards, substitutions and injuries: what the full-time graphic leaves out. */
+  protected sideEvents(report: MatchResult): MatchEvent[] {
+    return report.events.filter(event => event.type === 'yellow' || event.type === 'injury' || event.messageKey === 'match.sub');
+  }
+
+  /** The four figures of the half-time and full-time graphic. */
+  protected readonly broadcastRows = computed<ComparisonRow[]>(() => {
+    this.revealed();
+    const report = this.result();
+    const home = report?.homeStats ?? this.arcade?.homeStats, away = report?.awayStats ?? this.arcade?.awayStats;
+    if (this.phase() === 'match' || !home || !away) return [];
+    const rows = this.statRows(home, away);
+    return [rows[1], rows[2], rows[0], rows[3]];
+  });
+  protected readonly scenes = computed(() => this.phase() === 'match' ? [] : keyScenes(
+    { events: this.revealed(), shots: this.result()?.shots ?? this.arcade?.shotLog ?? [], names: this.playerNames() }, (de, en) => this.i18n.pick(de, en)));
+  protected readonly finalKicker = computed(() => this.i18n.pick('Abpfiff', 'Full time') + (this.result()?.extraTime ? ` · ${this.i18n.pick('nach Verlängerung', 'after extra time')}` : ''));
+  protected readonly finalNote = computed(() => {
+    const result = this.result();
+    return result ? `${this.i18n.pick('Bester Spieler', 'Player of the match')}: ${this.motmName()} · ${this.tacticLabel(result.weather ?? this.expectedWeather())}` : '';
+  });
 
   protected heatmapPoints(report: MatchResult): { x: number; y: number; weight: number }[] {
     const id = this.heatmapPlayerId() || this.playerRatings()[0]?.player.id;
@@ -604,18 +643,14 @@ export class MatchPage implements OnDestroy {
     for (const team of [this.homeTeam(), this.awayTeam()]) for (const player of team?.players ?? []) names[player.id] = playerName(player);
     return names;
   });
-  protected readonly reducedMotion = computed(() => !!this.gs.game()?.settings.reducedMotion || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches));
+  protected readonly reducedMotion = computed(() => this.hud.prefs().reducedMotion || !!this.gs.game()?.settings.reducedMotion || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches));
 
-  protected countTrue(values: boolean[]): number {
-    return values.filter(Boolean).length;
-  }
-
-  /** Arrow keys move between report tabs (WAI-ARIA tabs pattern). */
   /** Signature entries of the report, busiest first. */
   protected signatureRows(report: MatchResult): SignatureReport[] {
     return [...(report.signatures ?? [])].sort((a, b) => b.activations - a.activations || b.goals - a.goals);
   }
 
+  /** Arrow keys move between report tabs (WAI-ARIA tabs pattern). */
   protected moveReportTab(event: KeyboardEvent, from: string = this.reportTab()): void {
     if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft' && event.key !== 'Home' && event.key !== 'End') return;
     event.preventDefault();
@@ -700,6 +735,7 @@ export class MatchPage implements OnDestroy {
     const away = this.awayTeam();
     if (!checkpoint || !home || !away) return;
     this.arcade = this.engine.createSession(home, away, checkpoint.config, this.gs.manager()?.perks.tactics ?? 0);
+    this.arcade.config.camera.reducedMotion = this.reducedMotion();
     if (!this.arcade.restore(checkpoint)) {
       this.checkpoints.clear();
       this.resumeOffer.set(null);
@@ -734,6 +770,7 @@ export class MatchPage implements OnDestroy {
     this.audio.stopMusic();
     this.audio.whistle();
     if (navigator.userActivation?.isActive) void this.enterImmersiveMode(false);
+    this.padGate.close();
     this.phase.set('match');
     this.playing.set(true);
     if (!this.practice && this.selectedMode() === 'play' && !this.autoEnabled() && !this.gs.game()?.settings.controlLearning.introSeen) this.openControls();
@@ -768,6 +805,7 @@ export class MatchPage implements OnDestroy {
         this.renderer = renderer;
         canvas.addEventListener('webglcontextlost', () => this.pauseFor(this.i18n.pick('Grafik unterbrochen. Nach der Wiederherstellung kannst du weiterspielen.', 'Graphics interrupted. You can continue once they are restored.')), { once: true });
         renderer.setCosmetics(this.meta.worn());
+        this.applyHud();
         await this.zone.runOutsideAngular(() => renderer.prepare(match, this.phase() === 'intro'));
         if (this.disposed || this.arcade !== match || this.renderer !== renderer) return;
       } catch {
@@ -861,7 +899,10 @@ export class MatchPage implements OnDestroy {
         if (lastContact) {
           // When two players touch the ball in a tick, the final contact controls the audible outcome.
           const pan = Math.max(-0.7, Math.min(0.7, (lastContact.x - FIELD_LENGTH / 2) / (FIELD_LENGTH / 2) * this.arcade.currentAttackDirection * 0.7));
-          this.audio.contact(lastContact, Math.hypot(ball.vx, ball.vy), pan);
+          const speed = Math.hypot(ball.vx, ball.vy);
+          this.audio.contact(lastContact, speed, pan);
+          // Struck, not just touched: the ball leaves the controlled player.
+          if (!lastContact.dribble && speed > 6 && ball.ownerId === null && ball.lastTouchPlayerId === this.arcade.selectedPlayerId) this.vibrate('kick');
         }
         this.fixedAccumulator -= MATCH_TICK;
         steps++;
@@ -960,10 +1001,19 @@ export class MatchPage implements OnDestroy {
     this.audio.setChant(this.arcade.homeScore > this.arcade.awayScore && this.arcade.phase !== 'goalReplay');
     const eventChanged = this.arcade.events.length !== this.matchView().eventRevision;
     if (eventChanged) this.revealed.set([...this.arcade.events]);
-    for (let index = this.lastAudioEvent; index < this.arcade.events.length; index++) this.audio.matchEvent(this.arcade.events[index]);
+    for (let index = this.lastAudioEvent; index < this.arcade.events.length; index++) {
+      const event = this.arcade.events[index];
+      this.audio.matchEvent(event);
+      if (event.side !== this.arcade.controlledSide) continue;
+      if (event.type === 'goal') this.vibrate('goal');
+      else if (event.messageKey === 'match.post') this.vibrate('post');
+      else if (event.type === 'foul' && event.messageKey !== 'match.offside') this.vibrate('foul');
+    }
     this.lastAudioEvent = this.arcade.events.length;
     this.queueLowerThirds(timestamp);
     const controlledStats = this.arcade.controlledSide === 'home' ? this.arcade.homeStats : this.arcade.awayStats;
+    if (controlledStats.tacklesWon > this.prevTackles) this.vibrate('tackle');
+    this.prevTackles = controlledStats.tacklesWon;
     if (this.pendingPassAttempt >= 0 && controlledStats.passesAttempted > this.pendingPassAttempt) {
       if (!this.practice) this.controlHelp.complete('pass');
       this.pendingPassAttempt = -1;
@@ -987,8 +1037,35 @@ export class MatchPage implements OnDestroy {
     const immediate = eventChanged || this.arcade.homeScore !== currentView.homeScore || this.arcade.awayScore !== currentView.awayScore || this.arcade.phase !== currentView.phase || this.arcade.rule.phase !== currentView.rulePhase || this.arcade.controllerMode !== currentView.controllerMode;
     if (forceView || immediate || timestamp - this.lastViewSync >= 100) {
       this.matchView.set(this.projectMatchView());
+      this.syncHints(timestamp);
       this.lastViewSync = timestamp;
     }
+  }
+
+  private syncHints(timestamp: number): void {
+    const match = this.arcade!;
+    const actor = match.actors.find((candidate) => candidate.player.id === match.selectedPlayerId);
+    const owner = match.actors.find((candidate) => candidate.player.id === match.ball.ownerId);
+    const side = match.controlledSide, forward = match.currentAttackDirection > 0;
+    const ball = { rule: match.rule.phase, restartSide: match.rule.restartSide, side, ballSide: owner?.side ?? null, lastTouch: match.ball.lastTouch };
+    const situation = actor ? hintSituation({
+      ...ball, indirect: match.rule.indirect, carrying: owner === actor,
+      ballDistance: Math.hypot(actor.x - match.ball.x, actor.y - match.ball.y),
+      goalDistance: Math.hypot((forward ? FIELD_LENGTH : 0) - actor.x, FIELD_WIDTH / 2 - actor.y), ballHeight: match.ball.z,
+    }) : null;
+    this.hintState.set({
+      situation: this.steadyHint.next(situation, timestamp),
+      keeper: keeperCanRush(forward ? match.ball.x : FIELD_LENGTH - match.ball.x),
+      ultimate: match.canTriggerUltimate(side),
+      locked: !!match.config.playerLockId,
+    });
+    this.onBall.set(actsOnBall(ball));
+  }
+
+  /** Vibration for what the player does himself, on the device he plays with. */
+  private vibrate(kind: HapticKind): void {
+    const device = this.inputDevice();
+    if (this.arcade?.controllerMode === 'human' && device !== 'ai') this.haptics.pulse(kind, device);
   }
 
   private initializeMatchProjection(): void {
@@ -999,6 +1076,8 @@ export class MatchPage implements OnDestroy {
     this.previousRenderState = state;
     this.currentRenderState = state;
     this.lastViewSync = 0;
+    this.prevTackles = this.matchStats(this.arcade.controlledSide)?.tacklesWon ?? 0;
+    this.steadyHint.reset(null);
     this.matchView.set(this.projectMatchView());
   }
 
@@ -1065,8 +1144,17 @@ export class MatchPage implements OnDestroy {
   }
 
   /** Red cards of a side so far, for the marks on the scoreboard. */
-  protected redCards(side: 'home' | 'away'): number[] {
-    return Array.from({ length: this.matchStats(side)?.reds ?? 0 }, (_, index) => index);
+  protected redCards(side: 'home' | 'away'): number {
+    return this.matchStats(side)?.reds ?? 0;
+  }
+
+  /** The caption hangs where the drawn HUD left room for it. */
+  protected captionStyle(): Record<string, string> {
+    const canvas = this.canvasRef()?.nativeElement;
+    if (!canvas?.clientWidth) return {};
+    const width = canvas.clientWidth, height = canvas.clientHeight, touch = this.coarsePointer;
+    const { x, y, w, h } = hudLayout({ width, height, pixelRatio: 1, touch, mapAspect: FIELD_WIDTH / FIELD_LENGTH }, this.hud.prefs()).caption;
+    return { left: `${x}px`, 'max-width': `${w}px`, ...(touch ? { top: `${y}px` } : { bottom: `${height - y - h}px` }) };
   }
 
   private celebrate(side: 'home' | 'away'): void {
@@ -1104,7 +1192,9 @@ export class MatchPage implements OnDestroy {
       this.arcade.selectedPlayerId = this.playerLockId();
     }
     this.arcade.resumeSecondHalf();
+    this.performanceMessage.set('');
     this.initializeMatchProjection();
+    this.padGate.close();
     this.phase.set('match');
     this.playing.set(true);
     // The renderer survives half-time; without one the canvas effect starts it.
@@ -1116,8 +1206,11 @@ export class MatchPage implements OnDestroy {
   }
 
   protected togglePlay(): void {
-    if (!this.arcade || this.arcade.phase === 'goalReplay') return;
+    if (!this.arcade || this.arcade.phase === 'goalReplay' || this.shootoutPrompt()) return;
     this.playing.update((value) => !value);
+    this.pauseSection.set('tactics');
+    this.showTactics.set(false);
+    if (this.playing()) this.padGate.close();
     this.fixedAccumulator = 0;
     this.lastTs = 0;
     this.resetInputs();
@@ -1130,9 +1223,10 @@ export class MatchPage implements OnDestroy {
   private pauseFor(message: string): void {
     this.controlHelp.flushProgress();
     this.resetInputs();
+    // Walk-on and half-time stand still anyway; pausing the engine there would lose its phase.
+    if (!this.arcade || this.phase() !== 'match') return;
     this.fixedAccumulator = 0;
     this.lastTs = 0;
-    if (!this.arcade) return;
     this.playing.set(false);
     this.arcade.setPaused(true);
     this.matchView.set(this.projectMatchView());
@@ -1140,9 +1234,12 @@ export class MatchPage implements OnDestroy {
     this.saveCheckpoint();
   }
 
-  protected cycleCamera(): void {
-    const order = ['ARCADE', 'TV', 'TAKTIK', 'SPIELER'] as const;
-    const view = order[(order.indexOf(this.cameraView()) + 1) % order.length];
+  protected openSubs(): void {
+    this.togglePlay();
+    this.pauseSection.set('subs');
+  }
+
+  protected setCamera(view: CameraView): void {
     this.cameraView.set(view);
     if (this.arcade) {
       this.arcade.config.camera.preset = view === 'ARCADE' ? 'arcade' : view === 'TV' ? 'tv' : view === 'TAKTIK' ? 'tactic' : 'player';
@@ -1297,6 +1394,7 @@ export class MatchPage implements OnDestroy {
   protected currentMentality(): Mentality | undefined { return this.arcade?.controlledTeam.tactics.mentality; }
   protected currentPressing(): PressingIntensity | undefined { return this.arcade?.controlledTeam.tactics.pressing; }
   protected currentWidth(): Width | undefined { return this.arcade?.controlledTeam.tactics.width; }
+  protected currentCounter(): boolean { return !!this.arcade?.controlledTeam.tactics.counterAttack; }
   protected setMentality(value: Mentality): void { this.arcade?.setMentality(value); }
   protected setPressing(value: PressingIntensity): void { this.arcade?.setPressing(value); }
   protected setWidth(value: Width): void { this.arcade?.setWidth(value); }
@@ -1307,26 +1405,20 @@ export class MatchPage implements OnDestroy {
   }
   protected benchPlayers(): Player[] { return this.arcade?.bench() ?? []; }
   protected subsRemaining(): number { return this.arcade ? Math.max(0, 5 - this.arcade.subsUsed) : 0; }
-  protected doSub(): void {
-    if (!this.arcade || !this.subOutId() || !this.subInId()) return;
-    if (this.arcade.makeSub(this.subOutId(), this.subInId())) {
-      this.subOutId.set('');
-      this.subInId.set('');
-      this.showSubs.set(false);
-      this.saveCheckpoint();
-    }
-  }
-
   protected matchStats(side: 'home' | 'away') { return side === 'home' ? this.arcade?.homeStats : this.arcade?.awayStats; }
   /** Shots of the match so far, for the half-time charts. */
   protected shotsSoFar(): readonly ShotRecord[] { return this.arcade?.shotLog ?? []; }
   /** The shirts of both sides as chart colours; a shirt that would vanish on the dark panel is lightened. */
   protected readonly chartColors = computed(() => {
     const home = this.homeTeam(), away = this.awayTeam();
-    if (!home || !away) return { home: '#54f28b', away: '#ff7c8f' };
+    if (this.hud.prefs().safeColors || !home || !away) return SAFE_TEAM_COLORS;
     const kits = resolveMatchKits(home, away);
-    const readable = (kit: typeof kits.home) => contrastRatio(kit.shirt, '#0b1d26') >= 3 ? kit.shirt : contrastRatio(kit.secondary, '#0b1d26') >= 3 ? kit.secondary : mixHex(kit.shirt, '#f4f4df', 0.6);
-    return { home: readable(kits.home), away: readable(kits.away) };
+    const readable = (kit: typeof kits.home) => contrastRatio(kit.shirt, '#0d222b') >= 3 ? kit.shirt : contrastRatio(kit.secondary, '#0d222b') >= 3 ? kit.secondary : mixHex(kit.shirt, '#f3f6ec', 0.6);
+    const homeColor = readable(kits.home);
+    // Dark kits may both fall back to the same trim colour; the graphics still need two sides.
+    const alike = (color: string) => [1, 3, 5].reduce((sum, at) => sum + Math.abs(parseInt(color.slice(at, at + 2), 16) - parseInt(homeColor.slice(at, at + 2), 16)), 0) < 120;
+    const awayColor = [readable(kits.away), kits.away.secondary, '#f3f6ec', SAFE_TEAM_COLORS.away].find((color) => contrastRatio(color, '#0d222b') >= 3 && !alike(color));
+    return { home: homeColor, away: awayColor ?? SAFE_TEAM_COLORS.away };
   });
 
   protected motmName(): string {
@@ -1364,6 +1456,8 @@ export class MatchPage implements OnDestroy {
 
   private readInput(): MatchCommand {
     const gamepad = typeof navigator !== 'undefined' ? navigator.getGamepads?.()[0] : null;
+    this.padGate.poll(gamepad?.buttons);
+    const down = (button: number) => !!gamepad?.buttons[button]?.pressed && this.padGate.open(button);
     const [axisX, axisY] = radialAxes(gamepad?.axes[0] ?? 0, gamepad?.axes[1] ?? 0);
     const [pickX, pickY] = radialAxes(gamepad?.axes[2] ?? 0, gamepad?.axes[3] ?? 0);
     // Keyboard: T/G/V/B pick the team-mate up/down/left/right, the same as a flick of the right stick.
@@ -1385,8 +1479,8 @@ export class MatchPage implements OnDestroy {
     const moveY = clampInput(keyboardY + axisY + this.touchY());
     const pressed = (action: ButtonAction): boolean => {
       const button = buttonFor(prefs, action);
-      this.inputBuffer.set(`gamepad-${action}`, action === 'switch' ? 'switchPlayer' : action, !!gamepad?.buttons[button]?.pressed, performance.now());
-      return keysFor(prefs, action).some((key) => this.keys.has(key) || this.edgeKeys.has(key)) || !!gamepad?.buttons[button]?.pressed || touches[action] || this.touchEdges.has(action as TouchAction);
+      this.inputBuffer.set(`gamepad-${action}`, action === 'switch' ? 'switchPlayer' : action, down(button), performance.now());
+      return keysFor(prefs, action).some((key) => this.keys.has(key) || this.edgeKeys.has(key)) || down(button) || touches[action] || this.touchEdges.has(action as TouchAction);
     };
     const pass = pressed('pass');
     const arcade = this.arcade;
@@ -1520,6 +1614,9 @@ export class MatchPage implements OnDestroy {
       || matchMedia('(display-mode: standalone)').matches;
   }
 
+  /** Same question the stylesheets ask: thumbs on the picture or a mouse in front of it. */
+  protected readonly coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
   private isTouchDevice(): boolean {
     return navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;
   }
@@ -1584,11 +1681,9 @@ export class MatchPage implements OnDestroy {
     this.audio.stopCrowd();
   }
 
-  protected cycleSwitchPolicy():void {
-    const policies=['receivers','assisted','manual'] as const;
-    const next=policies[(policies.indexOf(this.switchPolicy())+1)%policies.length];
-    this.switchPolicy.set(next);
-    if(this.arcade) this.arcade.config.autoSwitch=next;
+  protected setSwitchPolicy(policy: SwitchPolicy): void {
+    this.switchPolicy.set(policy);
+    if (this.arcade) this.arcade.config.autoSwitch = policy;
   }
 }
 

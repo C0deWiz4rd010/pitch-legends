@@ -4,21 +4,34 @@
     (pointercancel)="endStick($event)" (lostpointercapture)="endStick($event)">
     <span class="stick-thumb" aria-hidden="true" [style.--stick-x]="stick()[0]" [style.--stick-y]="stick()[1]"></span>
   </div>
-  <div class="touch-actions" role="group" [attr.aria-label]="i18n.pick('Spielaktionen', 'Match actions')">
-    @for (group of buttons; track group.id) {
-      <div class="action-group" [class.primary]="group.id === 'ball'">
-        @for (button of group.actions; track button.action) {
-          @if (button.action !== 'ultimate' || ultimate()) {
-            <button type="button" [attr.data-action]="button.action" [attr.data-tone]="button.tone"
-              [attr.aria-label]="i18n.pick(button.name.de, button.name.en)"
-              (pointerdown)="press($event, button.action)" (pointerup)="release($event, button.action)"
-              (pointercancel)="release($event, button.action)" (lostpointercapture)="release($event, button.action)"
-              (click)="activate($event, button.action)">
-              {{ i18n.pick(button.label.de, button.label.en) }}
-            </button>
+  <div class="touch-actions" [class.arc]="layout().gestures" role="group" [attr.aria-label]="i18n.pick('Spielaktionen', 'Match actions')">
+    @if (layout().gestures) {
+      @for (pad of pads(); track pad.action) {
+        <button type="button" [attr.data-action]="pad.action" [attr.data-size]="pad.size" [attr.data-tone]="pad.tone"
+          [attr.aria-label]="i18n.pick(pad.name.de, pad.name.en)"
+          (pointerdown)="press($event, pad.action)" (pointermove)="drag($event, pad.action)" (pointerup)="release($event, pad.action)"
+          (pointercancel)="drop($event, pad.action)" (lostpointercapture)="drop($event, pad.action)"
+          (click)="activate($event, pad.action)">
+          @for (side of pad.arrows; track side) { <span class="arrow" [attr.data-side]="side" aria-hidden="true"></span> }
+          <span class="label">{{ i18n.pick(pad.label.de, pad.label.en) }}</span>
+        </button>
+      }
+    } @else {
+      @for (group of buttons; track group.id) {
+        <div class="action-group" [class.primary]="group.id === 'ball'">
+          @for (button of group.actions; track button.action) {
+            @if (button.action !== 'ultimate' || ultimate()) {
+              <button type="button" [attr.data-action]="button.action" [attr.data-tone]="button.tone"
+                [attr.aria-label]="i18n.pick(button.name.de, button.name.en)"
+                (pointerdown)="press($event, button.action)" (pointerup)="release($event, button.action)"
+                (pointercancel)="drop($event, button.action)" (lostpointercapture)="drop($event, button.action)"
+                (click)="activate($event, button.action)">
+                {{ i18n.pick(button.label.de, button.label.en) }}
+              </button>
+            }
           }
-        }
-      </div>
+        </div>
+      }
     }
   </div>
 </div>

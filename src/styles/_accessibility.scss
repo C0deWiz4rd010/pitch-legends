@@ -1,0 +1,68 @@
+// Device options from HudPrefs: high contrast and the text size of menus.
+
+body.high-contrast {
+  --bg-900: #000508;
+  --bg-850: #030b10;
+  --bg-800: #061218;
+  --bg-750: #0a1a21;
+  --bg-700: #10252e;
+  --surface: #061218;
+  --surface-2: #0c1f27;
+  --surface-3: #14313c;
+  --border: #9dbcc0;
+  --border-soft: #6c8b90;
+  --text: #fff;
+  --text-dim: #e4eeeb;
+  --text-mute: #cddbd8;
+  --muted: var(--text-dim);
+  --chosen: #fff;
+  --on-chosen: #000508;
+  --on-accent: #000508;
+  --danger: #ffa3ae;
+  --focus-width: 3px;
+}
+
+body.high-contrast :focus-visible {
+  outline: var(--focus-width) solid var(--accent) !important;
+  outline-offset: 2px !important;
+}
+
+// Nothing shines through a panel, and switched-off controls stay readable.
+body.high-contrast :is(dialog, .card, .btn, header, footer, aside) { backdrop-filter: none !important; }
+body.high-contrast :disabled { opacity: .7 !important; }
+
+// Font sizes are fixed pixels, so the menus are zoomed as a whole; TextScaleService moves the breakpoints along.
+// The live match keeps its own display size.
+body.large-text:not(.match-immersive) app-root {
+  zoom: var(--text-scale);
+
+  // The size sits inside a `font` shorthand there that scripts cannot read, so it is repeated for the adapted units.
+  app-start .entry { font-size: clamp(20px, 3.1vh, 28px); }
+  app-start .entry.lead { font-size: clamp(26px, 4.3vh, 40px); }
+}
+
+// What opens over the live match follows the menus; its limits are divided because nothing adapts the viewport units there.
+body.large-text.match-immersive {
+  .confirm, .handbook, .quick-wheel { zoom: var(--text-scale); }
+  .confirm { max-width: min(calc(92vw / var(--text-scale)), 440px); }
+  .handbook { width: min(810px, calc((100vw - 24px) / var(--text-scale))); max-height: calc((100dvh - 22px) / var(--text-scale)); }
+}
+
+// Next to the sidebar the training columns get narrower than the page itself expects.
+@media (min-width: 1021px) and (max-width: 1190px) {
+  :root app-root app-training {
+    .camp-head { grid-template-columns: minmax(0, 1fr) auto; }
+    .camp-status { display: none; }
+    .training-workspace { grid-template-columns: minmax(180px, .7fr) minmax(320px, 1.2fr) minmax(220px, .8fr); }
+  }
+}
+
+// A phone with large text is as narrow as 300 px.
+@media (max-width: 340px) {
+  :root app-root :is(app-facilities .grid, app-challenges .grid, app-academy .cards, app-finances .grid, app-office .grid, app-office .coach) { grid-template-columns: minmax(0, 1fr); }
+  :root app-root :is(app-office, app-settings) .perk-grid { grid-template-columns: minmax(0, 1fr); }
+  :root app-root app-dashboard .locker-scene { flex-direction: column; }
+  :root app-root app-tactics .tactics-page { grid-template-columns: minmax(0, 1fr); }
+  :root app-root app-challenges h1 { font-size: 28px; }
+  :root app-root app-finances .club-line { grid-template-columns: 28px minmax(0, 1fr) auto 56px; }
+}

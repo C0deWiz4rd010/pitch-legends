@@ -260,7 +260,7 @@ describe('Platform: control bindings and touch layout', () => {
     const prefs = normaliseControlPrefs({ keyboard: { pass: 'Escape', shoot: 'KeyP', nonsense: 'KeyZ' }, gamepad: { pass: -4, lob: 9 }, touch: { scale: 9, opacity: 0, lift: 'x', leftHanded: true } });
     expect(prefs.keyboard).toEqual({ shoot: 'KeyP' });
     expect(prefs.gamepad).toEqual({ lob: 9 });
-    expect(prefs.touch).toEqual({ scale: 1.5, opacity: 0.4, lift: 0, leftHanded: true });
+    expect(prefs.touch).toEqual({ scale: 1.5, opacity: 0.4, lift: 0, leftHanded: true, gestures: true });
     expect(normaliseControlPrefs('broken')).toEqual(defaultControlPrefs());
   });
 

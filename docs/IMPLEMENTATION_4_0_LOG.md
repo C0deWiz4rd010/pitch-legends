@@ -193,3 +193,20 @@ Rechenzeit unverändert (im direkten Wechsel, schnellster Lauf: 605 bis 674 ms g
   das Handbuch zeigte für die Taste W ein „E“, die Aktionsleiste der Taktik stand am Handy nicht fest.
 - Nicht umgestellt: Match-HUD (Schritt Y), die Pixel-Porträts der Manager und die Pixel-Symbole in den Vereinswappen.
 - Werkzeugprüfung: 18 Seiten bei 1440 und 390 px, fünf Seiten zusätzlich bei 1280, 1110, 1024, 844 und 768 px, ohne seitlichen Überlauf.
+
+## Y. Match-Oberfläche, Touch, Barrierefreiheit
+
+- **Im Spiel** bleiben Spielstand, Spielerkarte und Minikarte. Untere Leiste, Kopfzeile und Auto-Chip sind weg. `hud-layout.ts` verteilt die Plätze
+  und hält Spielstand, Hinweise, Menüknopf und Touch-Tasten frei; Einlauf und Match füllen den ganzen Bildschirm.
+- **Kontexthinweise** (`live/match-hints.ts`): die Tasten nennen, was sie in der jetzigen Lage tun, auch bei Standards. Abschaltbar.
+- **Pausenmenü** (`live/match-pause-menu`): Taktik, Wechsel, Kamera, Anzeige, Ton, Statistik, dazu Steuerung, KI, Simulieren, Aufgeben.
+  Mit Tastatur und Gamepad bedienbar; MENU (Knopf 9) pausiert immer, eine eigene Belegung dieses Knopfs greift im Match deshalb nicht.
+- **Halbzeit und Bericht** (`broadcast/`): eine TV-Grafik mit Vergleich und Schlüsselszenen. Mehrere Schüsse aus einem Gewühl zählen als eine Szene.
+- **Touch**: sechs Tasten, Weiteres über Wischen; Vibration (`haptics.service.ts`). Das volle Tastenfeld bleibt wählbar. Lupfer und Vollspannschuss gibt es
+  nur dort.
+- **Einstellungen** (`hud-prefs.ts`, Schlüssel `pitch-legends:hud:v1`): Größe der Anzeige, Platz der Minikarte, Teamfarben Blau/Orange, Kontrast,
+  Schriftgröße bis 130 % (`text-scale.service.ts`), weniger Bewegung, Vibration. Gelten je Gerät, nicht je Karriere.
+- **Dabei behobene Fehler**: Wer in der Halbzeit den Tab wechselte, konnte die zweite Hälfte nicht mehr spielen. Q im Torreplay öffnete danach von
+  selbst die Taktik. Das Elfmeterbrett nannte einen Sieger, bevor geschossen war.
+- **Offen**: Wischen vom Tackling zur Grätsche scheitert vermutlich an der Sperre von 0,45 s in `tackle.ts`. Die Anzeige im Canvas kennt keine
+  Kamera-Aussparung und keine verschobenen Touch-Tasten. Nicht getestet: echtes Handy, echtes Gamepad, Firefox, WebKit, ein ganzes Elfmeterschießen.

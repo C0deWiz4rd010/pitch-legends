@@ -47,7 +47,7 @@
             </div>
             <div>
               <h3>{{ i18n.locale() === 'de' ? binding.title.de : binding.title.en }}</h3>
-              <p>{{ i18n.locale() === 'de' ? binding.description.de : binding.description.en }}</p>
+              <p>{{ description(binding) }}</p>
             </div>
             @if (help.isCompleted(binding.action)) { <span class="learned-mark" [attr.aria-label]="text('Schon ausgeführt', 'Already performed')">✓</span> }
           </article>

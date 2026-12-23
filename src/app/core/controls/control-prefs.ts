@@ -23,6 +23,8 @@ export interface TouchLayout {
   lift: number;
   /** Buttons left, stick right. */
   leftHanded: boolean;
+  /** Few large buttons with swipes; false shows one button for every action. */
+  gestures: boolean;
 }
 
 export interface ControlPrefs {
@@ -32,7 +34,7 @@ export interface ControlPrefs {
   touch: TouchLayout;
 }
 
-export const DEFAULT_TOUCH_LAYOUT: TouchLayout = { scale: 1, opacity: 0.86, lift: 0, leftHanded: false };
+export const DEFAULT_TOUCH_LAYOUT: TouchLayout = { scale: 1, opacity: 0.86, lift: 0, leftHanded: false, gestures: true };
 
 export function defaultControlPrefs(): ControlPrefs {
   return { version: 1, keyboard: {}, gamepad: {}, touch: { ...DEFAULT_TOUCH_LAYOUT } };
@@ -60,6 +62,7 @@ export function normaliseControlPrefs(source: unknown): ControlPrefs {
     opacity: clamp(touch?.opacity, 0.4, 1, DEFAULT_TOUCH_LAYOUT.opacity),
     lift: clamp(touch?.lift, 0, 120, DEFAULT_TOUCH_LAYOUT.lift),
     leftHanded: touch?.leftHanded === true,
+    gestures: touch?.gestures !== false,
   };
   return prefs;
 }

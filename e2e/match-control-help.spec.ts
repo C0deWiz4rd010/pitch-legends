@@ -6,24 +6,25 @@ test('live handbook pauses play, releases held movement and closes without toggl
   await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });
   await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
   await page.keyboard.down('KeyD');
-  const openGuide = page.locator('.match-toolbar').getByRole('button', { name: /^(\? )?Steuerung$/ });
+  await page.keyboard.press('Escape');
+  const pause = page.locator('.pause-layer');
+  await expect(pause).toBeVisible();
+  const openGuide = pause.getByRole('button', { name: 'Steuerung', exact: true });
   await openGuide.click();
   const dialog = page.locator('dialog[open]');
   await expect(dialog).toBeVisible();
   await page.keyboard.up('KeyD');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
+  // Escape closes only the guide; the menu below it stays, with the focus where it was.
   await expect(openGuide).toBeFocused();
-  await expect(page.locator('.pause-layer')).toHaveCount(0);
+  await expect(pause).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(pause).toHaveCount(0);
   await expect.poll(async () => {
     const state = JSON.parse((await pitch.getAttribute('data-match-state')) || '{}');
     return Math.hypot(state.vx ?? 100, state.vy ?? 100);
   }, { timeout: 7_000 }).toBeLessThan(.1);
   await page.keyboard.press('Escape');
-  await expect(page.locator('.pause-layer')).toBeVisible();
-  await page.locator('.pause-layer').getByRole('button', { name: /steuerung/i }).click();
-  await expect(dialog).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
-  await expect(page.locator('.pause-layer')).toBeVisible();
+  await expect(pause).toBeVisible();
 });

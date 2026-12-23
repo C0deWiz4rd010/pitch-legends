@@ -6,7 +6,8 @@ import { ControlPrefsService } from '../../core/services/control-prefs.service';
 import {
   BINDABLE_ACTIONS, BUTTON_ACTIONS, BindableAction, ButtonAction, TouchLayout, bindButton, bindKey, buttonFor, buttonLabel, keyLabel, primaryKey,
 } from '../../core/controls/control-prefs';
-import { CONTROL_BINDINGS } from '../../data/control-bindings';
+import { swipeSide } from '../../core/controls/touch-gestures';
+import { CONTROL_BINDINGS, TOUCH_PADS, TOUCH_SWIPES } from '../../data/control-bindings';
 import { ControlHelpService } from '../../core/services/control-help.service';
 import { TouchControlsComponent } from '../../shared/components/touch-controls.component';
 
@@ -38,6 +39,18 @@ export class ControlsPage {
   protected readonly keyboardActions = BINDABLE_ACTIONS;
   protected readonly gamepadActions = BUTTON_ACTIONS;
   protected readonly touch = computed(() => this.controls.prefs().touch);
+  protected readonly swipes = computed(() => TOUCH_SWIPES.map((swipe) => {
+    const from = TOUCH_PADS.find((pad) => pad.action === swipe.on)!;
+    const button = this.text(from.label.de, from.label.en);
+    const to = {
+      up: this.text('nach oben', 'upwards'), left: this.text('nach links', 'to the left'), right: this.text('nach rechts', 'to the right'),
+    }[swipeSide(swipe.direction, this.touch().leftHanded)];
+    return {
+      start: `${button} ${to}`,
+      title: this.text(swipe.title.de, swipe.title.en),
+      offBall: swipe.offBall ? this.text(swipe.offBall.de, swipe.offBall.en) : '–',
+    };
+  }));
   private padFrame = 0;
 
   constructor() {

@@ -13,7 +13,7 @@
 
 .cards {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
   align-items: start;
 }
@@ -76,6 +76,7 @@
 }
 .mini-seg {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 3px;
   background: var(--bg-800);
   border-radius: 8px;
@@ -114,9 +115,10 @@
 
 @media (max-width: 720px) {
   .cards {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
-  .manager-card { grid-template-columns: 1fr; }
-  .perk-grid { grid-template-columns: repeat(2, 1fr); }
+  .manager-card { grid-template-columns: minmax(0, 1fr); }
+  .perk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 .card h2 { font-size: 22px; line-height: 1.15; }
+.device-note { margin: -4px 0 2px; font-size: 14px; }

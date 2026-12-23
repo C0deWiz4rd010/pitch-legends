@@ -1,0 +1,70 @@
+<div class="pause-layer" role="dialog" aria-modal="true" [attr.aria-label]="i18n.pick('Pausenmenü', 'Pause menu')" (keydown)="trap($event)">
+  <div class="panel">
+    <header class="head">
+      <h2>{{ i18n.pick('Pause', 'Paused') }}</h2>
+      <p class="score"><span>{{ homeName() }}</span><b>{{ homeScore() }} : {{ awayScore() }}</b><span>{{ awayName() }}</span><small>{{ minute() }}</small></p>
+      @if (message()) { <p class="message" role="status">{{ message() }}</p> }
+    </header>
+
+    <div class="rail">
+      <button #resumeButton type="button" class="btn btn--primary" (click)="resume.emit()">{{ i18n.pick('Weiterspielen', 'Resume') }}</button>
+      <div class="tabs-list" role="tablist" aria-orientation="vertical" [attr.aria-label]="i18n.pick('Bereiche', 'Sections')">
+        @for (entry of sections; track entry.key) {
+          <button type="button" role="tab" [id]="'pause-tab-' + entry.key" [attr.aria-selected]="section() === entry.key" aria-controls="pause-section" (click)="section.set(entry.key)" (keydown)="tabKey($event, entry.key)">{{ i18n.pick(entry.de, entry.en) }}@if (entry.key === 'subs') { · {{ subsRemaining() }} }</button>
+        }
+      </div>
+      <div class="more">
+        <button type="button" (click)="controls.emit($event)">{{ i18n.pick('Steuerung', 'Controls') }}</button>
+        <button type="button" [attr.aria-pressed]="auto()" (click)="autoToggle.emit()">{{ i18n.pick('KI spielen lassen', 'Let the AI play') }}<span class="state" aria-hidden="true">{{ auto() ? i18n.pick('An', 'On') : i18n.pick('Aus', 'Off') }}</span></button>
+        <button type="button" (click)="simulate.emit()">{{ i18n.pick('Rest simulieren', 'Simulate the rest') }}</button>
+        <button type="button" class="danger" (click)="forfeit.emit()">{{ i18n.pick('Aufgeben', 'Forfeit') }}</button>
+        <a [routerLink]="leaveUrl()">{{ leaveLabel() }}</a>
+      </div>
+    </div>
+
+    <div id="pause-section" class="section" role="tabpanel" [attr.aria-labelledby]="'pause-tab-' + section()" [attr.tabindex]="section() === 'stats' ? 0 : null">
+      @switch (section()) {
+        @case ('tactics') {
+          <app-match-tactics [mentality]="mentality()" [pressing]="pressing()" [width]="width()" [counter]="counter()" (preset)="preset.emit($event)"
+            (mentalityChange)="mentalityChange.emit($event)" (pressingChange)="pressingChange.emit($event)" (widthChange)="widthChange.emit($event)" (counterToggle)="counterToggle.emit()" />
+        }
+        @case ('subs') { <app-substitution-panel [onPitch]="onPitch()" [bench]="bench()" [remaining]="subsRemaining()" (substitute)="substitute.emit($event)" /> }
+        @case ('camera') {
+          <h3 id="pause-camera">{{ i18n.pick('Kamera', 'Camera') }}</h3>
+          <div class="choices" role="group" aria-labelledby="pause-camera">
+            @for (view of cameras; track view.key) {
+              <button type="button" [attr.aria-pressed]="camera() === view.key" (click)="cameraChange.emit(view.key)"><b>{{ i18n.pick(view.de, view.en) }}</b><small>{{ i18n.pick(view.hintDe, view.hintEn) }}</small></button>
+            }
+          </div>
+          <h3 id="pause-switching">{{ i18n.pick('Spieler wechseln', 'Switching players') }}</h3>
+          <div class="choices" role="group" aria-labelledby="pause-switching">
+            @for (policy of policies; track policy.key) {
+              <button type="button" [attr.aria-pressed]="switchPolicy() === policy.key" (click)="switchPolicyChange.emit(policy.key)"><b>{{ i18n.pick(policy.de, policy.en) }}</b><small>{{ i18n.pick(policy.hintDe, policy.hintEn) }}</small></button>
+            }
+          </div>
+        }
+        @case ('display') { <app-hud-settings [compact]="true" /> }
+        @case ('sound') {
+          <section class="audio-panel" [attr.aria-label]="i18n.pick('Ton', 'Sound')">
+            <label class="check"><input type="checkbox" [checked]="audio.settings().soundEnabled" (change)="audio.toggleSound()" /> {{ i18n.pick('Ton an', 'Sound on') }}</label>
+            <label><span>{{ i18n.pick('Musik', 'Music') }}</span><input [attr.aria-label]="i18n.pick('Musik', 'Music')" [attr.aria-valuetext]="percent(audio.settings().musicVolume)" type="range" min="0" max="1" step=".05" [value]="audio.settings().musicVolume" (input)="audio.setVolume('musicVolume', +$any($event.target).value)" /><output>{{ percent(audio.settings().musicVolume) }}</output></label>
+            <label><span>{{ i18n.pick('Effekte', 'Effects') }}</span><input [attr.aria-label]="i18n.pick('Effekte', 'Effects')" [attr.aria-valuetext]="percent(audio.settings().sfxVolume)" type="range" min="0" max="1" step=".05" [value]="audio.settings().sfxVolume" (input)="audio.setVolume('sfxVolume', +$any($event.target).value)" /><output>{{ percent(audio.settings().sfxVolume) }}</output></label>
+            <label><span>{{ i18n.pick('Publikum', 'Crowd') }}</span><input [attr.aria-label]="i18n.pick('Publikum', 'Crowd')" [attr.aria-valuetext]="percent(audio.settings().crowdVolume ?? .45)" type="range" min="0" max="1" step=".05" [value]="audio.settings().crowdVolume ?? .45" (input)="audio.setVolume('crowdVolume', +$any($event.target).value)" /><output>{{ percent(audio.settings().crowdVolume ?? .45) }}</output></label>
+          </section>
+        }
+        @case ('stats') {
+          <div class="stats">
+            <app-match-comparison [rows]="rows()" [home]="homeName()" [away]="awayName()" [colors]="colors()" />
+            <div>
+              @if (focus() !== null) { <app-focus-meter [focus]="focus()!" /> }
+              <h3>{{ i18n.pick('Zuletzt passiert', 'Latest events') }}</h3>
+              <ol>
+                @for (event of latest(); track $index) { <li [class.goal]="event.type === 'goal'"><b>{{ event.minute }}'</b><span>{{ i18n.event(event) }}</span></li> }
+              </ol>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </div>
+</div>

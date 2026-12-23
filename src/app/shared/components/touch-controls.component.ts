@@ -1,7 +1,16 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnDestroy, computed, effect, inject, input, output, signal, untracked } from '@angular/core';
 import { TouchLayout } from '../../core/controls/control-prefs';
+import { TouchEdge, TouchGesture, swipeSide, swipesFor } from '../../core/controls/touch-gestures';
+import { HapticsService } from '../../core/services/haptics.service';
+import { HudPrefsService } from '../../core/services/hud-prefs.service';
 import { I18nService } from '../../core/services/i18n.service';
-import { TOUCH_BUTTONS, TouchAction } from '../../data/control-bindings';
+import { TOUCH_BUTTONS, TOUCH_PADS, TouchAction } from '../../data/control-bindings';
+
+interface Finger {
+  id: number;
+  gesture: TouchGesture;
+  timer?: ReturnType<typeof setTimeout>;
+}
 
 @Component({
   selector: 'app-touch-controls',
@@ -11,22 +20,55 @@ import { TOUCH_BUTTONS, TouchAction } from '../../data/control-bindings';
   host: {
     '[class.left-handed]': 'layout().leftHanded',
     '[class.preview]': 'preview()',
+    '[class.high-contrast]': 'hud.prefs().highContrast',
     '[style.--touch-scale]': 'layout().scale',
     '[style.--touch-opacity]': 'layout().opacity',
     '[style.--touch-lift.px]': 'layout().lift',
   },
 })
-export class TouchControlsComponent {
+export class TouchControlsComponent implements OnDestroy {
   protected readonly i18n = inject(I18nService);
+  protected readonly hud = inject(HudPrefsService);
+  private readonly haptics = inject(HapticsService);
   protected readonly buttons = TOUCH_BUTTONS;
   readonly layout = input.required<TouchLayout>();
   readonly preview = input(false);
   readonly ultimate = input(false);
+  /** Whether the controlled player has the ball: it decides the labels and how long a button waits for a swipe. */
+  readonly onBall = input(true);
   readonly move = output<readonly [number, number]>();
   readonly action = output<{ action: TouchAction; pressed: boolean }>();
   protected readonly stick = signal<readonly [number, number]>([0, 0]);
+  protected readonly pads = computed(() => {
+    const context = this.context();
+    return TOUCH_PADS.filter((pad) => pad.action !== 'ultimate' || this.ultimate()).map((pad) => ({
+      ...pad,
+      label: context.onBall ? pad.label : (pad.offBall ?? pad.label),
+      arrows: swipesFor(pad.action, context).map((swipe) => swipeSide(swipe.direction, context.leftHanded)),
+    }));
+  });
+  private readonly context = computed(() => ({
+    gestures: this.layout().gestures, onBall: this.onBall(), leftHanded: this.layout().leftHanded,
+  }));
   private origin: { id: number; x: number; y: number; radius: number } | null = null;
+  private readonly fingers = new Map<TouchAction, Finger>();
+  /** How many fingers hold an action: two swipes can share the modifier. */
   private readonly held = new Map<TouchAction, number>();
+
+  constructor() {
+    // A button that leaves the screen under the finger gets no more pointer events.
+    effect(() => {
+      if (!this.ultimate()) untracked(() => this.letGo('ultimate'));
+    });
+  }
+
+  ngOnDestroy(): void {
+    for (const action of [...this.fingers.keys()]) this.letGo(action);
+    if (this.origin) {
+      this.origin = null;
+      this.move.emit([0, 0]);
+    }
+  }
 
   protected startStick(event: PointerEvent): void {
     if (event.button !== 0 || this.origin) return;
@@ -50,22 +92,74 @@ export class TouchControlsComponent {
   }
 
   protected press(event: PointerEvent, action: TouchAction): void {
-    if (event.button !== 0 || this.held.has(action)) return;
+    if (event.button !== 0 || this.fingers.has(action)) return;
     (event.currentTarget as HTMLButtonElement).setPointerCapture(event.pointerId);
-    this.held.set(action, event.pointerId);
-    this.action.emit({ action, pressed: true });
+    const finger: Finger = {
+      id: event.pointerId,
+      gesture: new TouchGesture(action, this.context(), event.clientX, event.clientY, performance.now()),
+    };
+    this.fingers.set(action, finger);
+    if (!this.preview()) this.haptics.pulse('tap', 'touch');
+    this.send(finger.gesture.start());
+    this.arm(finger);
+  }
+
+  protected drag(event: PointerEvent, action: TouchAction): void {
+    const finger = this.fingerOf(event, action);
+    if (finger) this.send(finger.gesture.move(event.clientX, event.clientY, performance.now()));
   }
 
   protected release(event: PointerEvent, action: TouchAction): void {
-    if (this.held.get(action) !== event.pointerId) return;
-    this.held.delete(action);
-    this.action.emit({ action, pressed: false });
+    const finger = this.fingerOf(event, action);
+    if (!finger) return;
+    this.forget(action, finger);
+    this.send(finger.gesture.end(event.clientX, event.clientY, performance.now()));
   }
 
+  protected drop(event: PointerEvent, action: TouchAction): void {
+    if (this.fingerOf(event, action)) this.letGo(action);
+  }
+
+  /** Keyboard and assistive technology click without a pointer. */
   protected activate(event: MouseEvent, action: TouchAction): void {
-    if (event.detail !== 0 || this.held.has(action)) return;
-    this.action.emit({ action, pressed: true });
-    this.action.emit({ action, pressed: false });
+    if (event.detail !== 0 || this.fingers.has(action)) return;
+    this.send([{ action, pressed: true }, { action, pressed: false }]);
+  }
+
+  private fingerOf(event: PointerEvent, action: TouchAction): Finger | undefined {
+    const finger = this.fingers.get(action);
+    return finger?.id === event.pointerId ? finger : undefined;
+  }
+
+  private letGo(action: TouchAction): void {
+    const finger = this.fingers.get(action);
+    if (!finger) return;
+    this.forget(action, finger);
+    this.send(finger.gesture.cancel());
+  }
+
+  private forget(action: TouchAction, finger: Finger): void {
+    clearTimeout(finger.timer);
+    this.fingers.delete(action);
+  }
+
+  /** The deadline moves while the finger does, so the timer asks again until the gesture is decided. */
+  private arm(finger: Finger): void {
+    const deadline = finger.gesture.deadline();
+    if (deadline === null) return;
+    finger.timer = setTimeout(() => {
+      this.send(finger.gesture.wait(performance.now()));
+      this.arm(finger);
+    }, Math.max(1, deadline - performance.now()));
+  }
+
+  private send(edges: readonly TouchEdge[]): void {
+    for (const { action, pressed } of edges) {
+      const before = this.held.get(action) ?? 0;
+      const after = Math.max(0, before + (pressed ? 1 : -1));
+      this.held.set(action, after);
+      if (!before !== !after) this.action.emit({ action, pressed });
+    }
   }
 
   private setStick(vector: readonly [number, number]): void {

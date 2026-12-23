@@ -83,14 +83,19 @@ test('real match accepts the full keyboard flow and keeps smooth frame pacing', 
   await page.evaluate(()=>(window as any).__matchQaMetrics.stage='pause');
   await page.keyboard.press('Escape');
   await expect(page.locator('.pause-layer')).toBeVisible();
-  await page.getByRole('button', { name: /weiterspielen/i }).click();
+  // The AI takes over from the pause menu; the chip in the live picture gives the team back.
   const auto = page.locator('.auto-chip');
+  await expect(auto).toHaveCount(0);
   await page.evaluate(()=>(window as any).__matchQaMetrics.stage='auto');
-  await auto.click();
-  await expect(auto).toContainText(/ki steuert/i);
+  const autoToggle = page.locator('.pause-layer').getByRole('button', { name: 'KI spielen lassen' });
+  await autoToggle.click();
+  await expect(autoToggle).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: /weiterspielen/i }).click();
+  await expect(auto).toContainText(/ki spielt/i);
   await page.waitForTimeout(900);
   await auto.click();
-  await expect(auto).toContainText(/aus/i);
+  await expect(auto).toHaveCount(0);
+  await expect(page.locator('app-match-hints')).toBeVisible();
   await page.evaluate(()=>(window as any).__matchQaMetrics.stage='free play');
   await page.waitForTimeout(2_500);
   await expect(page.locator('.sb-score')).not.toContainText("0' ·", { timeout: 10_000 });

@@ -3,9 +3,38 @@ import { DOCUMENT } from '@angular/common';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+export type MenuDirection = 'up' | 'down' | 'left' | 'right';
+export interface MenuRect { left: number; top: number; right: number; bottom: number }
+
 /**
- * Controller navigation for menus: D-pad / left stick move focus, A activates, B goes back or closes.
- * Idle unless a gamepad is connected; the live match reads the controller itself and is left alone.
+ * Index of the nearest rectangle in that direction, or -1. Elements in the same row or column win over
+ * closer ones that lie off to the side.
+ */
+export function nearestInDirection(from: MenuRect, candidates: readonly MenuRect[], direction: MenuDirection): number {
+  const vertical = direction === 'up' || direction === 'down';
+  const sign = direction === 'down' || direction === 'right' ? 1 : -1;
+  const low = vertical ? 'top' : 'left', high = vertical ? 'bottom' : 'right';
+  const sideLow = vertical ? 'left' : 'top', sideHigh = vertical ? 'right' : 'bottom';
+  const centre = (rect: MenuRect, a: 'top' | 'left', b: 'bottom' | 'right') => (rect[a] + rect[b]) / 2;
+  let best = -1, bestScore = Infinity;
+  candidates.forEach((rect, index) => {
+    if (sign * (centre(rect, low, high) - centre(from, low, high)) <= 1) return;
+    const gap = Math.max(0, sign > 0 ? rect[low] - from[high] : from[low] - rect[high]);
+    // How far the two are apart across the direction of travel; 0 when they overlap.
+    const aside = Math.max(0, rect[sideLow] - from[sideHigh], from[sideLow] - rect[sideHigh]);
+    // Overlapping both ways means one lies inside the other's row: that is not "further along".
+    if (gap === 0 && aside > 0 && Math.min(rect[high], from[high]) - Math.max(rect[low], from[low]) > 4) return;
+    const offset = Math.abs(centre(rect, sideLow, sideHigh) - centre(from, sideLow, sideHigh));
+    const score = gap + aside * 4 + offset * 0.05;
+    if (score < bestScore) { bestScore = score; best = index; }
+  });
+  return best;
+}
+
+/**
+ * Controller navigation for menus: D-pad / left stick move focus, left and right adjust a slider or select,
+ * A activates, B goes back or closes, LB/RB change the tab. MENU pauses and resumes the live match.
+ * Idle unless a gamepad is connected; the live match reads its other buttons itself.
  */
 @Injectable({ providedIn: 'root' })
 export class GamepadMenuService {
@@ -14,6 +43,7 @@ export class GamepadMenuService {
   private frame = 0;
   private previous: boolean[] = [];
   private repeatAt = 0;
+  private held: MenuDirection | null = null;
 
   start(): void {
     const view = this.document.defaultView;
@@ -43,38 +73,96 @@ export class GamepadMenuService {
   private poll(time: number): void {
     const pad = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
     if (!pad) return;
-    const inMatch = !!this.document.querySelector('canvas[aria-label="Live football pitch"]') && !this.document.querySelector('.pause-layer, dialog[open]');
     const pressed = pad.buttons.map(button => button.pressed);
     const edge = (index: number) => pressed[index] && !this.previous[index];
-    const axisY = pad.axes[1] ?? 0, axisX = pad.axes[0] ?? 0;
-    const down = pressed[13] || axisY > 0.6 || pressed[15] || axisX > 0.6;
-    const up = pressed[12] || axisY < -0.6 || pressed[14] || axisX < -0.6;
-    if (!inMatch) {
-      if ((down || up) && time >= this.repeatAt) {
-        this.move(down ? 1 : -1);
-        this.repeatAt = time + (this.repeatAt && time - this.repeatAt < 400 ? 120 : 260);
-      } else if (!down && !up) this.repeatAt = 0;
+    // Half-time parks the picture behind a normal page.
+    const live = !!this.document.querySelector('.match-shell:not(.match-shell--parked) canvas[aria-label="Live football pitch"]');
+    const modal = this.modal();
+    if (live && edge(9)) this.zone.run(() => this.back());
+    else if (live && !modal) {
+      if (edge(0)) this.zone.run(() => this.document.querySelector<HTMLElement>('.intro-skip')?.click());
+    } else {
+      const direction = stickDirection(pad.axes[0] ?? 0, pad.axes[1] ?? 0, pressed);
+      if (direction && (direction !== this.held || time >= this.repeatAt)) {
+        this.zone.run(() => this.step(direction));
+        this.repeatAt = time + (direction === this.held ? 120 : 300);
+      }
+      this.held = direction;
       if (edge(0)) this.zone.run(() => (this.document.activeElement as HTMLElement | null)?.click());
-      if (edge(1)) this.zone.run(() => this.back());
+      else if (edge(1)) this.zone.run(() => this.back());
+      else if (edge(4)) this.zone.run(() => this.changeTab(-1));
+      else if (edge(5)) this.zone.run(() => this.changeTab(1));
     }
     this.previous = pressed;
   }
 
-  private move(direction: 1 | -1): void {
-    const scope = this.document.querySelector<HTMLElement>('dialog[open], [aria-modal="true"]') ?? this.document.body;
+  /** The layer that has the focus: a native dialog lies above everything else. */
+  private modal(): HTMLElement | null {
+    const dialogs = this.document.querySelectorAll<HTMLElement>('dialog[open]');
+    return dialogs[dialogs.length - 1] ?? this.document.querySelector<HTMLElement>('[aria-modal="true"]');
+  }
+
+  private step(direction: MenuDirection): void {
+    const active = this.document.activeElement as HTMLElement | null;
+    if ((direction === 'left' || direction === 'right') && adjust(active, direction === 'right' ? 1 : -1)) return;
+    const scope = this.modal() ?? this.document.body;
     const items = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(element =>
       element.offsetParent !== null && getComputedStyle(element).visibility !== 'hidden');
     if (!items.length) return;
-    const index = items.indexOf(this.document.activeElement as HTMLElement);
-    const next = items[(index + direction + items.length) % items.length] ?? items[0];
+    let next: HTMLElement | undefined;
+    if (!active || active === this.document.body || !scope.contains(active)) next = items[0];
+    else {
+      const others = items.filter(element => element !== active);
+      next = others[nearestInDirection(active.getBoundingClientRect(), others.map(element => element.getBoundingClientRect()), direction)];
+    }
+    next?.focus();
+    next?.scrollIntoView({ block: 'nearest' });
+  }
+
+  private changeTab(offset: 1 | -1): void {
+    const tabs = [...(this.modal() ?? this.document.body).querySelectorAll<HTMLElement>('[role="tab"]')].filter(tab => tab.offsetParent !== null);
+    const list = tabs[0]?.closest('[role="tablist"]');
+    const group = tabs.filter(tab => tab.closest('[role="tablist"]') === list);
+    if (!group.length) return;
+    const index = group.findIndex(tab => tab.getAttribute('aria-selected') === 'true');
+    const next = group[(index + offset + group.length) % group.length];
+    next.click();
     next.focus();
-    next.scrollIntoView({ block: 'nearest' });
+    next.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
   private back(): void {
-    const target = this.document.activeElement ?? this.document.body;
+    const modal = this.modal();
+    const active = this.document.activeElement;
+    const target = modal && !modal.contains(active) ? modal : active ?? this.document.body;
     const escape = new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true, cancelable: true });
-    const handled = !target.dispatchEvent(escape);
-    if (!handled && !this.document.querySelector('dialog[open], [aria-modal="true"]')) this.document.defaultView?.history.back();
+    if (!target.dispatchEvent(escape)) return;
+    // A synthetic key does not close a native dialog, so it gets the event the browser would send.
+    if (modal instanceof HTMLDialogElement && modal.open) {
+      if (modal.dispatchEvent(new Event('cancel', { cancelable: true }))) modal.close();
+    } else if (!modal) this.document.defaultView?.history.back();
   }
+}
+
+function stickDirection(x: number, y: number, pressed: readonly boolean[]): MenuDirection | null {
+  if (pressed[12]) return 'up';
+  if (pressed[13]) return 'down';
+  if (pressed[14]) return 'left';
+  if (pressed[15]) return 'right';
+  if (Math.max(Math.abs(x), Math.abs(y)) <= 0.6) return null;
+  return Math.abs(x) > Math.abs(y) ? (x > 0 ? 'right' : 'left') : y > 0 ? 'down' : 'up';
+}
+
+/** Moves a slider or select one step; false when the element is neither. */
+function adjust(element: HTMLElement | null, offset: 1 | -1): boolean {
+  if (element instanceof HTMLInputElement && element.type === 'range') {
+    if (offset > 0) element.stepUp(); else element.stepDown();
+  } else if (element instanceof HTMLSelectElement) {
+    const next = Math.max(0, Math.min(element.options.length - 1, element.selectedIndex + offset));
+    if (next === element.selectedIndex) return true;
+    element.selectedIndex = next;
+  } else return false;
+  element.dispatchEvent(new Event('input', { bubbles: true }));
+  element.dispatchEvent(new Event('change', { bubbles: true }));
+  return true;
 }

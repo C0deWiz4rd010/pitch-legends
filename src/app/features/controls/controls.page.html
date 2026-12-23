@@ -44,16 +44,37 @@
     @case ('touch') {
       <div class="touch-grid">
         <div class="sliders">
+          <div class="choice" role="group" [attr.aria-label]="text('Anordnung der Knöpfe', 'Button layout')">
+            <button type="button" [attr.aria-pressed]="touch().gestures" (click)="setTouch('gestures', true)">{{ text('Wischgesten', 'Swipe gestures') }}</button>
+            <button type="button" [attr.aria-pressed]="!touch().gestures" (click)="setTouch('gestures', false)">{{ text('Alle Knöpfe', 'All buttons') }}</button>
+          </div>
+          <p class="hint">{{ touch().gestures ? text('Wenige große Knöpfe. Die Pfeile zeigen, wohin du wischen kannst.', 'A few large buttons. The arrows show where you can swipe.') : text('Jede Aktion hat ihren eigenen Knopf, ohne Wischen.', 'Every action has its own button, no swiping.') }}</p>
           <label><span>{{ text('Größe', 'Size') }} · {{ (touch().scale * 100).toFixed(0) }} %</span><input type="range" min="0.8" max="1.5" step="0.05" [value]="touch().scale" (input)="touchNumber('scale', $event)" /></label>
           <label><span>{{ text('Deckkraft', 'Opacity') }} · {{ (touch().opacity * 100).toFixed(0) }} %</span><input type="range" min="0.4" max="1" step="0.05" [value]="touch().opacity" (input)="touchNumber('opacity', $event)" /></label>
           <label><span>{{ text('Abstand vom unteren Rand', 'Distance from bottom edge') }} · {{ touch().lift }} px</span><input type="range" min="0" max="120" step="4" [value]="touch().lift" (input)="touchNumber('lift', $event)" /></label>
           <label class="toggle"><input type="checkbox" [checked]="touch().leftHanded" (change)="setTouch('leftHanded', !touch().leftHanded)" /><span>{{ text('Linkshänder: Tasten links, Stick rechts', 'Left-handed: buttons left, stick right') }}</span></label>
         </div>
-        <div class="preview" [style.--touch-lift.px]="touch().lift" role="img" [attr.aria-label]="text('Vorschau der Touch-Steuerung', 'Touch controls preview')">
+        <div class="pitch-preview" [style.--touch-lift.px]="touch().lift" role="img" [attr.aria-label]="text('Vorschau der Touch-Steuerung', 'Touch controls preview')">
           <app-touch-controls [layout]="touch()" [preview]="true" />
         </div>
       </div>
-      <p class="hint">{{ text('Stick und Tasten liegen im Querformat direkt auf dem Spielfeld. Über Pause erreichst du Kamera, Taktik und Wechsel.', 'In landscape, the stick and buttons overlay the pitch. Use Pause to reach the camera, tactics and substitutions.') }}</p>
+      @if (touch().gestures) {
+        <table class="swipes">
+          <caption>{{ text('Wischen auf den Knöpfen', 'Swipes on the buttons') }}</caption>
+          <thead><tr>
+            <th scope="col">{{ text('Wische auf', 'Swipe on') }}</th>
+            <th scope="col">{{ text('Mit Ball', 'With the ball') }}</th>
+            <th scope="col">{{ text('Ohne Ball', 'Without the ball') }}</th>
+          </tr></thead>
+          <tbody>
+            @for (swipe of swipes(); track swipe.start) {
+              <tr><th scope="row">{{ swipe.start }}</th><td>{{ swipe.title }}</td><td>{{ swipe.offBall }}</td></tr>
+            }
+          </tbody>
+        </table>
+        <p class="hint">{{ text('Bei Pass, Flanke und Schuss lädt die Kraft, solange der Finger nach dem Wischen liegen bleibt. Tippen ohne Wischen löst die Aktion auf dem Knopf aus.', 'Passes, crosses and shots keep charging while your finger stays down after the swipe. A tap without a swipe does what the button says.') }}</p>
+      }
+      <p class="hint">{{ text('Stick und Tasten liegen im Querformat direkt auf dem Spielfeld. Mit dem Pausenknopf oben im Bild erreichst du Kamera, Taktik und Wechsel.', 'In landscape, the stick and buttons overlay the pitch. The pause button at the top of the screen takes you to the camera, tactics and substitutions.') }}</p>
       <button type="button" class="btn btn--ghost" (click)="reset('touch')">{{ text('Touch zurücksetzen', 'Reset touch') }}</button>
     }
   }

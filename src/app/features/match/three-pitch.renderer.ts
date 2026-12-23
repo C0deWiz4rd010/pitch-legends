@@ -3,7 +3,7 @@ import { AURA_FROM, RARITY_DEFS, Rarity, atLeast } from '../../data/rarity';
 import * as THREE from 'three';
 import { ArcadeActor, ArcadeMatch, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, GOAL_HEIGHT, PITCH, applyPitch } from '../../core/services/arcade-match';
 import { resolveMatchKits, MatchKitSelection } from '../../core/kit-visuals';
-import { contrastRatio, contrastText, hash32 } from '../../core/visual-identity';
+import { contrastRatio, hash32 } from '../../core/visual-identity';
 import { HeroShot, ReplayShot, celebrationShot } from './replay-director';
 import { MatchRenderFrame, MatchRenderState, MatchSnapshot, PlayerRuntimeSnapshot } from '../../models/match.model';
 import { Player } from '../../models/player.model';
@@ -11,6 +11,9 @@ import { MATCH_TICK } from '../../core/football/match-types';
 import { RefereeRig } from './animation/referee';
 import { GpuTimer } from './gpu-timer';
 import { decideQuality } from './quality-policy';
+import { SAFE_TEAM_COLORS } from '../../core/hud-prefs';
+import { ULTIMATE_COST } from '../../core/rpg/signatures';
+import { DEFAULT_HUD_VIEW, HINTS_AREA, HudLayout, HudRect, HudView, HudViewOptions, LOW_STAMINA, MAP_PADDING, MAP_WIDTH, REPLAY_BAR, fitText, hudLayout, overlaps, reservedAreas } from './hud-layout';
 import { DEFAULT_GRAPHICS_PREFS, GraphicsPrefs } from '../../core/graphics-prefs';
 import { loadClipSet } from './animation/clip-store';
 import { createPlayerVisualIdentity } from '../../core/visual-identity';
@@ -51,6 +54,13 @@ export const CAMERA_PRESETS: Record<MatchCameraPreset, { pitch: number; fov: num
 };
 /** The HUD speaks the typeface of the menus (the display font of the design tokens). */
 export const HUD_FONT = "'Bahnschrift', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif";
+// The canvas cannot read CSS variables cheaply: these are the design tokens ink-950, text, text-dim, accent-2, warn and accent-4.
+const HUD_SOLID = '#07141b', HUD_TEXT = '#f3f6ec', HUD_DIM = '#b9ccc8', HUD_GOOD = '#93d9d0', HUD_WARN = '#ffab5e', HUD_FOCUS = '#cda4ff';
+const HUD_PANEL = 'rgba(7,20,27,.8)', HUD_OUTLINE = 'rgba(7,20,27,.85)', HUD_TRACK = 'rgba(185,204,200,.28)';
+const RESTART_LABELS: Record<'de' | 'en', Partial<Record<string, string>>> = {
+  de: { kickoff: 'Anstoß', freeKick: 'Freistoß', corner: 'Ecke', throwIn: 'Einwurf', goalKick: 'Abstoß', penalty: 'Elfmeter' },
+  en: { kickoff: 'Kick-off', freeKick: 'Free kick', corner: 'Corner', throwIn: 'Throw-in', goalKick: 'Goal kick', penalty: 'Penalty' },
+};
 const AURA_FLASH = new THREE.Color('#ffffff');
 const BALL_PANEL = '#1c3651';
 const BALL_BODY = '#fcfaf1';
@@ -140,7 +150,16 @@ export class ThreePitchRenderer {
   private readonly introPlayers: PlayerRuntimeSnapshot[] = [];
   private pitchMaterial: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial | null = null;
   private sunHeight = 75;
-  private minimap = true;
+  private hudView: HudViewOptions = DEFAULT_HUD_VIEW;
+  private layout: HudLayout | null = null;
+  /** Where the badges of team-mates at the edge are not drawn. */
+  private badgeObstacles: HudRect[] = [];
+  private tagObstacles: HudRect[] = [];
+  private layoutView: HudView = { width: 0, height: 0, pixelRatio: 1, touch: false, mapAspect: 0 };
+  private readonly coarsePointer = typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)') : null;
+  private readonly labelWidths = new Map<string, number>();
+  private cardName = { id: '', room: 0, text: '' };
+  private fonts = { tag: '', plate: '', mate: '', replay: '', number: '', name: '', position: '', restart: '' };
   private readonly cullFrustum = new THREE.Frustum();
   private readonly cullMatrix = new THREE.Matrix4();
   private readonly cullSphere = new THREE.Sphere(new THREE.Vector3(), 2.3);
@@ -190,7 +209,7 @@ export class ThreePitchRenderer {
   /** A broken ring under the team-mate the switch button would take next. */
   private readonly switchRing: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   /** Shirt number and position group per player, for the markers the HUD draws. */
-  private readonly hudInfo = new Map<string, { number: number; keeper: boolean }>();
+  private readonly hudInfo = new Map<string, { label: string; keeper: boolean }>();
   private readonly playerNames = new Map<string, string>();
   /** Where the four corners of the picture meet the grass (scene x and z), for the view outline on the minimap. */
   private readonly viewCorners = new Float32Array(8);
@@ -255,7 +274,7 @@ export class ThreePitchRenderer {
   private height = 720;
   private matchId = '';
   private kits: MatchKitSelection | null = null;
-  /** Minimap dots wear the shirts: fill is the shirt colour, the rim keeps dark kits readable on the dark panel. */
+  /** Minimap dots wear the shirts (or the safe colours): fill is the shirt colour, the rim keeps dark kits readable on the dark panel. */
   private mapDots = { home: { fill: '#73e4cf', rim: '#06120b', weight: 0.6 }, away: { fill: '#fc9b9f', rim: '#06120b', weight: 0.6 } };
   private time = 0;
   private goalTime = -100;
@@ -924,6 +943,7 @@ export class ThreePitchRenderer {
     this.hud.width = Math.round(Math.min(2400, Math.max(640, this.width * hudRatio)));
     this.hud.height = Math.round(this.hud.width * this.height / this.width);
     this.lastHud = -1;
+    this.layout = null;
     this.updateFrustum();
   }
 
@@ -1154,9 +1174,7 @@ export class ThreePitchRenderer {
       this.cameraInitialized=false;
       const kitOverride = this.cosmetics.kit ? { side: match.controlledSide, pattern: this.cosmetics.kit } : undefined;
       this.kits = resolveMatchKits(match.home, match.away, kitOverride);
-      // A shirt close to the panel colour gets a strong rim, every other one a hairline.
-      const dot = (shirt: string) => ({ fill: shirt, rim: contrastText(shirt), weight: contrastRatio(shirt, '#0a1a21') < 3 ? 1.2 : 0.6 });
-      this.mapDots = { home: dot(this.kits.home.shirt), away: dot(this.kits.away.shirt) };
+      this.updateMapDots();
       for (const model of this.models.values()) model.destroy();
       this.models.clear();
       this.marks.clear();
@@ -1193,6 +1211,14 @@ export class ThreePitchRenderer {
     }
   }
 
+  private updateMapDots(): void {
+    if (!this.kits) return;
+    const colors = this.hudView.safeColors ? SAFE_TEAM_COLORS : { home: this.kits.home.shirt, away: this.kits.away.shirt };
+    // A shirt close to the panel colour gets a strong rim, every other one a hairline.
+    const dot = (fill: string) => ({ fill, rim: contrastRatio(fill, HUD_SOLID) > contrastRatio(fill, HUD_TEXT) ? HUD_SOLID : HUD_TEXT, weight: contrastRatio(fill, HUD_SOLID) < 3 ? 1.2 : 0.6 });
+    this.mapDots = { home: dot(colors.home), away: dot(colors.away) };
+  }
+
   private ensurePlayerModel(match: ArcadeMatch, player: Player, side: 'home' | 'away'): void {
     if (this.models.has(player.id)) return;
     const kit = player.positionGroup === 'GK'
@@ -1203,8 +1229,8 @@ export class ThreePitchRenderer {
       { design: team.visuals.crest, shortName: team.shortName });
     if (side === match.controlledSide && this.cosmetics.cheer !== undefined) model.cheer = this.cosmetics.cheer;
     this.models.set(player.id, model);
-    this.hudInfo.set(player.id, { number: player.kitNumber, keeper: player.positionGroup === 'GK' });
-    this.playerNames.set(player.id, (player.lastName || player.firstName).toLocaleUpperCase());
+    this.hudInfo.set(player.id, { label: String(player.kitNumber), keeper: player.positionGroup === 'GK' });
+    this.playerNames.set(player.id, player.lastName || player.firstName);
     model.mesh.visible = false;
     this.scene.add(model.mesh);
     const rarity = dnaOf(player).rarity;
@@ -1585,34 +1611,87 @@ export class ThreePitchRenderer {
     if (done) this.netHit = null;
   }
 
-  /** Name and stamina above the player you control. */
-  private drawPlayerTag(ctx: CanvasRenderingContext2D, match: ArcadeMatch, state: VisualState, w: number, h: number, s: number): void {
-    const model = this.models.get(state.controlledPlayerId);
-    const actor = match.actors.find(candidate => candidate.player.id === state.controlledPlayerId);
-    if (!model || !actor || !model.mesh.visible) return;
+  /** The layout in CSS pixels; computed again only when the picture, the pointer, the pitch or the options change. */
+  private layoutHud(): HudLayout {
+    const touch = this.coarsePointer?.matches ?? false, aspect = FIELD_WIDTH / FIELD_LENGTH;
+    if (!this.layout || this.layoutView.touch !== touch || this.layoutView.mapAspect !== aspect) {
+      this.layoutView = { width: this.width, height: this.height, pixelRatio: this.hud.width / this.width, touch, mapAspect: aspect };
+      this.layout = hudLayout(this.layoutView, this.hudView);
+      // The key hints (second area) are not there on touch, and badges sit above them with a mouse.
+      const { card, map } = this.layout;
+      const reserved = reservedAreas(this.layoutView, this.hudView.scale), panels = map ? [card, map] : [card];
+      this.badgeObstacles = [...panels, ...reserved.filter((_, index) => index !== 1)];
+      this.tagObstacles = [...panels, reserved[0]];
+      this.labelWidths.clear();
+      const u = this.layout.unit, font = (weight: number, size: number) => `${weight} ${size}px ${HUD_FONT}`;
+      this.fonts = {
+        tag: font(700, Math.max(12, 12 * u)), plate: font(600, Math.max(12, 11 * u)), mate: font(700, 11 * Math.max(1, u)), replay: font(700, Math.max(13, 15 * u)),
+        number: font(700, Math.max(13, 18 * u)), name: font(600, Math.max(13, 15 * u)), position: font(600, Math.max(12, 12 * u)), restart: font(600, Math.max(13, 14 * u)),
+      };
+    }
+    return this.layout;
+  }
+
+  /** Width of a text in the font that is set, measured once per layout. Every text is only ever drawn in one font. */
+  private textWidth(ctx: CanvasRenderingContext2D, text: string): number {
+    let width = this.labelWidths.get(text);
+    if (width === undefined) this.labelWidths.set(text, width = ctx.measureText(text).width);
+    return width;
+  }
+
+  private panel(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, radius: number): void {
+    ctx.fillStyle = this.hudView.highContrast ? HUD_SOLID : HUD_PANEL;
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, radius); ctx.fill();
+    if (!this.hudView.highContrast) return;
+    ctx.strokeStyle = HUD_TEXT; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+
+  /** Stamina: a notch marks where he slows down; below it the bar changes colour and gets a warning triangle at its end. */
+  private staminaBar(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, stamina: number): void {
+    const low = stamina < LOW_STAMINA, sign = h * 2.4, length = low ? w - sign - h * 0.8 : w;
+    ctx.fillStyle = HUD_TRACK; ctx.fillRect(x, y, length, h);
+    ctx.fillStyle = low ? HUD_WARN : HUD_GOOD; ctx.fillRect(x, y, length * Math.max(0, Math.min(1, stamina / 100)), h);
+    ctx.fillStyle = HUD_TEXT; ctx.fillRect(x + length * LOW_STAMINA / 100, y - h * 0.3, Math.max(1, h * 0.3), h * 1.6);
+    if (!low) return;
+    const left = x + w - sign, top = y + h / 2 - sign / 2;
+    ctx.fillStyle = HUD_WARN;
+    ctx.beginPath(); ctx.moveTo(left + sign / 2, top); ctx.lineTo(left + sign, top + sign); ctx.lineTo(left, top + sign); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = HUD_SOLID;
+    ctx.fillRect(left + sign * 0.44, top + sign * 0.36, sign * 0.12, sign * 0.32);
+    ctx.fillRect(left + sign * 0.44, top + sign * 0.76, sign * 0.12, sign * 0.12);
+  }
+
+  /** Name of the controlled player above his head, with a short stamina bar. */
+  private drawPlayerTag(ctx: CanvasRenderingContext2D, actor: ArcadeActor, w: number, h: number, s: number): void {
+    const model = this.models.get(actor.player.id);
+    if (!model || !model.mesh.visible) return;
     this.tagPoint.set(model.mesh.position.x, model.recipe.height + 0.42, model.mesh.position.z).project(this.camera);
     if (this.tagPoint.z > 1 || Math.abs(this.tagPoint.x) > 1.1 || Math.abs(this.tagPoint.y) > 1.1) return;
     const x = (this.tagPoint.x * 0.5 + 0.5) * w, y = (-this.tagPoint.y * 0.5 + 0.5) * h;
-    const stamina = Math.max(0, Math.min(1, actor.stamina / 100));
+    const name = this.playerNames.get(actor.player.id) ?? '', contrast = this.hudView.highContrast;
+    ctx.font = this.fonts.tag;
+    // Under a translucent panel the name would mix with the text there.
+    const half = Math.max(this.textWidth(ctx, name), 48 * s) / 2, top = y - 7 * s - Math.max(12, 12 * s);
+    const tag = { x: x - half, y: top, w: 2 * half, h: y + 5 * s - top };
+    if (this.tagObstacles.some(area => overlaps(tag, area))) return;
     ctx.textAlign = 'center';
-    ctx.font = `700 ${11 * s}px ${HUD_FONT}`;
-    ctx.lineWidth = 3 * s;
-    ctx.strokeStyle = 'rgba(5,15,22,.85)';
-    ctx.strokeText((actor.player.lastName || actor.player.firstName).toUpperCase(), x, y - 7 * s);
-    ctx.fillStyle = '#f5f6e9';
-    ctx.fillText((actor.player.lastName || actor.player.firstName).toUpperCase(), x, y - 7 * s);
-    const width = 44 * s, height = 4 * s;
-    ctx.fillStyle = 'rgba(5,15,22,.78)';
-    ctx.fillRect(x - width / 2 - s, y - s, width + 2 * s, height + 2 * s);
-    ctx.fillStyle = stamina > 0.5 ? '#7be08a' : stamina > 0.25 ? '#ffd166' : '#ff6b6b';
-    ctx.fillRect(x - width / 2, y, width * stamina, height);
+    ctx.lineWidth = (contrast ? 5 : 3) * s;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = contrast ? HUD_SOLID : HUD_OUTLINE;
+    ctx.strokeText(name, x, y - 7 * s);
+    ctx.fillStyle = HUD_TEXT;
+    ctx.fillText(name, x, y - 7 * s);
     ctx.textAlign = 'left';
+    const width = 46 * s, height = 4 * s;
+    ctx.fillStyle = contrast ? HUD_SOLID : HUD_OUTLINE;
+    ctx.fillRect(x - width / 2 - s, y - s, width + 2 * s, height + 2 * s);
+    this.staminaBar(ctx, x - width / 2, y, width, height, actor.stamina);
   }
 
   /** Walk-on: number and name of every player who stands in the line, in his team's colours, above his head. */
   private drawNamePlates(ctx: CanvasRenderingContext2D, state: VisualState, w: number, h: number, s: number): void {
     ctx.textBaseline = 'middle';
-    ctx.font = `600 ${11 * s}px ${HUD_FONT}`;
+    ctx.font = this.fonts.plate;
     for (const player of state.players) {
       const model = this.models.get(player.id), info = this.hudInfo.get(player.id);
       if (!model || !info || !player.active || player.action !== 'idle') continue;
@@ -1623,28 +1702,28 @@ export class ThreePitchRenderer {
       if (distance > 16) continue;
       const x = (this.tagPoint.x * 0.5 + 0.5) * w, y = (-this.tagPoint.y * 0.5 + 0.5) * h;
       const dot = this.mapDots[player.side], name = this.playerNames.get(player.id) ?? '';
-      const number = String(info.number), numberWidth = ctx.measureText(number).width + 10 * s, width = numberWidth + ctx.measureText(name).width + 14 * s, height = 19 * s;
+      const numberWidth = ctx.measureText(info.label).width + 10 * s, width = numberWidth + ctx.measureText(name).width + 14 * s, height = 20 * s;
       ctx.globalAlpha = Math.min(1, (16 - distance) / 4);
-      ctx.fillStyle = 'rgba(7,20,27,.86)';
-      ctx.beginPath(); ctx.roundRect(x - width / 2, y - height, width, height, 4 * s); ctx.fill();
+      this.panel(ctx, x - width / 2, y - height, width, height, 4 * s);
       ctx.fillStyle = dot.fill;
       ctx.beginPath(); ctx.roundRect(x - width / 2, y - height, numberWidth, height, [4 * s, 0, 0, 4 * s]); ctx.fill();
       ctx.textAlign = 'center';
       ctx.fillStyle = dot.rim;
-      ctx.fillText(number, x - width / 2 + numberWidth / 2, y - height / 2 + 0.5 * s);
+      ctx.fillText(info.label, x - width / 2 + numberWidth / 2, y - height / 2 + 0.5 * s);
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#f5f6e9';
+      ctx.fillStyle = HUD_TEXT;
       ctx.fillText(name, x - width / 2 + numberWidth + 7 * s, y - height / 2 + 0.5 * s);
     }
     ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
   /** Team-mates near the ball but outside the picture get a badge with their number at the edge, pointing towards them. */
-  private drawMateArrows(ctx: CanvasRenderingContext2D, match: ArcadeMatch, state: VisualState, w: number, h: number, s: number, bottomInset: number): void {
+  private drawMateArrows(ctx: CanvasRenderingContext2D, match: ArcadeMatch, state: VisualState, w: number, h: number, s: number): void {
     const dot = this.mapDots[match.controlledSide];
     const ballX = state.ball.x, ballY = state.ball.y, margin = 22 * s;
+    const hintsTop = h - HINTS_AREA.bottom - HINTS_AREA.h * Math.max(1, this.hudView.scale);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.font = `700 ${10 * s}px ${HUD_FONT}`;
+    ctx.font = this.fonts.mate;
     for (const player of state.players) {
       if (!player.active || player.side !== match.controlledSide || player.id === state.controlledPlayerId) continue;
       const info = this.hudInfo.get(player.id);
@@ -1654,8 +1733,13 @@ export class ThreePitchRenderer {
       const edge = edgeMarker(this.tagPoint.x, this.tagPoint.y, this.tagPoint.z > 1);
       if (!edge) continue;
       const x = Math.min(w - margin, Math.max(margin, (edge.x * 0.5 + 0.5) * w));
-      const y = Math.min(h - margin - bottomInset, Math.max(margin, (-edge.y * 0.5 + 0.5) * h));
-      ctx.globalAlpha = 0.95 - 0.5 * gap / MATE_ARROW_RANGE;
+      // Above the key hints at the bottom centre.
+      const floor = !this.layoutView.touch && Math.abs(x - w / 2) < HINTS_AREA.w / 2 + margin ? hintsTop : h;
+      const y = Math.min(floor - margin, Math.max(margin, (-edge.y * 0.5 + 0.5) * h));
+      // A badge half under a panel or a thumb button only adds clutter.
+      const badge = { x: x - 10 * s, y: y - 10 * s, w: 20 * s, h: 20 * s };
+      if (this.badgeObstacles.some(area => overlaps(badge, area))) continue;
+      ctx.globalAlpha = this.hudView.highContrast ? 1 : 0.95 - 0.5 * gap / MATE_ARROW_RANGE;
       // The pointer: a small triangle outside the badge, towards the player.
       const cos = Math.cos(edge.angle), sin = -Math.sin(edge.angle), r = 9 * s;
       ctx.fillStyle = dot.rim;
@@ -1668,105 +1752,170 @@ export class ThreePitchRenderer {
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = dot.rim; ctx.lineWidth = 1.4 * s; ctx.stroke();
       ctx.fillStyle = dot.rim;
-      ctx.fillText(String(info.number), x, y + 0.5 * s);
+      ctx.fillText(info.label, x, y + 0.5 * s);
     }
     ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
+  private drawMinimap(ctx: CanvasRenderingContext2D, state: VisualState, map: HudRect, u: number): void {
+    // On a small phone the map is drawn smaller than the rest; its contents shrink with it.
+    const inner = map.w / (1 + 2 * MAP_PADDING / MAP_WIDTH), pad = (map.w - inner) / 2, s = Math.min(u, inner / MAP_WIDTH);
+    const x0 = map.x + pad, y0 = map.y + pad, mapW = inner, mapH = map.h - 2 * pad;
+    const { safeColors, highContrast } = this.hudView;
+    const forward = state.attackDirection > 0;
+    this.panel(ctx, map.x, map.y, map.w, map.h, 6 * s);
+
+    ctx.save();
+    ctx.beginPath(); ctx.rect(x0, y0, mapW, mapH); ctx.clip();
+    // What the camera sees, as a lighter patch under the players.
+    const view = groundView(this.camera, this.viewCorners);
+    ctx.beginPath();
+    for (let corner = 0; corner < 4; corner++) {
+      const x = x0 + (view[corner * 2] + FIELD_LENGTH / 2) / FIELD_LENGTH * mapW, y = y0 + (view[corner * 2 + 1] + FIELD_WIDTH / 2) / FIELD_WIDTH * mapH;
+      if (corner) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(243,246,236,.1)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(243,246,236,.35)'; ctx.lineWidth = s; ctx.stroke();
+    ctx.restore();
+
+    ctx.strokeStyle = highContrast ? 'rgba(243,246,236,.75)' : 'rgba(243,246,236,.3)'; ctx.lineWidth = s;
+    ctx.beginPath();
+    ctx.rect(x0, y0, mapW, mapH);
+    ctx.moveTo(x0 + mapW / 2, y0); ctx.lineTo(x0 + mapW / 2, y0 + mapH);
+    const circle = 9.15 / FIELD_LENGTH * mapW;
+    ctx.moveTo(x0 + mapW / 2 + circle, y0 + mapH / 2); ctx.arc(x0 + mapW / 2, y0 + mapH / 2, circle, 0, Math.PI * 2);
+    ctx.stroke();
+
+    let own: PlayerRuntimeSnapshot | null = null;
+    for (const p of state.players) {
+      if (!p.active) continue;
+      if (p.id === state.controlledPlayerId) { own = p; continue; }
+      this.mapPlayer(ctx, p.side, x0 + (forward ? p.x : FIELD_LENGTH - p.x) / FIELD_LENGTH * mapW, y0 + p.y / FIELD_WIDTH * mapH, 2.7 * s, safeColors, highContrast);
+    }
+    if (own) {
+      const x = x0 + (forward ? own.x : FIELD_LENGTH - own.x) / FIELD_LENGTH * mapW, y = y0 + own.y / FIELD_WIDTH * mapH;
+      // A chalk ring with a dark edge around the controlled player, readable on both shirts and on the pitch.
+      ctx.beginPath(); ctx.arc(x, y, 6 * s, 0, Math.PI * 2);
+      ctx.strokeStyle = HUD_SOLID; ctx.lineWidth = 3.4 * s; ctx.stroke();
+      ctx.strokeStyle = HUD_TEXT; ctx.lineWidth = 1.7 * s; ctx.stroke();
+      this.mapPlayer(ctx, own.side, x, y, 3.2 * s, safeColors, highContrast);
+    }
+    // The ball comes last, so nobody covers it.
+    ctx.beginPath();
+    ctx.arc(x0 + (forward ? state.ball.x : FIELD_LENGTH - state.ball.x) / FIELD_LENGTH * mapW, y0 + state.ball.y / FIELD_WIDTH * mapH, 2.2 * s, 0, Math.PI * 2);
+    ctx.strokeStyle = HUD_SOLID; ctx.lineWidth = 2.2 * s; ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.fill();
+  }
+
+  /** One player on the map: a dot, or with safe colours a circle for the home side and a diamond for the away side. */
+  private mapPlayer(ctx: CanvasRenderingContext2D, side: 'home' | 'away', x: number, y: number, r: number, safe: boolean, contrast: boolean): void {
+    const dot = this.mapDots[side];
+    ctx.beginPath();
+    if (safe && side === 'away') {
+      const d = r * 1.4;
+      ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath();
+    } else ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = dot.fill; ctx.fill();
+    // A shirt close to the panel colour needs a full rim, every other one a faint line.
+    ctx.strokeStyle = dot.rim; ctx.lineWidth = r * (dot.weight > 1 ? 0.45 : 0.25);
+    ctx.globalAlpha = contrast || dot.weight > 1 ? 1 : 0.6;
+    ctx.stroke(); ctx.globalAlpha = 1;
+  }
+
+  /** Bottom left: number in the shirt colour, name, position, stamina and, with a Mythic player on the side, the focus meter. */
+  private drawPlayerCard(ctx: CanvasRenderingContext2D, match: ArcadeMatch, state: VisualState, actor: ArcadeActor, card: HudRect, u: number): void {
+    const { player, side } = actor, { x, y, w, h } = card, dot = this.mapDots[side];
+    const badge = 38 * u, left = x + badge + 10 * u, right = x + w - 10 * u, radius = 6 * u;
+    this.panel(ctx, x, y, w, h, radius);
+    ctx.fillStyle = dot.fill;
+    ctx.beginPath(); ctx.roundRect(x, y, badge, h, [radius, 0, 0, radius]); ctx.fill();
+    ctx.textBaseline = 'middle'; ctx.textAlign = 'center';
+    ctx.font = this.fonts.number; ctx.fillStyle = dot.rim;
+    ctx.fillText(this.hudInfo.get(player.id)?.label ?? '', x + badge / 2, y + h / 2 + 0.5 * u);
+    ctx.textAlign = 'right';
+    ctx.font = this.fonts.position; ctx.fillStyle = this.hudView.highContrast ? HUD_TEXT : HUD_DIM;
+    ctx.fillText(player.position, right, y + 18 * u);
+    const room = right - left - this.textWidth(ctx, player.position) - 6 * u;
+    ctx.textAlign = 'left';
+    ctx.font = this.fonts.name; ctx.fillStyle = HUD_TEXT;
+    if (this.cardName.id !== player.id || this.cardName.room !== room) {
+      this.cardName = { id: player.id, room, text: fitText(this.playerNames.get(player.id) ?? '', room, text => ctx.measureText(text).width) };
+    }
+    ctx.fillText(this.cardName.text, left, y + 18 * u);
+    ctx.textBaseline = 'alphabetic';
+
+    let fitness = 100;
+    for (const p of state.players) if (p.id === player.id) { fitness = p.fitness; break; }
+    const ultimate = match.hasUltimate(side);
+    this.staminaBar(ctx, left, y + (ultimate ? 32 : 35) * u, right - left, 5 * u, fitness);
+    if (!ultimate) return;
+    const share = Math.max(0, Math.min(1, match.focus[side] / ULTIMATE_COST)), top = y + 44 * u, bar = 3 * u, ready = share >= 1;
+    const length = ready ? right - left - 12 * u : right - left;
+    ctx.fillStyle = HUD_TRACK; ctx.fillRect(left, top, length, bar);
+    ctx.fillStyle = HUD_FOCUS; ctx.fillRect(left, top, length * share, bar);
+    if (!ready) return;
+    // Full: the diamond of the signatures says that the ultimate is ready.
+    const cx = right - 4.5 * u, cy = top + bar / 2, d = 4.5 * u;
+    ctx.beginPath(); ctx.moveTo(cx, cy - d); ctx.lineTo(cx + d, cy); ctx.lineTo(cx, cy + d); ctx.lineTo(cx - d, cy); ctx.closePath(); ctx.fill();
   }
 
   private drawHud(match: ArcadeMatch, state: VisualState, replay: boolean): void {
     const ctx = this.hudContext;
     if (!ctx) return;
-    const w = this.hud.width, h = this.hud.height;
-    ctx.clearRect(0, 0, w, h);
-    // Layout scale from the CSS width, times the canvas-to-CSS pixel ratio.
-    const s = Math.max(0.72, Math.min(1.1, this.width / 1000)) * (w / this.width);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.hud.width, this.hud.height);
+    if (this.hudView.quiet) return;
+    // Everything below is drawn in CSS pixels.
+    const w = this.width, h = this.height, ratio = this.hud.width / w;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    const layout = this.layoutHud(), s = layout.unit;
     // The walk-on shows the name plates and nothing of the match HUD.
     if (this.intro) { this.drawNamePlates(ctx, state, w, h, s); return; }
-    const touch = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
-    const bottomInset = touch ? 0 : 55;
-    const mapW = 150 * s, mapH = mapW * FIELD_WIDTH / FIELD_LENGTH;
-    // The minimap sits in a corner, clear of the action: bottom right with a mouse, top right where thumbs cover the bottom.
-    const css = w / this.width;
-    const mapX = w - mapW - 22 * s, mapY = touch ? 46 * css + 9 * s : h - mapH - 20 * s - (bottomInset + 40) * css;
-    if (this.minimap && !(replay && !this.celebration)) {
-    ctx.fillStyle = 'rgba(9,26,33,.67)';
-    ctx.beginPath(); ctx.roundRect(mapX - 9 * s, mapY - 9 * s, mapW + 18 * s, mapH + 18 * s, 6 * s); ctx.fill();
-    ctx.strokeStyle = 'rgba(223,240,225,.36)'; ctx.lineWidth = s;
-    ctx.strokeRect(mapX, mapY, mapW, mapH);
-    ctx.beginPath(); ctx.moveTo(mapX + mapW / 2, mapY); ctx.lineTo(mapX + mapW / 2, mapY + mapH); ctx.stroke();
-    ctx.beginPath(); ctx.arc(mapX + mapW / 2, mapY + mapH / 2, 9.15 / FIELD_LENGTH * mapW, 0, Math.PI * 2); ctx.stroke();
-    for (const p of state.players) {
-      if (!p.active) continue;
-      const x = mapX + (state.attackDirection > 0 ? p.x : FIELD_LENGTH - p.x) / FIELD_LENGTH * mapW;
-      const y = mapY + p.y / FIELD_WIDTH * mapH;
-      const dot = this.mapDots[p.side], selected = p.id === state.controlledPlayerId;
-      ctx.fillStyle = dot.fill;
-      ctx.beginPath(); ctx.arc(x, y, (selected ? 3.4 : 2.5) * s, 0, Math.PI * 2); ctx.fill();
-      // The controlled player keeps his gold marker as a ring around the shirt colour.
-      ctx.strokeStyle = selected ? '#ffe36e' : dot.rim; ctx.lineWidth = (selected ? 1.6 : dot.weight) * s; ctx.globalAlpha = selected || dot.weight > 1 ? 1 : 0.6;
-      ctx.stroke(); ctx.globalAlpha = 1;
-    }
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(mapX + (state.attackDirection > 0 ? state.ball.x : FIELD_LENGTH - state.ball.x) / FIELD_LENGTH * mapW, mapY + state.ball.y / FIELD_WIDTH * mapH, 2.4 * s, 0, Math.PI * 2); ctx.fill();
-    // What the camera sees, as an outline on the map.
-    const view = groundView(this.camera, this.viewCorners);
-    ctx.save();
-    ctx.beginPath(); ctx.rect(mapX, mapY, mapW, mapH); ctx.clip();
-    ctx.beginPath();
-    for (let corner = 0; corner < 4; corner++) {
-      const x = mapX + (view[corner * 2] + FIELD_LENGTH / 2) / FIELD_LENGTH * mapW, y = mapY + (view[corner * 2 + 1] + FIELD_WIDTH / 2) / FIELD_WIDTH * mapH;
-      if (corner) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-    }
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(255,255,255,.07)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = s; ctx.stroke();
-    ctx.restore();
-    }
-    if (!replay && !this.celebration && match.config.controllerMode === 'human') this.drawMateArrows(ctx, match, state, w, h, s, bottomInset);
-    const selected = match.actors.find(actor => actor.player.id === state.controlledPlayerId);
-    if (selected) {
-      const left = 18 * s, bottom = touch ? 98 * s : h - 25 * s - bottomInset;
-      const label = `${selected.player.kitNumber}  ${selected.player.lastName.toLocaleUpperCase()}`;
-      ctx.font = `600 ${14 * s}px ${HUD_FONT}`;
-      const labelWidth = Math.max(148 * s, ctx.measureText(label).width + 27 * s);
-      ctx.fillStyle = 'rgba(9,26,33,.77)'; ctx.beginPath(); ctx.roundRect(left, bottom - 37 * s, labelWidth, 51 * s, 5 * s); ctx.fill();
-      ctx.fillStyle = '#ffe477'; ctx.fillRect(left, bottom - 36 * s, 3 * s, 49 * s);
-      ctx.fillStyle = '#f5f6e9'; ctx.fillText(label, left + 12 * s, bottom - 14 * s);
-      ctx.fillStyle = '#354c50'; ctx.fillRect(left + 12 * s, bottom - 3 * s, labelWidth - 24 * s, 3 * s);
-      const fitness = state.players.find(p => p.id === state.controlledPlayerId)?.fitness ?? 100;
-      ctx.fillStyle = fitness > 45 ? '#66dbc0' : '#f0b767'; ctx.fillRect(left + 12 * s, bottom - 3 * s, (labelWidth - 24 * s) * fitness / 100, 3 * s);
-    }
-    if (this.minimap && !replay && !this.celebration) this.drawPlayerTag(ctx, match, state, w, h, s);
+    const english = typeof document !== 'undefined' && document.documentElement.lang === 'en';
     if (replay && !this.celebration) {
-      // Cinema bars mark the replay unmistakably.
-      const bar = h * 0.075;
+      // Cinema bars mark the replay unmistakably; map and player card belong to the live picture.
+      const bar = h * REPLAY_BAR, { x, y } = layout.replay;
       ctx.fillStyle = 'rgba(0,0,0,.82)';
       ctx.fillRect(0, 0, w, bar); ctx.fillRect(0, h - bar, w, bar);
-      ctx.font = `700 ${15 * s}px ${HUD_FONT}`; ctx.fillStyle = '#ffde7b';
-      ctx.fillText('●  REPLAY', 22 * s, bar + 24 * s);
+      ctx.fillStyle = HUD_WARN;
+      ctx.beginPath(); ctx.arc(x + 5 * s, y - 5 * s, 4.5 * s, 0, Math.PI * 2); ctx.fill();
+      ctx.font = this.fonts.replay; ctx.fillStyle = HUD_TEXT;
+      ctx.lineWidth = 3 * s; ctx.lineJoin = 'round'; ctx.strokeStyle = HUD_OUTLINE;
+      const label = english ? 'Replay' : 'Wiederholung';
+      ctx.strokeText(label, x + 16 * s, y); ctx.fillText(label, x + 16 * s, y);
+      return;
     }
-    if (!replay && match.rule.phase !== 'playing' && match.rule.phase !== 'advantage') {
-      const english = typeof document !== 'undefined' && document.documentElement.lang === 'en';
-      const names: Record<string, string> = english
-        ? { kickoff: 'KICK-OFF', freeKick: 'FREE KICK', corner: 'CORNER', throwIn: 'THROW-IN', goalKick: 'GOAL KICK', penalty: 'PENALTY' }
-        : { kickoff: 'ANSTOSS', freeKick: 'FREISTOSS', corner: 'ECKBALL', throwIn: 'EINWURF', goalKick: 'ABSTOSS', penalty: 'ELFMETER' };
-      const label = names[match.rule.phase];
-      if (label) {
-        ctx.font = `600 ${13 * s}px ${HUD_FONT}`; ctx.textAlign = 'center';
-        const top = touch ? 48 : 122;
-        ctx.fillStyle = 'rgba(9,26,33,.72)'; ctx.beginPath(); ctx.roundRect(w / 2 - 94 * s, top, 188 * s, 31 * s, 5 * s); ctx.fill();
-        ctx.fillStyle = '#f5efcf'; ctx.fillText(label, w / 2, top + 21 * s); ctx.textAlign = 'left';
-      }
+    let selected: ArcadeActor | null = null;
+    for (const actor of match.actors) if (actor.player.id === state.controlledPlayerId) { selected = actor; break; }
+    // The panels come after the marks on the pitch, so they stay readable.
+    if (!replay) {
+      if (match.config.controllerMode === 'human') this.drawMateArrows(ctx, match, state, w, h, Math.max(1, s));
+      if (selected) this.drawPlayerTag(ctx, selected, w, h, s);
+    }
+    if (layout.map) this.drawMinimap(ctx, state, layout.map, s);
+    if (selected) this.drawPlayerCard(ctx, match, state, selected, layout.card, s);
+    const label = replay ? undefined : (english ? RESTART_LABELS.en : RESTART_LABELS.de)[match.rule.phase];
+    if (label) {
+      const { x, y, w: room, h: height } = layout.restart;
+      ctx.font = this.fonts.restart;
+      const width = Math.min(room, this.textWidth(ctx, label) + 28 * s);
+      this.panel(ctx, x + (room - width) / 2, y, width, height, 6 * s);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = HUD_TEXT; ctx.fillText(label, x + room / 2, y + height / 2 + 0.5 * s);
+      ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
     }
   }
 
   private drawRecoveryMessage(): void {
     const ctx = this.hudContext;
     if (!ctx) return;
-    ctx.clearRect(0, 0, this.hud.width, this.hud.height);
-    ctx.fillStyle = 'rgba(8,22,33,.85)'; ctx.fillRect(0, 0, this.hud.width, this.hud.height);
-    ctx.fillStyle = '#fff1c9'; ctx.textAlign = 'center'; ctx.font = '600 20px system-ui';
-    ctx.fillText(document.documentElement.lang === 'en' ? 'Restoring graphics …' : 'Grafik wird wiederhergestellt …', this.hud.width / 2, this.hud.height / 2);
+    const ratio = this.hud.width / this.width;
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, this.width, this.height);
+    ctx.fillStyle = 'rgba(7,20,27,.88)'; ctx.fillRect(0, 0, this.width, this.height);
+    ctx.fillStyle = HUD_TEXT; ctx.textAlign = 'center'; ctx.font = `600 20px ${HUD_FONT}`;
+    ctx.fillText(document.documentElement.lang === 'en' ? 'Restoring graphics …' : 'Grafik wird wiederhergestellt …', this.width / 2, this.height / 2);
     ctx.textAlign = 'left';
   }
 
@@ -1791,9 +1940,16 @@ export class ThreePitchRenderer {
     });
   }
 
-  setMinimap(visible: boolean): void {
-    this.minimap = visible;
+  /** Size, colours and minimap corner of the HUD; `quiet` clears it while a menu lies over the match. */
+  setHud(options: HudViewOptions): void {
+    this.hudView = { ...options };
+    this.layout = null;
+    this.updateMapDots();
     this.lastHud = -1;
+    if (this.contextLost) { this.drawRecoveryMessage(); return; }
+    if (!options.quiet) return;
+    this.hudContext?.setTransform(1, 0, 0, 1, 0, 0);
+    this.hudContext?.clearRect(0, 0, this.hud.width, this.hud.height);
   }
 
   /** One step down after a stalled frame burst instead of dropping straight to the lowest profile. */

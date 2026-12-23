@@ -4,6 +4,9 @@
   --face-height: calc(clamp(42px, 11.5dvh, 58px) * var(--touch-scale, 1));
   --utility-width: calc(clamp(45px, 12dvh, 60px) * var(--touch-scale, 1));
   --utility-height: calc(clamp(32px, 8.5dvh, 44px) * var(--touch-scale, 1));
+  // One unit of the thumb arc: grows with the screen, but the arc never reaches the top row or the middle of the pitch.
+  --u: min(calc(clamp(3.58px, 1dvh, 4.6px) * var(--touch-scale, 1)),
+    calc((100dvh - 58px - min(var(--touch-lift, 0px), 27dvh)) / 53.2), calc((50vw - 30px) / 58.6));
   display: block;
   pointer-events: none;
 }
@@ -64,6 +67,54 @@ button[data-tone='blue'] { --tone: #9adfff; }
 button[data-tone='yellow'] { --tone: #ffdf81; }
 button[data-tone='purple'] { --tone: #dab9ff; }
 button[data-action='ultimate'] { grid-column: span 2; }
+
+// Gesture layout: round buttons on an arc around the right thumb. Centres and sizes in --u, measured from the outer bottom corner.
+.arc { display: block; position: relative; flex: none; width: calc(var(--u) * 58.6); height: calc(var(--u) * 39.4); }
+.arc button {
+  --d: 12.3;
+  position: absolute;
+  right: calc((var(--x) - var(--d) / 2) * var(--u));
+  bottom: calc((var(--y) - var(--d) / 2) * var(--u));
+  display: grid;
+  place-content: center;
+  place-items: center;
+  width: calc(var(--d) * var(--u));
+  height: calc(var(--d) * var(--u));
+  padding: 0;
+  border-width: 2px;
+  border-radius: 50%;
+  font: 600 max(10px, calc(var(--u) * 2.75))/1.05 var(--font-body);
+}
+:host(.left-handed) .arc button { right: auto; left: calc((var(--x) - var(--d) / 2) * var(--u)); }
+.arc button[data-size='large'] { --d: 19.5; font-size: max(10px, calc(var(--u) * 3.7)); }
+.arc button[data-size='medium'] { --d: 14.9; font-size: max(10px, calc(var(--u) * 3.3)); }
+.arc button[data-action='pass'] { --x: 31.5; --y: 9.75; }
+.arc button[data-action='shoot'] { --x: 9.9; --y: 14; }
+.arc button[data-action='sprint'] { --x: 51; --y: 7.6; }
+.arc button[data-action='skill'] { --x: 30.5; --y: 29; }
+.arc button[data-action='switch'] { --x: 13; --y: 32.5; }
+.arc button[data-action='jockey'] { --x: 48.5; --y: 24; }
+.arc button[data-action='ultimate'] { --x: 24; --y: 47; }
+.label { max-width: 92%; text-align: center; pointer-events: none; }
+// Long words between two arrows or on a small button stay inside the ring.
+button:has(.arrow[data-side='left']) .label { font-size: .92em; }
+.arc button[data-size='small'] .label { max-width: 112%; scale: .9 1; }
+.arrow {
+  position: absolute;
+  width: calc(var(--u) * 1.5);
+  height: calc(var(--u) * 1.5);
+  border: solid currentColor;
+  border-width: 2px 0 0 2px;
+  opacity: .85;
+  pointer-events: none;
+}
+.arrow[data-side='up'] { top: 9%; left: 50%; transform: translateX(-50%) rotate(45deg); }
+.arrow[data-side='left'] { top: 50%; left: 1%; transform: translateY(-50%) rotate(-45deg); }
+.arrow[data-side='right'] { top: 50%; right: 1%; transform: translateY(-50%) rotate(135deg); }
+
+:host(.high-contrast) button, :host(.high-contrast) .touch-stick { border-color: var(--text); opacity: 1; }
+:host(.high-contrast) button { background: var(--ink-950); }
+
 button:active, .touch-stick:active { opacity: 1; }
 button:active { background: color-mix(in srgb, var(--tone) 62%, #192f39); color: #091d1c; }
 button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
@@ -75,8 +126,10 @@ button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   --face-height: calc(33px * var(--preview-scale));
   --utility-width: calc(40px * var(--preview-scale));
   --utility-height: calc(23px * var(--preview-scale));
+  --u: calc(2.9px * var(--preview-scale));
 }
-:host(.preview) button { padding-inline: 0; font-size: 10px; }
+:host(.preview) .action-group button { padding-inline: 0; font-size: 10px; }
+:host(.preview) .arc button[data-size='small'] .label { scale: .74 1; }
 
 @media (max-height: 360px) {
   :host(:not(.preview)) { --stick-size: calc(71px * var(--touch-scale, 1)); }

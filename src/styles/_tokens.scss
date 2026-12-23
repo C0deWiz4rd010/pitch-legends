@@ -69,6 +69,9 @@
   --sidebar-w: 216px;
   --topbar-h: 64px;
   --maxw: 1380px;
+  --focus-width: 2px;
+  /** Menu text size of this device; set on the body by the app shell. */
+  --text-scale: 1;
   --t-fast: 120ms ease-out;
   --t-med: 200ms ease-out;
 }

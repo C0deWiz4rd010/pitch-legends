@@ -41,10 +41,17 @@ test('career football uses the shared 3D renderer and all 22 active players', { 
   expect(Math.abs(layout.scoreCenter-layout.center)).toBeLessThan(2);
   expect(layout.pitchWidth).toBe(layout.width);
   expect(layout.pitchHeight).toBe(layout.height);
-  await page.getByRole('button',{name:'KAMERA · ARCADE'}).click();
-  await expect(page.getByRole('button',{name:'KAMERA · TV'})).toBeVisible();
-  await page.getByRole('button',{name:'KAMERA · TV'}).click();
-  await page.getByRole('button',{name:'KAMERA · TAKTIK'}).click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('tab',{name:'Kamera'}).click();
+  const cameras = page.getByRole('group',{name:'Kamera'});
+  await expect(cameras.getByRole('button',{name:/^Arcade/})).toHaveAttribute('aria-pressed','true');
+  for (const view of [/^TV/, /^Taktik/, /^Spieler/]) {
+    await cameras.getByRole('button',{name:view}).click();
+    await expect(cameras.getByRole('button',{name:view})).toHaveAttribute('aria-pressed','true');
+    await expect(cameras.locator('[aria-pressed="true"]')).toHaveCount(1);
+  }
+  await page.getByRole('button',{name:'Weiterspielen'}).click();
+  await expect(page.locator('.pause-layer')).toHaveCount(0);
   await page.screenshot({ path: testInfo.outputPath('career-three-live.png'), fullPage: false });
   expect(errors).toEqual([]);
 });

@@ -9,7 +9,6 @@ test('renders small and tall players in posed close-ups and a live match', { tag
   const pitch = page.locator('canvas[aria-label="Live football pitch"]');
   const timeline = page.getByLabel('Bewegungsablauf', { exact: true });
   const rotation = page.getByLabel('Ansicht drehen', { exact: true });
-  const camera = page.locator('.camera-choice');
   const studioViewport = page.viewportSize()!;
   const renderFrame = () => page.evaluate(() => new Promise<void>(resolve => {
     requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
@@ -70,11 +69,14 @@ test('renders small and tall players in posed close-ups and a live match', { tag
     await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });
     await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
     await expect(pitch).toHaveAttribute('data-match-state', /"activePlayers":10/);
-    for (const view of ['ARCADE', 'TV', 'TAKTIK']) {
-      await expect(camera).toContainText(new RegExp(view, 'i'));
-      await camera.click();
+    await page.keyboard.press('Escape');
+    await page.getByRole('tab', { name: 'Kamera' }).click();
+    const cameras = page.getByRole('group', { name: 'Kamera' });
+    for (const view of [/^Arcade/, /^TV/, /^Taktik/, /^Spieler/]) {
+      await cameras.getByRole('button', { name: view }).click();
+      await expect(cameras.getByRole('button', { name: view })).toHaveAttribute('aria-pressed', 'true');
     }
-    await expect(camera).toContainText(/spieler/i);
+    await page.getByRole('button', { name: 'Weiterspielen' }).click();
     await page.keyboard.press('KeyJ', { delay: 450 });
     await expect(pitch).toHaveAttribute('data-match-state', /"rule":"playing"/);
     await page.keyboard.down('ShiftLeft');

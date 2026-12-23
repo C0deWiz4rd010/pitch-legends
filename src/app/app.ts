@@ -15,6 +15,8 @@ import { NAV_AREAS, NavPage, navAreaFor } from './app-navigation';
 import { APP_VERSION } from './core/version';
 import { I18nService } from './core/services/i18n.service';
 import { GamepadMenuService } from './core/services/gamepad-menu.service';
+import { HudPrefsService } from './core/services/hud-prefs.service';
+import { TextScaleService } from './core/services/text-scale.service';
 
 @Component({
   selector: 'app-root',
@@ -39,12 +41,23 @@ export class App {
   /** Path below the base href, so the right area is active before the first navigation ends. */
   private readonly url = signal(inject(Location).path());
   protected readonly area = computed(() => navAreaFor(this.url()));
+  /** The match page has its own next step. */
+  protected readonly onMatchPage = computed(() => /^\/match(?:[/?#]|$)/.test(this.url()));
 
   constructor() {
     // Resolved against the base href: root-relative URLs in stylesheets miss the deployed sub-path.
     this.document.documentElement.style.setProperty('--stadium-art', `url("${new URL('assets/menu/stadium.webp', this.document.baseURI).href}")`);
-    // The in-game "reduced motion" setting also calms menu animations, not only the 3D camera.
-    effect(() => this.document.body.classList.toggle('reduce-motion', !!this.gs.game()?.settings.reducedMotion));
+    // The device setting and an older career setting both calm the menus, not only the 3D camera.
+    const hud = inject(HudPrefsService), text = inject(TextScaleService);
+    effect(() => {
+      const prefs = hud.prefs(), body = this.document.body;
+      body.classList.toggle('reduce-motion', prefs.reducedMotion || !!this.gs.game()?.settings.reducedMotion);
+      body.classList.toggle('high-contrast', prefs.highContrast);
+      body.classList.toggle('safe-colors', prefs.safeColors);
+      body.classList.toggle('large-text', prefs.textScale > 1);
+      body.style.setProperty('--text-scale', String(prefs.textScale));
+      text.set(prefs.textScale);
+    });
     inject(GamepadMenuService).start();
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (!(event instanceof NavigationEnd)) return;

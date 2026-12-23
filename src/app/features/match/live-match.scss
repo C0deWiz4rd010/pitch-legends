@@ -1,31 +1,48 @@
-/* The live match is a full game surface; management returns at half/full time. */
-.arcade-badge { margin-left:10px; padding:4px 8px; background:#c8fc5f; color:#122920; border-radius:4px; font:800 11px system-ui; }
-.audio-panel { position:absolute; bottom:64px; right:16px; z-index:12; display:grid; gap:14px; width:min(300px,90vw); padding:20px; border:1px solid #91b3b855; border-radius:8px; background:#092536f5; color:#d8eee9; }
-.audio-panel label { display:flex; align-items:center; justify-content:space-between; gap:16px; font:12px system-ui; }
-.audio-panel input[type=range] { width:140px; accent-color:#c8fc5f; }
-@media (pointer:fine) {
-  :host(.live-match) { width:100%; height:100dvh; position:relative; overflow:hidden; }
-  :host(.live-match) .match-shell { display:block; }
-  :host(.live-match) .ticker { display:none; }
-  :host(.live-match) .canvas-wrap { width:100%; height:100dvh; min-height:0; aspect-ratio:auto; border:0; box-shadow:none; }
-  :host(.live-match) .practice-bar { position:absolute; inset:0 0 auto; z-index:7; height:44px; box-sizing:border-box; padding:10px 20px; background:linear-gradient(#071a26ec,#071a2680); font:11px system-ui; }
-  :host(.live-match) .scoreboard { position:absolute; z-index:6; left:50%; top:55px; translate:-50% 0; width:360px; padding:8px 14px; margin:0; min-height:54px; border:1px solid #ffffff24; border-radius:8px; background:#092536ee; box-shadow:0 5px 24px #03101855; }
-  :host(.live-match) .scoreboard { overflow:hidden; padding:6px 10px; background:linear-gradient(180deg,#0d2e3ff2,#071c28f2); }
-  :host(.live-match) .scoreboard::before, :host(.live-match) .scoreboard::after { content:''; position:absolute; top:0; bottom:0; width:5px; }
-  :host(.live-match) .scoreboard::before { left:0; background:var(--sb-home,#54f28b); }
-  :host(.live-match) .scoreboard::after { right:0; background:var(--sb-away,#ff7c8f); }
-  :host(.live-match) .sb-score { gap:8px; }
-  :host(.live-match) .sb-score span { min-width:38px; padding:2px 6px; border-radius:6px; background:#ffffff12; font:800 28px system-ui; color:#f6f8e9; text-align:center; font-variant-numeric:tabular-nums; }
-  :host(.live-match) .sb-score b { padding:4px 9px; border-radius:999px; background:#c8fc5f; color:#0b2418; font:800 11px system-ui; white-space:nowrap; }
-  :host(.live-match) .sb-team { gap:7px; font:800 12px system-ui; }
-  :host(.live-match) .crest.sm { border:0; box-shadow:none; width:30px; height:30px; }
-  :host(.live-match) .match-toolbar { position:absolute; z-index:7; bottom:0; left:0; right:0; margin:0; padding:9px 16px; justify-content:safe center; flex-wrap:nowrap; overflow-x:auto; background:linear-gradient(transparent,#071a26f5 25%); gap:8px; }
-  :host(.live-match) .match-toolbar button { flex-shrink:0; }
-  :host(.live-match) .match-toolbar button { box-shadow:none; border:1px solid #648a9280; border-radius:5px; background:#092536df; color:#d8eee9; min-height:34px; font:700 11px system-ui; padding:8px 12px; }
-  :host(.live-match) .match-toolbar button:hover { border-color:#c8fc5f; color:#c8fc5f; }
-  /* Clear of the app header that overlaps the top of the full-height stage in the career view. */
-  :host(.live-match) .intro-overlay { padding:64px 24px 24px; }
-  :host(.live-match) .auto-chip { bottom:65px; border-radius:5px; font:700 11px system-ui; box-shadow:none; }
-  :host(.live-match) .quick-wheel, :host(.live-match) .sub-panel { position:absolute; bottom:60px; right:16px; z-index:10; max-width:450px; background:#092536f5; }
-}
-@media(pointer:coarse) { :host(.live-match) .practice-bar { display:none; } }
+/* The live match is a full picture with a few panels over it; the rest waits in the pause menu. */
+:host { --hud-panel: color-mix(in srgb, var(--ink-950) 84%, transparent); --hud-line: color-mix(in srgb, var(--text) 16%, transparent); }
+:host(.high-contrast) { --hud-panel: var(--bg-900); --hud-line: var(--text); }
+:host(.live-match) { position: relative; width: 100%; height: 100dvh; overflow: hidden; }
+:host(.live-match) .match-shell, :host(.live-match) .canvas-wrap { width: 100%; height: 100%; }
+:host(.live-match) .canvas-wrap { aspect-ratio: auto; border: 0; box-shadow: none; }
+:host(.live-match) .intro-overlay { padding: max(24px, env(safe-area-inset-top)) max(24px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); }
+
+.live-corner { position: absolute; z-index: 7; top: 12px; right: 16px; display: flex; align-items: center; gap: 8px; }
+.live-corner--left { right: auto; left: 16px; flex-direction: row-reverse; }
+.menu-button, .auto-chip, .replay-skip, .coach-strip button { border: 1px solid var(--hud-line); background: var(--hud-panel); color: var(--text); font: 600 14px/1.2 var(--font-body); cursor: pointer; }
+.menu-button { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border-radius: 50%; opacity: .8; }
+.menu-button svg, .mobile-match-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.menu-button:hover, .menu-button:focus-visible { opacity: 1; }
+.auto-chip { min-height: 38px; padding: 6px 14px; border-radius: 999px; }
+.replay-skip { position: absolute; z-index: 7; top: 12px; right: 16px; min-height: 42px; padding: 6px 16px; border-radius: 999px; }
+.auto-chip:hover, .replay-skip:hover, .coach-strip button:hover { border-color: var(--text); }
+
+.coach-strip { position: absolute; z-index: 7; bottom: 14px; left: 50%; display: flex; gap: 6px; translate: -50% 0; }
+.coach-strip button { min-width: 104px; min-height: 40px; padding: 6px 14px; border-radius: var(--r-xl); white-space: nowrap; }
+
+.quick-wheel { position: absolute; z-index: 8; bottom: 14px; left: 50%; display: grid; gap: 12px; width: min(640px, calc(100% - 32px)); max-height: calc(100% - 80px); padding: 14px 16px; overflow: auto; border: 1px solid var(--border); border-radius: var(--r-xl); background: var(--surface); color: var(--text); translate: -50% 0; }
+.quick-wheel header { display: flex; align-items: baseline; gap: 12px; }
+.quick-wheel strong { font: 700 18px/1.2 var(--font-display); }
+.quick-wheel small { flex: 1; color: var(--text-dim); font: 13px/1.3 var(--font-body); }
+.quick-wheel header button { min-height: 32px; padding: 4px 8px; border: 0; background: none; color: var(--text-dim); font: 600 14px/1.2 var(--font-body); cursor: pointer; }
+.quick-wheel header button:hover { color: var(--text); }
+.quick-wheel kbd { min-width: 0; padding: 2px 6px; color: var(--text); }
+
+/* Broadcast captions: what just happened, bottom left above the player card. */
+.lower-third { position: absolute; z-index: 6; left: 18px; bottom: 124px; display: grid; gap: 2px; min-width: 230px; max-width: min(420px, 60%); padding: 9px 16px 10px 14px; border-left: 5px solid var(--lt-team, var(--chosen)); border-radius: 0 var(--r-xl) var(--r-xl) 0; background: var(--hud-panel); color: var(--text); pointer-events: none; animation: lower-third-in .45s cubic-bezier(.2, .9, .3, 1) both; }
+.lower-third strong { font: 700 20px/1.15 var(--font-display); }
+.lower-third small { color: var(--text-dim); font: 600 13px var(--font-body); }
+.lt-kicker { display: flex; align-items: center; gap: 7px; color: var(--text-dim); font: 700 13px var(--font-body); }
+.lt-kicker i { width: 9px; height: 9px; border-radius: 50%; background: var(--lt-team, var(--chosen)); }
+.lower-third[data-kind='yellow'] .lt-kicker { color: var(--accent-3); }
+.lower-third[data-kind='yellow'] .lt-kicker i, .lower-third[data-kind='red'] .lt-kicker i { width: 8px; height: 11px; border-radius: 1px; }
+.lower-third[data-kind='yellow'] .lt-kicker i { background: var(--accent-3); }
+.lower-third[data-kind='red'] .lt-kicker { color: var(--danger); }
+.lower-third[data-kind='red'] .lt-kicker i { background: var(--danger-solid); }
+.lower-third[data-kind='goal'] strong { font-size: 26px; }
+.lower-third[data-kind='signature'] .lt-kicker { color: var(--accent-4); }
+.lower-third[data-kind='signature'] .lt-kicker i { background: currentColor; border-radius: 1px; transform: rotate(45deg); }
+.lower-third[data-kind='signature'] strong, .lower-third[data-kind='signature'] small { overflow-wrap: anywhere; }
+@keyframes lower-third-in { from { opacity: 0; transform: translateX(-24px); } }
+:host-context(body.reduce-motion) .lower-third { animation: none; }
+@media (prefers-reduced-motion: reduce) { .lower-third { animation: none; } }
+@media (pointer: coarse) { .lower-third { top: 118px; bottom: auto; left: 10px; min-width: 0; padding: 6px 12px; } }

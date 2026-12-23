@@ -66,6 +66,7 @@ export interface PitchEntry { player: Player; fitness: number; injured: boolean;
     .flag.yellow { width: 8px; height: 11px; background: var(--accent-3); padding: 0; }
     .ovr { min-width: 26px; text-align: center; color: var(--on-accent); font-size: 13px; }
     .confirm { justify-self: end; }
+    @media (pointer: coarse) { .card-row { min-height: 44px; } }
     @media (max-width: 560px) { .columns { grid-template-columns: 1fr; } }
   `],
 })

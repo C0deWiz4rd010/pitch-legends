@@ -40,6 +40,20 @@ describe('Match flow and set pieces', () => {
     expect(match.footballMinute).toBeLessThan(48);
   });
 
+  it('keeps the half-time break when somebody pauses during it', () => {
+    const match = scene();
+    (match as unknown as { enterHalftime(): void }).enterHalftime();
+    match.setPaused(true);
+    match.setPaused(false);
+    expect(match.phase).toBe('halftime');
+    match.resumeSecondHalf();
+    expect(match.rule.phase).toBe('kickoff');
+    const before = match.elapsed;
+    tick(match, {}, 600);
+    expect(match.phase).not.toBe('paused');
+    expect(match.elapsed).toBeGreaterThan(before);
+  });
+
   it('builds a wall of 2-5 defenders 9.15 m from a central free kick', () => {
     expect(wallSize({ phase: 'freeKick', indirect: false } as RuleState, 18, 2)).toBe(5);
     expect(wallSize({ phase: 'freeKick', indirect: false } as RuleState, 30, 4)).toBe(2);

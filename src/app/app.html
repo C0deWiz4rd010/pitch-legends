@@ -47,7 +47,7 @@
           <span class="k">{{ i18n.pick('Budget', 'Budget') }}</span>
           <span class="v tabular">{{ coins() }}</span>
         </div>
-        <a routerLink="/match" class="btn btn--primary btn--sm play">{{ 'app.play' | t }}</a>
+        @if (!onMatchPage()) { <a routerLink="/match" class="btn btn--primary btn--sm play">{{ 'app.play' | t }}</a> }
       </header>
 
       <main class="content scroll">

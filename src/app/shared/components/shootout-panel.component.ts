@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, inject, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterNextRender,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { I18nService } from '../../core/services/i18n.service';
 import type { ShootoutPrompt } from '../../core/services/arcade-match';
 import type { Aim } from '../../core/football/shootout';
@@ -26,12 +35,13 @@ export interface ShootoutOutcomeView {
       aria-modal="true"
       [attr.aria-label]="i18n.pick('Elfmeterschießen', 'Penalty shoot-out')"
     >
-      <div class="panel">
+      <div class="panel" tabindex="-1">
         <app-shootout-board
           [shootout]="prompt().shootout"
           [homeName]="homeName()"
           [awayName]="awayName()"
           [instant]="true"
+          [live]="true"
         />
         @if (last(); as result) {
           <p class="last" [class.good]="result.scored" aria-live="assertive">
@@ -111,14 +121,17 @@ export interface ShootoutOutcomeView {
       display: grid;
       place-items: center;
       padding: 16px;
-      background: #050c0fd9;
+      background: color-mix(in srgb, var(--ink-950) 85%, transparent);
     }
     .panel {
       width: min(560px, 100%);
       padding: 14px;
-      border: 2px solid var(--accent-3);
+      max-height: 100%;
+      overflow: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--r-xl);
       background: var(--surface);
-      box-shadow: none;
+      box-shadow: var(--shadow-2);
     }
     h3 {
       margin: 12px 0 2px;
@@ -131,9 +144,10 @@ export interface ShootoutOutcomeView {
     .last {
       margin: 8px 0 0;
       padding: 6px 8px;
-      color: #ffb3b5;
-      border: 1px solid #e5484d;
-      font: 700 13px/1.2 var(--font-display);
+      color: var(--danger);
+      border: 1px solid var(--danger);
+      border-radius: var(--r-md);
+      font: 700 15px/1.2 var(--font-display);
     }
     .last.good {
       color: var(--success);
@@ -146,21 +160,26 @@ export interface ShootoutOutcomeView {
       margin: 10px 0;
     }
     .aims button {
+      min-height: 44px;
       padding: 14px 6px;
       color: var(--text);
       border: 1px solid var(--border);
-      background: var(--bg-900);
-      font: 700 13px/1 var(--font-display);
+      border-radius: var(--r-lg);
+      background: var(--surface-2);
+      font: 700 15px/1 var(--font-display);
       cursor: pointer;
     }
     .aims button.on {
-      color: var(--on-accent);
-      border-color: var(--accent);
-      background: var(--accent);
+      color: var(--on-chosen);
+      border-color: var(--chosen);
+      background: var(--chosen);
+    }
+    .panel:focus {
+      outline: none;
     }
     .aims button:focus-visible,
     .go:focus-visible {
-      outline: 3px solid var(--accent-2);
+      outline: 3px solid var(--accent);
       outline-offset: 2px;
     }
     .power {
@@ -172,11 +191,13 @@ export interface ShootoutOutcomeView {
     }
     .go {
       width: 100%;
+      min-height: 46px;
       padding: 12px;
       color: var(--on-accent);
       border: 0;
+      border-radius: var(--r-lg);
       background: var(--accent);
-      font: 700 13px/1 var(--font-display);
+      font: 700 16px/1 var(--font-display);
       cursor: pointer;
     }
   `,
@@ -189,6 +210,14 @@ export class ShootoutPanelComponent {
   readonly last = input<ShootoutOutcomeView | null>(null);
   readonly shoot = output<{ aim: Aim; power: boolean }>();
   readonly dive = output<Aim>();
+
+  constructor() {
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+    // The panel and not a button: a key still held from the match must not choose a corner.
+    afterNextRender(() =>
+      host.querySelector<HTMLElement>('.panel')?.focus({ preventScroll: true }),
+    );
+  }
 
   protected readonly aim = signal<Aim>(1);
   protected readonly power = signal(false);

@@ -27,17 +27,17 @@ interface Kick { side: 'home' | 'away'; round: number; scored: boolean; taker: s
           </ol>
         </div>
       }
-      @if (finished()) {
+      @if (finished() && !live()) {
         <p class="winner">{{ (shootout().winner === 'home' ? homeName() : awayName()) }} {{ i18n.pick('gewinnt im Elfmeterschießen', 'win on penalties') }}</p>
-      } @else {
+      } @else if (!finished()) {
         <button type="button" class="skip" (click)="revealAll()">{{ i18n.pick('Alle zeigen', 'Show all') }}</button>
       }
     </section>
   `,
   styles: [`
-    .board { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 2px solid var(--accent-3); background: var(--surface-2); }
+    .board { display: grid; gap: 8px; margin-top: 10px; padding: 12px; border: 1px solid var(--border-soft); border-radius: var(--r-xl); background: var(--surface-2); }
     header { display: flex; justify-content: space-between; align-items: baseline; }
-    .eyebrow { color: var(--accent-3); font: 13px var(--font-display); }
+    .eyebrow { color: var(--text-dim); font: 600 13px var(--font-display); }
     strong { font: 20px var(--font-display); }
     .row { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 8px; }
     .team { font: 13px var(--font-display); color: var(--text-dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -45,7 +45,7 @@ interface Kick { side: 'home' | 'away'; round: number; scored: boolean; taker: s
     li { width: 24px; height: 24px; display: grid; place-items: center; border: 1px solid var(--border); color: var(--text-mute); font-size: 13px; }
     li.scored { border-color: var(--good); color: var(--good); }
     li.missed { border-color: var(--danger); color: var(--danger); }
-    .winner { margin: 2px 0 0; color: var(--accent-3); font: 13px var(--font-display); }
+    .winner { margin: 2px 0 0; color: var(--text); font: 600 15px var(--font-display); }
     .skip { justify-self: end; padding: 4px 10px; border: 1px solid var(--border); background: transparent; color: var(--text-dim); font: 13px var(--font-display); cursor: pointer; }
   `],
 })
@@ -57,6 +57,8 @@ export class ShootoutBoardComponent {
   readonly names = input<Record<string, string>>({});
   /** Show the whole shoot-out at once (reduced motion). */
   readonly instant = input(false);
+  /** Kicks are still being taken, so there is no winner yet. */
+  readonly live = input(false);
   private readonly revealed = signal(0);
 
   /** Kicks in the order they were taken: home, away, home, away … */
