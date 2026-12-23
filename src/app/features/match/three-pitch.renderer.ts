@@ -9,6 +9,7 @@ import { MatchRenderFrame, MatchRenderState, MatchSnapshot, PlayerRuntimeSnapsho
 import { Player } from '../../models/player.model';
 import { MATCH_TICK } from '../../core/football/match-types';
 import { RefereeRig } from './animation/referee';
+import { Touchline } from './animation/touchline';
 import { CelebrationStage, slidesOnTurf } from './animation/celebration-stage';
 import { MatchMoods } from './animation/match-moods';
 import { GpuTimer } from './gpu-timer';
@@ -22,7 +23,7 @@ import { createPlayerVisualIdentity } from '../../core/visual-identity';
 import { celebrationVariant, FootballerDetail, poseFootballer, ProceduralFootballer } from './three-player.factory';
 import { setFootballerRim } from './player-material';
 import { loadFigureAssets } from './footballer/figure-assets';
-import { createMatchFootballer, createRefereeFigure } from './footballer/modelled-footballer';
+import { createCoachFigure, createMatchFootballer, createRefereeFigure } from './footballer/modelled-footballer';
 import { PlayerMarks, breathDue, figureDetail, markPlayer, newMarks } from './player-traces';
 import { interpolateThreeFrame, playerInCameraSpace, RenderInterpolationScratch } from './three-render-state';
 import { graphicsAdapter, wantsModelledFigures } from './graphics-capabilities';
@@ -238,6 +239,9 @@ export class ThreePitchRenderer {
   private poseClock = 0;
   /** The referee is only drawn: no part of the simulation. */
   private referee: RefereeRig | null = null;
+  /** Benches, coaches, warm-up and substitutions; only drawn as well. */
+  private touchline: Touchline | null = null;
+  private readonly touchShot = { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0, fov: 34 };
   private lastStateTick = -1;
   private readonly hud: HTMLCanvasElement;
   private readonly hudContext: CanvasRenderingContext2D | null;
@@ -552,7 +556,6 @@ export class ThreePitchRenderer {
       warmTarget.dispose();
       culling.forEach((value, object) => object.frustumCulled = value);
       for (const model of this.models.values()) model.setDetail('medium');
-      for (const marks of this.marks.values()) marks.detail = 'medium';
     }
     // Upload geometry, bone textures and shadow targets before the match clock starts.
     const state = match.renderState();
@@ -579,6 +582,14 @@ export class ThreePitchRenderer {
   }
 
   setReplayShot(shot: ReplayShot): void { this.replayShot = shot; }
+
+  /**
+   * After the last step: shows a substitution just made at the touchline, if play is stopped. While this is true the page holds the
+   * match and only draws; `skipSubstitution` ends it at once.
+   */
+  startSubstitution(): boolean { return !!this.touchline && this.quality !== 'low' && this.touchline.startShow(this.quality === 'balanced'); }
+  get showsSubstitution(): boolean { return !!this.touchline?.showing; }
+  skipSubstitution(): void { this.touchline?.endShow(); }
 
   /** The scorer is shown celebrating in a close shot before the replay. */
   renderCelebration(match: ArcadeMatch, snapshot: MatchSnapshot, scorerId: string, elapsed: number, deltaSeconds: number): void {
@@ -634,6 +645,7 @@ export class ThreePitchRenderer {
     const liveTicks = !replay && this.lastLiveTraceTick >= 0 ? state.tick - this.lastLiveTraceTick : 0;
     if (!replay) this.lastLiveTraceTick = state.tick;
     const traceDt = liveTicks > 0 && liveTicks <= 12 ? liveTicks * MATCH_TICK : 0;
+    if (!replay && this.quality !== 'low') this.touchline?.observe();
     this.updateCamera(match, state, dt, !!replay);
     this.camera.updateMatrixWorld();
     this.cullFrustum.setFromProjectionMatrix(this.cullMatrix.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));
@@ -641,6 +653,7 @@ export class ThreePitchRenderer {
     const lookAt = { x: mirror > 0 ? state.ball.x : -state.ball.x, y: state.ball.y, z: state.ball.z };
     this.watchEvents(match);
     if (!replay) this.moods.observe(match, state);
+    const touchline = this.quality === 'low' ? null : this.touchline;
     let index = 0, place = -1;
     let mastIndex = 0;
     const cold = match.config.weather === 'snow' && this.quality !== 'low' && !match.config.camera.reducedMotion;
@@ -668,6 +681,7 @@ export class ThreePitchRenderer {
       model.mesh.visible = player.active;
       if (!player.active) continue;
       model.mesh.position.set((player.x - FIELD_LENGTH / 2) * mirror, 0, player.y - FIELD_WIDTH / 2);
+      if (touchline?.showing && (touchline.claims(player.id) || touchline.blocks(model.mesh.position.x, model.mesh.position.z))) { model.mesh.visible = false; continue; }
       const marks = this.marks.get(player.id) ?? newMarks(this.marks, player.id, model.recipe.seed);
       if (!replay && !this.software) {
         if (traceDt > 0) markPlayer(marks, player.action, state.tick - player.actionStartedTick,
@@ -680,11 +694,8 @@ export class ThreePitchRenderer {
       const feet = this.figureFeet.copy(model.mesh.position).project(this.camera);
       const head = this.figureHead.copy(model.mesh.position).setY(model.recipe.height).project(this.camera);
       const pixels = Math.abs(head.y - feet.y) * this.height * .5;
-      const detail = figureDetail(marks.detail, pixels, this.quality !== 'low' && !this.software, !!model.finishPose);
-      if (detail !== marks.detail) {
-        marks.detail = detail;
-        model.setDetail(detail);
-      }
+      const detail = figureDetail(model.detail, pixels, this.quality !== 'low' && !this.software, !!model.finishPose);
+      if (detail !== model.detail) model.setDetail(detail);
       if (!this.software) {
         this.replayMarks.seed = marks.seed;
         model.setTraces(replay ? marks.history.sample(state.tick, this.replayMarks) : marks);
@@ -694,7 +705,7 @@ export class ThreePitchRenderer {
       }
       // A slide on knees or belly after a goal leaves its track in the grass.
       if (player.action === 'celebrate' && (!replay || this.celebration) && simDt > 0 && slidesOnTurf(celebrationVariant(model), state.tick - player.actionStartedTick) && Math.hypot(player.vx, player.vy) > 0.6) { stampScuff(this.scuff, player.x, player.y, FIELD_LENGTH, FIELD_WIDTH, 7); this.scuffDirty = true; }
-      const mood = this.intro ? undefined : this.celebration?.staged ? this.stage.moodAt(place) : this.moods.of(player.id, state.tick, mirror);
+      const mood = this.intro ? undefined : this.celebration?.staged ? this.stage.moodAt(place) : (replay ? undefined : touchline?.moodOf(player.id, state.tick)) ?? this.moods.of(player.id, state.tick, mirror);
       // Injuries are known to the match, not to the render state; the limp is a render-only flag that never feeds back.
       poseFootballer(model, playerInCameraSpace(player,mirror,this.mirroredPlayer), state.tick, this.poseClock, match.config.camera.reducedMotion,player.id===state.controlledPlayerId&&!replay?match.actionPower:0, lookAt, match.isInjured(player.id) ? 1 : 0, mood);
       if (player.action === 'slide' && state.tick - player.actionStartedTick < 3 && this.turfSpawned.get(player.id) !== player.actionStartedTick) {
@@ -780,7 +791,7 @@ export class ThreePitchRenderer {
     this.aura.instanceMatrix.needsUpdate = true;
     if (this.aura.instanceColor) this.aura.instanceColor.needsUpdate = true;
     this.shadow.instanceMatrix.needsUpdate = true;
-    this.selection.visible = !this.intro && !!this.models.get(state.controlledPlayerId)?.mesh.visible;
+    this.selection.visible = !this.intro && !touchline?.showing && !!this.models.get(state.controlledPlayerId)?.mesh.visible;
     this.arrow.visible = this.selection.visible;
     // The next switch candidate is only of interest while the other side or nobody has the ball.
     const hunting = !replay && !this.celebration && match.config.controllerMode === 'human' && match.rule.phase === 'playing' && match.owner()?.side !== match.controlledSide;
@@ -791,11 +802,17 @@ export class ThreePitchRenderer {
       if (!match.config.camera.reducedMotion) this.switchRing.rotation.z = this.time * 0.9;
     }
     this.updateBall(state, dt, simDt, !!replay);
-    this.updateAim(match, state, !!replay || !!this.celebration);
+    this.updateAim(match, state, !!replay || !!this.celebration || !!touchline?.showing);
     if (this.referee) {
       this.referee.model.mesh.visible = this.quality !== 'low';
       if (this.quality !== 'low') this.referee.update((state.ball.x - FIELD_LENGTH / 2) * mirror, state.ball.y - FIELD_WIDTH / 2, simDt, this.poseClock, state.tick, match.config.camera.reducedMotion);
+      if (touchline?.showing && touchline.blocks(this.referee.model.mesh.position.x, this.referee.model.mesh.position.z)) this.referee.model.mesh.visible = false;
     }
+    touchline?.update({
+      match, players: state.players, seconds: touchline.showing ? dt : simDt, ballX: (state.ball.x - FIELD_LENGTH / 2) * mirror, ballZ: state.ball.y - FIELD_WIDTH / 2,
+      goalBy: this.goalBy, goalAge: this.time - this.goalTime, replay: !!replay && !this.celebration && !this.intro, reduced: match.config.camera.reducedMotion, few: this.quality === 'balanced',
+      camera: this.camera, frustum: this.cullFrustum, height: this.height,
+    });
     this.updateAtmosphere(match, dt);
     this.updateTurf(dt);
     this.updateBreath(dt);
@@ -837,6 +854,7 @@ export class ThreePitchRenderer {
     this.canvas.dataset['quality'] = quality;
     this.pitchSurface?.setDetail(quality === 'low' ? 0 : 1);
     this.ground?.setQuality(quality);
+    this.touchline?.setVisible(quality !== 'low');
   }
 
   /** Render resolution for a profile: the device's pixel ratio capped per profile, times the render scale chosen in the settings. */
@@ -927,6 +945,8 @@ export class ThreePitchRenderer {
     this.models.clear();
     this.referee?.destroy();
     this.referee = null;
+    this.touchline?.destroy();
+    this.touchline = null;
     this.softDot?.dispose();
     this.scene.environment?.dispose();
     disposeTree(this.scene);
@@ -1035,6 +1055,17 @@ export class ThreePitchRenderer {
       this.updateFrustum();
       this.sun.target.position.set(0, 0, -6);
       this.sun.position.set(-35, this.sunHeight, 19);
+      return;
+    }
+    if (this.touchline?.showing && !replay) {
+      const shot = this.touchline.shot(this.touchShot);
+      this.camera.fov = shot.fov;
+      this.camera.position.set(shot.x, shot.y, shot.z);
+      this.camera.lookAt(shot.lookX, shot.lookY, shot.lookZ);
+      this.updateFrustum();
+      const texel = 72 / 2048;
+      this.sun.target.position.set(Math.round(shot.lookX / texel) * texel, 0, -30);
+      this.sun.position.set(this.sun.target.position.x - 35, this.sunHeight, -5);
       return;
     }
     const celebration = this.celebration ? state.players.find(player => player.id === this.celebration!.scorerId) : undefined;
@@ -1196,6 +1227,8 @@ export class ThreePitchRenderer {
       this.breathLife.fill(0);
       this.referee?.destroy();
       this.referee = null;
+      this.touchline?.destroy();
+      this.touchline = null;
       this.auraRarity.clear();
       this.hudInfo.clear();
       this.playerNames.clear();
@@ -1222,6 +1255,12 @@ export class ThreePitchRenderer {
       const model = createRefereeFigure(createPlayerVisualIdentity(`referee-${match.matchId}`), black, this.modelled);
       this.scene.add(model.mesh);
       this.referee = new RefereeRig(model);
+    }
+    if (!this.touchline && this.ground && !this.software && this.quality !== 'low') {
+      const { home, away } = this.kits!;
+      this.touchline = new Touchline(match, (side) => createCoachFigure(createPlayerVisualIdentity(`coach-${side === 'home' ? match.home.id : match.away.id}`), side === 'home' ? home : away, this.modelled),
+        (id) => this.models.get(id), [home.shirt, away.shirt], { geometry: this.shadow.geometry, material: this.shadow.material as THREE.Material });
+      this.scene.add(this.touchline.group);
     }
   }
 
@@ -1886,6 +1925,7 @@ export class ThreePitchRenderer {
     const layout = this.layoutHud(), s = layout.unit;
     // The walk-on shows the name plates and nothing of the match HUD.
     if (this.intro) { this.drawNamePlates(ctx, state, w, h, s); return; }
+    if (this.touchline?.showing) return;
     const english = typeof document !== 'undefined' && document.documentElement.lang === 'en';
     if (replay && !this.celebration) {
       // Cinema bars mark the replay unmistakably; map and player card belong to the live picture.

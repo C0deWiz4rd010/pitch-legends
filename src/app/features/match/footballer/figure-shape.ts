@@ -161,3 +161,34 @@ export function composeFigure(assets: FigureAssets, detail: FootballerDetail, lo
   applyWarps(position, normal, build ? [faceWarp(look.face), build] : [faceWarp(look.face)]);
   return { position, normal, skinIndex, skinWeight, slot, shade, index };
 }
+
+/** Half width and half depth of a trouser leg by height above the turf, and how far behind the knee its middle lies. */
+const TROUSER_LEGS = [[0.125, 0.058, 0.063, 0.002], [0.2, 0.063, 0.067, 0.006], [0.37, 0.071, 0.077, 0.012], [0.5, 0.075, 0.08, 0.001], [0.66, 0.084, 0.093, -0.002], [0.86, 0.097, 0.104, 0]] as const;
+
+/**
+ * Turns shorts, knees and socks into one long trouser leg: from the hem down everything lies on the same smooth tube, and the
+ * shorts narrow towards it. `partOf` says what a corner belongs to; boots and hands stay as they are.
+ */
+export function wearTrousers({ position, normal, shade }: FigureLevel, partOf: (corner: number) => 'top' | 'leg' | null): void {
+  for (let i = 0; i < shade.length; i++) {
+    const x = position[i * 3], y = position[i * 3 + 1], side = Math.abs(x), part = partOf(i);
+    if (!part || side > 0.23 || y <= TROUSER_LEGS[0][0] || y >= TROUSER_LEGS[5][0]) continue;
+    let k = 0;
+    while (y > TROUSER_LEGS[k + 1][0]) k++;
+    const [low, wide, deep, back] = TROUSER_LEGS[k], next = TROUSER_LEGS[k + 1], t = (y - low) / (next[0] - low);
+    const hw = THREE.MathUtils.lerp(wide, next[1], t), hd = THREE.MathUtils.lerp(deep, next[2], t), middle = -THREE.MathUtils.lerp(back, next[3], t);
+    const dx = (side - 0.108) / hw, dz = (position[i * 3 + 2] - middle) / hd, away = Math.hypot(dx, dz);
+    // Above the hem the leg only has to stay hidden, and the cloth of the shorts goes over into the seat.
+    const hidden = part === 'leg' && y > 0.655, to = hidden ? 0.94 : 1, sign = x < 0 ? -1 : 1;
+    if (away < 0.05 || hidden && away <= to) continue;
+    const share = part === 'top' ? 1 - smooth(y, 0.66, 0.84) : 1;
+    position[i * 3] = THREE.MathUtils.lerp(x, sign * (0.108 + dx / away * hw * to), share);
+    position[i * 3 + 2] = THREE.MathUtils.lerp(position[i * 3 + 2], middle + dz / away * hd * to, share);
+    const nx = sign * dx / away / hw, nz = dz / away / hd, length = Math.hypot(nx, nz);
+    normal[i * 3] = THREE.MathUtils.lerp(normal[i * 3], nx / length, share);
+    normal[i * 3 + 1] *= 1 - share;
+    normal[i * 3 + 2] = THREE.MathUtils.lerp(normal[i * 3 + 2], nz / length, share);
+    // No dark ring where a hem or the rim of a sock used to throw its shade.
+    shade[i] = THREE.MathUtils.lerp(shade[i], 0.9, share);
+  }
+}

@@ -2,10 +2,10 @@ import * as THREE from 'three';
 import { EYE_COLORS } from '../../../data/player-look-catalog';
 import { Player } from '../../../models/player.model';
 import { KitDesign, PLAYER_HAIR_STYLES, PlayerLook, PlayerVisualIdentity } from '../../../models/visual.model';
-import { acquirePrint, createFootballerMaterial, KIT_PATTERN_ID, ShirtCrest, Surface } from '../player-material';
+import { acquirePrint, createFootballerMaterial, KIT_PATTERN_ID, setBibColor, ShirtCrest, Surface } from '../player-material';
 import { createAppearanceRecipe, createPlayerFootballer, createProceduralFootballer, FootballerDetail, PlayerAppearanceRecipe, ProceduralFootballer } from '../three-player.factory';
 import { FigureAssets, figureAssets, FigureLevel } from './figure-assets';
-import { composeFigure, gearPartsOf } from './figure-shape';
+import { composeFigure, gearPartsOf, wearTrousers } from './figure-shape';
 import { HELPER_BONES, HelperBones, poseHelperBones } from './helper-bones';
 
 /** What a corner of the model is made of; the order is the one of SLOTS in the Blender script. */
@@ -14,6 +14,8 @@ const SLOT_COUNT = 23;
 const SHIRT_HALF = 0.186, SHIRT_LOW = 0.90, SHIRT_HEIGHT = 0.56;
 const GLOVE_COLORS = ['#f5f1d7', '#e1ff70', '#4ccbd4', '#4ccbd4', '#f5f1d7', '#e1ff70'];
 const ARMBAND = '#ffd23f';
+/** What lies under long trousers, or becomes part of them. */
+const TROUSER_LEG: ReadonlySet<number> = new Set([Slot.Skin, Slot.Sock, Slot.Trim, Slot.Under, Slot.Lace, Slot.White]);
 
 export interface FigureOptions {
   identity: PlayerVisualIdentity;
@@ -27,10 +29,12 @@ export interface FigureOptions {
   captain?: boolean;
   detail?: FootballerDetail;
   crest?: ShirtCrest;
+  /** Colour of a tracksuit: long sleeves and long trousers over boots and socks (the coach). */
+  trousers?: string;
 }
 
 /** Shirt coordinates, pattern and the kind of surface of every corner. */
-function kitCoordinates(level: FigureLevel, pattern: number, longSleeves: boolean, gloved: boolean): THREE.BufferAttribute {
+function kitCoordinates(level: FigureLevel, pattern: number, longSleeves: boolean, gloved: boolean, trousers: boolean): THREE.BufferAttribute {
   const { slot, position } = level, data = new Float32Array(slot.length * 4);
   for (let i = 0; i < slot.length; i++) {
     const kind = slot[i], x = position[i * 3], y = position[i * 3 + 1];
@@ -38,6 +42,7 @@ function kitCoordinates(level: FigureLevel, pattern: number, longSleeves: boolea
     let surface: Surface = Surface.Other;
     if (kind === Slot.Shirt || kind === Slot.Shorts || kind === Slot.Sock || kind === Slot.Trim || kind === Slot.Under || kind === Slot.Knit) surface = Surface.Fabric;
     else if (kind === Slot.Skin || kind === Slot.Lip || kind === Slot.Fade) surface = arm && y < HAND_TOP ? gloved ? Surface.Other : Surface.Skin : arm && longSleeves ? Surface.Fabric : Surface.Skin;
+    if (trousers && kind === Slot.Skin && y < 0.9 && Math.abs(x) < 0.23) surface = Surface.Fabric;
     if (kind === Slot.Shirt) { data[i * 4] = x / SHIRT_HALF; data[i * 4 + 1] = (y - SHIRT_LOW) / SHIRT_HEIGHT; data[i * 4 + 2] = pattern; }
     data[i * 4 + 3] = surface;
   }
@@ -71,7 +76,7 @@ function playerColors(level: FigureLevel, recipe: PlayerAppearanceRecipe, option
   palette[Slot.Fade] = skin.clone().lerp(hair, style === 'buzz' ? 0.66 : 0.55); palette[Slot.Gear] = new THREE.Color('#1c2733'); palette[Slot.Mouth] = new THREE.Color('#54231d');
   const glove = options.goalkeeper ? new THREE.Color(GLOVE_COLORS[look.gear.gloves % GLOVE_COLORS.length]) : worn.gloves ? new THREE.Color('#171b22') : null;
   palette[Slot.Glove] = glove ?? skin; palette[Slot.Strap] = palette[Slot.Glove].clone().lerp(new THREE.Color('#111d28'), 0.54);
-  const sweatband = worn.wrist === 'double-sweatband' ? 'both' : worn.wrist === 'none' ? 'none' : recipe.seed % 2 === 0 ? 'left' : 'right';
+  const sweatband = options.trousers || worn.wrist === 'none' ? 'none' : worn.wrist === 'double-sweatband' ? 'both' : recipe.seed % 2 === 0 ? 'left' : 'right';
   const band = options.captain ? new THREE.Color(ARMBAND) : null;
   // Beards and brows grow darker than the hair and let the skin through; bleached hair does not bleach them.
   const beard = [0, 0.32, 0.08, 0.14, 0.4, 0.5][look.hair.beard];
@@ -82,12 +87,17 @@ function playerColors(level: FigureLevel, recipe: PlayerAppearanceRecipe, option
   const tape = look.gear.tape, covered = sleeveColor(recipe, kit, !!options.goalkeeper), sleeve = covered ? new THREE.Color(covered) : null;
   // Dark skin has little left to lose in the creases.
   const depth = 0.45 + 0.55 * Math.min(1, Math.max(skin.r, skin.g, skin.b) / 0.6);
+  const cloth = options.trousers ? new THREE.Color(options.trousers) : null;
+  if (cloth) palette[Slot.Accent] = palette[Slot.Boot].clone().multiplyScalar(1.6);
   const { slot, shade, position } = level, data = new Uint16Array(slot.length * 3), c = new THREE.Color();
   for (let i = 0; i < slot.length; i++) {
     const kind = slot[i], x = Math.abs(position[i * 3]), y = position[i * 3 + 1], z = position[i * 3 + 2];
     let flesh = kind === Slot.Skin || kind === Slot.Lip;
     c.copy(palette[kind]);
-    if (kind === Slot.Skin) {
+    if (cloth && (kind === Slot.Skin && y < 0.9 && x < 0.23 || kind === Slot.Under || kind === Slot.Knit || kind === Slot.White && y < 1 || kind === Slot.Lace && y > 0.1 || kind === Slot.Strap)) { c.copy(cloth); flesh = false; }
+    // Only the collar keeps the club's colour; cuffs and the tops of the socks go with what they are on.
+    else if (cloth && kind === Slot.Trim) { if (y < 0.95) c.copy(cloth); else if (x > 0.13) c.copy(palette[Slot.Shirt]); }
+    else if (kind === Slot.Skin) {
       if (x > 0.18 && y < 1.32) {
         if (y < HAND_TOP) { if (glove) { c.copy(glove); flesh = false; } }
         else if (y < 1.0 && (tape === 'both' || tape === (position[i * 3] > 0 ? 'left' : 'right'))) { c.set('#f2efe6'); flesh = false; }
@@ -175,6 +185,7 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
     let geometry = geometries.get(detail);
     if (geometry) return geometry;
     const level = composeFigure(assets, detail, recipe.look, gearPartsOf(recipe.style, recipe.look, goalkeeper)), count = level.slot.length;
+    if (options.trousers) wearTrousers(level, (i) => level.slot[i] === Slot.Shorts ? 'top' : TROUSER_LEG.has(level.slot[i]) ? 'leg' : null);
     geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(level.position, 3));
     geometry.setAttribute('normal', new THREE.BufferAttribute(level.normal, 3));
@@ -183,7 +194,7 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
     geometry.setAttribute('faceMotion', new THREE.BufferAttribute(new Uint8Array(count * 2), 2));
     geometry.setIndex(new THREE.BufferAttribute(level.index, 1));
     geometry.setAttribute('color', playerColors(level, recipe, options, detail === 'far'));
-    geometry.setAttribute('kitA', kitCoordinates(level, KIT_PATTERN_ID[kit.pattern] ?? 0, sleeveColor(recipe, kit, goalkeeper) !== null, goalkeeper || recipe.style.gloves));
+    geometry.setAttribute('kitA', kitCoordinates(level, KIT_PATTERN_ID[kit.pattern] ?? 0, sleeveColor(recipe, kit, goalkeeper) !== null, goalkeeper || recipe.style.gloves, !!options.trousers));
     geometry.setAttribute('kitB', constant(count, [second.r, second.g, second.b]));
     geometry.setAttribute('printUv', constant(count, print?.uv ?? [-1, -1, -1, -1], (i) => level.slot[i] === Slot.Shirt && Math.abs(level.position[i * 3]) < 0.16));
     geometries.set(detail, geometry);
@@ -202,13 +213,15 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
   mesh.bind(skeleton, new THREE.Matrix4());
   mesh.castShadow = true;
   mesh.frustumCulled = false;
-  let mouth = 0;
+  let mouth = 0, shown = options.detail ?? 'near';
   return {
     mesh, joints, recipe, hipHeight: joints.hips.position.y, thighLength: -joints.leftShin.position.y, shinLength: -joints.leftFoot.position.y,
     footedness: options.leftFooted ? -1 : 1, goalkeeper,
-    setDetail(level) { mesh.geometry = build(typeof level === 'boolean' ? level ? 'near' : 'far' : level); },
+    get detail() { return shown; },
+    setDetail(level) { shown = typeof level === 'boolean' ? level ? 'near' : 'far' : level; mesh.geometry = build(shown); },
     setTraces(traces) { own.traces.set(traces.mud, traces.wet, traces.sweat, traces.seed); },
     setExpression(jaw) { mouth = jaw * 110; },
+    setBib(color, share) { setBibColor(own.bib, color, share); },
     finishPose(action, speed, gaze, celebrationGrip = 0.9) {
       const grip = goalkeeper && action.startsWith('keeper-') ? action === 'keeper-punch' ? 1 : 0.05
         : action === 'celebrate' ? celebrationGrip : action === 'keeper-throw' ? 0.1 : 0.3 + 0.4 * THREE.MathUtils.smoothstep(speed, 3, 7);
@@ -236,4 +249,13 @@ export function createMatchFootballer(player: Player, kit: KitDesign, modelled: 
 export function createRefereeFigure(identity: PlayerVisualIdentity, kit: KitDesign, modelled: boolean): ProceduralFootballer {
   const assets = modelled ? figureAssets() : null;
   return assets ? createModelledFootballer(assets, { identity, kit, kitNumber: 0, detail: 'medium' }) : createProceduralFootballer(identity, kit, 0);
+}
+
+/** The coach: a figure of the same factory in a dark tracksuit with a touch of his club's colour. */
+export function createCoachFigure(identity: PlayerVisualIdentity, clubKit: KitDesign, modelled: boolean): ProceduralFootballer {
+  const jacket = `#${new THREE.Color(clubKit.shirt).lerp(new THREE.Color('#0d1117'), 0.72).getHexString()}`, trousers = '#14181e';
+  const kit: KitDesign = { ...clubKit, pattern: 'solid', shirt: jacket, secondary: jacket, shorts: trousers, socks: trousers, number: jacket, trim: clubKit.shirt };
+  const dressed: PlayerVisualIdentity = { ...identity, longSleeves: true, wristTape: 'none', headAccessory: 'none', bootColor: '#1b1e23', hairStyle: [1, 2, 8, 14][identity.seed % 4], hairColor: identity.hairColor % 4, facialHair: identity.facialHair % 4 };
+  const assets = modelled ? figureAssets() : null;
+  return assets ? createModelledFootballer(assets, { identity: dressed, kit, kitNumber: 0, detail: 'medium', trousers }) : createProceduralFootballer(dressed, kit, 0, false, false, false, '', undefined, undefined, false, 'medium', undefined, trousers);
 }

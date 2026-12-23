@@ -1,4 +1,4 @@
-// Comparison pictures: plays eight fixed scenes tick by tick and photographs each one with the match camera and from close up.
+// Comparison pictures: plays fixed scenes tick by tick and photographs each one with the match camera and from close up.
 //   node tools/scene-capture.mjs <label> [scene ...]      (needs the dev server on port 4200)
 // FIGURES=classic photographs the players built in code instead of the modelled ones.
 // Pictures, a contact sheet and the render figures land in tmp/scenes/<label>/. Always muted.
@@ -74,6 +74,10 @@ const SCENES = {
   celebration: { title: 'Torjubel', focus: ['home', 9], shots: [20, 50, 90, 140], celebrate: true, home: [{ index: 9, x: L - 14, y: mid - 8 }, { index: 10, x: L - 18, y: mid - 4 }, { index: 7, x: L - 20, y: mid - 10 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 0.2, y: mid }, inputs: [] },
 };
 
+// Beside the pitch: `minute` is the time of the match, `stand` the camera of the close pictures (from x, y, z to x, y, z in the scene, then the angle).
+SCENES.touchline = { title: 'Seitenlinie', focus: ['home', 9], shots: [60, 200, 420, 700], minute: 20, stand: [-19, 2.6, -25, -21, 0.9, -37, 62], home: [{ index: 9, x: 45, y: 12 }], away: [{ index: 3, x: 70, y: 30 }], ball: { x: 45.6, y: 12, owner: { side: 'home', index: 9 } }, inputs: [] };
+SCENES.substitution = { title: 'Einwechslung', focus: ['home', 9], shots: [30, 85, 130, 185], minute: 20, stand: [-6.6, 1.5, -33.6, -4.6, 1.1, -34.6], change: [5, 6], restart: { phase: 'throwIn', side: 'away' }, home: [{ index: 9, x: 60, y: 30 }, { index: 5, x: 40, y: 20 }, { index: 6, x: 44, y: 44 }], away: [{ index: 3, x: 64, y: 30 }], ball: { x: 70, y: 68 }, inputs: [] };
+
 // A whole match played by the AI: all 22 players for the render figures.
 SCENES.full = { title: 'Ganzes Spiel', focus: ['home', 9], shots: [240, 420, 600], full: true, home: [], inputs: [] };
 
@@ -101,6 +105,13 @@ await page.evaluate(() => {
   renderer.updateCamera = (match, state, dt, replay) => {
     matchCamera(match, state, dt, replay);
     if (!focus) return;
+    if (scene.stand) {
+      const [x, y, z, lookX, lookY, lookZ, fov = 38] = scene.stand;
+      renderer.camera.fov = fov;
+      renderer.camera.position.set(x, y, z); renderer.camera.lookAt(lookX, lookY, lookZ);
+      renderer.camera.updateProjectionMatrix();
+      return;
+    }
     const player = state.players.find((p) => p.id === focus);
     const x = (player.x - 52.5) * state.attackDirection, z = player.y - 34;
     renderer.camera.fov = 30;
@@ -133,11 +144,20 @@ await page.evaluate(() => {
         players.vx = players.facingX * ahead; players.vy = players.facingX * right;
         players.actionTarget = { x: players.x + players.vx, y: players.y + players.vy, z: 0 };
       }
+      if (setup.minute) { arcade.elapsed = arcade.totalSeconds * setup.minute / 90; if (renderer.touchline) renderer.touchline.settled = false; }
       previous = current = arcade.renderState();
       for (let i = 0; i < 90; i++) draw();
+      if (setup.change) {
+        const bench = arcade.benchFor('home').filter((player) => player.positionGroup !== 'GK');
+        setup.change.forEach((index, i) => arcade.substitute('home', actorOf(['home', index]).player.id, bench[i].id));
+        previous = current = arcade.renderState();
+        renderer.startSubstitution();
+      }
     },
     advance(to) {
       for (; tick < to; tick++) {
+        // The match waits while a substitution is shown.
+        if (renderer.showsSubstitution) { previous = current; draw(); continue; }
         const held = Object.assign({}, empty, ...scene.inputs.filter((i) => tick >= i.from && tick < i.to).map((i) => i.command));
         previous = arcade.renderState();
         if (scene.celebrate) {

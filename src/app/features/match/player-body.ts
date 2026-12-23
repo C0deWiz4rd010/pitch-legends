@@ -87,6 +87,8 @@ export interface BodyContext {
   captain: boolean;
   distant: boolean;
   software: boolean;
+  /** Colour of long trousers that fall straight down to the boots instead of shorts and socks (the coach). */
+  trousers?: string;
   /** Fewer segments. */
   coarse: boolean;
   /** The figure for the distance: no small parts. */
@@ -163,8 +165,17 @@ export function buildBody(c: BodyContext): void {
     const shin = `${side}Shin` as const;
     const kneeY = bind[shin].y, ankleY = bind[`${side}Foot`].y, x = bind[thigh].x;
     const upper = H - kneeY, lower = kneeY - ankleY;
-    const hem = { x: x * 1.045, y: H - upper * 0.52, hw: 0.109 * frame.thigh, front: 0.117 * frame.thigh, back: 0.112 * frame.thigh, a: index[thigh] };
-    const leg: Omit<StackRing, 'a'>[] = [
+    const wide = c.trousers ? 0.86 : 1;
+    const hem = { x: x * 1.045, y: H - upper * 0.52, hw: 0.109 * frame.thigh * wide, front: 0.117 * frame.thigh * wide, back: 0.112 * frame.thigh * wide, a: index[thigh] };
+    // Trousers go on from the hem without a step and hide knee, calf and the top of the boot.
+    const leg: Omit<StackRing, 'a'>[] = c.trousers ? [
+      { y: H - upper * 0.54, hw: 0.092 * frame.thigh, front: 0.099 * frame.thigh, back: 0.095 * frame.thigh },
+      { y: H - upper * 0.8, hw: 0.084, front: 0.09, back: 0.084 },
+      { y: kneeY, hw: 0.078, front: 0.083, back: 0.079 },
+      { y: kneeY - lower * 0.38, hw: 0.079, front: 0.071, back: 0.094 },
+      { y: kneeY - lower * 0.72, hw: 0.07, front: 0.068, back: 0.075 },
+      { y: ankleY + 0.01, hw: 0.063, front: 0.068, back: 0.066 },
+    ] : [
       { y: H - upper * 0.54, hw: 0.102 * frame.thigh, front: 0.109 * frame.thigh, back: 0.102 * frame.thigh },
       { y: H - upper * 0.66, hw: 0.094 * frame.thigh, front: 0.101 * frame.thigh, back: 0.090 * frame.thigh },
       { y: H - upper * 0.8, hw: 0.08, front: 0.088, back: 0.074 },
@@ -183,7 +194,7 @@ export function buildBody(c: BodyContext): void {
     return {
       shorts: [{ ...hem, y: H - upper * 0.35, a: index.hips, b: index[thigh], w: 0.93 }, hem],
       leg: rings.slice(0, split + 1),
-      compressionEnd: style.underShorts ? sections : 0,
+      compressionEnd: style.underShorts && !c.trousers ? sections : 0,
       sock: rings.slice(split).map(ring => ({ ...ring, hw: ring.hw + 0.004, front: ring.front + 0.004, back: ring.back + 0.004 })),
     };
   };
@@ -199,9 +210,9 @@ export function buildBody(c: BodyContext): void {
   c.skinned(panels.neck, mixHex(skin, '#3a1f18', 0.10), Surface.Skin);
   if (panels.snood) c.skinned(panels.snood, '#1b2028', Surface.Fabric);
   c.skinned(panels.shorts, kit.shorts, Surface.Fabric);
-  c.skinned(panels.legs, skin, Surface.Skin);
+  c.skinned(panels.legs, c.trousers ?? skin, c.trousers ? Surface.Fabric : Surface.Skin);
   if (panels.compression) c.skinned(panels.compression, mixHex(kit.shorts, kit.trim, 0.17), Surface.Fabric);
-  if (panels.waistband) c.skinned(panels.waistband, kit.trim, Surface.Fabric);
+  if (panels.waistband) c.skinned(panels.waistband, c.trousers ?? kit.trim, Surface.Fabric);
 
   for (const [sideIndex, side] of sides.entries()) {
     const sign = side === 'left' ? 1 : -1;
@@ -210,7 +221,7 @@ export function buildBody(c: BodyContext): void {
     const upper = H - bind[shin].y;
     const { sock } = legs[sideIndex];
     c.skinned(stackSurface(sock, limb), kit.socks, Surface.Fabric);
-    if (!simple) {
+    if (!simple && !c.trousers) {
       // The top of the sock: a turned-over band, thicker when the sock is rolled down.
       const top = sock[0], roll = style.socks === 'low' ? 0.012 : 0.005;
       c.skinned(stackSurface([

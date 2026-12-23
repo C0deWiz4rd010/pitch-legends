@@ -366,8 +366,10 @@ export class MatchPage implements OnDestroy {
   protected readonly homeScore = computed(() => this.result()?.homeScore ?? this.matchView().homeScore);
   protected readonly awayScore = computed(() => this.result()?.awayScore ?? this.matchView().awayScore);
   protected readonly matchPhase = computed(() => this.matchView().phase);
+  /** A substitution is shown at the touchline; the match waits for it. */
+  protected readonly substitutionShown = signal(false);
   /** Rolling ball or a waiting restart, with nothing lying over the picture. */
-  protected readonly livePlay = computed(() => this.phase() === 'match' && this.playing() && !this.controlHelp.visible() && !this.graphicsLoading()
+  protected readonly livePlay = computed(() => !this.substitutionShown() && this.phase() === 'match' && this.playing() && !this.controlHelp.visible() && !this.graphicsLoading()
     && !this.graphicsError() && !this.shootoutPrompt() && this.matchPhase() !== 'goalReplay');
   protected readonly hints = computed(() => {
     const device = this.inputDevice(), { situation, keeper, ultimate, locked } = this.hintState();
@@ -413,6 +415,11 @@ export class MatchPage implements OnDestroy {
     if (this.phase() === 'intro' && !event.repeat && ['Enter', 'NumpadEnter', 'Space', 'Escape', 'KeyJ'].includes(event.code)) {
       event.preventDefault();
       this.skipIntro();
+      return;
+    }
+    if (this.substitutionShown() && !event.repeat && ['Enter', 'NumpadEnter', 'Space', 'KeyJ'].includes(event.code)) {
+      event.preventDefault();
+      this.skipSubstitution();
       return;
     }
     if (this.phase() !== 'match' && this.phase() !== 'intro') return;
@@ -869,6 +876,18 @@ export class MatchPage implements OnDestroy {
       this.raf = requestAnimationFrame((time) => this.loop(time));
       return;
     }
+    if (this.substitutionShown()) {
+      // Play is stopped and stays so for these seconds: only the picture goes on.
+      const state = this.currentRenderState ?? this.arcade.renderState(), gamepad = navigator.getGamepads?.()[0];
+      this.padGate.poll(gamepad?.buttons);
+      if (!this.playing() || gamepad?.buttons[0]?.pressed && this.padGate.open(0)) this.skipSubstitution();
+      this.resetInputs();
+      this.syncMatch(timestamp);
+      this.renderer?.render(this.arcade, { previous: state, current: state, alpha: 1, deltaSeconds: renderDelta });
+      if (!this.renderer?.showsSubstitution) this.skipSubstitution();
+      this.raf = requestAnimationFrame((time) => this.loop(time));
+      return;
+    }
     let steps = 0, discardedMs = 0, inputAt = Infinity, inputToTick = NaN;
     if (this.playing()) {
       const simulationStarted = performance.now();
@@ -918,6 +937,11 @@ export class MatchPage implements OnDestroy {
         discardedMs = (this.fixedAccumulator - remainder) * 1000;
         this.fixedAccumulator = remainder;
         this.renderer?.stepDownQuality();
+      }
+      if (steps && simulationSpeed === 1 && !this.challenge && !this.showTactics() && !this.arcade.config.camera.reducedMotion && this.renderer?.startSubstitution?.()) {
+        this.substitutionShown.set(true);
+        this.padGate.close();
+        this.fixedAccumulator = 0;
       }
       this.syncMatch(timestamp);
       this.lastSimulationCost = performance.now() - simulationStarted;
@@ -1175,6 +1199,14 @@ export class MatchPage implements OnDestroy {
     this.arcade.endReplay();
     this.replayElapsed = 0;
     this.initializeMatchProjection();
+  }
+
+  protected skipSubstitution(): void {
+    if (!this.substitutionShown()) return;
+    this.renderer?.skipSubstitution();
+    this.padGate.close();
+    this.resetInputs();
+    this.substitutionShown.set(false);
   }
 
   private enterHalftime(): void {

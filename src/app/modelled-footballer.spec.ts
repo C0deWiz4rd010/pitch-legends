@@ -7,7 +7,7 @@ import { sanitizeGraphicsPrefs } from './core/graphics-prefs';
 import { PlayerActionState, PlayerRuntimeSnapshot } from './models/match.model';
 import { checkPose, checkWeights } from './features/match/animation/rig-check';
 import { FigureAssets, GEAR_PARTS, HEAD_PARTS, installFigureAssets, parseFigureAssets } from './features/match/footballer/figure-assets';
-import { createMatchFootballer, createModelledFootballer } from './features/match/footballer/modelled-footballer';
+import { createCoachFigure, createMatchFootballer, createModelledFootballer } from './features/match/footballer/modelled-footballer';
 import { applyWarps, buildWarp, composeFigure, faceWarp, gearPartsOf, headPartsOf } from './features/match/footballer/figure-shape';
 import { BOOT_STYLES, createPlayerLook, FACE_WEAR, HEAD_WEAR, SOCK_STYLES } from './core/player-appearance';
 import { PLAYER_HAIR_STYLES, PlayerLook } from './models/visual.model';
@@ -225,5 +225,28 @@ describe('Modelled footballer', () => {
     expect(figureDetail('medium', 30, true, true)).toBe('far');
     expect(sanitizeGraphicsPrefs({ figures: 'classic' }).figures).toBe('classic');
     expect('figures' in sanitizeGraphicsPrefs({ figures: 'other' })).toBe(false);
+  });
+
+  it('dresses the coach in long trousers, modelled or built in code', () => {
+    installFigureAssets(assets);
+    for (const modelled of [true, false]) {
+      const coach = createCoachFigure(createPlayerVisualIdentity('coach-1'), kit, modelled);
+      expect(!!coach.finishPose).toBe(modelled);
+      for (const detail of ['far', 'medium', 'near'] as const) {
+        coach.setDetail(detail);
+        expect(coach.detail).toBe(detail);
+        const position = coach.mesh.geometry.getAttribute('position'), surface = coach.mesh.geometry.getAttribute('kitA');
+        let widest = 0;
+        for (let i = 0; i < position.count; i++) {
+          const x = Math.abs(position.getX(i)), y = position.getY(i);
+          if (y > 0.9 || y < 0.16 || x > 0.23) continue;
+          expect(surface.getW(i), `bare leg at ${y}`).not.toBe(Surface.Skin);
+          if (y < 0.6) widest = Math.max(widest, Math.abs(x - 0.108));
+        }
+        // No hem and no rim of a sock stands out from the leg.
+        expect(widest).toBeLessThan(0.095);
+      }
+      coach.destroy();
+    }
   });
 });

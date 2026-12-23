@@ -235,3 +235,14 @@ dadurch genau auf dem Kontakt-Tick, links und rechts wird gespiegelt, und es ist
 
 - **Offen**: Seitwärts und beim Drehen auf der Stelle (5,8 / 23,5 cm) ist das Ziel von 3 cm verfehlt. Bei einzelnen Kontakten bleibt eine Lücke zum Ball, weil
   die Simulation ihn außer Reichweite trifft oder der Kontakt auf Tick 0 liegt (Kopfball, Abwurf). Schnelle Schienbeindrehungen bis 67° in einem Tick.
+
+## S4. Leben am Spielfeldrand
+
+- **Bank** (`animation/touchline.ts`): Die echten Ersatzspieler sitzen dort statt flacher Bilder, bis zu sieben je Team. Sie folgen dem Ball und reagieren auf
+  Tore und Chancen. Der Trainer im Trainingsanzug geht, zeigt und verschränkt die Arme.
+- **Aufwärmen** von Minute 11 bis 41 jeder Hälfte, ein bis drei je Team, mit Leibchen in einer Farbe, die keinem Trikot ähnelt.
+- **Einwechslung**: Bei unterbrochenem Spiel zeigt die Kamera etwa 4,4 s lang das Abklatschen an der Linie, höchstens einmal je Unterbrechung und überspringbar.
+  Bei laufendem Spiel wartet niemand; der Ausgewechselte geht zur Bank. Mit reduzierter Bewegung gibt es weder Kamerablick noch Aufwärmen.
+- Nur Darstellung. Aus bei niedriger Qualität und Software-Rendering. Kosten: rund 0,6 bis 1,1 ms je Bild, 132 Draw-Calls in der Totale (Grenze 250).
+- **Offen**: In einem Lauf fehlten einmal Name und Nummer auf einem Trikot; nicht wieder aufgetreten, Ursache unbekannt. Nicht geprüft: Verlängerung,
+  echtes Handy, Überspringen mit dem Gamepad.

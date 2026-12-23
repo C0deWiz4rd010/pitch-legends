@@ -344,9 +344,9 @@ export function aimFoot(model: ProceduralFootballer, side: Side, x: number, heig
 
 /**
  * Puts a wrist on a place in figure space with the elbow out, down and back. Works from the joints alone: no world matrices are
- * updated, which makes it much cheaper than `pointHand`.
+ * updated, which makes it much cheaper than `pointHand`. `elbow` above 0 lifts the elbow: an arm that goes over something.
  */
-export function aimHand(model: ProceduralFootballer, side: Side, x: number, y: number, z: number, weight = 1): void {
+export function aimHand(model: ProceduralFootballer, side: Side, x: number, y: number, z: number, weight = 1, elbow = -1): void {
   const j = model.joints, arm = j[ARM_OF[side]], forearm = j[FOREARM_OF[side]], hand = j[HAND_OF[side]];
   const upper = forearm.position.length(), lower = hand.position.length();
   TARGET.set(x, y, z).sub(j.hips.position).applyQuaternion(FRAME.copy(j.hips.quaternion).invert()).sub(j.spine.position);
@@ -354,7 +354,7 @@ export function aimHand(model: ProceduralFootballer, side: Side, x: number, y: n
   TARGET.applyQuaternion(FRAME.copy(j.chest.quaternion).invert()).sub(arm.position);
   // The elbow's direction, from the figure into the chest.
   FRAME.copy(j.hips.quaternion).multiply(j.spine.quaternion).multiply(j.chest.quaternion).invert();
-  POLE.set(side === 'left' ? 1 : -1, -1, -0.4).applyQuaternion(FRAME);
+  POLE.set(side === 'left' ? 1 : -1, elbow, -0.4).applyQuaternion(FRAME);
   const distance = THREE.MathUtils.clamp(TARGET.length(), Math.abs(upper - lower) + 0.001, upper + lower - 0.001);
   UPPER.copy(TARGET).normalize();
   POLE.addScaledVector(UPPER, -POLE.dot(UPPER));

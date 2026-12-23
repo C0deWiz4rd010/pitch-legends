@@ -42,7 +42,7 @@ function moodMemory(model: ProceduralFootballer): MoodMemory {
 export function moodWeight(model: ProceduralFootballer): number { return MOODS.get(model)?.weight ?? 0; }
 
 /** Left-footed players celebrate the other way round, where that makes sense. */
-function mirrored(model: ProceduralFootballer, emotion: Emotion): boolean { return !emotion.oneSided && model.footedness < 0; }
+export function mirrored(model: ProceduralFootballer, emotion: Emotion): boolean { return !emotion.oneSided && model.footedness < 0; }
 
 function moodOf(mood: PoseMood | undefined): MoodKind | null {
   return mood && Object.prototype.hasOwnProperty.call(MOOD_CLIPS, mood.kind) ? mood.kind as MoodKind : null;
@@ -147,7 +147,7 @@ function poseMood(ctx: PoseContext, memory: MoodMemory): void {
   if (memory.x === undefined || memory.y === undefined) return;
   const dx = memory.x - state.x, dy = memory.y - state.y;
   const ahead = dx * state.facingX + dy * state.facingY, left = dx * state.facingY - dy * state.facingX;
-  if (kind === 'embrace') embrace(ctx, ahead, left, ticks, weight);
+  if (kind === 'embrace') embrace(ctx.model, ahead, left, ticks, weight, ctx.reducedMotion);
   else if (hypot(ahead, left) > 0.6) {
     // Towards the one he means: a part of the turn in every joint of the trunk, most of it in the neck.
     const yaw = THREE.MathUtils.clamp(Math.atan2(left, ahead), -1.35, 1.35) * weight;
@@ -160,29 +160,28 @@ function poseMood(ctx: PoseContext, memory: MoodMemory): void {
 }
 
 /** The nearer hand lies on the shoulder on his side, the other one pats him on the back. */
-function embrace(ctx: PoseContext, ahead: number, left: number, ticks: number, weight: number): void {
+export function embrace(model: ProceduralFootballer, ahead: number, left: number, ticks: number, weight: number, still: boolean): void {
   const distance = hypot(ahead, left);
   if (distance > 1.15 || ahead < 0.1) return;
   const share = weight * THREE.MathUtils.smoothstep(ticks, 4, 22) * (1 - THREE.MathUtils.smoothstep(distance, 0.95, 1.15));
-  const scale = ctx.model.recipe.height / 1.82, pat = ctx.reducedMotion ? 0 : Math.max(0, Math.sin(ticks * 0.3)) * 0.07;
+  const scale = model.recipe.height / 1.82, pat = still ? 0 : Math.max(0, Math.sin(ticks * 0.3)) * 0.07;
   const ux = left / distance, uz = ahead / distance;
   // Both hands end short of his middle, one on each side of the line between the two.
   const reach = distance - 0.1;
-  reachFor(ctx.model, 'left', ux * reach + uz * 0.2, 1.43 * scale, uz * reach - ux * 0.2, share);
-  reachFor(ctx.model, 'right', ux * (reach - pat) - uz * 0.17, 1.33 * scale + pat * 0.4, uz * (reach - pat) + ux * 0.17, share);
+  reachFor(model, 'left', ux * reach + uz * 0.2, 1.43 * scale, uz * reach - ux * 0.2, share);
+  reachFor(model, 'right', ux * (reach - pat) - uz * 0.17, 1.33 * scale + pat * 0.4, uz * (reach - pat) + ux * 0.17, share);
 }
 
 const TURN = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), PLACE = new THREE.Vector3();
 
-/** The clip of an emotion with its hands on the body; `legs` is the weight of hips and legs. */
 /**
  * aimHand, with the upper arm turned about its own length until the elbow bends like a hinge, as it does in the clips. Without
  * it the two rotations can be half a turn apart, and the blend between them jumps from one way round to the other.
  */
-function reachFor(model: ProceduralFootballer, side: Side, x: number, y: number, z: number, weight: number): void {
+export function reachFor(model: ProceduralFootballer, side: Side, x: number, y: number, z: number, weight: number, elbow?: number): void {
   const arm = model.joints[ARM_OF[side]].quaternion, forearm = model.joints[FOREARM_OF[side]].quaternion;
   ARM.copy(arm); FOREARM.copy(forearm);
-  aimHand(model, side, x, y, z);
+  aimHand(model, side, x, y, z, 1, elbow);
   const down = REST.set(0, -1, 0).applyQuaternion(forearm), bend = hypot(down.x, down.z);
   // A straight arm has no such direction; the turn fades out before that.
   const turn = Math.atan2(down.x, down.z) * THREE.MathUtils.smoothstep(bend, 0.05, 0.35);
@@ -195,7 +194,12 @@ function reachFor(model: ProceduralFootballer, side: Side, x: number, y: number,
 const ARM = new THREE.Quaternion(), FOREARM = new THREE.Quaternion(), REST = new THREE.Vector3();
 
 function play(ctx: PoseContext, emotion: Emotion, ticks: number, weight: number, legs: number): void {
-  const { model } = ctx, mirror = mirrored(model, emotion), time = ctx.reducedMotion ? emotion.still : emotionTime(emotion, ticks);
+  playEmotion(ctx.model, emotion, ticks, weight, legs, ctx.reducedMotion, mirrored(ctx.model, emotion));
+}
+
+/** The clip of an emotion with its hands on the body; `legs` is the weight of hips and legs, `still` shows its one telling moment. */
+export function playEmotion(model: ProceduralFootballer, emotion: Emotion, ticks: number, weight: number, legs: number, still: boolean, mirror: boolean): void {
+  const time = still ? emotion.still : emotionTime(emotion, ticks);
   // One pass for hips and legs, one for the rest: between them the gait may keep the legs.
   if (legs === weight) applyClip(model, emotion.clip, time, weight, mirror);
   else {
@@ -223,7 +227,7 @@ function holdAt(hold: Reach['hold'], time: number): number {
 }
 
 /** A point given in the axes of a joint, in figure space, from the joints alone. */
-function bodyPoint(model: ProceduralFootballer, joint: Joint, x: number, y: number, z: number, out: THREE.Vector3): THREE.Vector3 {
+export function bodyPoint(model: ProceduralFootballer, joint: Joint, x: number, y: number, z: number, out: THREE.Vector3): THREE.Vector3 {
   out.set(x, y, z);
   const hips = model.joints.hips;
   for (let bone: THREE.Object3D = model.joints[joint]; ; bone = bone.parent!) {

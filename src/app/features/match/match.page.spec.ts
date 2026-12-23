@@ -17,6 +17,11 @@ interface PageInternals {
   resumeSecondHalf(): void;
   startAnimation(): Promise<void>;
   syncMatch(timestamp: number, forceView?: boolean): void;
+  substitutionShown: WritableSignal<boolean>;
+  renderer: unknown;
+  raf: number;
+  lastTs: number;
+  loop(timestamp: number): void;
 }
 
 describe('Match page', () => {
@@ -95,5 +100,49 @@ describe('Match page', () => {
     page.syncMatch(0, true);
     press();
     expect(page.showTactics()).toBe(true);
+  });
+
+  it('waits for a substitution shown at the touchline and goes on after a key, a pause or its end', () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+    page.graphicsLoading.set(false);
+    page.graphicsError.set('');
+    let offered = false, showing = false, drawn = 0;
+    page.renderer = {
+      startSubstitution: () => { const starts = offered; offered = false; showing ||= starts; return starts; }, skipSubstitution: () => { showing = false; },
+      get showsSubstitution() { return showing; }, render: () => { drawn++; }, setHud: () => undefined, stepDownQuality: () => undefined, destroy: () => undefined,
+    };
+    let time = 1000;
+    const frames = (count: number) => { for (let i = 0; i < count; i++) page.loop(time += 17); };
+    frames(4);
+    const match = page.arcade, press = (code: string) => document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+    const show = () => { offered = true; frames(3); expect(page.substitutionShown()).toBe(true); };
+    show();
+    const held = match.tick, pictures = drawn;
+    frames(20);
+    expect(match.tick).toBe(held);
+    expect(drawn).toBe(pictures + 20);
+    press('Enter');
+    expect(page.substitutionShown()).toBe(false);
+    frames(4);
+    expect(match.tick).toBeGreaterThan(held);
+    // It ends by itself.
+    show();
+    showing = false;
+    frames(1);
+    expect(page.substitutionShown()).toBe(false);
+    // The pause menu does not wait behind it.
+    show();
+    press('Escape');
+    expect(page.playing()).toBe(false);
+    frames(1);
+    expect(page.substitutionShown()).toBe(false);
+    expect(showing).toBe(false);
+    // Who wants less movement is not shown any of it.
+    press('Escape');
+    match.config.camera.reducedMotion = true;
+    offered = true;
+    frames(4);
+    expect(page.substitutionShown()).toBe(false);
   });
 });

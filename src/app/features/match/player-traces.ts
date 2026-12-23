@@ -2,10 +2,8 @@ import { MatchWeather } from '../../models/match.model';
 import { PlayerTraces } from './player-material';
 import type { FootballerDetail } from './three-player.factory';
 
-/** What the renderer remembers per player: the traces of the match and how he is drawn. Never read by the simulation. */
+/** What the renderer remembers per player: the traces of the match. Never read by the simulation. */
 export interface PlayerMarks extends PlayerTraces {
-  /** Drawn as the simplified figure for the distance. */
-  detail: FootballerDetail;
   history: PlayerTraceHistory;
   /** Seconds until his next visible breath in the cold. */
   breath: number;
@@ -16,7 +14,7 @@ export interface PlayerMarks extends PlayerTraces {
 }
 
 export function newMarks(store: Map<string, PlayerMarks>, id: string, seed: number): PlayerMarks {
-  const marks: PlayerMarks = { mud: 0, wet: 0, sweat: 0, seed: (seed % 997) / 997, detail: 'medium', history: new PlayerTraceHistory(), breath: 0.4 + (seed % 23) / 10, slideTick: -1, shown: 0 };
+  const marks: PlayerMarks = { mud: 0, wet: 0, sweat: 0, seed: (seed % 997) / 997, history: new PlayerTraceHistory(), breath: 0.4 + (seed % 23) / 10, slideTick: -1, shown: 0 };
   store.set(id, marks);
   return marks;
 }

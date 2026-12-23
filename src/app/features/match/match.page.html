@@ -205,11 +205,12 @@
           </div>
         }
         @if (matchPhase() === 'goalReplay') { <button class="replay-skip" (click)="skipReplay()">{{ i18n.pick('Replay überspringen', 'Skip replay') }}</button> }
+        @if (substitutionShown()) { <button class="replay-skip" (click)="skipSubstitution()">{{ i18n.pick('Wechsel überspringen', 'Skip substitution') }}</button> }
         @if (phase() === 'match' && (playing() || pausedForHelp())) {
           <app-match-score [home]="homeTeam()" [away]="awayTeam()" [homeScore]="homeScore()" [awayScore]="awayScore()" [minute]="minuteLabel()" [period]="periodLabel()"
             [homeReds]="redCards('home')" [awayReds]="redCards('away')" [stoppage]="matchView().stoppage" [restartSeconds]="matchPhase() === 'goalReplay' ? 0 : matchView().restartSeconds" [colors]="chartColors()" />
           <nav class="mobile-match-nav" [attr.aria-label]="i18n.pick('Spielmenü', 'Match menu')">
-            @if (matchPhase() !== 'goalReplay') { <button type="button" [attr.aria-label]="i18n.pick('Match pausieren', 'Pause match')" (click)="togglePlay()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg></button> }
+            @if (matchPhase() !== 'goalReplay' && !substitutionShown()) { <button type="button" [attr.aria-label]="i18n.pick('Match pausieren', 'Pause match')" (click)="togglePlay()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg></button> }
             <button type="button" class="fullscreen-chip" [attr.aria-pressed]="fullscreenActive()"
               [attr.aria-label]="i18n.pick('Vollbild umschalten', 'Toggle fullscreen')" (click)="toggleImmersive()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10V5h5M14 5h5v5M19 14v5h-5M10 19H5v-5" /></svg></button>
           </nav>

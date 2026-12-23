@@ -51,6 +51,15 @@ export interface Ground {
 
 interface Part { position: [number, number, number]; scale: [number, number, number]; color: string; tilt?: [number, number, number] }
 
+/** The two dugouts on the far touchline: home on the left, away on the right (the ground never changes ends). */
+export const BENCH_X = 13;
+/** Where a substitute has his feet, metres from the halfway line along z, and the places on a bench with their spacing. */
+export const BENCH_FEET_Z = -38.72;
+export const BENCH_PLACES = 7;
+export const BENCH_SPACING = 1.18;
+/** Half the opening in boards and wall in front of a dugout: everybody goes in and out there. */
+const BENCH_GAP = 5.2;
+
 /** The camera stands in the main stand: from further back than this it is hidden. */
 const MAIN_STAND_HIDE_Z = 37;
 const SLOGANS = ['PITCH LEGENDS', 'PLAY BEAUTIFUL', 'THE GAME IS YOURS', 'ONE MORE MATCH', 'LEGENDS ARE MADE HERE', 'FOR THE LOVE OF THE GAME', 'EVERY WEEK COUNTS', 'FIGHT FOR EVERY BALL'];
@@ -267,8 +276,10 @@ export function createGround(options: GroundOptions): Ground {
     box(always, end * 56.4, 0.46, 0, 0.26, 0.9, 76, '#f1ebd2');
   }
   for (const side of [-1, 1]) {
-    box(always, 0, 0.46, side * 37.6, 111, 0.9, 0.26, '#f1ebd2');
-    for (let x = -48; x <= 48; x += 16) box(always, x, 0.5, side * 37.78, 12, 0.54, 0.12, x % 32 ? home.shirt : '#163748');
+    // The far wall is open in front of the dugouts.
+    const pieces = side > 0 ? [[-55.5, 55.5]] : [[-55.5, -BENCH_X - BENCH_GAP], [-BENCH_X + BENCH_GAP, BENCH_X - BENCH_GAP], [BENCH_X + BENCH_GAP, 55.5]];
+    for (const [from, to] of pieces) box(always, (from + to) / 2, 0.46, side * 37.6, to - from, 0.9, 0.26, '#f1ebd2');
+    for (let x = -48; x <= 48; x += 16) if (side > 0 || Math.abs(x) !== 16) box(always, x, 0.5, side * 37.78, 12, 0.54, 0.12, x % 32 ? home.shirt : '#163748');
   }
 
   // Players' tunnel in the middle of the far stand, with a canopy in the club colour.
@@ -278,11 +289,15 @@ export function createGround(options: GroundOptions): Ground {
     for (const x of [-3, 3]) box(always, x, 1.3, -(LONG_STAND_START - 0.6), 0.2, 2.6, 1.6, '#dfe5e8');
   }
   // Benches and technical areas on the far touchline.
-  for (const x of [-13, 13]) {
-    box(always, x, 1.25, -38.7, 9.5, 0.14, 2.5, '#b6cbd0');
-    box(always, x, 0.62, -39.8, 9.5, 1.3, 0.12, '#426976');
-    box(always, x, 0.4, -39, 8.8, 0.2, 0.55, seatColor);
-    for (const offset of [-4.5, 4.5]) box(always, x + offset, 0.65, -39, 0.12, 1.3, 2.3, '#8ba9b0');
+  for (const x of [-BENCH_X, BENCH_X]) {
+    // High enough to stand up in, and its roof short enough to see in from the stand opposite.
+    box(always, x, 2.16, -39.2, 9.6, 0.1, 1.5, '#b6cbd0');
+    box(always, x, 2.12, -38.46, 9.6, 0.18, 0.08, x < 0 ? home.shirt : away.shirt);
+    box(always, x, 1.06, -39.9, 9.5, 2.12, 0.1, '#426976');
+    box(always, x, 0.42, -39.2, 9, 0.1, 0.5, seatColor);
+    box(always, x, 0.2, -39.32, 9, 0.36, 0.1, '#33474f');
+    box(always, x, 0.76, -39.62, 9, 0.52, 0.08, seatColor, [-0.16, 0, 0]);
+    for (const offset of [-4.75, 4.75]) box(always, x + offset, 1.06, -39.3, 0.1, 2.12, 1.25, '#8ba9b0');
   }
 
   // Light: four masts, or lamps under the roof of the biggest grounds.
@@ -411,25 +426,31 @@ export function createGround(options: GroundOptions): Ground {
   }, true);
   goalTexture.repeat.x = 3;
   const boards: { material: THREE.MeshBasicMaterial; texture: THREE.Texture; shift: number }[] = [];
-  const board = (width: number, x: number, z: number, turn: number, shift: number) => {
+  const board = (geometry: THREE.BufferGeometry, x: number, z: number, turn: number, shift: number) => {
     const texture = shift ? boardTexture.clone() : boardTexture;
     texture.needsUpdate = true;
     const material = new THREE.MeshBasicMaterial({ map: texture });
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, 0.86), material);
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.position.set(x, 0.6, z);
     mesh.rotation.y = turn;
     group.add(mesh);
     boards.push({ material, texture, shift });
   };
-  board(98, 0, -37.43, 0, 0);
-  for (const end of [-1, 1]) board(60, end * 56.65, 0, -end * Math.PI / 2, end * 0.25);
+  // In front of the dugouts the long board leaves a gap; the lettering runs on behind it as if there were none.
+  const stretches = [[-49, -BENCH_X - BENCH_GAP], [-BENCH_X + BENCH_GAP, BENCH_X - BENCH_GAP], [BENCH_X + BENCH_GAP, 49]].map(([from, to]) => {
+    const piece = new THREE.PlaneGeometry(to - from, 0.86).translate((from + to) / 2, 0, 0), uv = piece.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setX(i, (THREE.MathUtils.lerp(from, to, uv.getX(i)) + 49) / 98);
+    return piece;
+  });
+  board(mergeGeometries(stretches)!, 0, -37.43, 0, 0);
+  stretches.forEach((piece) => piece.dispose());
+  for (const end of [-1, 1]) board(new THREE.PlaneGeometry(60, 0.86), end * 56.65, 0, -end * Math.PI / 2, end * 0.25);
 
-  // Supporters, staff on the benches and photographers behind the goals.
+  // Supporters and photographers behind the goals; the benches belong to the real substitutes (animation/touchline.ts).
   let crowd: Crowd | null = null;
   let flashes: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial> | null = null;
   if (!options.software) {
     const seats: Seat[] = stadiumSeats(plan, options.seed, options.quality === 'high' ? 0.66 : 0.95);
-    for (const x of [-13, 13]) for (let i = 0; i < 6; i++) seats.push({ x: x - 3.4 + i * 1.35, y: 0.45, z: -39.05, block: 2, around: 0, main: false, u: -1, v: -1 });
     for (const end of [-1, 1]) for (let i = 0; i < 9; i++) {
       const z = -15 + i * 3.75 + (hash32(`photo-${options.seed}-${end}-${i}`) % 10) / 10;
       if (Math.abs(z) < 5) continue;

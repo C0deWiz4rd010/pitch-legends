@@ -37,7 +37,7 @@ export interface Emotion {
 interface EmotionSource { enter: number; period: number; still?: number; reaches?: readonly Reach[]; oneSided?: boolean; roar?: number; gaze?: number; keys: ClipKey[] }
 
 /** The key at `enter` is repeated at the end, which closes the hold into a ring. */
-function emotion({ enter, period, still = enter, reaches = [], oneSided = false, roar = 0, gaze = 0.15, keys }: EmotionSource): Emotion {
+export function emotion({ enter, period, still = enter, reaches = [], oneSided = false, roar = 0, gaze = 0.15, keys }: EmotionSource): Emotion {
   const first = keys.find((key) => key.t === enter);
   if (!first) throw new Error(`Emotion: no key at ${enter}, where the hold begins`);
   return { clip: compileClip({ length: enter + period, keys: [...keys, { ...first, t: enter + period }] }), enter, still, reaches, oneSided, legs: keys.some((key) => key.hipsAt !== undefined), roar, gaze };
@@ -289,7 +289,7 @@ export const RUN_UP: readonly number[] = [6, 21, 0, 4, 6, 4, 27, 8, 8, 8, 21, 27
 export const ON_THE_SPOT: Partial<Record<number, number>> = { 10: 1 };
 
 /** Moods: shorter, calmer, and laid over a player who stands or walks. They begin and end wherever he is. */
-export type MoodKind = 'join' | 'embrace' | 'cheer' | 'applaud' | 'thumb' | 'hands-on-head' | 'hands-on-hips' | 'head-down' | 'kneel' | 'protest' | 'regret' | 'tired';
+export type MoodKind = 'join' | 'embrace' | 'cheer' | 'applaud' | 'drink' | 'thumb' | 'hands-on-head' | 'hands-on-hips' | 'head-down' | 'kneel' | 'protest' | 'regret' | 'tired';
 
 const STAND_LEFT = [0.13, 0, 0.03, 0, 10] as const, STAND_RIGHT = [-0.13, 0, -0.02, 0, -12] as const;
 const TRUNK = { spine: null, chest: null, head: null, leftArm: null, leftForearm: null, rightArm: null, rightForearm: null } satisfies Partial<ClipKey>;
@@ -333,6 +333,19 @@ export const MOOD_CLIPS: Record<MoodKind, Emotion> = {
       { side: 'left', joint: 'chest', at: [0.075, 0.0, 0.36], hold: [6, 0, 16, 0.2, 25, 1, 27, 1, 36, 0.2] },
       { side: 'right', joint: 'chest', at: [-0.075, 0.0, 0.36], hold: [6, 0, 16, 0.2, 25, 1, 27, 1, 36, 0.2] },
     ],
+  }),
+  /** A bottle to the mouth, twice; between the two he swallows. What he holds is drawn by the touchline. */
+  drink: emotion({
+    enter: 30, period: 150, gaze: 0, keys: [
+      { t: 0, ...TRUNK },
+      { t: 30, spine: 0, chest: -3, head: [-14, 0], leftArm: [4, 0, 9], leftForearm: -14, rightArm: [-46, 0, -34], rightForearm: -112 },
+      { t: 62, spine: -3, chest: -6, head: [-25, 0], rightArm: [-52, 0, -38], rightForearm: -112 },
+      { t: 88, spine: 1, chest: 0, head: [2, 6], leftArm: [2, 0, 10], leftForearm: -18, rightArm: [-26, 0, -14], rightForearm: -82 },
+      { t: 122, spine: 1, chest: 1, head: [4, -10], rightArm: [-22, 0, -14], rightForearm: -78 },
+      { t: 150, spine: 0, chest: -2, head: [-10, 0], leftArm: [4, 0, 9], leftForearm: -14, rightArm: [-46, 0, -34], rightForearm: -112 },
+    ],
+    // The bottle is longer than the way from the fist to the lips.
+    reaches: [{ side: 'right', joint: 'head', at: [-0.05, 0.0, 0.25], hold: [12, 0, 28, 1, 66, 1, 84, 0, 130, 0, 150, 1, 180, 1] }],
   }),
   /** An arm out towards the passer, held, with two small shakes. */
   thumb: emotion({

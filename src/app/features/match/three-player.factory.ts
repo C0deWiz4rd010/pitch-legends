@@ -8,7 +8,7 @@ import { blendJointSkin } from './joint-skinning';
 import { buildHead } from './player-head';
 import { buildBody } from './player-body';
 import { PlayerStyle, createPlayerStyle } from '../../core/player-style';
-import { KIT_PATTERN_ID, PlayerTraces, PrintCell, ShirtCrest, Surface, acquirePrint, createCompactFootballerMaterial, createFootballerMaterial } from './player-material';
+import { KIT_PATTERN_ID, PlayerTraces, PrintCell, ShirtCrest, Surface, acquirePrint, createCompactFootballerMaterial, createFootballerMaterial, setBibColor } from './player-material';
 
 /** Size of the head on the body; the head module models it at full size. */
 export const HEAD_SCALE = 0.87;
@@ -72,11 +72,15 @@ export interface ProceduralFootballer {
   goalkeeper: boolean;
   /** A cheer chosen by the player (Legends Path): the celebration number this figure always uses. */
   cheer?: number;
+  /** The level he is drawn in now. The only record of it: pitch and touchline hand the same model to each other. */
+  readonly detail: FootballerDetail;
   /** Switches between the full figure and the simplified one for the distance. */
   setDetail(level: FootballerDetail | boolean): void;
   /** What the match has left on him: mud, soaked cloth, sweat. Only drawn. */
   setTraces(traces: PlayerTraces): void;
   setExpression(jaw: number, brows: number): void;
+  /** A bib over the shirt for a substitute who warms up, `share` of it while he puts it on; not in software rendering. */
+  setBib(color: string | null, share?: number): void;
   /** Bones that follow from the finished pose (modelled figures only); `gaze` is the ball in the space of the figure, the grip 0 (open) to 1 (fist). */
   finishPose?(action: string, speed: number, gaze?: { x: number; y: number; z: number }, celebrationGrip?: number): void;
   destroy(): void;
@@ -168,7 +172,7 @@ export function createPlayerFootballer(player: Player, kit: KitDesign, compact =
 /** Seeded low-poly human, in metres, looking along local +Z. */
 export function createProceduralFootballer(baseIdentity: PlayerVisualIdentity, kit: KitDesign, kitNumber = 10, goalkeeper = false,
   leftFooted = false, compact = false, backName = '', override?: PlayerLook, equipmentLook?: string, captain = false,
-  initialDetail: FootballerDetail = compact ? 'medium' : 'near', crest?: ShirtCrest): ProceduralFootballer {
+  initialDetail: FootballerDetail = compact ? 'medium' : 'near', crest?: ShirtCrest, trousers?: string): ProceduralFootballer {
   const recipe = createAppearanceRecipe(baseIdentity, override, equipmentLook);
   const { look } = recipe;
   const identity: PlayerVisualIdentity = {
@@ -232,7 +236,7 @@ export function createProceduralFootballer(baseIdentity: PlayerVisualIdentity, k
   buildBody({
     part: (geometry, color, joint, x, y, z, partScale, rotation, surface) => data.add(geometry, color, indices[joint], bind[joint].clone().add(new THREE.Vector3(x, y, z)), partScale, rotation, surface === undefined ? extraFor(joint, color) : { surface }),
     skinned: (geometry, color, surface, shirt) => data.add(geometry, color, 0, undefined, undefined, undefined, { surface, torso: shirt ? torso : undefined, print: shirt && !distant ? print?.uv : undefined }),
-    bind, index: indices, identity, style: recipe.style, kit, skin: recipe.skin, scale, shoulder, shirtDepth: front, goalkeeper, captain, coarse, simple: coarse, distant, software: compact,
+    bind, index: indices, identity, style: recipe.style, kit, skin: recipe.skin, scale, shoulder, shirtDepth: front, goalkeeper, captain, coarse, simple: coarse, distant, software: compact, trousers,
   });
   // Skull, face, hair and beard: see player-head.
   // Heroic proportions: the head is built at full size and set on the body a little smaller.
@@ -285,7 +289,9 @@ export function createProceduralFootballer(baseIdentity: PlayerVisualIdentity, k
   mesh.receiveShadow = false;
   // Animated bounds can extend beyond the bind pose during diving and jumping.
   mesh.frustumCulled = false;
+  let shown = initial;
   return { mesh, joints, recipe, hipHeight: hip, thighLength: thigh, shinLength: shin, footedness: leftFooted ? -1 : 1, goalkeeper,
+    get detail() { return shown; },
     setDetail(level) {
       const requested = typeof level === 'boolean' ? level ? 'near' : 'far' : level;
       const detail = compact && requested === 'near' ? 'medium' : requested;
@@ -295,9 +301,11 @@ export function createProceduralFootballer(baseIdentity: PlayerVisualIdentity, k
         geometries.set(detail, wanted);
       }
       if (mesh.geometry !== wanted) mesh.geometry = wanted;
+      shown = detail;
     },
     setTraces(traces) { own?.traces.set(traces.mud, traces.wet, traces.sweat, traces.seed); },
     setExpression(jaw, brows) { own?.expression.set(jaw, brows); },
+    setBib(color, share) { if (own) setBibColor(own.bib, color, share); },
     destroy() {
       for (const geometry of geometries.values()) geometry.dispose();
       geometries.clear(); mesh.skeleton.dispose(); mesh.removeFromParent();

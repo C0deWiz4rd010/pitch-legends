@@ -112,7 +112,7 @@ varying vec4 vKitA; varying vec3 vKitB; varying vec4 vPrintUv; varying vec3 vBin
 `;
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec4 vKitA; varying vec3 vKitB; varying vec4 vPrintUv; varying vec3 vBind;
-uniform sampler2D printAtlas; uniform vec4 playerTrace; uniform vec4 playerRim;
+uniform sampler2D printAtlas; uniform vec4 playerTrace; uniform vec4 playerRim; uniform vec4 playerBib;
 float kitBand(float d, float reach) { float w = fwidth(d) + 0.0005; return 1.0 - smoothstep(reach - w, reach + w, abs(d)); }
 float kitMask(float id, vec2 p) {
   if (id < 1.5) return 1.0 - smoothstep(-fwidth(p.x), fwidth(p.x), p.x);
@@ -145,6 +145,9 @@ const FRAGMENT_COLOR = /* glsl */ `
       diffuseColor.rgb = mix(diffuseColor.rgb, print.rgb, print.a);
     }
   }
+  // The bib of a substitute lies over pattern, name and number; shoulders and neck stay free.
+  float bib = playerBib.w * isFabric * step(0.001, abs(vKitA.x) + vKitA.y) * step(abs(vKitA.x), 0.97) * step(0.05, vKitA.y) * (1.0 - step(0.84, vKitA.y) * step(abs(vKitA.x), 0.4));
+  diffuseColor.rgb = mix(diffuseColor.rgb, playerBib.rgb, bib);
   // A fine weave that only shows from close up.
   float weaveFade = 1.0 - smoothstep(0.0015, 0.006, fwidth(vBind.x) + fwidth(vBind.y));
   diffuseColor.rgb *= 1.0 + isFabric * weaveFade * 0.09 * sin(vBind.x * 900.0) * sin(vBind.y * 900.0);
@@ -170,23 +173,25 @@ const FRAGMENT_RIM = /* glsl */ `
  * The material of one footballer. Every player has his own instance (his traces are uniforms of it), but they all compile to
  * the same program: colours, pattern, print and surface kind are vertex data.
  */
-export function createFootballerMaterial(): { material: THREE.MeshStandardMaterial; traces: THREE.Vector4; expression: THREE.Vector2 } {
+export function createFootballerMaterial(): { material: THREE.MeshStandardMaterial; traces: THREE.Vector4; expression: THREE.Vector2; bib: THREE.Vector4 } {
   const traces = new THREE.Vector4(0, 0, 0, 0);
   const expression = new THREE.Vector2();
+  const bib = new THREE.Vector4(0, 0, 0, 0);
   const material = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0, flatShading: false });
   material.onBeforeCompile = (shader) => {
     shader.uniforms['printAtlas'] = { value: printAtlas() };
     shader.uniforms['playerTrace'] = { value: traces };
     shader.uniforms['playerExpression'] = { value: expression };
     shader.uniforms['playerRim'] = RIM;
+    shader.uniforms['playerBib'] = { value: bib };
     shader.vertexShader = VERTEX_HEAD + shader.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n  vKitA = kitA; vKitB = kitB; vPrintUv = printUv; vBind = position; transformed.y -= dot(faceMotion, playerExpression);');
     shader.fragmentShader = FRAGMENT_HEAD + shader.fragmentShader
       .replace('#include <color_fragment>', '#include <color_fragment>\n' + FRAGMENT_COLOR)
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n' + FRAGMENT_ROUGHNESS)
       .replace('#include <opaque_fragment>', FRAGMENT_RIM + '\n#include <opaque_fragment>');
   };
-  material.customProgramCacheKey = () => 'footballer-cloth-v2';
-  return { material, traces, expression };
+  material.customProgramCacheKey = () => 'footballer-cloth-v3';
+  return { material, traces, expression, bib };
 }
 
 /** The software path keeps the same shirt pattern on the cloth with a simpler lighting shader. */
@@ -203,3 +208,11 @@ export function createCompactFootballerMaterial(): THREE.MeshLambertMaterial {
   material.customProgramCacheKey = () => 'footballer-compact-kit-v1';
   return material;
 }
+
+/** Puts a bib of this colour over the shirt, or takes it off again; below 1 the shirt still shows through. */
+export function setBibColor(bib: THREE.Vector4, color: string | null, share = 1): void {
+  if (!color) { bib.w = 0; return; }
+  BIB.set(color);
+  bib.set(BIB.r, BIB.g, BIB.b, share);
+}
+const BIB = new THREE.Color();
