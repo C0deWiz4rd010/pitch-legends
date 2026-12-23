@@ -8,6 +8,7 @@ import { HeroShot, ReplayShot, celebrationShot } from './replay-director';
 import { MatchRenderFrame, MatchRenderState, MatchSnapshot, PlayerRuntimeSnapshot } from '../../models/match.model';
 import { Player } from '../../models/player.model';
 import { MATCH_TICK } from '../../core/football/match-types';
+import { Impact, impactShake } from '../../core/football/impact';
 import { RefereeRig } from './animation/referee';
 import { Touchline } from './animation/touchline';
 import { CelebrationStage, slidesOnTurf } from './animation/celebration-stage';
@@ -27,7 +28,7 @@ import { createCoachFigure, createMatchFootballer, createRefereeFigure } from '.
 import { PlayerMarks, breathDue, figureDetail, markPlayer, newMarks } from './player-traces';
 import { interpolateThreeFrame, playerInCameraSpace, RenderInterpolationScratch } from './three-render-state';
 import { graphicsAdapter, wantsModelledFigures } from './graphics-capabilities';
-import { advanceBroadcastCamera } from './broadcast-camera';
+import { advanceBroadcastCamera, shotFraming } from './broadcast-camera';
 import { RenderCadence } from './render-cadence';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -99,6 +100,9 @@ const SKY: Record<'day' | 'sunset' | 'night', { zenith: string; horizon: string 
 };
 
 type VisualState = MatchRenderState | MatchSnapshot;
+const CONE_GOOD = new THREE.Color('#fff3b0'), CONE_POOR = new THREE.Color('#ff7a1a');
+/** From this distance to the goal line (m) on the shot cone fades. */
+const CONE_FADE_FROM = 33;
 const SELECTION_OWNER = new THREE.Color('#ffe875');
 const SELECTION_FREE = new THREE.Color('#81e6ed');
 
@@ -143,7 +147,6 @@ export class ThreePitchRenderer {
   private readonly turfLife = new Float32Array(64);
   private turfCursor = 0;
   private readonly turfSpawned = new Map<string, number>();
-  private lastEventCount = 0;
   private shake = 0;
   /** Camera of the goal replay, chosen by the page from what happened (see replay-director). */
   private replayShot: ReplayShot = 'broadcast';
@@ -312,6 +315,18 @@ export class ThreePitchRenderer {
   private readonly aimDots: THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
   private readonly landingRing: THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial>;
   private readonly heightLine: THREE.Line<THREE.BufferGeometry, THREE.LineBasicMaterial>;
+  private readonly receiverMark: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  /** The same mark a little wider and dark, underneath: without it the pale ring is lost on snow and inside an aura. */
+  private readonly receiverEdge: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  /** Ring and edge in the normal width and, for high contrast, in a heavier one. */
+  private readonly receiverShapes: { ring: THREE.BufferGeometry; edge: THREE.BufferGeometry }[];
+  /** 0 to 1: how far the picture has moved towards the goal for a shot being loaded. */
+  private shotView = 0;
+  /** Who is marked at the moment, so that the badge at the edge and the map show the same man. */
+  private receiver: { id: string; charging: boolean } | null = null;
+  private readonly runOn: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  private readonly cone: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private readonly coneBar: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   private readonly tagPoint = new THREE.Vector3();
   private sampleTime = 0;
   private sampleFrames = 0;
@@ -442,6 +457,33 @@ export class ThreePitchRenderer {
       new THREE.LineBasicMaterial({ color: '#fbf7ce', transparent: true, opacity: 0.5, depthWrite: false, toneMapped: false }));
     this.heightLine.frustumCulled = false; this.heightLine.visible = false;
     this.scene.add(this.heightLine);
+    // A thin ring with four ticks at the feet of the receiver, unlike the plain ring of the player under control and the open one of the switch.
+    const flat = (color: string, extra: THREE.MeshBasicMaterialParameters = {}) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, ...extra });
+    // The ticks stand outside the aura of a star, which is drawn from 0.93 to 1.1 m.
+    const mark = (inner: number, outer: number, from: number, to: number, half: number) => {
+      const parts = [new THREE.RingGeometry(inner, outer, 36, 1), ...[0, 1, 2, 3].map((quarter) => new THREE.RingGeometry(from, to, 1, 1, quarter * Math.PI / 2 - half, half * 2))];
+      const shape = mergeGeometries(parts)!.rotateX(-Math.PI / 2);
+      for (const part of parts) part.dispose();
+      return shape;
+    };
+    this.receiverShapes = [
+      { ring: mark(0.78, 0.86, 1.14, 1.46, 0.075), edge: mark(0.72, 0.92, 1.08, 1.52, 0.125) },
+      { ring: mark(0.74, 0.88, 1.14, 1.56, 0.115), edge: mark(0.65, 0.97, 1.05, 1.65, 0.185) },
+    ];
+    this.receiverMark = new THREE.Mesh(this.receiverShapes[0].ring, flat('#fff3b0'));
+    this.receiverEdge = new THREE.Mesh(this.receiverShapes[0].edge, flat('#10160f'));
+    this.runOn = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.16).translate(0.5, 0, 0).rotateX(-Math.PI / 2), flat('#ff9f2e', { opacity: 0.7 }));
+    const wedge = new THREE.BufferGeometry();
+    wedge.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
+    wedge.setAttribute('color', new THREE.Float32BufferAttribute([1, 1, 1, 0.42, 1, 1, 1, 0.42, 1, 1, 1, 0.14, 1, 1, 1, 0.14], 4));
+    wedge.setIndex([0, 1, 2, 1, 3, 2]);
+    this.cone = new THREE.Mesh(wedge, flat('#fff3b0', { vertexColors: true }));
+    this.coneBar = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 1).rotateX(-Math.PI / 2), flat('#fff3b0', { opacity: 0.85 }));
+    for (const mark of [this.receiverEdge, this.receiverMark, this.runOn, this.cone, this.coneBar]) {
+      mark.visible = false; mark.frustumCulled = false; mark.renderOrder = 4;
+      this.scene.add(mark);
+    }
+    this.receiverMark.renderOrder = 5;
     this.turf = new THREE.Points(turfGeometry, new THREE.PointsMaterial({ color: '#3f7a3c', size: 0.17, map: this.softDot, alphaTest: 0.02, transparent: true, opacity: 0.9, depthWrite: false }));
     this.turf.frustumCulled = false;
     this.scene.add(this.turf);
@@ -570,9 +612,17 @@ export class ThreePitchRenderer {
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
   }
 
+  /** A hit the player should feel: the camera jolts by its strength, and the woodwork shakes the net hanging from it. */
+  impact(impact: Impact): void {
+    this.shake = Math.max(this.shake, impactShake(impact));
+    if (impact.kind !== 'post' || this.netEntry) return;
+    const { x, y, z } = this.ball.position, side = x > 0 ? 1 : -1;
+    if (Math.abs(x) < FIELD_LENGTH / 2 - 4) return;
+    this.netHit = { index: side > 0 ? 1 : 0, strength: 0.08 + impact.strength * 0.22, time: this.time, px: side * (FIELD_LENGTH / 2 + 0.5), py: Math.min(GOAL_HEIGHT - 0.2, Math.max(0.4, y)), pz: z };
+  }
+
   triggerGoal(): void {
     this.goalTime = this.time;
-    this.shake = Math.max(this.shake, 0.5);
     const side = this.ball.position.x >= 0 ? 1 : -1;
     this.netSide = side;
     for (let i = 0; i < 160; i++) {
@@ -651,7 +701,6 @@ export class ThreePitchRenderer {
     this.cullFrustum.setFromProjectionMatrix(this.cullMatrix.multiplyMatrices(this.camera.projectionMatrix,this.camera.matrixWorldInverse));
     const mirror = state.attackDirection;
     const lookAt = { x: mirror > 0 ? state.ball.x : -state.ball.x, y: state.ball.y, z: state.ball.z };
-    this.watchEvents(match);
     if (!replay) this.moods.observe(match, state);
     const touchline = this.quality === 'low' ? null : this.touchline;
     let index = 0, place = -1;
@@ -950,6 +999,7 @@ export class ThreePitchRenderer {
     this.softDot?.dispose();
     this.scene.environment?.dispose();
     disposeTree(this.scene);
+    for (const { ring, edge } of this.receiverShapes) { ring.dispose(); edge.dispose(); }
     this.sun.shadow.dispose();
     this.renderer.renderLists.dispose();
     this.renderer.dispose();
@@ -1047,6 +1097,10 @@ export class ThreePitchRenderer {
     }
     const next=advanceBroadcastCamera({x:this.cameraX,z:this.cameraZ,width:this.viewWidth},{x:targetX,z:targetZ,width:targetWidth},dt,replay);
     this.cameraX=next.x;this.cameraZ=next.z;this.viewWidth=next.width;
+    // Loading a shot within range: the picture eases towards the goal, so that the end of the cone and both posts are in it.
+    const loading = ourPossession && match.actionHeld.shoot > 0.05 && FIELD_LENGTH / 2 - bx < CONE_FADE_FROM * frame;
+    this.shotView = Math.min(1, Math.max(0, this.shotView + (loading ? dt / 0.4 : -dt / 0.9)));
+    const shotFrame = shotFraming(next, { x: bx, z: bz }, FIELD_LENGTH / 2, THREE.MathUtils.smoothstep(this.shotView, 0, 1) * (reduced ? 0.7 : 1), frame);
     if (this.intro) {
       const shot = introShot(this.intro.elapsed, reduced);
       this.camera.fov = shot.fov;
@@ -1069,7 +1123,7 @@ export class ThreePitchRenderer {
       return;
     }
     const celebration = this.celebration ? state.players.find(player => player.id === this.celebration!.scorerId) : undefined;
-    let fov = preset.fov, pitch = preset.pitch, width = this.viewWidth, focusX = this.cameraX, focusZ = this.cameraZ, stand = preset.follow;
+    let fov = preset.fov, pitch = preset.pitch, width = shotFrame.width, focusX = shotFrame.x, focusZ = shotFrame.z, stand = preset.follow;
     if (celebration && !reduced) {
       // Push in on the scorer: low, close and tight.
       const push = THREE.MathUtils.smoothstep(this.celebration!.elapsed, 0, 1.2);
@@ -1146,17 +1200,6 @@ export class ThreePitchRenderer {
     if (preset && preset in CAMERA_PRESETS) return preset;
     const zoom = match.config.camera.zoom || 1;
     return zoom < 0.72 ? 'tactic' : zoom < 0.92 ? 'tv' : 'arcade';
-  }
-
-  /** Camera shake from the woodwork and blocks; goals trigger it separately. */
-  private watchEvents(match: ArcadeMatch): void {
-    if (match.events.length < this.lastEventCount) this.lastEventCount = 0;
-    for (let i = this.lastEventCount; i < match.events.length; i++) {
-      const key = match.events[i].messageKey;
-      if (key === 'match.post') this.shake = Math.max(this.shake, 0.35);
-      else if (key === 'match.blocked') this.shake = Math.max(this.shake, 0.15);
-    }
-    this.lastEventCount = match.events.length;
   }
 
   private spawnTurf(x: number, z: number, count: number, speed: number): void {
@@ -1477,6 +1520,8 @@ export class ThreePitchRenderer {
    */
   private updateAim(match: ArcadeMatch, state: VisualState, hidden: boolean): void {
     const direction = state.attackDirection;
+    this.updateReceiverMark(match, state, hidden || !this.hudView.passTarget);
+    this.updateCone(match, direction, hidden || !this.hudView.shotCone);
     const preview = hidden ? null : match.aimPreview();
     this.aimDots.visible = !!preview;
     let ringX = 0, ringZ = 0, ring = false, pulse = 1;
@@ -1513,6 +1558,51 @@ export class ThreePitchRenderer {
       this.landingRing.scale.setScalar(pulse);
       this.landingRing.material.opacity = preview ? 0.85 : 0.6;
     }
+  }
+
+  /** A ring at the feet of the man the pass would go to: quieter while only aiming, clear while it is charged; a stripe shows how far an overhit one runs on. */
+  private updateReceiverMark(match: ArcadeMatch, state: VisualState, hidden: boolean): void {
+    const pass = hidden ? null : match.passPreview();
+    const model = pass && state.players.find((player) => player.id === pass.actor.player.id);
+    this.receiverMark.visible = this.receiverEdge.visible = !!model;
+    this.receiver = pass && model ? { id: model.id, charging: pass.charging } : null;
+    this.runOn.visible = !!model && pass!.over > 1;
+    if (!pass || !model) return;
+    const x = (model.x - FIELD_LENGTH / 2) * state.attackDirection, z = model.y - FIELD_WIDTH / 2;
+    const contrast = this.hudView.highContrast, shape = this.receiverShapes[contrast ? 1 : 0];
+    this.receiverMark.geometry = shape.ring; this.receiverEdge.geometry = shape.edge;
+    this.receiverMark.position.set(x, 0.034, z); this.receiverEdge.position.set(x, 0.032, z);
+    this.receiverMark.material.opacity = contrast || pass.charging ? 1 : 0.62;
+    this.receiverEdge.material.opacity = contrast ? 0.95 : pass.charging ? 0.7 : 0.4;
+    if (!this.runOn.visible) return;
+    this.runOn.position.set(x, 0.031, z);
+    this.runOn.rotation.y = -Math.atan2(z - this.ball.position.z, x - this.ball.position.x);
+    this.runOn.scale.x = Math.min(14, pass.over);
+  }
+
+  /** The ground four out of five of these shots pass over: narrow for a man who is set, wide and orange when most would miss. */
+  private updateCone(match: ArcadeMatch, direction: number, hidden: boolean): void {
+    const shot = hidden ? null : match.shotCone();
+    this.cone.visible = !!shot;
+    this.coneBar.visible = !!shot && shot.share === 1;
+    if (!shot) return;
+    const from = this.ball.position, goalX = (shot.goalX - FIELD_LENGTH / 2) * direction;
+    const left = shot.left - FIELD_WIDTH / 2, right = shot.right - FIELD_WIDTH / 2;
+    const x = from.x + (goalX - from.x) * shot.share;
+    const position = this.cone.geometry.getAttribute('position') as THREE.BufferAttribute;
+    position.setXYZ(0, from.x, 0.03, from.z - 0.12); position.setXYZ(1, from.x, 0.03, from.z + 0.12);
+    position.setXYZ(2, x, 0.03, from.z + (left - from.z) * shot.share); position.setXYZ(3, x, 0.03, from.z + (right - from.z) * shot.share);
+    position.needsUpdate = true;
+    // From far out the cone says little and covers half the pitch: it fades away there.
+    const far = Math.min(1, Math.max(0, (goalX - from.x - CONE_FADE_FROM) / 9)), clear = 1 - 0.8 * far;
+    this.cone.material.opacity = clear;
+    this.coneBar.material.opacity = 0.85 * clear;
+    // Pale yellow while nine in ten are on target, orange once it is only every second one.
+    this.cone.material.color.lerpColors(CONE_GOOD, CONE_POOR, Math.min(1, Math.max(0, (0.9 - shot.onTarget) / 0.4)));
+    if (!this.coneBar.visible) return;
+    this.coneBar.material.color.copy(this.cone.material.color);
+    this.coneBar.position.set(goalX, 0.04, (left + right) / 2);
+    this.coneBar.scale.z = Math.max(0.3, right - left);
   }
 
   private updateBall(state: VisualState, dt: number, simDt: number, replay: boolean): void {
@@ -1781,7 +1871,8 @@ export class ThreePitchRenderer {
       if (!player.active || player.side !== match.controlledSide || player.id === state.controlledPlayerId) continue;
       const info = this.hudInfo.get(player.id);
       const gap = Math.hypot(player.x - ballX, player.y - ballY);
-      if (!info || info.keeper || gap > MATE_ARROW_RANGE) continue;
+      const chosen = this.receiver?.id === player.id ? this.receiver : null;
+      if (!info || (!chosen && (info.keeper || gap > MATE_ARROW_RANGE))) continue;
       this.tagPoint.set((player.x - FIELD_LENGTH / 2) * state.attackDirection, 1, player.y - FIELD_WIDTH / 2).project(this.camera);
       const edge = edgeMarker(this.tagPoint.x, this.tagPoint.y, this.tagPoint.z > 1);
       if (!edge) continue;
@@ -1791,10 +1882,11 @@ export class ThreePitchRenderer {
       const y = Math.min(floor - margin, Math.max(margin, (-edge.y * 0.5 + 0.5) * h));
       // A badge half under a panel or a thumb button only adds clutter.
       const badge = { x: x - 10 * s, y: y - 10 * s, w: 20 * s, h: 20 * s };
-      if (this.badgeObstacles.some(area => overlaps(badge, area))) continue;
-      ctx.globalAlpha = this.hudView.highContrast ? 1 : 0.95 - 0.5 * gap / MATE_ARROW_RANGE;
+      if (!chosen && this.badgeObstacles.some(area => overlaps(badge, area))) continue;
+      ctx.globalAlpha = this.hudView.highContrast || chosen ? 1 : 0.95 - 0.5 * gap / MATE_ARROW_RANGE;
       // The pointer: a small triangle outside the badge, towards the player.
       const cos = Math.cos(edge.angle), sin = -Math.sin(edge.angle), r = 9 * s;
+      if (chosen) this.receiverRing(ctx, x, y, r + 3.4 * s, s, chosen.charging);
       ctx.fillStyle = dot.rim;
       ctx.beginPath();
       ctx.moveTo(x + cos * (r + 6 * s), y + sin * (r + 6 * s));
@@ -1808,6 +1900,14 @@ export class ThreePitchRenderer {
       ctx.fillText(info.label, x, y + 0.5 * s);
     }
     ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
+  /** The man a pass would go to, on the edge badge and on the map: a pale ring on a dark one, heavier once the pass is loaded. */
+  private receiverRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, s: number, charging: boolean): void {
+    const width = (charging || this.hudView.highContrast ? 2.6 : 1.6) * s;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = HUD_SOLID; ctx.lineWidth = width + 2 * s; ctx.stroke();
+    ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = width; ctx.stroke();
   }
 
   private drawMinimap(ctx: CanvasRenderingContext2D, state: VisualState, map: HudRect, u: number): void {
@@ -1844,7 +1944,9 @@ export class ThreePitchRenderer {
     for (const p of state.players) {
       if (!p.active) continue;
       if (p.id === state.controlledPlayerId) { own = p; continue; }
-      this.mapPlayer(ctx, p.side, x0 + (forward ? p.x : FIELD_LENGTH - p.x) / FIELD_LENGTH * mapW, y0 + p.y / FIELD_WIDTH * mapH, 2.7 * s, safeColors, highContrast);
+      const x = x0 + (forward ? p.x : FIELD_LENGTH - p.x) / FIELD_LENGTH * mapW, y = y0 + p.y / FIELD_WIDTH * mapH;
+      if (this.receiver?.id === p.id) this.receiverRing(ctx, x, y, 5 * s, s, this.receiver.charging);
+      this.mapPlayer(ctx, p.side, x, y, 2.7 * s, safeColors, highContrast);
     }
     if (own) {
       const x = x0 + (forward ? own.x : FIELD_LENGTH - own.x) / FIELD_LENGTH * mapW, y = y0 + own.y / FIELD_WIDTH * mapH;

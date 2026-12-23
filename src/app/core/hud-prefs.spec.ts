@@ -44,6 +44,18 @@ describe('display settings', () => {
     expect(hud.prefs()).toEqual(DEFAULT_HUD_PREFS);
   });
 
+  it('switches the reading aids for passes and shots off and on', () => {
+    const { hud, click } = setup();
+    expect(hud.prefs()).toMatchObject({ passTarget: true, shotCone: true });
+    click('Passempfänger anzeigen');
+    click('Schussstreuung anzeigen');
+    expect(hud.prefs()).toMatchObject({ passTarget: false, shotCone: false });
+    click('Passempfänger anzeigen');
+    expect(hud.prefs()).toMatchObject({ passTarget: true, shotCone: false });
+    // Settings stored before these switches existed show the aids.
+    expect(sanitizeHudPrefs({ scale: 1.1 })).toMatchObject({ passTarget: true, shotCone: true });
+  });
+
   it('moves inside a group with left and right, and leaves up and down alone', () => {
     const { fixture, button } = setup();
     document.body.append(fixture.nativeElement);

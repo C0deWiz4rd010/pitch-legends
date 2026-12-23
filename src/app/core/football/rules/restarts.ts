@@ -31,6 +31,8 @@ export function setRestart(m: ArcadeMatch, phase: RuleState['phase'], side: Side
   m.ball.vx = m.ball.vy = m.ball.vz = 0;
   m.ball.spin = m.ball.topspin = 0;
   m.activeShot = null;
+  m.football.passTarget = null;
+  m.football.rebound = null;
   m.intendedReceiverId = null;
   m.pendingOffsideTargetId = null;
 }

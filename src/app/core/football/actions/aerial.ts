@@ -10,7 +10,11 @@ import { HK } from '../../rpg/effects';
 import { canUse } from '../../rpg/stat-block';
 import { shotXg } from '../xg';
 import { MATCH_TUNING as T } from '../tuning';
+import { firstTimeError, strikeSetup } from '../strike';
+import { planShot } from '../ai/attack';
 import { addSway } from './duel';
+import { QueuedAction, shotFor } from './kick';
+import { markOffside, stanceValue } from './shot';
 import type { ArcadeMatch, Point, AerialKind } from '../../services/arcade-match';
 
 export function tryHeader(m: ArcadeMatch): void {
@@ -61,7 +65,7 @@ function jumpTiming(m: ArcadeMatch, actor: ArcadeActor): number {
   if (m.isHumanControlled(actor)) {
     const queued = m.football.queuedAction;
     if (queued?.kind !== 'shoot') return 0.3;
-    const age = T.aerial.pressTicks - (queued.expiresTick - m.tick);
+    const age = queued.madeTick !== undefined ? m.tick - queued.madeTick : T.aerial.pressTicks - (queued.expiresTick - m.tick);
     return age >= 2 && age <= 8 ? 1 : 0.6;
   }
   return clamp(m.rng.float(0.15, 0.85) + (m.stat(actor, 'defending') + m.stat(actor, 'physical') - 140) / 400, 0, 1);
@@ -114,6 +118,7 @@ export function headAtGoal(m: ArcadeMatch, actor: ArcadeActor, aimInput: number,
   m.stats(actor.side).xG = round(m.stats(actor.side).xG + headerXg, 2);
   m.activeShot = { shooterId: actor.player.id, side: actor.side, xG: headerXg, targetY, checkedKeeper: false,
     releasedTick: m.tick, awaitingOnTarget: true };
+  markOffside(m, actor);
   m.registerShotForSignatures(actor, headerXg, 'header', goalDistance);
   m.football.queuedAction = null;
   m.events.push({ minute: m.footballMinute, type: 'shot', side: actor.side, playerId: actor.player.id, params: { player: playerName(actor.player), xG: round(headerXg, 2), distance: round(goalDistance, 1) } });
@@ -135,40 +140,78 @@ export function predictBall(m: ArcadeMatch, at: readonly number[]): Point[] {
 }
 
 /**
+ * A low ball taken with one touch: a shot out of the run after a pass, off a rebound or at any loose ball. It is committed as soon as the
+ * ball will be at the foot when the swing gets there. The human asks for it with a shoot press; the AI weighs the chance.
+ */
+function firstTimeShot(m: ArcadeMatch, actor: ArcadeActor, at: Point, queued: QueuedAction | null, goalDistance: number): boolean {
+  const ball = m.ball, t = T.firstTime;
+  if (ball.z > t.height || at.z > t.height) return false;
+  const swing = 5 / 60;
+  // Both keep moving during the swing.
+  const footX = actor.x + actor.vx * swing, footY = actor.y + actor.vy * swing;
+  if (len2(at.x - footX, at.y - footY) > t.reach * 0.75) return false;
+  let ask: Pick<QueuedAction, 'power' | 'aimX' | 'aimY' | 'chip' | 'finesse' | 'low'>;
+  if (queued) ask = queued;
+  else {
+    const direction = m.attackDirection(actor.side);
+    const setup = strikeSetup({ ...actor, x: footX, y: footY }, { x: at.x, y: at.y, z: at.z, vz: 0 }, direction > 0 ? FIELD_LENGTH : 0, FIELD_WIDTH / 2);
+    const error = firstTimeError(len2(ball.vx, ball.vy), m.stat(actor, 'shooting'));
+    if (m.shotValue(actor) * stanceValue(setup.total * error) < T.ai.firstTimeValue) return false;
+    const plan = planShot(m, actor, goalDistance);
+    ask = { power: plan.power, aimX: direction, aimY: plan.aimY, finesse: false, low: plan.kind === 'placed', chip: false };
+  }
+  const { kick, state } = shotFor(ask);
+  m.football.queuedAction = null;
+  m.scheduleKick(actor, { ...kick, type: 'first-time', madeTick: queued?.madeTick }, state);
+  return true;
+}
+
+/**
  * Explicit acrobatic strikes at a ball that is not controlled first: a volley (half-volley) at foot height, a diving header at a
  * low ball and a scissor kick at a ball high behind the player. The human asks for them with a shoot press as the ball arrives;
  * the AI takes a share of them for balls its team-mates played. Returns true when a strike was committed.
  */
 export function tryAerialStrike(m: ArcadeMatch): boolean {
   const ball = m.ball;
-  if (m.football.pendingKick || ball.ownerId || ball.z > 2.7 || m.config.smallSided) return false;
+  if (m.football.pendingKick || ball.ownerId || ball.z > 2.7) return false;
   const speed = len2(ball.vx, ball.vy);
-  if (speed < 3 || speed > 26) return false;
+  if (speed > 26) return false;
+  // The acrobatics need a ball in flight and a full pitch; a low ball can always be hit first time.
+  const flying = speed >= 3 && !m.config.smallSided;
+  if (!flying && ball.z > T.firstTime.height) return false;
+  const rebound = m.football.rebound && m.tick <= m.football.rebound.untilTick ? m.football.rebound : null;
   const queued = m.football.queuedAction;
   const passer = m.lastPasser;
-  let plan: { t4: Point; t6: Point; t10: Point; t12: Point } | undefined;
+  let plan: { t4: Point; t5: Point; t6: Point; t10: Point; t12: Point } | undefined;
   for (const actor of m.actors) {
     if (!actor.active || actor.player.positionGroup === 'GK' || isDown(actor, m.tick)) continue;
     if (Math.abs(actor.x - ball.x) > 4 || Math.abs(actor.y - ball.y) > 4) continue;
     if (actor.player.id === ball.lastTouchPlayerId && ball.controlledTouch < 0.3) continue;
     const human = m.isHumanControlled(actor);
-    if (human ? !queued || queued.kind !== 'shoot' || queued.feint || queued.expiresTick < m.tick : !passer || passer.received || passer.side !== actor.side || passer.id === actor.player.id) continue;
+    const served = !!passer && !passer.received && passer.side === actor.side && passer.id !== actor.player.id;
+    const follows = rebound?.side === actor.side;
+    if (human ? !queued || queued.kind !== 'shoot' || queued.feint || queued.expiresTick < m.tick : m.config.smallSided || (!served && !follows)) continue;
     const direction = m.attackDirection(actor.side);
     const goalX = direction > 0 ? FIELD_LENGTH : 0;
     const goalDistance = Math.abs(goalX - actor.x);
     if (goalDistance > (human ? 34 : 24) || Math.abs(actor.y - FIELD_WIDTH / 2) > 18) continue;
     const skill = (m.stat(actor, 'shooting') - 60) / 8;
-    const roll = (kind: string, share: number) => human || hash32(`${passer!.at}|${actor.player.id}|${kind}`) % 100 < share + skill;
-    if (!plan) { const [t4, t6, t10, t12] = m.predictBall([4, 6, 10, 12]); plan = { t4, t6, t10, t12 }; }
+    const roll = (kind: string, share: number) => human || hash32(`${served ? passer!.at : rebound!.untilTick}|${actor.player.id}|${kind}`) % 100 < share + skill;
+    if (!plan) { const [t4, t5, t6, t10, t12] = m.predictBall([4, 5, 6, 10, 12]); plan = { t4, t5, t6, t10, t12 }; }
     const behind = (ball.x - actor.x) * direction;
     let type: AerialKind | null = null;
     const near = (point: Point) => len2(point.x - actor.x, point.y - actor.y);
-    if (goalDistance < 20 && behind < -0.3 && behind > -2.8 && ball.z > 1.1 && plan.t10.z > 1.0 && plan.t10.z < 2.6 && near(plan.t10) < 1.4 && roll('bicycle', T.ai.bicycleShare)) type = 'bicycle-kick';
+    if (!flying || (!human && !served)) { /* Only the shot along the ground below. */ }
+    else if (goalDistance < 20 && behind < -0.3 && behind > -2.8 && ball.z > 1.1 && plan.t10.z > 1.0 && plan.t10.z < 2.6 && near(plan.t10) < 1.4 && roll('bicycle', T.ai.bicycleShare)) type = 'bicycle-kick';
     else if (goalDistance < 16 && speed >= 5 && ball.z > 0.2 && ball.z < 1.2 && plan.t12.z > 0.25 && plan.t12.z < 1.0 && near(plan.t12) > 0.9 && near(plan.t12) < 2.6 && roll('flying', T.ai.flyingHeaderShare)) type = 'flying-header';
     // A ball arriving across the body at hip height is met side-on: the side volley.
     else if (ball.z > 0.7 && ball.z < 1.9 && plan.t6.z > 0.8 && plan.t6.z < 1.6 && near(plan.t6) < 1.15 && Math.abs(ball.vy) > Math.abs(ball.vx) * 0.6 && roll('side-volley', T.ai.sideVolleyShare)) type = 'side-volley';
     else if (ball.z > 0.12 && ball.z < 1.3 && plan.t4.z > 0.12 && plan.t4.z < 1.1 && near(plan.t4) < 0.95 && roll('volley', T.ai.volleyShare)) type = 'volley';
-    if (!type) continue;
+    if (!type) {
+      if ((human || (!m.football.offsideCandidates.includes(actor.player.id) && roll('first-time', served ? T.ai.firstTimeShare : T.ai.reboundShare)))
+        && firstTimeShot(m, actor, plan.t5, human ? queued : null, goalDistance)) return true;
+      continue;
+    }
     let aimY: number;
     let power: number;
     if (human) { aimY = queued!.aimY; power = queued!.power; }
@@ -200,10 +243,11 @@ export function tryAerialStrike(m: ArcadeMatch): boolean {
 /** The ball is struck: only when it is really within reach at this tick, otherwise the strike misses and the ball runs on. */
 export function strikeAerial(m: ArcadeMatch, actor: ArcadeActor, kick: PendingKick): void {
   const ball = m.ball;
-  const reach = kick.type === 'flying-header' ? 1.8 : kick.type === 'bicycle-kick' ? 1.55 : kick.type === 'side-volley' ? 1.4 : 1.3;
-  const height = kick.type === 'volley' ? 1.5 : kick.type === 'side-volley' ? 1.9 : 2.9;
+  const firstTime = kick.type === 'first-time';
+  const reach = firstTime ? T.firstTime.reach : kick.type === 'flying-header' ? 1.8 : kick.type === 'bicycle-kick' ? 1.55 : kick.type === 'side-volley' ? 1.4 : 1.3;
+  const height = firstTime ? T.firstTime.height + 0.25 : kick.type === 'volley' ? 1.5 : kick.type === 'side-volley' ? 1.9 : 2.9;
   const direction = m.attackDirection(actor.side);
-  if (kick.type !== 'volley') m.startRecovery(actor, kick.type === 'side-volley' ? 24 : 40);
+  if (kick.type !== 'volley' && !firstTime) m.startRecovery(actor, kick.type === 'side-volley' ? 24 : 40);
   if (len2(ball.x - actor.x, ball.y - actor.y) > reach || ball.z > height || !m.legalRestartTouch(actor)) return;
   if (m.football.offsideCandidates.includes(actor.player.id)) {
     m.stats(actor.side).offsides++;
@@ -222,6 +266,12 @@ export function strikeAerial(m: ArcadeMatch, actor: ArcadeActor, kick: PendingKi
   }
   m.pendingOffsideTargetId = null;
   m.football.offsideCandidates = [];
+  if (firstTime) {
+    const error = firstTimeError(len2(ball.vx, ball.vy), m.stat(actor, 'shooting'), kick.madeTick === undefined ? undefined : m.tick - kick.madeTick);
+    ball.ownerId = actor.player.id;
+    m.shoot(actor, kick.power, kick.aimX, kick.aimY, !!kick.finesse, !!kick.low, !!kick.chip, !!kick.driven, false, error);
+    return;
+  }
   const accuracy = kick.timed ? 0.6 : 1;
   if (kick.type === 'volley') {
     ball.ownerId = actor.player.id;

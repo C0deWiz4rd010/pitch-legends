@@ -119,6 +119,9 @@ export interface ActiveShot {
   awaitingOnTarget?: true;
   /** The keeper's fixed form for this shot (0-1), drawn the first time he is in range. */
   keeperQuality?: number;
+  /** The last body that changed its course, and whether it was on target before that. */
+  deflectedBy?: string;
+  wasOnTarget?: boolean;
 }
 
 /** Vector length. `Math.hypot` guards against overflow the match never needs and is several times slower. */

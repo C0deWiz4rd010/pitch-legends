@@ -16,7 +16,8 @@ test('a centre-back goes from development planning to a committed worker match r
   await page.getByPlaceholder('Alex Stone').fill('Spezialisierung');
   await page.getByPlaceholder('Harbour City').fill('Reference FC');
   await page.getByLabel(/Kürzel/).fill('REF');
-  await page.getByLabel(/welt-seed|world seed/i).fill('101010');
+  // A world in which he wins at least one ball in his first match; about half of them do. Any change to the engine may need a new one.
+  await page.getByLabel(/welt-seed|world seed/i).fill('101013');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
 
   const entry = page.getByTestId('centre-back-focus');

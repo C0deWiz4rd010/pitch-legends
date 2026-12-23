@@ -8,6 +8,8 @@ import { keeperPositionIntent } from '../keeper-ai';
 import { keeperClaimTarget, keeperDistribute, keeperIsAlone, keeperPlayAtFeet } from './keeper';
 import { actionValue, dribbleSuccess, expectedThreat, passCompletion } from '../xt';
 import { MATCH_TUNING as T } from '../tuning';
+import { chargeForPass, passKind } from '../actions/pass';
+import { reboundChasers } from '../actions/shot';
 import { attackStyle, planShot, wantsOneTwo } from './attack';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
@@ -78,7 +80,7 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
           // A ball behind the line for a runner is a through ball; far targets are played long.
           const through = (forward > 16 && len2(target.vx, target.vy) > 4) || (team.tactics.counterAttack && forward > 8 && m.rng.bool(.25));
           const long = gap > 30 || (team.tactics.buildUp === 'long-ball' && forward > 15);
-          m.scheduleKick(actor, { type: 'pass', through, lob: long, power: clamp(.25 + gap * .012, .3, .85), aimX: target.x - actor.x, aimY: target.y - actor.y, forcedId: target.player.id },
+          m.scheduleKick(actor, { type: 'pass', through, lob: long, power: chargeForPass(passKind(through, long, false), gap), aimX: target.x - actor.x, aimY: target.y - actor.y, forcedId: target.player.id },
             long && !through ? 'lob' : through ? 'through-pass' : 'pass');
           // Give-and-go: a short forward pass to a marked team-mate in the opposition half, with room ahead to run into.
           if (!through && !long && forward > 2 && gap < 22 && goalDistance < FIELD_LENGTH * 0.62 && (!m.football.oneTwoReturn || m.football.oneTwoReturn.untilTick < m.tick) && wantsOneTwo(m, actor, target, closestOpponentDistance(target, m.actors))) {
@@ -110,6 +112,26 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
     return;
   }
 
+  // The keeper has the ball in his hands: whoever followed the shot in gets out of his way.
+  if (owner && owner.side !== actor.side && m.football.keeperHold?.id === owner.player.id && distance(actor, owner) < T.rebound.keeperRoom) {
+    const gap = distance(actor, owner) || 1;
+    actor.intentX = clamp(actor.x + (actor.x - owner.x) / gap * 4 - direction * 4, 1, FIELD_LENGTH - 1);
+    actor.intentY = clamp(actor.y + (actor.y - owner.y) / gap * 4, 1, FIELD_WIDTH - 1);
+    return;
+  }
+  const loose = owner ? null : followUp(m, actor, direction);
+  if (loose) {
+    m.setAction(actor, 'press');
+    actor.intentX = loose.x;
+    actor.intentY = loose.y;
+    return;
+  }
+  if (!owner && m.football.rebound && m.tick <= m.football.rebound.untilTick && m.football.offsideCandidates.includes(actor.player.id)) {
+    // He stood offside when the shot was taken: he keeps away from the ball.
+    actor.intentX = clamp(actor.x - direction * 3, 1, FIELD_LENGTH - 1);
+    actor.intentY = actor.y;
+    return;
+  }
   if (!owner && actor.player.id === m.intendedReceiverId) {
     const horizon = clamp(distance(actor,m.ball)/m.maxSpeed(actor,false),0,.35);
     actor.intentX = clamp(m.ball.x + m.ball.vx*horizon,1,FIELD_LENGTH-1);
@@ -144,6 +166,21 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
     actor.intentX = clamp(actor.x + direction * 12, 1, FIELD_LENGTH - 1);
     actor.intentY = clamp(actor.y + (actor.y < FIELD_WIDTH / 2 ? -1 : 1) * 3, 2, FIELD_WIDTH - 2);
   }
+}
+
+/** Attackers follow a shot in for the second ball; once a save, the woodwork or a block leaves it loose, the nearest men hunt it. */
+function followUp(m: ArcadeMatch, actor: ArcadeActor, direction: 1 | -1): { x: number; y: number } | null {
+  const rebound = m.football.rebound;
+  if (rebound && m.tick <= rebound.untilTick) {
+    if (distance(actor, m.ball) > 22 || !reboundChasers(m, actor.side).includes(actor)) return null;
+    const lead = clamp(distance(actor, m.ball) / 9, 0, 0.5);
+    return { x: clamp(m.ball.x + m.ball.vx * lead, 1, FIELD_LENGTH - 1), y: clamp(m.ball.y + m.ball.vy * lead, 1, FIELD_WIDTH - 1) };
+  }
+  const shot = m.activeShot;
+  if (!shot || shot.side !== actor.side || shot.shooterId === actor.player.id || actor.player.positionGroup === 'DEF' || m.football.offsideCandidates.includes(actor.player.id)) return null;
+  const goalX = direction > 0 ? FIELD_LENGTH : 0, scale = FIELD_LENGTH / 105;
+  if (Math.abs(goalX - actor.x) > 26 * scale || Math.abs(goalX - actor.x) < 7 * scale) return null;
+  return { x: goalX - direction * 7 * scale, y: clamp(actor.y, FIELD_WIDTH / 2 - 7 * scale, FIELD_WIDTH / 2 + 7 * scale) };
 }
 
 /** The match situation a side's shape depends on: score, time, a recent loss of the ball, a man down. */

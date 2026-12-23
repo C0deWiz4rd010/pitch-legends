@@ -74,6 +74,16 @@ const SCENES = {
   celebration: { title: 'Torjubel', focus: ['home', 9], shots: [20, 50, 90, 140], celebrate: true, home: [{ index: 9, x: L - 14, y: mid - 8 }, { index: 10, x: L - 18, y: mid - 4 }, { index: 7, x: L - 20, y: mid - 10 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 0.2, y: mid }, inputs: [] },
 };
 
+// Reading aids and finishing: whom a pass goes to, how far one that is hit too hard runs on, and how the body sets the scatter of a shot.
+const PASSERS = { home: [{ index: 9, x: 60, y: 30 }, { index: 10, x: 72, y: 24 }, { index: 7, x: 76, y: 37 }, { index: 6, x: 66, y: 43 }], away: [{ index: 3, x: 71, y: 32 }, { index: 5, x: 80, y: 30 }], ball: { x: 60.5, y: 30.2, owner: { side: 'home', index: 9 } } };
+SCENES['pass-target'] = { title: 'Passempfänger', focus: ['home', 7], shots: [4, 18, 46, 54], assist: 'assisted', ...PASSERS, inputs: [between(0, 6, { aimX: 1, aimY: 0.35 }), between(6, 48, { aimX: 1, aimY: 0.35, pass: true }), between(48, 60, { aimX: 1, aimY: 0.35 })] };
+SCENES['lob-target'] = { title: 'Empfänger eines Lupfers', focus: ['home', 10], shots: [12, 34], assist: 'assisted', ...PASSERS, inputs: [between(0, 60, { aimX: 1, aimY: -0.4, lob: true })] };
+SCENES['cone-set'] = { title: 'Streukegel, gut gestellt', focus: ['home', 9], shots: [26, 34], assist: 'assisted', home: [{ index: 9, x: L - 20, y: mid - 5 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 19.5, y: mid - 4.8, owner: { side: 'home', index: 9 } }, inputs: [between(0, 60, { aimX: 1, aimY: 0.3, shoot: true })] };
+SCENES['cone-hurried'] = { title: 'Streukegel, aus vollem Lauf quer zum Tor', focus: ['home', 9], shots: [30, 38], assist: 'assisted', home: [{ index: 9, x: L - 20, y: mid - 9 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 19.8, y: mid - 8.4, owner: { side: 'home', index: 9 } }, inputs: [between(0, 12, { moveY: 1, sprint: true }), between(12, 60, { moveY: 1, sprint: true, aimX: 1, aimY: 0.3, shoot: true })] };
+SCENES['cone-balanced'] = { ...SCENES['cone-set'], title: 'Streukegel, ausgewogene Hilfe', assist: 'balanced' };
+SCENES['first-time'] = { title: 'Direktabnahme', focus: ['home', 9], shots: [30, 36, 40, 48], home: [{ index: 9, x: L - 14, y: mid }, { index: 7, x: L - 16, y: mid - 14 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 14.2, y: mid - 9 }, flight: { vy: 15, vx: 0.6 }, inputs: [between(20, 26, { aimX: 1, aimY: -0.5, shoot: true }), between(26, 60, { aimX: 1, aimY: -0.5 })] };
+SCENES.blocked = { title: 'Schuss ans Bein', focus: ['away', 3], shots: [16, 20, 24, 34], home: [{ index: 9, x: L - 20, y: mid + 1 }], away: [{ index: 0, x: L - 1.2, y: mid + 1 }, { index: 3, x: L - 13, y: mid + 1.4 }], ball: { x: L - 19.5, y: mid + 1.2, owner: { side: 'home', index: 9 } }, inputs: [between(0, 8, { aimX: 1, shoot: true }), between(8, 60, { aimX: 1 })] };
+
 // Beside the pitch: `minute` is the time of the match, `stand` the camera of the close pictures (from x, y, z to x, y, z in the scene, then the angle).
 SCENES.touchline = { title: 'Seitenlinie', focus: ['home', 9], shots: [60, 200, 420, 700], minute: 20, stand: [-19, 2.6, -25, -21, 0.9, -37, 62], home: [{ index: 9, x: 45, y: 12 }], away: [{ index: 3, x: 70, y: 30 }], ball: { x: 45.6, y: 12, owner: { side: 'home', index: 9 } }, inputs: [] };
 SCENES.substitution = { title: 'Einwechslung', focus: ['home', 9], shots: [30, 85, 130, 185], minute: 20, stand: [-6.6, 1.5, -33.6, -4.6, 1.1, -34.6], change: [5, 6], restart: { phase: 'throwIn', side: 'away' }, home: [{ index: 9, x: 60, y: 30 }, { index: 5, x: 40, y: 20 }, { index: 6, x: 44, y: 44 }], away: [{ index: 3, x: 64, y: 30 }], ball: { x: 70, y: 68 }, inputs: [] };
@@ -128,8 +138,12 @@ await page.evaluate(() => {
     start(setup) {
       scene = setup; tick = 0; focus = null;
       if (arcade.phase === 'goalReplay') arcade.endReplay();
+      arcade.config.assist = setup.assist ?? 'balanced';
       arcade.controllerMode = setup.full ? 'auto' : 'human';
       if (!setup.full) arcade.setupScenario(setup);
+      // Buttons still held at the end of the last scene are no input of this one.
+      arcade.previousInput = { ...empty };
+      arcade.actionHeld = { pass: 0, through: 0, lob: 0, shoot: 0 };
       arcade.football.lastTackle = undefined;
       arcade.football.recoveryUntil = {};
       for (const actor of arcade.actors) { actor.tackleCooldown = actor.skillCooldown = 0; actor.contact = undefined; arcade.setAction(actor, 'formation', true); }

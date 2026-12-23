@@ -60,13 +60,13 @@ import { StatBlock, buildStatBlock, newAttributes, rawStatBlock, refreshAttribut
 import { shotAngleQuality, shotXg } from '../football/xg';
 import { ARCADE_MATCH_TUNING, MATCH_TUNING as T } from '../football/tuning';
 
-import { inCrossingZone, cross, crossRunner, registerPass, selectReceiver, pass, releaseBall } from '../football/actions/pass';
-import { shoot, shotValue, curlSign, blockShot, recordShotOnTarget } from '../football/actions/shot';
+import { inCrossingZone, cross, crossRunner, registerPass, selectReceiver, pass, releaseBall, releasedAim, shownReceiver, updatePassTarget } from '../football/actions/pass';
+import { shoot, shotValue, curlSign, blockShot, looseRebound, recordShotOnTarget } from '../football/actions/shot';
 import { executeFootballAction, scheduleKick, processPendingKick, performKick, cancelKick, feint } from '../football/actions/kick';
 import { tieOrder, tryBallControl } from '../football/actions/reception';
 import { resolvePressureTackles, attemptTackle, processTackles } from '../football/actions/tackle';
 import { performSkill, tryAiSkill, dribbleFoot } from '../football/actions/skill';
-import { directDribbleTouch, shieldFrom, shieldOffset } from '../football/actions/dribble';
+import { directDribbleTouch, gatherVelocity, shieldFrom, shieldOffset, stepAfterBall } from '../football/actions/dribble';
 import { tryHeader, headAtGoal, predictBall, tryAerialStrike, strikeAerial, defensiveHeader } from '../football/actions/aerial';
 import { chooseAiIntent, bestPassOption, betterPlacedTeammate } from '../football/ai/carrier';
 import { handlePostsAndKeeper, keeperReach, keeperGuessesPenalty } from '../football/ai/keeper';
@@ -74,7 +74,7 @@ import { callFoul, jumpWall, applyPendingCards } from '../football/rules/fouls';
 import { updateAdvantage } from '../football/rules/advantage';
 import { setRestart, updateRestart, legalRestartTouch, resetKickoff, handleBoundary } from '../football/rules/restarts';
 
-import { FlightLanding, FlightPath, aimPreview, flightLanding } from '../football/aim-preview';
+import { FlightLanding, FlightPath, PassPreview, ShotCone, aimPreview, flightLanding, passPreview, shotCone } from '../football/aim-preview';
 
 import { resolveContacts, settleBalance, stepShoulderDuel } from '../football/actions/duel';
 
@@ -542,6 +542,8 @@ export class ArcadeMatch {
     this.pendingOffsideTargetId = null;
     this.football.queuedAction = null;
     this.football.pendingKick = null;
+    this.football.passTarget = null;
+    this.football.rebound = null;
     this.football.pendingTackles = undefined;
     this.football.shoulderDuel = null;
     this.football.sway = undefined;
@@ -1123,7 +1125,8 @@ export class ArcadeMatch {
     const shielding = !!input.jockey && this.ball.ownerId === actor.player.id;
     const moving = len2(worldX, input.moveY) > 0.1;
     const close = shielding && moving;
-    this.moveActor(actor, worldX, input.moveY, input.sprint && !shielding, dt, close ? T.dribble.closeSpeed : shielding ? 0.62 : 1, true);
+    const step = this.ball.ownerId === actor.player.id && gatherVelocity(this, actor, input) ? stepAfterBall(this, actor) : null;
+    this.moveActor(actor, worldX + (step?.x ?? 0), input.moveY + (step?.y ?? 0), input.sprint && moving && !shielding, dt, close ? T.dribble.closeSpeed : shielding ? 0.62 : 1, true);
     if (close) turnFacing(actor, worldX, input.moveY, T.dribble.closeTurn * dt);
     else if (shielding) {
       // Standing: he turns his back to the nearest opponent, so that his body is between him and the ball.
@@ -1237,17 +1240,23 @@ export class ArcadeMatch {
       const perk = actor.side === this.controlledSide ? 1 - clamp(this.managerTacticsRank, 0, 5) * 0.04 : 1;
       actor.decisionCooldown = (base + this.rng.float(0, spread)) * tempoFactor * perk;
     }
+    const pressing = actor.action === 'press' || actor.action === 'support-press';
+    const runner = pressing && !!this.ball.ownerId && this.ball.lastTouch !== actor.side && this.aiLevel(actor.side) !== 'easy'
+      && len2(this.ball.vx, this.ball.vy) > T.tackle.runnerPace;
     // A player who is closing the ball down keeps re-aiming at it every tick instead of running to a spot chosen up to half a second ago.
     if (actor.action === 'press' && this.ball.ownerId !== actor.player.id && this.aiLevel(actor.side) !== 'easy') {
-      actor.intentX = clamp(this.ball.x + this.ball.vx * .22, 1, FIELD_LENGTH - 1);
-      actor.intentY = clamp(this.ball.y + this.ball.vy * .22, 1, FIELD_WIDTH - 1);
+      // A carrier at a run is cut off, not chased: the further away the man still is, the further ahead he aims.
+      const ahead = runner ? clamp(len2(this.ball.x - actor.x, this.ball.y - actor.y) / 14, .22, .9) : .22;
+      actor.intentX = clamp(this.ball.x + this.ball.vx * ahead, 1, FIELD_LENGTH - 1);
+      actor.intentY = clamp(this.ball.y + this.ball.vy * ahead, 1, FIELD_WIDTH - 1);
     }
     const dx = actor.intentX - actor.x;
     const dy = actor.intentY - actor.y;
     // A carrier in open space sprints; before, the 8 m target ahead never reached the 14 m sprint threshold.
     const carrying = this.ball.ownerId === actor.player.id && actor.player.positionGroup !== 'GK';
     const openSpace = carrying && this.closestOpponent(actor) > 5.5;
-    const sprint = (dx * dx + dy * dy > 14 * 14 && actor.stamina > 25) || (openSpace && actor.stamina > 35);
+    const hunting = actor.action === 'press' && !this.ball.ownerId && this.tick <= (this.football.rebound?.untilTick ?? 0);
+    const sprint = ((hunting || runner || dx * dx + dy * dy > 14 * 14) && actor.stamina > 25) || (openSpace && actor.stamina > 35);
     this.moveActor(actor, dx, dy, sprint, dt);
     if(actor.player.positionGroup==='GK' && actor.action==='keeper-ready') {
       const facing=turnTowards(actor.facingX,actor.facingY,this.ball.x-actor.x,this.ball.y-actor.y,10*dt);
@@ -1268,13 +1277,18 @@ export class ArcadeMatch {
     this.actionHeld.lob = input.lob ? Math.min(0.8, this.actionHeld.lob + dt) : this.actionHeld.lob;
     this.actionHeld.shoot = input.shoot ? Math.min(0.9, this.actionHeld.shoot + dt) : this.actionHeld.shoot;
     this.actionPower = Math.max(this.actionHeld.pass / 0.8, this.actionHeld.through / 0.8, this.actionHeld.lob / 0.8, this.actionHeld.shoot / 0.9);
-    const aimX = (Math.abs(input.aimX) + Math.abs(input.aimY) > 0.1 ? input.aimX : 1) * this.currentAttackDirection;
+    const neutral = Math.abs(input.aimX) + Math.abs(input.aimY) <= 0.1;
+    const aimX = (neutral ? 1 : input.aimX) * this.currentAttackDirection;
     const aimY = input.aimY;
     const carrier = this.owner();
     const defending = !!carrier && carrier.side !== actor.side;
     if (carrier && this.football.queuedAction?.receiverId && this.football.queuedAction.receiverId !== carrier.player.id) {
       this.football.queuedAction = null;
     }
+    // A pass waiting for the ball is off once an opponent gets a touch, or the player asks for something else.
+    const waiting = this.football.queuedAction;
+    if (waiting && waiting.kind !== 'shoot' && !carrier && ((waiting.touchId !== undefined && waiting.touchId !== (this.ball.lastTouchPlayerId ?? '') && this.ball.lastTouch !== this.controlledSide)
+      || (['pass', 'through', 'lob', 'shoot'] as const).some((kind) => input[kind] && !this.previousInput[kind]))) this.football.queuedAction = null;
     const highCushion = carrier === actor && this.ball.z > T.reception.directHeight
       && actor.contact?.dribble && actor.contact.z > T.reception.directHeight;
     const winding = this.football.pendingKick;
@@ -1302,12 +1316,17 @@ export class ArcadeMatch {
       }
       const modifier = input.modifier || this.previousInput.modifier;
       const waitsForCushion = kind === 'pass' && !modifier && highCushion;
-      const bufferedGroundPass = kind === 'pass' && !modifier && !this.ball.ownerId;
-      const bufferTicks = waitsForCushion ? T.reception.cushionBufferTicks : bufferedGroundPass ? T.reception.directBufferTicks : 11;
+      // Asked for before the ball arrives: it is played with one touch, a shot out of the run as well.
+      const early = !this.ball.ownerId;
+      const bufferTicks = waitsForCushion ? T.reception.cushionBufferTicks : !early ? 11 : kind === 'shoot' ? T.firstTime.pressTicks
+        : this.ballArrivesWithin(actor, T.reception.directBufferTicks / 60) ? T.reception.directBufferTicks : T.reception.idleBufferTicks;
+      const chip = input.lob || this.previousInput.lob, sharp = modifier && (kind === 'pass' || kind === 'through');
+      const aim = kind === 'shoot' ? { aimX, aimY } : releasedAim(this, kind, aimX, aimY, neutral);
       const action = {
         kind, expiresTick: this.tick + bufferTicks, power: this.charge(this.actionHeld[kind], kind === 'shoot' ? 0.9 : 0.8),
-        aimX, aimY, chip: input.lob || this.previousInput.lob, finesse: input.skill || this.previousInput.skill, low: this.actionHeld.shoot < 0.14,
-        sharp: modifier && (kind === 'pass' || kind === 'through'), feint: modifier && kind === 'shoot',
+        ...aim, chip, finesse: input.skill || this.previousInput.skill, low: this.actionHeld.shoot < 0.14,
+        sharp, feint: modifier && kind === 'shoot', madeTick: this.tick,
+        targetId: kind === 'shoot' ? undefined : shownReceiver(this, kind, aim.aimX, aim.aimY, sharp, chip),
         // The screen is mirrored along the pitch when the side attacks from right to left, and with it the sense of the bend.
         curl: clamp(input.curl, -1, 1) * this.currentAttackDirection,
       };
@@ -1318,7 +1337,7 @@ export class ArcadeMatch {
           this.football.oneTwoUntilTick = this.tick + 180;
         }
       } else if (!carrier || waitsForCushion) {
-        this.football.queuedAction = { ...action, receiverId: actor.player.id };
+        this.football.queuedAction = { ...action, receiverId: actor.player.id, touchId: this.ball.lastTouchPlayerId ?? '' };
       }
       this.actionHeld[kind] = 0;
     }
@@ -1328,6 +1347,24 @@ export class ArcadeMatch {
       if (!queued.receiverId || queued.receiverId === actor.player.id) this.executeFootballAction(actor, queued);
       this.football.queuedAction = null;
     }
+    // Whom the pass would go to now: kept from tick to tick, shown on the grass, and the one who gets it on release.
+    const button = this.actionHeld.shoot > 0 ? null : this.actionHeld.through > 0 ? 'through' : this.actionHeld.lob > 0 ? 'lob' : this.actionHeld.pass > 0 ? 'pass' : null;
+    const nearBall = this.ball.ownerId === actor.player.id || (!this.ball.ownerId && !!button && this.ballArrivesWithin(actor, T.reception.directBufferTicks / 60));
+    const promised = this.football.queuedAction?.targetId;
+    if (nearBall && this.config.assist !== 'manual' && !this.football.pendingKick && this.actionHeld.shoot <= 0 && this.isHumanControlled(actor)) {
+      updatePassTarget(this, actor, button, button ? this.charge(this.actionHeld[button], 0.8) : 0.3, aimX, aimY, input.modifier && button !== 'lob', input.lob);
+    } else if (this.football.passTarget) {
+      // Released before the ball is there: the man who will get it stays marked until it is played.
+      if (promised && !button && !this.football.pendingKick && this.football.passTarget.id === promised) this.football.passTarget.tick = this.tick;
+      else this.football.passTarget = null;
+    }
+  }
+
+  /** Whether a loose ball gets to a player within about this time, as both are moving now; the grass slows it on the way. */
+  ballArrivesWithin(actor: ArcadeActor, seconds: number): boolean {
+    const dx = this.ball.x - actor.x, dy = this.ball.y - actor.y, gap = len2(dx, dy) || 1;
+    const closing = ((actor.vx - this.ball.vx) * dx + (actor.vy - this.ball.vy) * dy) / gap;
+    return gap < 1.5 || (closing > 0.5 && (gap - 1) / closing <= seconds * 0.8);
   }
 
   executeFootballAction(actor: ArcadeActor, action: NonNullable<NonNullable<MatchCheckpoint['runtime']['football']>['queuedAction']>): void { return executeFootballAction(this, actor, action); }
@@ -1363,7 +1400,7 @@ export class ArcadeMatch {
 
   inCrossingZone(actor: ArcadeActor): boolean { return inCrossingZone(this, actor); }
 
-  cross(actor: ArcadeActor, driven: boolean, power: number, aimX = 0, aimY = 0, curl = 0): boolean { return cross(this, actor, driven, power, aimX, aimY, curl); }
+  cross(actor: ArcadeActor, driven: boolean, power: number, aimX = 0, aimY = 0, curl = 0, forced?: ArcadeActor, accuracy = 1): boolean { return cross(this, actor, driven, power, aimX, aimY, curl, forced, accuracy); }
 
   crossRunner(actor: ArcadeActor, aimX: number, aimY: number): ArcadeActor | undefined { return crossRunner(this, actor, aimX, aimY); }
 
@@ -1374,6 +1411,12 @@ export class ArcadeMatch {
   /** The flight a held lob or cross would take right now; null when nothing is being charged. Presentation only. */
   aimPreview(): FlightPath | null { return aimPreview(this); }
 
+  /** Whom the pass would go to if the button were let go now, and by how many metres it would run past him. Presentation only. */
+  passPreview(): PassPreview | null { return passPreview(this); }
+
+  /** Where about four in five shots would go if the button were let go now. Presentation only. */
+  shotCone(): ShotCone | null { return shotCone(this); }
+
   /** Where a ball in the air comes down; null for a ball on the ground or at somebody's feet. Presentation only. */
   flightLanding(): FlightLanding | null { return flightLanding(this); }
 
@@ -1381,7 +1424,7 @@ export class ArcadeMatch {
     return clamp(0.3 + value / maximum * 0.7, 0.3, 1);
   }
 
-  pass(actor: ArcadeActor, through: boolean, lob: boolean, power: number, aimX: number, aimY: number, forced?: ArcadeActor, sharp = false, curl = 0): void { return pass(this, actor, through, lob, power, aimX, aimY, forced, sharp, curl); }
+  pass(actor: ArcadeActor, through: boolean, lob: boolean, power: number, aimX: number, aimY: number, forced?: ArcadeActor, sharp = false, curl = 0, accuracy = 1): void { return pass(this, actor, through, lob, power, aimX, aimY, forced, sharp, curl, accuracy); }
 
   shoot(actor: ArcadeActor, power: number, aimX: number, aimY: number, finesse: boolean, low: boolean, chip = false, driven = false, forceVolley = false, accuracy = 1): void { return shoot(this, actor, power, aimX, aimY, finesse, low, chip, driven, forceVolley, accuracy); }
 
@@ -1451,11 +1494,13 @@ export class ArcadeMatch {
       const speed = len2(owner.vx, owner.vy);
       const sprinting = speed > this.maxSpeed(owner, false) * 0.98;
       const close = owner.action === 'ball-roll' || owner.action === 'drag-back' || owner.action === 'roulette' || owner.action === 'step-over' || owner.action === 'close-control';
-      const reach = sprinting ? 2.0 : 1.35;
+      const human = this.isHumanControlled(owner), slowing = human ? gatherVelocity(this, owner, input) : null;
+      // A ball pushed ahead at a sprint stays his while he slows down and goes after it.
+      const reach = sprinting || slowing ? 2.0 : 1.35;
       if (distance(owner, this.ball) > reach || this.ball.z > 1.4) {
         this.ball.ownerId = null;
-      } else if (this.isHumanControlled(owner)) {
-        if (directDribbleTouch(this, owner, speed, close, reach)) {
+      } else if (human) {
+        if (directDribbleTouch(this, owner, speed, close, reach, slowing)) {
           this.ball.controlledTouch = 0;
           this.ball.lastTouch = owner.side;
           this.ball.lastTouchPlayerId = owner.player.id;
@@ -1494,7 +1539,7 @@ export class ArcadeMatch {
         if(!reportedFrameContact) this.events.push({minute:this.footballMinute,type:'commentary',side:this.ball.lastTouch,playerId:this.ball.lastTouchPlayerId,messageKey:'match.post'});
         reportedFrameContact=true;
         this.ball.ownerId = null;
-        if (this.activeShot) this.activeShot.checkedKeeper = false;
+        if (this.activeShot) { this.activeShot.checkedKeeper = false; looseRebound(this, this.activeShot.side); }
       }
       if (!this.ball.ownerId && this.activeShot && this.blockShot()) break;
       if (!this.ball.ownerId) this.handlePostsAndKeeper();
@@ -1565,8 +1610,11 @@ export class ArcadeMatch {
     this.addStoppage(0.7);
     const lastToucher = this.actors.find((actor) => actor.player.id === this.ball.lastTouchPlayerId);
     // A deflection or clearance into the own net is an own goal: no goal credit, a rating penalty.
-    const ownGoal = !!lastToucher && lastToucher.side !== side;
-    const scorer = ownGoal ? undefined : lastToucher;
+    // A shot that was going in anyway stays the shooter's, whoever it glanced off.
+    const shot = this.activeShot;
+    const deflected = !!shot?.wasOnTarget && shot.side === side && shot.deflectedBy === lastToucher?.player.id;
+    const ownGoal = !!lastToucher && lastToucher.side !== side && !deflected;
+    const scorer = ownGoal ? undefined : deflected ? this.actors.find((actor) => actor.player.id === shot!.shooterId) : lastToucher;
     if (scorer) {
       this.recordSignatureGoal(scorer);
       this.contributions[scorer.player.id].goals++;
@@ -1601,8 +1649,8 @@ export class ArcadeMatch {
       playerId: scorer?.player.id ?? null,
       playerName: scorer ? playerName(scorer.player) : undefined,
       assistName: assister ? playerName(assister.player) : undefined,
-      messageKey: assister ? 'match.goal.assist' : 'match.goal.solo',
-      params: { player: scorer ? playerName(scorer.player) : this.teamOf(side).shortName, ...(assister ? { assist: playerName(assister.player) } : {}) },
+      messageKey: deflected ? assister ? 'match.goal.deflectedAssist' : 'match.goal.deflected' : assister ? 'match.goal.assist' : 'match.goal.solo',
+      params: { player: scorer ? playerName(scorer.player) : this.teamOf(side).shortName, ...(assister ? { assist: playerName(assister.player) } : {}), ...(deflected && lastToucher ? { by: playerName(lastToucher.player) } : {}) },
     });
     // Include the actual line crossing before placing the next kickoff.
     if (this.config.mode !== 'instant') this.replayBuffer.push(this.snapshot());

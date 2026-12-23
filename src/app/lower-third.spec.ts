@@ -29,6 +29,12 @@ describe('Lower thirds', () => {
     expect(banner.detail).toBe('HAR 2:1');
   });
 
+  it('says that a goal was deflected, and keeps the assist', () => {
+    const goal = event({ playerName: 'Moreira', assistName: 'Kok', messageKey: 'match.goal.deflectedAssist', params: { player: 'Moreira', by: 'Denner', assist: 'Kok' } });
+    expect(lowerThirdFor(goal, context())!.detail).toBe('HAR 2:1 · abgefälscht von Denner · Vorlage Kok');
+    expect(lowerThirdFor(goal, context([], 'en'))!.detail).toBe('HAR 2:1 · deflected off Denner · Assist Kok');
+  });
+
   it('marks own goals, cards, substitutions and injuries', () => {
     expect(lowerThirdFor(event({ ownGoal: true, side: 'away', playerName: 'Denner' }), context())).toMatchObject({ kind: 'own-goal', title: 'Denner', detail: 'ORI 2:1' });
     expect(lowerThirdFor(event({ type: 'yellow', params: { player: 'Franco' } }), context())).toMatchObject({ kind: 'yellow', kicker: "Gelbe Karte · 34'", title: 'Franco', detail: 'HAR' });

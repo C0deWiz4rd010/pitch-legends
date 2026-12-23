@@ -88,6 +88,7 @@ export function keyScenes(source: KeySceneSource, pick: (de: string, en: string)
       const shot = candidates.find((candidate) => candidate.playerId === event.playerId) ?? candidates[0];
       if (shot) used.add(shot);
       const parts = [shot && penalties.has(shot) ? pick(`Elfmeter zum ${result}`, `Penalty, ${result}`) : pick(`Tor zum ${result}`, `Goal, ${result}`)];
+      if (event.params?.['by']) parts.push(pick(`abgefälscht von ${event.params['by']}`, `deflected off ${event.params['by']}`));
       if (event.assistName) parts.push(`${pick('Vorlage', 'Assist')} ${event.assistName}`);
       add({ minute: event.minute, side: event.side, kind: 'goal', title: nameOf(event), detail: parts.join(' · '), ...(shot ? { shot } : {}) }, order);
     } else if (event.type === 'red') {

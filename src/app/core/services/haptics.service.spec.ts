@@ -54,6 +54,35 @@ describe('haptics', () => {
     expect(vibrate).toHaveBeenCalledTimes(3);
   });
 
+  it('grows with the strength of the hit and stays one soft pulse with less motion', () => {
+    const vibrate = vi.fn((_pattern: number[]) => true), playEffect = vi.fn((_type: string, _effect: { duration: number; strongMagnitude: number }) => Promise.resolve('complete'));
+    define('vibrate', vibrate);
+    define('getGamepads', () => [{ vibrationActuator: { playEffect } }]);
+    const haptics = TestBed.inject(HapticsService);
+    for (const strength of [1 / 3, 2 / 3, 1]) { now += 2000; haptics.pulse('shot', 'gamepad', strength); }
+    const [soft, firm, full] = playEffect.mock.calls.map(([, effect]) => effect);
+    expect(soft.strongMagnitude).toBeLessThan(firm.strongMagnitude);
+    expect(firm.strongMagnitude).toBeLessThan(full.strongMagnitude);
+    expect(soft.duration).toBeLessThan(full.duration);
+    now += 2000;
+    haptics.pulse('goal', 'gamepad', 1);
+    now += 2000;
+    haptics.pulse('goal', 'gamepad', 1, true);
+    const [loud, calm] = playEffect.mock.calls.slice(-2).map(([, effect]) => effect);
+    expect(loud.strongMagnitude).toBeLessThanOrEqual(1);
+    expect(calm.strongMagnitude).toBeLessThan(loud.strongMagnitude * 0.7);
+    now += 2000;
+    haptics.pulse('goal', 'touch', 1, true);
+    expect(vibrate.mock.calls.at(-1)![0]).toHaveLength(1);
+  });
+
+  it('uses the single motor where the browser knows no other', () => {
+    const pulse = vi.fn(() => Promise.resolve(true));
+    define('getGamepads', () => [{ hapticActuators: [{ pulse }] }]);
+    TestBed.inject(HapticsService).pulse('post', 'gamepad');
+    expect(pulse).toHaveBeenCalledWith(0.6, 160);
+  });
+
   it('survives missing, throwing and rejecting browsers', async () => {
     const haptics = TestBed.inject(HapticsService);
     const later = (kind: 'goal', device: 'touch' | 'gamepad') => { now += 1000; expect(() => haptics.pulse(kind, device)).not.toThrow(); };

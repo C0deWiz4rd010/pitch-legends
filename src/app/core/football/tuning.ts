@@ -1,4 +1,5 @@
 import { AssistPreset } from '../../models/match.model';
+import type { Difficulty } from '../../models/game.model';
 
 export { BALL_PHYSICS } from './ball-physics';
 export { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS } from './action-timing';
@@ -39,6 +40,10 @@ export const MATCH_TUNING = {
     flyingHeaderShare: 18,
     bicycleShare: 6,
     sideVolleyShare: 12,
+    /** Share of low balls in front of goal that are struck first time, after a pass and off a rebound, and the least value of the chance. */
+    firstTimeShare: 34,
+    reboundShare: 80,
+    firstTimeValue: 0.11,
   },
   reception: {
     /** Interception attempts on a pass in flight happen every this many ticks per defender. */
@@ -57,7 +62,10 @@ export const MATCH_TUNING = {
     spread: 0.09,
     /** Extra metres the ball runs ahead of a touch that is only just good enough. */
     runaway: 0.75,
-    directBufferTicks: 17,
+    /** A pass asked for before the ball arrives waits this long for it; the receiver is shown as long as a release would still be in time. */
+    directBufferTicks: 54,
+    /** The same for a loose ball that is not on its way to him: then nobody is shown either. */
+    idleBufferTicks: 17,
     cushionBufferTicks: 22,
   },
   restart: {
@@ -159,21 +167,117 @@ export const MATCH_TUNING = {
     blocked: 0.38,
     /** Half the width of the carrier's legs, and the closing speed from which hitting them is a foul. */
     legWidth: 0.3,
-    foulSpeed: 1.6,
-    /** How much less often the AI goes in when the carrier's body is between it and the ball. */
-    behindCaution: 0.75,
+    foulSpeed: 1.2,
+    /** How readily the AI goes in when the carrier's body is between it and the ball (1: as from the front); the impatient leg from behind is where fouls come from. */
+    behindCaution: 1.1,
+    /** A ball pushed ahead of a running carrier that a foot could meet in time: how much more readily the AI goes in, per level. */
+    exposed: { easy: 1, normal: 2, hard: 2.8 } as Record<Difficulty, number>,
+    /** Pace of a carrier (m/s) from which he counts as running at the defence, and how far ahead of him (s) the men are picked who meet him. */
+    runnerPace: 6.2,
+    runnerLead: 0.7,
   },
   shot: {
     /** Assist levels with a timing finish: a second shoot press inside the wind-up cleans up the strike (off for the strongest assist). */
     timedFinish: { assisted: false, balanced: true, manual: true } as Record<AssistPreset, boolean>,
-    /** Standard deviations of shot dispersion per unit of error (about 55 % on target). */
-    dispersion: 2.15,
+    /** Standard deviations of shot dispersion per unit of error (about 50 % on target); the body adds its share, see `strike`. */
+    dispersion: 2,
+    /** From this share of the power bar on a shot gets harder to place; what full power adds to the width of the cone, and what it adds more at a full sprint. */
+    fullFrom: 0.6,
+    fullForce: 0.3,
+    fullForceRun: 0.9,
     /** A side volley is hit harder than a shot from the ground and is that much less accurate. */
     sideVolleyError: 1.3,
     /** Error multiplier per assist level. */
     assistError: { assisted: 0.72, balanced: 0.92, manual: 1.18 } as Record<AssistPreset, number>,
   },
+  /** What the body does to the scatter of a strike: each value is the share it adds to the width of the cone at its worst. */
+  strike: {
+    /** At a full sprint; it grows with the square of the pace, so slowing down helps early. */
+    run: 0.32,
+    /** For every 90 degrees the hips are turned away from the target. */
+    turn: 0.45,
+    /** Ball on the side of the weaker foot: the leg has to come across the standing foot. */
+    wrongSide: 0.3,
+    /** Ball under the body or behind it, and so far ahead that he has to stretch. */
+    under: 0.34,
+    stretch: 0.3,
+    /** Ball beside the standing foot on the strong side, where the leg can swing: this much is taken off. */
+    set: 0.2,
+    /** A ball that bounces or drops as it is hit. */
+    bounce: 0.3,
+    /** Width of an everyday strike of an AI carrier; the AI weighs its chance against it. */
+    usual: 1.35,
+  },
+  /** One touch out of the run: a shot or a pass taken as the ball arrives. */
+  firstTime: {
+    /** How far from the body the ball may be met, and up to which height it is a shot from the ground. */
+    reach: 1.2,
+    height: 0.5,
+    /** Share added to the error: for every one-touch strike, for a ball at full pace, and for every tick a press came too early. */
+    base: 0.08,
+    pace: 0.4,
+    earlyPerTick: 0.035,
+    /** A press up to this many ticks before the contact is well timed and takes `timed` off the error; a shot waits `pressTicks` for the ball. */
+    cleanTicks: 8,
+    timed: 0.1,
+    pressTicks: 24,
+  },
+  /** A body or leg in the way of a shot: what the contact leaves of the ball's pace into the body and along it. */
+  deflection: {
+    bounceLeg: 0.24,
+    bounceBody: 0.12,
+    /** Share of the pace into the leg that a thin contact lets through, because the foot is pushed aside. */
+    give: 0.78,
+    bounceHead: 0.35,
+    /** Half the width of a stretched leg, how far a good defender lunges (m), and how long after the strike he needs (he has read the swing). */
+    legRadius: 0.14,
+    lunge: 0.62,
+    /** At full stretch the middle of the foot is this far short of the ball: it only brushes it. */
+    toe: 0.17,
+    seeTicks: 3,
+    /** The ball has to be off the foot before anybody can block it. */
+    clearSeconds: 0.03,
+    slide: 0.92,
+    /** Share of the stopped pace that lifts a low ball off the shin. */
+    lift: 0.14,
+    /** A deflected ball faster than this (m/s) that still goes for the goal stays a shot. */
+    liveSpeed: 8,
+  },
+  /** After a save, the woodwork or a block: how long the attackers hunt the loose ball. */
+  rebound: { ticks: 96, chasers: 2, /** How far (m) they stay away from a keeper who holds the ball. */ keeperRoom: 3.2 },
   pass: {
+    /**
+     * One power curve per kind of pass. `tap` and `full` are the distances (m) a tap and a full charge are meant for, `bend` the shape in
+     * between. The ball leaves with `base` + `perMetre` for the distance + `charge` for the force put in, at most `max` (m/s).
+     */
+    power: {
+      ground: { tap: 8, full: 36, bend: 1.1, base: 7.5, perMetre: 0.48, charge: 5, max: 27 },
+      sharp: { tap: 12, full: 44, bend: 1, base: 10, perMetre: 0.42, charge: 5, max: 32 },
+      through: { tap: 11, full: 38, bend: 1, base: 9.5, perMetre: 0.46, charge: 4, max: 29 },
+      sharpThrough: { tap: 14, full: 44, bend: 1, base: 12, perMetre: 0.42, charge: 4, max: 32 },
+      lob: { tap: 11, full: 48, bend: 0.95, base: 9.5, perMetre: 0.35, charge: 0, max: 28 },
+      lofted: { tap: 14, full: 44, bend: 1, base: 12, perMetre: 0.34, charge: 0, max: 28 },
+    },
+    /** Metres the assistance adds to a pass that is hit too softly for its man, and takes off one that is hit too hard. */
+    aid: { assisted: { help: 18, forgive: 9 }, balanced: { help: 12, forgive: 6 }, manual: { help: 0, forgive: 0 } } as Record<AssistPreset, { help: number; forgive: number }>,
+    /** Cost per metre of choosing a man this charge does not carry to, even with that help. */
+    outOfReach: 0.06,
+    /**
+     * The receiver already chosen keeps the pass unless another one is better by this much (in score). For the first moments the lead has to
+     * be `holdStick`, unless the stick is turned by more than `holdTurn` (radians): `holdTicks` while a button is charged, `aimTicks` while aiming.
+     * A man given up is not taken back within `returnTicks`.
+     */
+    stick: 0.14,
+    holdStick: 1.3,
+    holdTicks: 20,
+    returnTicks: 36,
+    aimTicks: 30,
+    holdTurn: 0.17,
+    /** How far he may leave the cone of the assistance (radians) and its range (m) before he is dropped. */
+    keepAngle: 0.09,
+    keepRange: 3,
+    /** An opponent beside the line of a human pass counts in and out over this many metres instead of all at once. */
+    laneBlur: 0.7,
     /** Side spin a full curl input puts on a lofted and on a flat ball. */
     curlLob: 3.5,
     curlFlat: 2.2,
@@ -190,6 +294,17 @@ export const MATCH_TUNING = {
     /** Sprinting pushes the ball ahead into open space: metres and seconds added to a touch. */
     sprintLead: 0.62,
     sprintInterval: 0.1,
+    /** Slowing down out of a sprint: from this distance the ball counts as run ahead, up to this one the foot still gets to it (m). */
+    gatherFrom: 0.8,
+    gatherReach: 1.5,
+    /** How keenly he steps after it (share of jogging pace per metre), and how much one such touch takes out of the ball (m/s). */
+    gatherStep: 1.6,
+    gatherForce: 10.5,
+    /** Not sprinting in front of goal (m), below this pace (m/s) or after a trick: how far beside the strong foot the ball is laid (m). */
+    readyRange: 36,
+    readyPace: 4,
+    readySide: 0.26,
+    readyLead: 0.55,
   },
   turn: {
     /** A change of direction of more than 120 degrees above this speed (m/s) plants the standing leg first. */

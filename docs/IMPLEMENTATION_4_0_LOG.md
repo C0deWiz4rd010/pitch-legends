@@ -168,6 +168,66 @@ Offen: ein sichtbarer Sturz nach einem Grätschenfoul (Schritt S).
 
 Rechenzeit unverändert (im direkten Wechsel, schnellster Lauf: 605 bis 674 ms gegen 637 bis 739 ms). Der Grenzwert von 600 ms wird auf diesem Laptop weiter knapp verfehlt.
 
+## F. Pässe und Abschluss
+
+- **Passempfänger** (`choosePass` in `pass.ts`): Vorschau, gehaltene Wahl und der echte Pass fragen dieselbe reine Funktion. Wer beim Loslassen gezeigt wird, bekommt
+  den Ball. Der gezeigte Mann bleibt mindestens 0,3 s, solange der Stick nicht klar gedreht wird, und behält etwas mehr Winkel und Weite. Ring mit vier Strichen und dunklem
+  Rand, dazu Markierung auf der Minikarte und am Pfeil am Bildrand. Bei hohem Kontrast kräftiger, bei manueller Hilfe nichts.
+- **Kraftkurven** (`pass.power`): Flachpass, scharfer Pass, Steilpass, Lupfer und hoher Steilpass haben je eigene Reichweite und Schärfe. Die Hilfe gleicht nur
+  begrenzt aus (stark 18 m mehr oder 9 m weniger, ausgewogen 12 und 6, manuell nichts). Was darüber liegt, läuft weiter; ein orangefarbener Strich zeigt wie weit.
+- **Haltung beim Schuss** (`strike.ts`): Tempo, Drehung zum Tor, starker Fuß, Lage und Springen des Balls ergeben einen Faktor von etwa 0,8 (gestellt) bis 2,4
+  (Ball unter dem Körper). `shotPlan` nutzt ihn für den Schuss, die Entscheidung der KI und den Kegel. Ab 60 % Kraft streut es mehr, im Sprint deutlich mehr.
+- **Sich stellen**: Wer aus dem Sprint bremst, holt den Ball mit der nächsten Berührung heran (`gatherVelocity`). Vorher lief er weg: 0 von 24 Schüssen, jetzt 24 von 24.
+  Vor dem Tor und nach einem Trick legt er ihn neben den starken Fuß, Faktor dann 0,88 statt etwa 1,1.
+- **Streukegel**: Vier von fünf Schüssen landen darin (gemessen 69 bis 88 %). Starke Hilfe zeigt ihn bis zum Tor, ausgewogene bis zur Hälfte, manuelle nicht. Die Kamera
+  rückt beim Aufladen so weit, dass beide Pfosten im Bild sind. Ab 33 m vor dem Tor verblasst er.
+- **Direktabnahme**: Schuss und alle Passarten gehen mit einer Berührung. Ein früher Pass wartet bis 0,9 s auf den Ball; ein Gegnerkontakt oder ein neuer Knopf löscht ihn.
+  Am besten sind bis zu 8 Ticks vor dem Kontakt (Schuss aus 12 m: 49 % Tore, bei 27 Ticks 29 %).
+- **Abgefälschte Schüsse** (`blockShot`): Körper und ausgestrecktes Bein lenken nach der Geometrie ab, ohne Zufall, auch Mitspieler (im Abseits: Freistoß). Ein Schuss aufs
+  Tor zählt für den Schützen; Einblendung, Torruf und Schlüsselszenen nennen den Ablenkenden und die Vorlage. Ein Schuss vorbei wird zum Eigentor.
+- **Abpraller**: Nach Parade, Pfosten und Block gehen je zwei Spieler sofort auf den Ball und dürfen direkt schießen. Wer beim Schuss im Abseits stand, bleibt weg.
+  Hält der Torwart den Ball, machen die Angreifer Platz.
+- **Alleingang**: Einem sprintenden Dribbler laufen die Männer entgegen, die vor ihm stehen, statt ihn zu jagen. Liegt der Ball frei vor ihm, greift die KI eher an (je Stufe,
+  `tackle.exposed`; leicht unverändert). `npm run solo:check` spielt drei einfache Spielweisen und schlägt an, wenn eine Sprintart über 5 Tore je Spiel bringt.
+- **Wucht** (`impact.ts`): drei Stufen für Ton, Kamera, Tornetz und Vibration, auch am Gamepad. Weniger Bewegung lässt einen kurzen, schwachen Impuls. Ohne Einfluss auf die Simulation.
+- **Einstellungen**: „Passempfänger anzeigen“ und „Schussstreuung anzeigen“ in Optionen und Pausenmenü.
+- Tests: `passing-finishing.spec.ts`. Szenen: `pass-target`, `lob-target`, `cone-set`, `cone-hurried`, `cone-balanced`, `first-time`, `blocked`. Spielstand-Version bleibt 2,
+  neue Felder sind optional; 60 Stände der alten Simulation laden.
+
+| 500 Spiele | vor F | nach F |
+|---|---|---|
+| Tore | 2,97 | 2,65 |
+| Schüsse je Team | 11,56 | 10,95 |
+| Aufs Tor / Paraden | 11,24 / 8,27 | 9,55 / 6,90 |
+| Schussentfernung | 20,0 m | 18,7 m |
+| Fouls | 0,67 | 0,67 |
+| Gewonnene Tacklings | 2,61 | 2,63 |
+| Abseits | 2,76 | 3,04 |
+| Unentschieden / Heimsiege | 26,6 / 47,0 % | 28,0 / 46,0 % |
+| Passquote | 68,1 % | 68,0 % |
+
+| Je Spielart (300 bis 400 Spiele) | Tore vorher / nachher | Fouls vorher / nachher |
+|---|---|---|
+| normal | 3,02 / 2,75 | 0,72 / 0,76 |
+| schwer | 2,93 / 2,70 | 0,61 / 0,51 |
+| leicht | 3,95 / 3,75 | 1,08 / 1,22 |
+| starke Teams | 3,34 / 3,18 | 0,90 / 0,90 |
+| Regen | 2,75 / 2,59 | 0,89 / 0,69 |
+| Kleinfeld | 2,19 / 1,78 | 1,50 / 1,63 |
+
+| `solo:check`, eigene Tore je Spiel (12 Spiele) | vorher | nachher |
+|---|---|---|
+| Sprint, Schuss aus 17 m, normal / schwer | 8,6 / 7,7 | 3,3 / 2,3 |
+| Sprint, Schuss aus 26 m, normal / schwer | 8,9 / 7,2 | 2,5 / 1,9 |
+| ruhiges Passspiel, normal / schwer | 1,4 / 2,0 | 2,3 / 2,3 |
+
+Rechenzeit: viermal im Wechsel je 60 Spiele, 679 bis 1182 ms vorher und 830 bis 902 ms nachher; ein Unterschied ist darin nicht zu erkennen. Im Lauf über 500 Spiele
+686 ms, der Grenzwert von 600 ms wird auf diesem Laptop weiter verfehlt.
+
+- **Offen**: Der sprintende Alleingang wird jetzt etwa neunmal je Spiel gefoult (vorher dreimal). Leichte Spiele bleiben mit 3,75 Toren über dem Korridor, wie schon vorher;
+  im Kleinfeld fallen weniger Tore. Tore nach Abfälschung bleiben selten (etwa eines in 100 KI-Spielen). Keine Vorschau bei Standards. Im Kleinfeld nimmt die KI keine
+  Schüsse direkt. Auf dem Handy liegt das Kegelende knapp neben den Tasten. Nicht getestet: echtes Handy, echtes Gamepad, Firefox, Klang der Stufen.
+
 ## X (erster Teil). Hauptmenü
 
 - **Aufbau** (`features/start`): eine Liste statt Kacheln, bedienbar mit Maus, Pfeiltasten und Gamepad. Rechts steht ein 3D-Fußballer im Flutlichtstadion
@@ -246,3 +306,4 @@ dadurch genau auf dem Kontakt-Tick, links und rechts wird gespiegelt, und es ist
 - Nur Darstellung. Aus bei niedriger Qualität und Software-Rendering. Kosten: rund 0,6 bis 1,1 ms je Bild, 132 Draw-Calls in der Totale (Grenze 250).
 - **Offen**: In einem Lauf fehlten einmal Name und Nummer auf einem Trikot; nicht wieder aufgetreten, Ursache unbekannt. Nicht geprüft: Verlängerung,
   echtes Handy, Überspringen mit dem Gamepad.
+- **Abfangen**: Innenverteidiger fangen im Schnitt 0,58 statt 0,72 Bälle je Spiel ab (80 Spiele), das Team insgesamt etwas mehr. Ihr Entwicklungsziel dauert dadurch etwas länger.

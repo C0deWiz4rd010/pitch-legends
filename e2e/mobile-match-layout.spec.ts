@@ -18,7 +18,7 @@ test.describe('mobile landscape match chrome', () => {
   });
 
   test('mobile match fills the landscape viewport and keeps touch controls usable', { tag: '@cross' }, async ({ page }, testInfo) => {
-    test.setTimeout(85_000);
+    test.setTimeout(110_000);
     await createCareer(page);
     await page.locator('.topbar a[href="/match"]').click();
     await page.getByRole('button', { name: /anpfiff/i }).click();
@@ -79,10 +79,11 @@ test.describe('mobile landscape match chrome', () => {
     await page.mouse.down();
     try {
       await page.mouse.move(x + stick.width * .8, y, { steps: 5 });
+      // At a restart he stands and aims for up to eight seconds; two of them in a row must still fit.
       await expect.poll(async () => {
         const state = JSON.parse((await pitch.getAttribute('data-match-state')) || '{}');
         return Math.hypot(state.vx ?? 0, state.vy ?? 0);
-      }, { timeout: 12_000 }).toBeGreaterThan(1);
+      }, { timeout: 30_000 }).toBeGreaterThan(1);
     } finally { await page.mouse.up(); }
 
     await page.getByRole('button', { name: 'Match pausieren' }).click();

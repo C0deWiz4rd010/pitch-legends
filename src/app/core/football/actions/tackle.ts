@@ -19,17 +19,28 @@ export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
     if (distance(defender, owner) > 1.45) continue;
     // Side by side in a race for the ball: shoulder to shoulder, long before a leg goes in.
     if (runningAlongside(defender, owner) && !chasing(defender, owner, 0.4) && m.rng.bool(dt * T.duel.aiRate)) { startShoulderDuel(m, defender, owner); continue; }
-    if (distance(defender, owner) > 1.25) continue;
+    const exposed = ballComesToFoot(m, defender, owner);
+    if (distance(defender, owner) > 1.25 && !exposed) continue;
     const pressing = m.teamOf(defender.side).tactics.pressing;
     const press = pressing === 'gegenpress' ? 1.45 : pressing === 'high' ? 1.2 : 1;
-    // With the carrier's body in between there is only his legs to hit: the AI mostly waits for a better moment.
+    // With the carrier's body in between there are only his legs to hit.
     const covered = distance(defender, m.ball) > distance(defender, owner) + 0.1 ? T.tackle.behindCaution : 1;
-    if (m.rng.bool(dt * covered * m.hook(defender, HK.pressTackle, 0.22 + m.stat(defender,'defending') / 115) * press)) {
+    if (m.rng.bool(dt * covered * m.hook(defender, HK.pressTackle, 0.22 + m.stat(defender,'defending') / 115) * press * (exposed ? T.tackle.exposed[m.aiLevel(defender.side)] : 1))) {
       if (runningAlongside(defender, owner)) { startShoulderDuel(m, defender, owner); continue; }
       const slideChance = pressing === 'gegenpress' ? 0.08 : pressing === 'high' ? 0.04 : pressing === 'medium' ? 0.01 : 0.004;
       m.attemptTackle(defender, m.rng.bool(slideChance));
     }
   }
+}
+
+/** A running carrier has pushed the ball ahead, and a foot put in now would meet it before he gets there again. */
+function ballComesToFoot(m: ArcadeMatch, defender: ArcadeActor, owner: ArcadeActor): boolean {
+  if (len2(owner.vx, owner.vy) < T.tackle.runnerPace || m.ball.z > 0.5) return false;
+  const seconds = (ACTION_CONTACT_TICKS['standing-tackle'] ?? 0) / 60;
+  const x = m.ball.x + (m.ball.vx - defender.vx) * seconds - defender.x, y = m.ball.y + (m.ball.vy - defender.vy) * seconds - defender.y;
+  const manX = owner.x + (owner.vx - defender.vx) * seconds - defender.x, manY = owner.y + (owner.vy - defender.vy) * seconds - defender.y;
+  const gap = len2(x, y);
+  return gap < T.tackle.standingReach && gap < len2(manX, manY) - 0.2;
 }
 
 /**

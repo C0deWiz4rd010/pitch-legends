@@ -7,11 +7,14 @@ export interface HudViewOptions {
   minimap: MinimapPlace | null;
   safeColors: boolean;
   highContrast: boolean;
+  /** Marker of the team-mate a pass would go to, and the scatter of a charged shot, on the grass. */
+  passTarget: boolean;
+  shotCone: boolean;
   /** Paused or quick tactics open: nothing of the HUD is drawn. */
   quiet: boolean;
 }
 
-export const DEFAULT_HUD_VIEW: HudViewOptions = { scale: 1, minimap: null, safeColors: false, highContrast: false, quiet: false };
+export const DEFAULT_HUD_VIEW: HudViewOptions = { scale: 1, minimap: null, safeColors: false, highContrast: false, passTarget: true, shotCone: true, quiet: false };
 
 /** CSS pixels of the picture, from its top left corner. */
 export interface HudRect { x: number; y: number; w: number; h: number; }

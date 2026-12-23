@@ -44,6 +44,7 @@ export function lowerThirdFor(event: MatchEvent, c: LowerThirdContext): LowerThi
         if (shot.side === event.side && shot.goal) { xG = shot.xG; break; }
       }
       const parts = [`${team} ${c.score}`];
+      if (event.params?.['by']) parts.push(`${c.pick('abgefälscht von', 'deflected off')} ${param(event, 'by')}`);
       if (event.assistName) parts.push(`${c.pick('Vorlage', 'Assist')} ${event.assistName}`);
       if (xG !== null) parts.push(`xG ${xG.toFixed(2)}`);
       return { kind: 'goal', side: event.side, kicker: `${c.pick('Tor', 'Goal')} · ${minute}`, title: event.playerName ?? param(event, 'player'), detail: parts.join(' · ') };

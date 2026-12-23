@@ -10,6 +10,8 @@ import { HK } from '../../rpg/effects';
 import { partnerBonus } from '../../rpg/partners';
 import { ARCADE_MATCH_TUNING, MATCH_TUNING as T } from '../tuning';
 import type { ArcadeMatch } from '../../services/arcade-match';
+import { firstTimeError } from '../strike';
+import { passFor } from './kick';
 import { controlFoot } from './skill';
 
 export function tieOrder(m: ArcadeMatch, actor: ArcadeActor): number {
@@ -69,9 +71,8 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     m.setRestart('freeKick', m.opposite(candidate.side), candidate.x, candidate.y, true);
     return;
   }
-  // A hard shot straight at a defender is blocked by his body (`blockShot`), not brought under control.
-  if (m.activeShot && m.activeShot.side !== candidate.side && candidate.player.positionGroup !== 'GK' && speed > T.reception.blockSpeed
-    && Math.abs((candidate.x - m.ball.x) * m.ball.vy - (candidate.y - m.ball.y) * m.ball.vx) / speed < 0.4) return;
+  // A hard shot is not brought under control on its way: it meets his body or his leg (`blockShot`), or it goes past him.
+  if (m.activeShot && m.activeShot.side !== candidate.side && candidate.player.positionGroup !== 'GK' && speed > T.reception.blockSpeed) return;
   m.ball.x = contactX;
   m.ball.y = contactY;
   const aerialPenalty = m.ball.z > 0.75 ? 10 + speed * 0.5 : 0;
@@ -101,9 +102,9 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     const canUseQueue = queued && queued.expiresTick >= m.tick && candidate.side === m.controlledSide
       && (!queued.receiverId || candidate.player.id === queued.receiverId)
       && (m.config.autoSwitch !== 'manual' || candidate.player.id === m.selectedPlayerId);
-    const aimLength = canUseQueue && queued.kind === 'pass' ? len2(queued.aimX, queued.aimY) : 0;
+    const aimLength = canUseQueue && queued.kind !== 'shoot' ? len2(queued.aimX, queued.aimY) : 0;
     const redirect = canUseQueue && aimLength > 0 && speed > 0 ? (m.ball.vx * queued.aimX + m.ball.vy * queued.aimY) / (speed * aimLength) : 0;
-    const oneTouch = controlled && canUseQueue && queued.kind === 'pass' && !queued.sharp && m.ball.z <= T.reception.directHeight
+    const oneTouch = controlled && canUseQueue && queued.kind !== 'shoot' && m.ball.z <= T.reception.directHeight
       && firstTouch - weatherPenalty >= 37 && speed <= 19 - (1 - redirect) * 2.5 - pressure * 3 && !m.football.pendingKick;
     const foot = controlled ? controlFoot(m, candidate) : 'right';
     m.ball.ownerId = candidate.player.id;
@@ -147,9 +148,11 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     if (queued?.receiverId || canUseQueue) m.football.queuedAction = null;
     if (oneTouch) {
       // The first contact is the kick. Start the existing pass pose at its contact phase.
-      m.setAction(candidate, 'pass', true);
-      candidate.actionStartedTick -= ACTION_CONTACT_TICKS.pass!;
-      m.pass(candidate, false, false, queued.power, queued.aimX, queued.aimY, undefined, false, queued.curl);
+      const { kick, state } = passFor(m, candidate, queued);
+      m.setAction(candidate, state, true);
+      candidate.actionStartedTick -= ACTION_CONTACT_TICKS[state] ?? 0;
+      const accuracy = firstTimeError(speed, m.stat(candidate, 'passing'), queued.madeTick === undefined ? undefined : m.tick - queued.madeTick);
+      m.performKick(candidate, { ...kick, accuracy, actorId: candidate.player.id, startTick: m.tick, contactTick: m.tick });
       if (candidate.contact) { candidate.contact.foot = foot; candidate.contact.directPass = true; }
     } else if (canUseQueue) {
       if (controlled && queued.kind === 'pass' && !queued.sharp && m.ball.z > T.reception.directHeight) {

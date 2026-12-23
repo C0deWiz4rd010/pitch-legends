@@ -9,6 +9,10 @@ export interface HudPrefs {
   minimap: MinimapPlace | null;
   /** Shows what the action keys do right now. */
   hints: boolean;
+  /** Marks the team-mate a pass would go to (never with manual assistance). */
+  passTarget: boolean;
+  /** Shows how far a shot may scatter while it is charged (never with manual assistance). */
+  shotCone: boolean;
   /** Both teams in blue and orange on the minimap, the score and the charts, whatever their shirts look like. */
   safeColors: boolean;
   /** Solid panels, brighter text and stronger outlines. */
@@ -28,19 +32,21 @@ export const TEXT_SCALES: readonly TextScale[] = [1, 1.15, 1.3];
 export const SAFE_TEAM_COLORS = { home: '#5cb8ff', away: '#ff9f2e' } as const;
 
 export const DEFAULT_HUD_PREFS: HudPrefs = {
-  scale: 1, minimap: null, hints: true, safeColors: false, highContrast: false, textScale: 1, reducedMotion: false, vibration: true,
+  scale: 1, minimap: null, hints: true, passTarget: true, shotCone: true, safeColors: false, highContrast: false, textScale: 1, reducedMotion: false, vibration: true,
 };
 
 /** Anything that is not a valid choice falls back to the default for that field. */
 export function sanitizeHudPrefs(value: unknown): HudPrefs {
   const input = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
-  const flag = (key: 'hints' | 'safeColors' | 'highContrast' | 'reducedMotion' | 'vibration') =>
+  const flag = (key: 'hints' | 'passTarget' | 'shotCone' | 'safeColors' | 'highContrast' | 'reducedMotion' | 'vibration') =>
     typeof input[key] === 'boolean' ? (input[key] as boolean) : DEFAULT_HUD_PREFS[key];
   const scale = input['scale'];
   return {
     scale: typeof scale === 'number' && Number.isFinite(scale) ? Math.min(1.4, Math.max(0.8, scale)) : DEFAULT_HUD_PREFS.scale,
     minimap: MINIMAP_PLACES.includes(input['minimap'] as MinimapPlace) ? (input['minimap'] as MinimapPlace) : null,
     hints: flag('hints'),
+    passTarget: flag('passTarget'),
+    shotCone: flag('shotCone'),
     safeColors: flag('safeColors'),
     highContrast: flag('highContrast'),
     textScale: TEXT_SCALES.includes(input['textScale'] as TextScale) ? (input['textScale'] as TextScale) : 1,

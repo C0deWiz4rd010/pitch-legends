@@ -27,8 +27,8 @@ export function isOffsidePosition(target: ArcadeActor, passer: ArcadeActor, acto
   return direction > 0 ? target.x > second && target.x > passer.x : target.x < second && target.x < passer.x;
 }
 
-/** Number of opponents within 2.2 m of the straight pass corridor. */
-export function passLanePressure(from: Pick<ArcadeActor, 'x' | 'y' | 'side'>, to: { x: number; y: number }, actors: readonly ArcadeActor[]): number {
+/** Number of opponents within 2.2 m of the straight pass corridor. With `blur` metres each one fades in and out around that limit. */
+export function passLanePressure(from: Pick<ArcadeActor, 'x' | 'y' | 'side'>, to: { x: number; y: number }, actors: readonly ArcadeActor[], blur = 0): number {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
   const length2 = dx * dx + dy * dy || 1;
@@ -38,7 +38,9 @@ export function passLanePressure(from: Pick<ArcadeActor, 'x' | 'y' | 'side'>, to
     const t = clamp(((opponent.x - from.x) * dx + (opponent.y - from.y) * dy) / length2, 0, 1);
     const px = from.x + dx * t;
     const py = from.y + dy * t;
-    if (len2(opponent.x - px, opponent.y - py) < 2.2) pressure++;
+    const gap = len2(opponent.x - px, opponent.y - py);
+    if (blur > 0) pressure += clamp((2.2 + blur - gap) / (2 * blur), 0, 1);
+    else if (gap < 2.2) pressure++;
   }
   return pressure;
 }

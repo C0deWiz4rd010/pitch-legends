@@ -62,11 +62,12 @@ export class AudioService {
   }
   /** Low, rough jeers after a foul or card against the home side. */
   crowdJeer():void { this.crowdSwell(.35,1.1,260,'crowdVolume'); }
-  goal():void {
+  /** `strength` (1/3, 2/3, 1) is how hard the ball went in: the net whispers or cracks, the crowd roars either way. */
+  goal(strength=2/3):void {
     this.setCrowdIntensity(1);
     this.noise(.35,.25,700);
     // The ball rippling the net, then the roar.
-    this.noise(.22,.16,2600);
+    this.noise(.12+strength*.15,.04+strength*.18,1700+strength*1350);
     this.crowdSwell(.9,1.8,700,'crowdVolume');
     [392,523,659].forEach((frequency,index)=>this.tone(frequency,.3,'triangle',.075,frequency,'sfxVolume',index*.09));
   }
@@ -92,9 +93,19 @@ export class AudioService {
     this.noise(.035+strength*.04,.04+strength*.08,contact.kind==='hand'?1300:600,pan);
   }
   resetContacts():void {this.lastContactTick=-1;}
-  post():void {this.tone(740,.22,'triangle',.16,710);this.tone(1170,.15,'sine',.045,1100);}
-  matchEvent(event:MatchEvent):void {
-    if(event.type==='goal') this.goal();
+  /** A graze rings short and thin, a full hit loud and long with the frame shaking after it. */
+  post(strength=2/3):void {
+    this.tone(740,.1+strength*.18,'triangle',.06+strength*.15,710);this.tone(1170,.06+strength*.14,'sine',.02+strength*.038,1100);
+    if(strength>.9) this.tone(96,.28,'sine',.12,70);
+  }
+  /** Gloves on the ball: a soft take or a heavy slap. */
+  private save(strength=2/3):void {
+    this.noise(.06+strength*.09,.04+strength*.12,900+strength*450);
+    if(strength>.5) this.tone(120,.05+strength*.05,'sine',.03+strength*.1,55);
+  }
+  /** `strength` is the force of the hit behind the event, when there is one. */
+  matchEvent(event:MatchEvent,strength?:number):void {
+    if(event.type==='goal') this.goal(strength);
     else if(event.messageKey==='match.signature') this.signature();
     else if(event.messageKey==='match.ultimate') this.ultimate();
     else if(event.messageKey==='match.offside') this.doubleWhistle();
@@ -105,8 +116,8 @@ export class AudioService {
     else if(event.type==='kickoff') this.whistle(.35);
     else if(event.type==='halftime') this.whistle(.7);
     else if(event.type==='fulltime') this.finalWhistle();
-    else if(event.type==='save') {this.noise(.12,.12,1200);this.crowdGasp(.8);}
-    else if(event.messageKey==='match.post') {this.post();this.crowdGasp(1);}
+    else if(event.type==='save') {this.save(strength);this.crowdGasp(.4+.6*(strength??2/3));}
+    else if(event.messageKey==='match.post') {this.post(strength);this.crowdGasp(.7+.45*(strength??2/3));}
     else if(event.type==='shot' && Number(event.params?.['xG'] ?? 0)>.22) this.setCrowdIntensity(.8);
   }
   /** Rhythmic clapping and chanting from the home end while the home side leads. */

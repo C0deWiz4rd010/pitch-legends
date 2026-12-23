@@ -209,12 +209,31 @@ export interface InputFrame {
   curl?: number;
 }
 
+/** Whom the pass being charged (or, before any button, a tap of the pass button) goes to. */
+export interface PassTarget {
+  id: string;
+  kind: 'pass' | 'through' | 'lob';
+  tick: number;
+  charging: boolean;
+  sharp: boolean;
+  chip: boolean;
+  /** Direction it was chosen for, in pitch coordinates. */
+  aimX: number;
+  aimY: number;
+  /** Since when this man is the choice, and the direction the stick had then. */
+  since?: number;
+  fromX?: number;
+  fromY?: number;
+  /** Who was given up for him. */
+  leftId?: string;
+}
+
 /** A kick that has been released but whose ball contact (see ACTION_CONTACT_TICKS) has not happened yet. */
 export interface PendingKick {
   actorId: string;
   startTick: number;
   contactTick: number;
-  type: 'pass' | 'shoot' | 'cross' | 'volley' | 'side-volley' | 'bicycle-kick' | 'flying-header';
+  type: 'pass' | 'shoot' | 'cross' | 'volley' | 'side-volley' | 'bicycle-kick' | 'flying-header' | 'first-time';
   power: number;
   aimX: number;
   aimY: number;
@@ -231,6 +250,10 @@ export interface PendingKick {
   timed?: boolean;
   /** Side spin asked for by the player, -1 to 1 in pitch coordinates. */
   curl?: number;
+  /** Factor on the error of a strike taken with one touch. */
+  accuracy?: number;
+  /** One touch: the tick the button was let go. */
+  madeTick?: number;
 }
 
 /** How a tackle ended: ball taken, poked loose, blocked between both feet, nothing touched, or the man instead of the ball. */
@@ -478,7 +501,11 @@ export interface MatchCheckpoint {
     football?: {
       selectionUntilTick: number;
       switchCandidate?: {id:string;sinceTick:number} | null;
-      queuedAction: { kind: 'pass' | 'through' | 'lob' | 'shoot'; expiresTick: number; power: number; aimX: number; aimY: number; finesse: boolean; low: boolean; chip?: boolean; sharp?: boolean; feint?: boolean; curl?: number; receiverId?: string } | null;
+      queuedAction: { kind: 'pass' | 'through' | 'lob' | 'shoot'; expiresTick: number; power: number; aimX: number; aimY: number; finesse: boolean; low: boolean; chip?: boolean; sharp?: boolean; feint?: boolean; curl?: number; receiverId?: string; targetId?: string; madeTick?: number; /** Who had touched the ball last when it was asked for. */ touchId?: string } | null;
+      /** The team-mate a pass of the player would go to right now. Kept, so that the choice does not flicker between two of them. */
+      passTarget?: PassTarget | null;
+      /** A save, the woodwork or a block left the ball loose: the attackers hunt it until this tick. */
+      rebound?: { side: Side; untilTick: number } | null;
       offsideCandidates: string[];
       oneTwoRunnerId: string | null;
       oneTwoUntilTick: number;
@@ -531,7 +558,7 @@ export interface MatchCheckpoint {
     lastPasser: { id: string; side: Side; at: number; received?: boolean } | null;
     pendingOffsideTargetId: string | null;
     intendedReceiverId: string | null;
-    activeShot: { shooterId: string; side: Side; xG: number; targetY: number; checkedKeeper: boolean; keeperQuality?: number; releasedTick?: number; awaitingOnTarget?: true } | null;
+    activeShot: { shooterId: string; side: Side; xG: number; targetY: number; checkedKeeper: boolean; keeperQuality?: number; releasedTick?: number; awaitingOnTarget?: true; deflectedBy?: string; wasOnTarget?: boolean } | null;
     /** Effect pipeline state that decides later ticks: situation flags, awake signatures and their tallies. */
     effects?: {
       possessionGainedTick: Record<Side, number>;

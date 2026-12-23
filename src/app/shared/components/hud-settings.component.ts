@@ -82,6 +82,8 @@ export class HudSettingsComponent {
   ];
   protected readonly switches = [
     { key: 'hints', de: 'Tastenhinweise', en: 'Key hints' },
+    { key: 'passTarget', de: 'Passempfänger anzeigen', en: 'Show pass receiver' },
+    { key: 'shotCone', de: 'Schussstreuung anzeigen', en: 'Show shot scatter' },
     { key: 'highContrast', de: 'Hoher Kontrast', en: 'High contrast' },
     { key: 'reducedMotion', de: 'Weniger Bewegung', en: 'Reduced motion' },
     { key: 'vibration', de: 'Vibration', en: 'Vibration' },

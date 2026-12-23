@@ -18,6 +18,12 @@ describe('Key scenes', () => {
     expect(keyScenes({ events, shots, names }, en)[0].detail).toBe('Goal, 1:0 · Assist Felícia Costa');
   });
 
+  it('says off whom a goal was deflected', () => {
+    const events = [goal({ assistName: 'Felícia Costa', params: { by: 'Ole Brink' } })];
+    expect(keyScenes({ events, shots: [], names }, de)[0].detail).toBe('Tor zum 1:0 · abgefälscht von Ole Brink · Vorlage Felícia Costa');
+    expect(keyScenes({ events, shots: [], names }, en)[0].detail).toContain('deflected off Ole Brink');
+  });
+
   it('shows the three biggest misses from 0.2 xG on, sorted by minute', () => {
     const shots = [0.19, 0.5, 0.21, 0.35, 0.4].map((xG, index) => shot({ minute: 80 - index * 10, xG }));
     const scenes = keyScenes({ events: [], shots, names }, de);

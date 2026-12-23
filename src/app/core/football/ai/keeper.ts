@@ -6,7 +6,8 @@ import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, PITCH, distance, len2 } from '.
 import { closestOpponentDistance } from '../pitch-analysis';
 import { HK } from '../../rpg/effects';
 import { MATCH_TUNING as T } from '../tuning';
-import { recordShotOnTarget } from '../actions/shot';
+import { looseRebound, recordShotOnTarget } from '../actions/shot';
+import { chargeForPass } from '../actions/pass';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
 export function handlePostsAndKeeper(m: ArcadeMatch): void {
@@ -90,6 +91,7 @@ export function handlePostsAndKeeper(m: ArcadeMatch): void {
   m.activeShot = null;
   m.intendedReceiverId = null;
   if (catchBall) m.football.offsideCandidates = [];
+  else if (shot && !crowd) looseRebound(m, shot.side);
 }
 
 export function keeperReach(m: ArcadeMatch, keeper: ArcadeActor): number {
@@ -208,7 +210,7 @@ export function keeperPlayAtFeet(m: ArcadeMatch, keeper: ArcadeActor, direction:
   const option = m.bestPassOption(keeper, direction);
   const target = option?.target;
   if (target && closestOpponentDistance(target, m.actors) > 3 && !m.isOffside(target, keeper)) {
-    m.scheduleKick(keeper, { type: 'pass', through: false, lob: false, power: 0.42,
+    m.scheduleKick(keeper, { type: 'pass', through: false, lob: false, power: chargeForPass('ground', distance(keeper, target)),
       aimX: target.x - keeper.x, aimY: target.y - keeper.y, forcedId: target.player.id }, 'pass');
   } else {
     const wing = keeper.y < FIELD_WIDTH / 2 ? -0.55 : 0.55;
@@ -220,11 +222,11 @@ export function keeperPlayAtFeet(m: ArcadeMatch, keeper: ArcadeActor, direction:
 function release(m: ArcadeMatch, keeper: ArcadeActor, target: ArcadeActor): void {
   const gap = distance(keeper, target);
   if (gap > T.keeper.throwRange) {
-    m.pass(keeper, false, true, clamp(0.5 + gap * 0.007, 0.6, 0.95), target.x - keeper.x, target.y - keeper.y, target);
+    m.pass(keeper, false, true, chargeForPass('lob', gap), target.x - keeper.x, target.y - keeper.y, target);
     m.setAction(keeper, 'keeper-kick');
     return;
   }
-  m.pass(keeper, false, false, clamp(0.3 + gap * 0.012, 0.35, 0.7), target.x - keeper.x, target.y - keeper.y, target);
+  m.pass(keeper, false, false, chargeForPass('ground', gap), target.x - keeper.x, target.y - keeper.y, target);
   m.setAction(keeper, 'keeper-throw');
   if (keeper.contact) { keeper.contact.kind = 'hand'; m.ball.vz = 1.8; }
 }

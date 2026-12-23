@@ -4,6 +4,7 @@ import type { Difficulty } from '../../models/game.model';
 import type { PlayerActionState } from '../../models/match.model';
 import { clamp } from '../util';
 import { FIELD_LENGTH, FIELD_WIDTH, PITCH, len2 } from './match-types';
+import { MATCH_TUNING } from './tuning';
 
 export interface TacticalIntent { x: number; y: number; action: PlayerActionState; }
 
@@ -73,11 +74,13 @@ function fillFrame(frame: TeamFrame, actors: readonly ArcadeActor[], team: Team,
   assignBoxRuns(frame, ball, team, direction);
   // Nearest to the ball first, minus his pressing instruction; a small insertion sort on parallel arrays.
   const scores = frame.scores;
+  // A carrier at full pace is met by whoever stands in front of him, not by the man he has just left behind.
+  const lead = ball.ownerId && len2(ball.vx, ball.vy) > MATCH_TUNING.tackle.runnerPace ? MATCH_TUNING.tackle.runnerLead : 0;
   let anyMarker = false;
   for (const mate of frame.teammates) {
     const slot = team.formation.slots.find(candidate => candidate.playerId === mate.player.id);
     if (slot && slot.instruction.marking !== 'zonal') anyMarker = true;
-    const score = len2(mate.x - ball.x, mate.y - ball.y) - (slot?.instruction.pressingBias ?? 0) * 2;
+    const score = len2(mate.x - ball.x - ball.vx * lead, mate.y - ball.y - ball.vy * lead) - (slot?.instruction.pressingBias ?? 0) * 2;
     let at = frame.pressers.length;
     while (at > 0 && scores[at - 1] > score) { scores[at] = scores[at - 1]; frame.pressers[at] = frame.pressers[at - 1]; at--; }
     scores[at] = score; frame.pressers[at] = mate;
@@ -194,7 +197,9 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     const rank = frame.pressers.indexOf(actor);
     if (rank < count && rank >= 0 && (t.pressing !== 'low' || ballDepth < 60 * sx || !owner)) {
       const cover = rank === 0 ? 0 : -direction * (2.5 + rank) * sx;
-      if (owner && reads && rank === 1) {
+      // Nobody covers passes while a man runs straight at the defence: the second one drops in behind the first.
+      const running = !!owner && len2(owner.vx, owner.vy) > MATCH_TUNING.tackle.runnerPace && owner.vx * direction < -3;
+      if (owner && reads && rank === 1 && !running) {
         const outlet = coverOutlet(owner, opponents, direction);
         if (outlet) {
           return { x: clamp(owner.x + (outlet.x - owner.x) * 0.38, 1, FIELD_LENGTH - 1),

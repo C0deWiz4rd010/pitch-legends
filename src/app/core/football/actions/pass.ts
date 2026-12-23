@@ -1,5 +1,6 @@
 import { AssistPreset } from '../../../models/match.model';
 import { clamp } from '../../util';
+import { isDown } from '../action-timing';
 import { BALL_PHYSICS, BALL_RADIUS } from '../ball-physics';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, distance, len2 } from '../match-types';
 import { passLanePressure } from '../pitch-analysis';
@@ -14,7 +15,6 @@ export function inCrossingZone(m: ArcadeMatch, actor: ArcadeActor): boolean {
   return goalDistance < 34 * FIELD_LENGTH / 105 && Math.abs(actor.y - FIELD_WIDTH / 2) > 13 * FIELD_WIDTH / 68;
 }
 
-/** Delivery to the best-placed runner in the box, timed to arrive at head height (high) or at the feet (driven). */
 /** Where a cross is aimed (ahead of the runner), how fast it leaves and how high. Pure: the aim preview uses it too. */
 export function crossLaunch(origin: Pick<ArcadeActor, 'x' | 'y'>, runner: ArcadeActor, driven: boolean, power: number): { dx: number; dy: number; length: number; speed: number; vz: number } {
   const rough = distance(origin, runner);
@@ -29,15 +29,16 @@ export function crossLaunch(origin: Pick<ArcadeActor, 'x' | 'y'>, runner: Arcade
   return { dx, dy, length, speed, vz };
 }
 
-export function cross(m: ArcadeMatch, actor: ArcadeActor, driven: boolean, power: number, aimX = 0, aimY = 0, curl = 0): boolean {
+/** Delivery to the best-placed runner in the box, timed to arrive at head height (high) or at the feet (driven). */
+export function cross(m: ArcadeMatch, actor: ArcadeActor, driven: boolean, power: number, aimX = 0, aimY = 0, curl = 0, forced?: ArcadeActor, accuracy = 1): boolean {
   if (m.ball.ownerId !== actor.player.id) return false;
   const direction = m.attackDirection(actor.side);
   const teammates = m.actors.filter(candidate => candidate.active && candidate.side === actor.side && candidate.player.id !== actor.player.id);
-  const runner = crossRunner(m, actor, aimX, aimY, driven, power);
+  const runner = forced ?? crossRunner(m, actor, aimX, aimY, driven, power);
   if (!runner) return false;
   const { dx, dy, length, speed, vz } = crossLaunch(m.isHumanControlled(actor) ? m.ball : actor, runner, driven, power);
   const pressure = clamp((5 - m.closestOpponent(actor)) / 5, 0, 1);
-  const error = m.rng.normal(0, m.hook(actor, HK.passError, (100 - m.stat(actor,'passing')) / 100 * 0.07 + pressure * 0.04));
+  const error = m.rng.normal(0, m.hook(actor, HK.passError, ((100 - m.stat(actor,'passing')) / 100 * 0.07 + pressure * 0.04) * accuracy));
   const cos = Math.cos(error), sin = Math.sin(error);
   const px = dx / length * cos - dy / length * sin, py = dx / length * sin + dy / length * cos;
   m.registerPass(actor, runner, teammates);
@@ -61,21 +62,23 @@ export function crossRunner(m: ArcadeMatch, actor: ArcadeActor, aimX: number, ai
   const cutBack = stick && aimX * direction < -0.4;
   const depthScale = FIELD_LENGTH / 105;
   const widthScale = FIELD_WIDTH / 68;
+  const kept = human ? keptTarget(m, driven ? 'through' : 'lob', aimX, aimY) : undefined;
+  const room = (candidate: ArcadeActor) => candidate.player.id === kept?.id ? T.pass.keepRange : 0;
   return m.actors
     .filter(candidate => candidate.active && candidate.side === actor.side && candidate.player.id !== actor.player.id
-      && candidate.player.positionGroup !== 'GK' && Math.abs(candidate.y - FIELD_WIDTH / 2) < 17 * widthScale
-      && (cutBack ? Math.abs(goalX - candidate.x) > 9 * depthScale && Math.abs(goalX - candidate.x) < 30 * depthScale
-        : Math.abs(goalX - candidate.x) < 18 * depthScale))
+      && candidate.player.positionGroup !== 'GK' && Math.abs(candidate.y - FIELD_WIDTH / 2) < 17 * widthScale + room(candidate)
+      && (cutBack ? Math.abs(goalX - candidate.x) > 9 * depthScale - room(candidate) && Math.abs(goalX - candidate.x) < 30 * depthScale + room(candidate)
+        : Math.abs(goalX - candidate.x) < 18 * depthScale + room(candidate)))
     .map(candidate => {
       const launch = human ? crossLaunch(m.ball, candidate, driven, power) : undefined;
       const dx = launch?.dx ?? candidate.x - actor.x, dy = launch?.dy ?? candidate.y - actor.y;
       const gap = len2(dx, dy) || 1;
       const alignment = stick && !cutBack ? (dx * aimX + dy * aimY) / (gap * aim) : 0;
       const lane = launch ? passLanePressure({ x: m.ball.x, y: m.ball.y, side: actor.side },
-        { x: m.ball.x + dx, y: m.ball.y + dy }, m.actors) : m.passLanePressure(actor, candidate);
+        { x: m.ball.x + dx, y: m.ball.y + dy }, m.actors, T.pass.laneBlur) : m.passLanePressure(actor, candidate);
       return { candidate, score: lane * (human && !driven ? 0.55 : 1.4) + Math.abs(candidate.y - FIELD_WIDTH / 2) * 0.05
         + (human ? Math.abs(gap - (12 + power * 27)) * 0.04 : 0)
-        + Math.abs(goalX - candidate.x) * 0.04 - Math.max(0, candidate.vx * direction) * 0.08 + (m.isOffside(candidate, actor) ? T.ai.offsideRiskPenalty : 0) - alignment * 1.6 };
+        + Math.abs(goalX - candidate.x) * 0.04 - Math.max(0, candidate.vx * direction) * 0.08 - (candidate.player.id === kept?.id ? kept.stick : 0) + (m.isOffside(candidate, actor) ? T.ai.offsideRiskPenalty : 0) - alignment * 1.6 };
     })
     .sort((a, b) => a.score - b.score)[0]?.candidate;
 }
@@ -104,6 +107,67 @@ export function selectReceiver(m: ArcadeMatch, receiver: ArcadeActor): void {
 /** Stick deflection below this is no curl input. */
 export const CURL_DEADZONE = 0.15;
 
+export type PassKind = keyof typeof T.pass.power;
+
+export function passKind(through: boolean, lob: boolean, sharp: boolean): PassKind {
+  if (lob) return through ? 'lofted' : 'lob';
+  return sharp ? through ? 'sharpThrough' : 'sharp' : through ? 'through' : 'ground';
+}
+
+/** Share of a full charge in a power value: the shortest tap is 0.3 (see `charge`). */
+const chargeOf = (power: number): number => clamp((power - 0.3) / 0.7, 0, 1);
+
+/** The distance in metres a charge of this kind of pass is meant for. */
+export function passReach(kind: PassKind, power: number): number {
+  const curve = T.pass.power[kind];
+  return curve.tap + (curve.full - curve.tap) * Math.pow(chargeOf(power), curve.bend);
+}
+
+/** How fast the ball leaves (m/s) for a distance and a charge. */
+export function passSpeed(kind: PassKind, reach: number, power: number): number {
+  const curve = T.pass.power[kind];
+  return Math.min(curve.max, curve.base + curve.perMetre * reach + curve.charge * chargeOf(power));
+}
+
+/**
+ * How far a pass to a man `length` metres away is really played. The assistance adds up to `help` metres to a pass that is hit too softly
+ * and takes up to `forgive` off one that is hit too hard. What goes beyond stays as it is: the ball falls short or runs on past him.
+ */
+export function playedReach(kind: PassKind, length: number, power: number, { help, forgive }: { help: number; forgive: number }): number {
+  const meant = passReach(kind, power);
+  return clamp(length, meant - forgive, meant + help);
+}
+
+/** Metres by which a pass runs past its man, 0 when it is hit right or too softly. */
+export function overrun(m: ArcadeMatch, actor: ArcadeActor, kind: PassKind, length: number, power: number): number {
+  return Math.max(0, passReach(kind, power) - aidOf(m, actor).forgive - length);
+}
+
+/** The charge that plays a pass of this length as firmly as it goes without running on: what the AI presses. */
+export function chargeForPass(kind: PassKind, length: number): number {
+  const curve = T.pass.power[kind];
+  const share = clamp((length + T.pass.aid.balanced.forgive * 0.9 - curve.tap) / (curve.full - curve.tap), 0, 1);
+  return clamp(0.3 + 0.7 * Math.pow(share, 1 / curve.bend), 0.3, 0.95);
+}
+
+function aidOf(m: ArcadeMatch, actor: ArcadeActor): { help: number; forgive: number } {
+  return T.pass.aid[m.isHumanControlled(actor) ? m.config.assist : 'balanced'];
+}
+
+/** The receiver the player was shown a tick ago for this button, and the lead he has over the others: a big one while he is new and the stick rests. */
+function keptTarget(m: ArcadeMatch, kind: PassButton, aimX: number, aimY: number): { id: string; stick: number } | undefined {
+  const shown = m.football.passTarget;
+  if (!shown || shown.kind !== kind || m.tick - shown.tick > 1) return undefined;
+  const fresh = m.tick - (shown.since ?? 0) < (shown.charging ? T.pass.holdTicks : T.pass.aimTicks)
+    && sameDirection(shown.fromX ?? shown.aimX, shown.fromY ?? shown.aimY, aimX, aimY) > Math.cos(T.pass.holdTurn);
+  return { id: shown.id, stick: fresh ? T.pass.holdStick : T.pass.stick };
+}
+
+/** Cosine of the angle between two directions. */
+function sameDirection(ax: number, ay: number, bx: number, by: number): number {
+  return (ax * bx + ay * by) / ((len2(ax, ay) || 1) * (len2(bx, by) || 1));
+}
+
 export interface PassPlan { teammates: ArcadeActor[]; target: ArcadeActor | undefined; dx: number; dy: number; length: number }
 
 /** Who a pass goes to and where exactly it is aimed, before any execution error. Pure: the aim preview uses it too. */
@@ -114,27 +178,32 @@ export function passPlan(m: ArcadeMatch, actor: ArcadeActor, through: boolean, l
   const assistCone: Record<AssistPreset, number> = { assisted: Math.PI * 0.38, balanced: Math.PI * 0.22, manual: 0 };
   const humanPass = m.isHumanControlled(actor);
   const teammates = m.actors.filter((candidate) => candidate.active && candidate.side === actor.side && candidate.player.id !== actor.player.id);
+  const kind = passKind(through, lob, sharp), reach = passReach(kind, power);
   if (humanPass && !lob) return groundPassPlan(m, actor, teammates, through, power, nx, ny, assistCone[m.config.assist], forced, sharp);
+  const kept = humanPass ? keptTarget(m, through ? 'through' : 'lob', aimX, aimY) : undefined, aid = aidOf(m, actor);
   const targetOptions = teammates
     .map((candidate) => {
       const dx = candidate.x - actor.x;
       const dy = candidate.y - actor.y;
       const length = len2(dx, dy) || 1;
       const angle = Math.acos(clamp((dx / length) * nx + (dy / length) * ny, -1, 1));
-      const lanePressure = m.passLanePressure(actor, candidate);
+      const lanePressure = humanPass ? passLanePressure(actor, candidate, m.actors, T.pass.laneBlur) : m.passLanePressure(actor, candidate);
       const runBonus = through ? Math.max(0, (candidate.vx * m.attackDirection(actor.side) + 1) * 0.12) : 0;
       const forwardGain = (candidate.x - actor.x) * m.attackDirection(actor.side);
       const preferredDistance = m.teamOf(actor.side).tactics.passing === 'direct' ? 25 : m.teamOf(actor.side).tactics.passing === 'short' ? 10 : 17;
-      return { candidate, angle, length, lanePressure, score: angle * (humanPass ? 2.2 : 0.25) + Math.abs(length - (humanPass ? 8 + power * 24 : preferredDistance)) * 0.035 + lanePressure * (humanPass ? 0.45 : T.ai.laneCaution) - runBonus - (humanPass ? 0 : forwardGain * 0.025) + (m.isOffside(candidate, actor) ? T.ai.offsideRiskPenalty * 0.8 : 0) };
+      return { candidate, angle, length, lanePressure, score: angle * (humanPass ? 2.2 : 0.25) - (candidate.player.id === kept?.id ? kept.stick : 0) + Math.abs(length - (humanPass ? reach : preferredDistance)) * 0.035 + (humanPass ? Math.max(0, length - reach - aid.help) * T.pass.outOfReach : 0) + lanePressure * (humanPass ? 0.45 : T.ai.laneCaution) - runBonus - (humanPass ? 0 : forwardGain * 0.025) + (m.isOffside(candidate, actor) ? T.ai.offsideRiskPenalty * 0.8 : 0) };
     })
     .sort((a, b) => a.score - b.score);
   const assistedOptions = humanPass
-    ? targetOptions.filter(({ angle, length }) => angle <= assistCone[m.config.assist] && length < 50)
+    ? targetOptions.filter(({ candidate, angle, length }) => {
+      const keep = candidate.player.id === kept?.id;
+      return angle <= assistCone[m.config.assist] + (keep ? T.pass.keepAngle : 0) && length < 50 + (keep ? T.pass.keepRange : 0) && !isDown(candidate, m.tick);
+    })
     : targetOptions.filter(({ length, lanePressure }) => length < (lob ? 48 : 36) && lanePressure === 0);
   const target = forced ?? (humanPass
     ? m.config.assist === 'manual' ? undefined : assistedOptions[0]?.candidate
     : (assistedOptions.length ? assistedOptions : targetOptions)[0]?.candidate);
-  const manualTarget = { x: actor.x + nx * (8 + power * 24), y: actor.y + ny * (8 + power * 24) };
+  const manualTarget = { x: actor.x + nx * reach, y: actor.y + ny * reach };
   const rawDistance = target ? distance(actor, target) : len2(manualTarget.x - actor.x, manualTarget.y - actor.y);
   const travelEstimate = rawDistance / 19;
   // A through ball is played into the space ahead of the runner, further with more power.
@@ -159,7 +228,9 @@ export function passPlan(m: ArcadeMatch, actor: ArcadeActor, through: boolean, l
 function groundPassPlan(m: ArcadeMatch, actor: ArcadeActor, teammates: ArcadeActor[], through: boolean, power: number,
   nx: number, ny: number, cone: number, forced: ArcadeActor | undefined, sharp: boolean): PassPlan {
   const origin = m.ball.ownerId === actor.player.id ? m.ball : actor;
-  const manualDistance = 8 + power * 24;
+  const kind = passKind(through, false, sharp), aid = aidOf(m, actor);
+  const manualDistance = passReach(kind, power);
+  const kept = keptTarget(m, through ? 'through' : 'pass', nx, ny);
   const lead = through ? m.hook(actor, HK.throughLead, clamp(4 + power * 9, 4, 13)) : 0;
   const dir = m.attackDirection(actor.side);
   const drag = BALL_PHYSICS.rollingDrag[m.config.weather === 'clear' ? 'dry' : 'wet'];
@@ -169,6 +240,7 @@ function groundPassPlan(m: ArcadeMatch, actor: ArcadeActor, teammates: ArcadeAct
   if (!forced && m.config.assist === 'manual') return { teammates, target, dx, dy, length };
 
   for (const candidate of forced ? [forced] : teammates) {
+    if (!forced && isDown(candidate, m.tick)) continue;
     const runnerSpeed = len2(candidate.vx, candidate.vy);
     const movingRun = through && runnerSpeed > 1.2;
     const leadX = movingRun ? candidate.vx / runnerSpeed * 0.7 + dir * 0.3 : dir;
@@ -180,7 +252,7 @@ function groundPassPlan(m: ArcadeMatch, actor: ArcadeActor, teammates: ArcadeAct
     // Re-evaluate the travel time after leading the runner: the diagonal can be longer than the pass to his feet.
     for (let i = 0; i < 3; i++) {
       const span = len2(targetX - origin.x, targetY - origin.y);
-      const speed = groundPassSpeed(span, power, through, sharp);
+      const speed = passSpeed(kind, playedReach(kind, span, power, aid), power);
       flight = Math.min(1.9, -Math.log1p(-clamp(span * drag / speed, 0, 0.65)) / drag);
       targetX = clamp(baseX + candidate.vx * flight * 0.95, 1, FIELD_LENGTH - 1);
       targetY = clamp(baseY + candidate.vy * flight * 0.95, 1, FIELD_WIDTH - 1);
@@ -190,10 +262,11 @@ function groundPassPlan(m: ArcadeMatch, actor: ArcadeActor, teammates: ArcadeAct
     const feetX = candidate.x - origin.x, feetY = candidate.y - origin.y;
     const feetAngle = Math.acos(clamp((feetX * nx + feetY * ny) / (len2(feetX, feetY) || 1), -1, 1));
     const aimedAngle = Math.min(feetAngle, angle);
-    if (!forced && (aimedAngle > cone || span >= 50)) continue;
-    const lane = passLanePressure({ x: origin.x, y: origin.y, side: actor.side }, { x: targetX, y: targetY }, m.actors);
-    const score = (aimedAngle * 1.8 + angle * 0.4) + Math.abs(span - manualDistance) * 0.032 + lane * 0.56 + flight * 0.12
-      - (movingRun ? Math.max(0, candidate.vx * dir) * 0.11 : 0) + (m.isOffside(candidate, actor) ? T.ai.offsideRiskPenalty * 0.8 : 0);
+    const keep = candidate.player.id === kept?.id;
+    if (!forced && (aimedAngle > cone + (keep ? T.pass.keepAngle : 0) || span >= 50 + (keep ? T.pass.keepRange : 0))) continue;
+    const lane = passLanePressure({ x: origin.x, y: origin.y, side: actor.side }, { x: targetX, y: targetY }, m.actors, T.pass.laneBlur);
+    const score = (aimedAngle * 1.8 + angle * 0.4) + Math.abs(span - manualDistance) * 0.032 + Math.max(0, span - manualDistance - aid.help) * T.pass.outOfReach + lane * 0.56 + flight * 0.12
+      - (movingRun ? Math.max(0, candidate.vx * dir) * 0.11 : 0) - (keep ? kept!.stick : 0) + (m.isOffside(candidate, actor) ? T.ai.offsideRiskPenalty * 0.8 : 0);
     if (score >= bestScore) continue;
     bestScore = score;
     target = candidate;
@@ -202,24 +275,65 @@ function groundPassPlan(m: ArcadeMatch, actor: ArcadeActor, teammates: ArcadeAct
   return { teammates, target, dx, dy, length };
 }
 
-function groundPassSpeed(length: number, power: number, through: boolean, sharp: boolean): number {
-  const speed = clamp(8 + length * 0.48 + power * 4.5 + (through ? 2.8 : 0), 12, 25);
-  return sharp ? clamp(speed * 1.32, 15, 31) : speed;
-}
-
-/** Speed and lift of a pass over the planned distance. */
+/** Speed and lift of a pass over the planned distance. An overcharged one is hit for a longer way than the man is away. */
 export function passLaunch(m: ArcadeMatch, actor: ArcadeActor, plan: PassPlan, through: boolean, lob: boolean, power: number, sharp: boolean): { speed: number; vz: number } {
-  const { target, length } = plan;
-  const flat = sharp && !lob;
-  const lofted = lob && through;
-  const baseSpeed = target && !lob ? groundPassSpeed(length, power, through, false)
-    : (lofted ? 16 : lob ? 14 : through ? 14.5 : 11.8) + power * (lob ? 12 : 13.5) + m.stat(actor,'passing') * 0.025;
-  const speed = flat ? clamp(baseSpeed * 1.32, 15, 31) : baseSpeed;
-  const vz = flat ? 0.05 : lofted ? clamp(length / speed * 4.905 * 0.8 + 0.3, 2.5, 6) : lob ? clamp(length / speed * 4.905 + 0.5, 3, 9) : 0.15;
+  const kind = passKind(through, lob, sharp);
+  const reach = plan.target ? playedReach(kind, plan.length, power, aidOf(m, actor)) : plan.length;
+  const speed = passSpeed(kind, reach, power);
+  const hang = reach / speed * 4.905;
+  const vz = kind === 'lofted' ? clamp(hang * 0.8 + 0.3, 2.5, 7) : lob ? clamp(hang + 0.5, 3, 10) : sharp ? 0.05 : 0.15;
   return { speed, vz };
 }
 
-export function pass(m: ArcadeMatch, actor: ArcadeActor, through: boolean, lob: boolean, power: number, aimX: number, aimY: number, forced?: ArcadeActor, sharp = false, curl = 0): void {
+export type PassButton = 'pass' | 'through' | 'lob';
+/** What a pass button turns into in the present situation, and whom it goes to. */
+export interface PassChoice { cross: boolean; through: boolean; lob: boolean; sharp: boolean; target: ArcadeActor | undefined; plan?: PassPlan }
+
+/**
+ * The one answer to "what happens if this button is let go now": a cross near the goal line, otherwise a pass, with the man it is meant
+ * for. The kick itself, the choice kept while charging and the marker on the grass all ask here.
+ */
+export function choosePass(m: ArcadeMatch, actor: ArcadeActor, button: PassButton, power: number, aimX: number, aimY: number, sharp: boolean, chip: boolean): PassChoice {
+  const through = button === 'through';
+  if (button !== 'pass' && inCrossingZone(m, actor)) {
+    const target = crossRunner(m, actor, aimX, aimY, through, power);
+    if (target) return { cross: true, through, lob: !through, sharp: false, target };
+  }
+  const lob = button === 'lob' || (through && chip), flat = sharp && !lob;
+  const plan = passPlan(m, actor, through, lob, power, aimX, aimY, undefined, flat);
+  return { cross: false, through, lob, sharp: flat, target: plan.target, plan };
+}
+
+/** Keeps the receiver of the pass the player is charging, or would play with a tap. Runs once per tick with the ball at his feet. */
+export function updatePassTarget(m: ArcadeMatch, actor: ArcadeActor, button: PassButton | null, power: number, aimX: number, aimY: number, sharp: boolean, chip: boolean): void {
+  const kind = button ?? 'pass';
+  let { target } = choosePass(m, actor, kind, power, aimX, aimY, sharp, chip);
+  const last = m.football.passTarget, running = !!last && last.kind === kind && m.tick - last.tick <= 1;
+  // Never straight back to the man who was given up a moment ago, unless the stick has been turned to him.
+  if (running && target?.player.id === last.leftId && m.tick - (last.since ?? 0) < T.pass.returnTicks
+    && sameDirection(last.fromX ?? last.aimX, last.fromY ?? last.aimY, aimX, aimY) > Math.cos(T.pass.holdTurn)) {
+    target = m.actors.find((mate) => mate.active && mate.player.id === last.id && !isDown(mate, m.tick)) ?? target;
+  }
+  const same = running && !!target && last.id === target.player.id;
+  m.football.passTarget = target ? { id: target.player.id, kind, tick: m.tick, charging: button !== null, sharp, chip, aimX, aimY,
+    since: same ? last.since ?? m.tick : m.tick, fromX: same ? last.fromX ?? aimX : aimX, fromY: same ? last.fromY ?? aimY : aimY,
+    ...(running && (same ? last.leftId && { leftId: last.leftId } : { leftId: last.id })) } : null;
+}
+
+/** The man shown a tick ago gets the ball, as long as the button and the direction are still the ones he was shown for. */
+export function shownReceiver(m: ArcadeMatch, button: PassButton, aimX: number, aimY: number, sharp: boolean, chip: boolean): string | undefined {
+  const shown = m.football.passTarget;
+  if (!shown || !shown.charging || shown.kind !== button || shown.sharp !== sharp || shown.chip !== chip || m.tick - shown.tick > 1) return undefined;
+  return sameDirection(shown.aimX, shown.aimY, aimX, aimY) > 0.97 ? shown.id : undefined;
+}
+
+/** A stick that springs back in the very tick the button is let go does not turn the pass round: the last direction counts. */
+export function releasedAim(m: ArcadeMatch, button: PassButton, aimX: number, aimY: number, neutral: boolean): { aimX: number; aimY: number } {
+  const shown = m.football.passTarget;
+  return neutral && shown?.charging && shown.kind === button && m.tick - shown.tick <= 1 ? { aimX: shown.aimX, aimY: shown.aimY } : { aimX, aimY };
+}
+
+export function pass(m: ArcadeMatch, actor: ArcadeActor, through: boolean, lob: boolean, power: number, aimX: number, aimY: number, forced?: ArcadeActor, sharp = false, curl = 0, accuracy = 1): void {
   if (m.ball.ownerId !== actor.player.id) return;
   const humanPass = m.isHumanControlled(actor);
   const plan = passPlan(m, actor, through, lob, power, aimX, aimY, forced, sharp);
@@ -238,7 +352,7 @@ export function pass(m: ArcadeMatch, actor: ArcadeActor, through: boolean, lob: 
   // The trivela pass: bent with the outside of the boot, it finds its man through traffic a little more often.
   const trivela = !flat && pressure > 0.25 && canUse(m.statsOf(actor), 'trivela-pass') ? 0.88 : 1;
   const partnerPass = (target ? partnerBonus(m.partnerStrength(actor, target)).passErrorMul : 1) * trivela;
-  const error = m.hook(actor, HK.passError, ((100 - m.stat(actor,'passing')) / 100 * 0.075 + pressure * 0.045 + weakFoot * 0.018 + fatigue * 0.04) * (humanPass ? 1 : T.ai.passSkill) * (flat ? 1.3 : 1) * partnerPass);
+  const error = m.hook(actor, HK.passError, ((100 - m.stat(actor,'passing')) / 100 * 0.075 + pressure * 0.045 + weakFoot * 0.018 + fatigue * 0.04) * (humanPass ? 1 : T.ai.passSkill) * (flat ? 1.3 : 1) * accuracy * partnerPass);
   const angleError = m.rng.normal(0, error * manualFactor * m.composure(actor.side) * T.pass.errorDeviation);
   const cos = Math.cos(angleError);
   const sin = Math.sin(angleError);

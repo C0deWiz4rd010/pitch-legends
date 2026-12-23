@@ -72,6 +72,7 @@ import { MiniKitComponent } from '../../shared/components/mini-kit.component';
 import { ManagerPortraitComponent } from '../../shared/components/manager-portrait.component';
 import { TravelService } from '../../core/services/travel.service';
 import { BufferedButton, TickInputBuffer } from '../../core/football/tick-input';
+import { Impact, eventImpact, impactOf } from '../../core/football/impact';
 import { MatchMetrics } from '../../core/football/match-metrics';
 import { createPracticeTeams } from '../../core/football/practice';
 import { interpolateThreeReplay, RenderInterpolationScratch } from './three-render-state';
@@ -285,6 +286,8 @@ export class MatchPage implements OnDestroy {
   private replayElapsed = 0;
   /** Timestamp of the last big moment (woodwork, flying save) and the events already looked at for one. */
   private impactAt = -Infinity;
+  /** How hard the ball was going at the events that make a noise. */
+  private readonly impacts = new WeakMap<MatchEvent, Impact>();
   private impactEventCount = 0;
   private prevHome = 0;
   private prevAway = 0;
@@ -556,8 +559,8 @@ export class MatchPage implements OnDestroy {
   }
 
   private applyHud(): void {
-    const { scale, minimap, safeColors, highContrast } = this.hud.prefs();
-    this.renderer?.setHud({ scale, minimap, safeColors, highContrast, quiet: !this.playing() || this.showTactics() });
+    const { scale, minimap, safeColors, highContrast, passTarget, shotCone } = this.hud.prefs();
+    this.renderer?.setHud({ scale, minimap, safeColors, highContrast, passTarget, shotCone, quiet: !this.playing() || this.showTactics() });
   }
 
   protected askConfirm(action: 'forfeit' | 'simulate'): void {
@@ -907,7 +910,17 @@ export class MatchPage implements OnDestroy {
           inputAt = eventAt;
           inputToTick = Math.max(0, performance.now() - eventAt);
         }
+        const before = this.arcade.ball, speedBefore = Math.hypot(before.vx, before.vy, before.vz);
+        const eventsBefore = this.arcade.events.length, striker = this.arcade.selectedPlayerId;
         this.arcade.step(MATCH_TICK, command);
+        // How hard the ball came decides how a save, the woodwork, a block or a goal sounds and feels.
+        for (let index = eventsBefore; index < this.arcade.events.length; index++) {
+          const kind = eventImpact(this.arcade.events[index]);
+          if (!kind) continue;
+          const impact = impactOf(kind, speedBefore);
+          this.impacts.set(this.arcade.events[index], impact);
+          this.renderer?.impact(impact);
+        }
         this.challenge?.afterStep();
         this.currentRenderState = this.arcade.renderState(spare);
         const ball = this.arcade.ball;
@@ -922,8 +935,13 @@ export class MatchPage implements OnDestroy {
           const pan = Math.max(-0.7, Math.min(0.7, (lastContact.x - FIELD_LENGTH / 2) / (FIELD_LENGTH / 2) * this.arcade.currentAttackDirection * 0.7));
           const speed = Math.hypot(ball.vx, ball.vy);
           this.audio.contact(lastContact, speed, pan);
-          // Struck, not just touched: the ball leaves the controlled player.
-          if (!lastContact.dribble && speed > 6 && ball.ownerId === null && ball.lastTouchPlayerId === this.arcade.selectedPlayerId) this.vibrate('kick');
+          // Struck, not just touched. A pass hands the control to its receiver in the same tick, so the player before the step counts.
+          if (!lastContact.dribble && speed > 6 && ball.ownerId === null) {
+            const shot = this.arcade.activeShot?.releasedTick === this.arcade.tick && !this.arcade.activeShot.deflectedBy;
+            const impact = impactOf(shot ? 'shot' : 'pass', speed);
+            if (shot) this.renderer?.impact(impact);
+            if (ball.lastTouchPlayerId === striker) this.vibrate(shot ? 'shot' : 'kick', impact.strength);
+          }
         }
         this.fixedAccumulator -= MATCH_TICK;
         steps++;
@@ -1029,10 +1047,12 @@ export class MatchPage implements OnDestroy {
     if (eventChanged) this.revealed.set([...this.arcade.events]);
     for (let index = this.lastAudioEvent; index < this.arcade.events.length; index++) {
       const event = this.arcade.events[index];
-      this.audio.matchEvent(event);
+      const strength = this.impacts.get(event)?.strength;
+      this.audio.matchEvent(event, strength);
       if (event.side !== this.arcade.controlledSide) continue;
-      if (event.type === 'goal') this.vibrate('goal');
-      else if (event.messageKey === 'match.post') this.vibrate('post');
+      if (event.type === 'goal') this.vibrate('goal', strength);
+      else if (event.type === 'save') this.vibrate('save', strength);
+      else if (event.messageKey === 'match.post') this.vibrate('post', strength);
       else if (event.type === 'foul' && event.messageKey !== 'match.offside') this.vibrate('foul');
     }
     this.lastAudioEvent = this.arcade.events.length;
@@ -1089,9 +1109,9 @@ export class MatchPage implements OnDestroy {
   }
 
   /** Vibration for what the player does himself, on the device he plays with. */
-  private vibrate(kind: HapticKind): void {
+  private vibrate(kind: HapticKind, strength?: number): void {
     const device = this.inputDevice();
-    if (this.arcade?.controllerMode === 'human' && device !== 'ai') this.haptics.pulse(kind, device);
+    if (this.arcade?.controllerMode === 'human' && device !== 'ai') this.haptics.pulse(kind, device, strength, this.arcade.config.camera.reducedMotion);
   }
 
   private initializeMatchProjection(): void {
@@ -1186,7 +1206,8 @@ export class MatchPage implements OnDestroy {
   private celebrate(side: 'home' | 'away'): void {
     const scorer = [...(this.arcade?.events ?? [])].reverse().find((event) => event.type === 'goal' && event.side === side);
     const name = scorer?.ownGoal ? this.i18n.pick('Eigentor', 'Own goal') : scorer?.playerName ?? 'GOAL';
-    this.flash.set(scorer ? `${name} · ${scorer.minute}'` : name);
+    const by = scorer?.params?.['by'], deflected = by ? ` · ${this.i18n.pick('abgefälscht von', 'deflected off')} ${by}` : '';
+    this.flash.set(scorer ? `${name} · ${scorer.minute}'${deflected}` : name);
     this.renderer?.triggerGoal();
     // The replay camera follows the goal: a long-range strike, a header, a solo run and a tap-in are each shown differently.
     this.renderer?.setReplayShot(pickReplayShot(this.arcade?.replaySnapshots() ?? [], scorer?.ownGoal ? null : scorer?.playerId ?? null, FIELD_LENGTH, FIELD_WIDTH));
