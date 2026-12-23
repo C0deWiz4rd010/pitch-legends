@@ -18,7 +18,7 @@
 //   ball=0.5,-0.2    place of the contact: metres ahead, metres to his left
 //   target=1,-2,0    actionTarget: metres ahead, to his left, up (way of a fall, side of a trick, reach of a keeper)
 //   seed=anna        another player; keeper=1 a goalkeeper (set by itself for keeper-... actions other than keeper-throw)
-//   cheer=3          celebration 0 to 5; mood=proud and moodat=ahead,left the render-only mood
+//   cheer=3          celebration 0 to 11; mood=kneel and moodat=ahead,left the render-only mood
 //   lean=0.8         shoulder duel; limp=1; charge=0.7 charged shot; still=1 reduced motion; clips=0 without baked clips
 //   frames=16  columns=8  size=196  from=0  to=30 (ticks)  lead=24  views=side,front (also other, ahead, back, top or an angle)  zoom=1.5
 //   figure=built     the figure made in code instead of the modelled one

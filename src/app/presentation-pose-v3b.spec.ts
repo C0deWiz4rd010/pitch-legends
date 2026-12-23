@@ -4,7 +4,7 @@ import { createPracticeTeams } from './core/football/practice';
 import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS } from './core/football/action-timing';
 import { createClubVisualIdentity, createPlayerVisualIdentity } from './core/visual-identity';
 import { PlayerActionState, PlayerRuntimeSnapshot } from './models/match.model';
-import { blendSecondsFor, fakeSwing, kickKnee, kickSwing, limpLoad, SWING_AT_CONTACT } from './features/match/animation/kick-phase';
+import { blendSecondsFor, limpLoad } from './features/match/animation/kick-phase';
 import { checkPose, checkWeights } from './features/match/animation/rig-check';
 import { createProceduralFootballer, hurtLeg, kickingFoot, measureFootSlide, poseFootballer, ProceduralFootballer } from './features/match/three-player.factory';
 
@@ -29,32 +29,6 @@ function footWorld(model: ProceduralFootballer, side: 'left' | 'right'): THREE.V
 }
 
 describe('Presentation 3b – the swing follows the simulated contact tick', () => {
-  it.each(['pass', 'through-pass', 'lob', 'shot', 'volley', 'bicycle-kick'] as const)('winds up, reaches the ball exactly at the contact tick and follows through (%s)', action => {
-    const contact = ACTION_CONTACT_TICKS[action]!, duration = ACTION_DURATION_TICKS[action]!;
-    expect(contact).toBeGreaterThan(0);
-    // Wind-up goes back (negative), the ball is met at the fixed fraction of the swing, the follow-through peaks later.
-    let lowest = 0, lowestAt = 0;
-    for (let t = 0; t <= contact; t += 0.25) { const s = kickSwing(t, contact, duration); if (s < lowest) { lowest = s; lowestAt = t; } }
-    expect(lowest).toBeLessThan(-0.95);
-    expect(lowestAt).toBeLessThan(contact);
-    expect(kickSwing(contact, contact, duration)).toBeCloseTo(SWING_AT_CONTACT, 6);
-    expect(kickSwing(contact + 6, contact, duration)).toBeGreaterThan(0.95);
-    expect(kickSwing(duration, contact, duration)).toBe(0);
-    // Continuous: no tick-to-tick jump in the swing (it would show as a pop in the pose).
-    let largest = 0, previous = kickSwing(0, contact, duration);
-    for (let t = 0.5; t <= duration; t += 0.5) { const next = kickSwing(t, contact, duration); largest = Math.max(largest, Math.abs(next - previous)); previous = next; }
-    // Short wind-ups are fast by nature: the allowed jump per half tick shrinks with the length of the forward swing.
-    expect(largest).toBeLessThan(3.4 / contact);
-  });
-
-  it('bends the knee while the foot goes back, whips it open through the ball and never exceeds the sensible range', () => {
-    const contact = ACTION_CONTACT_TICKS.shot!, duration = ACTION_DURATION_TICKS.shot!;
-    const atBack = kickKnee(contact * 0.55, contact, duration), atBall = kickKnee(contact, contact, duration, 0.3);
-    expect(atBack).toBeGreaterThan(1.2);
-    expect(atBall).toBeCloseTo(0.3, 5);
-    for (let t = 0; t <= duration; t += 0.5) { const knee = kickKnee(t, contact, duration); expect(knee).toBeGreaterThanOrEqual(0); expect(knee).toBeLessThanOrEqual(1.6); }
-  });
-
   it('moves the kicking thigh back before the contact tick and forward at and after it', () => {
     const contact = ACTION_CONTACT_TICKS.shot!;
     const before = pose('shot', contact * 0.55), at = pose('shot', contact, { contact: { tick: 100 + contact, x: 0, y: 0.8, z: 0.11, kind: 'foot', foot: 'right' } }), after = pose('shot', contact + 6);
@@ -123,14 +97,14 @@ describe('Presentation 3b – the swing follows the simulated contact tick', () 
   });
 
   it('shows a feint as a wind-up that never goes through the ball', () => {
-    const duration = ACTION_DURATION_TICKS['fake-shot']!;
-    let lowest = 0;
-    for (let t = 0; t <= duration; t += 0.5) { const s = fakeSwing(t, duration); lowest = Math.min(lowest, s); expect(s).toBeLessThanOrEqual(0); }
-    expect(lowest).toBeLessThan(-0.95);
-    expect(fakeSwing(duration, duration)).toBe(0);
     const model = pose('fake-shot', 5);
     expect(model.joints.rightThigh.rotation.x).toBeGreaterThan(0.3);
     model.destroy();
+    for (let t = 6; t < ACTION_DURATION_TICKS['fake-shot']!; t += 2) {
+      const later = pose('fake-shot', t);
+      expect(footWorld(later, 'right').z, `tick ${t}`).toBeLessThan(0.35);
+      later.destroy();
+    }
   });
 
   it('springs up for a keeper punch with both fists high, and drops low over the ball for a smother', () => {

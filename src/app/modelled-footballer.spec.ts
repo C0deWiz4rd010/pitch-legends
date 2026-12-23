@@ -78,8 +78,10 @@ describe('Modelled footballer', () => {
       const state = { ...base, action: 'shot' as const, actionStartedTick: 114, contact: { tick: 120, x: 0, y: 0.56, z: 0.11, kind: 'foot' as const, foot: 'right' as const } };
       for (const time of [1, 9]) poseFootballer(model, state, 120, time, true);
       model.mesh.updateMatrixWorld(true);
-      const foot = model.joints.rightFoot.getWorldPosition(new THREE.Vector3());
-      expect(foot.distanceTo(new THREE.Vector3(0, 0.11, 0.25))).toBeLessThan(0.02);
+      // The laces are at the skin of the ball: a shot meets it with the toes down, so the ankle has no fixed place.
+      const ball = model.joints.rightFoot.worldToLocal(new THREE.Vector3(0, 0.11, 0.56));
+      const boot = ball.clone().clamp(new THREE.Vector3(-0.045, -0.11, -0.07), new THREE.Vector3(0.045, 0.02, 0.19));
+      expect(Math.abs(boot.distanceTo(ball) - 0.11)).toBeLessThan(0.03);
       model.destroy();
     }
   });

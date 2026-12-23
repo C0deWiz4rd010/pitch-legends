@@ -75,8 +75,10 @@ describe('procedural three-dimensional footballers', () => {
     const contact = { tick: 120, x: 0, y: 0.56, z: 0.11, kind: 'foot' as const, foot: 'right' as const };
     poseFootballer(model, { ...base, x: 0, y: 0, vx: 0, vy: 0, facingX: 0, facingY: 1, action: 'pass', actionStartedTick: 120, contact }, 120, 2, true);
     model.mesh.updateMatrixWorld(true);
-    const bootToe = model.joints.rightFoot.localToWorld(new Vector3(0, -0.031, 0.20));
-    expect(Math.abs(bootToe.distanceTo(new Vector3(0,0.11,0.56)) - 0.11)).toBeLessThan(0.03);
+    // A pass is played with the open inside of the boot, so its nearest side counts and not the toe.
+    const ball = model.joints.rightFoot.worldToLocal(new Vector3(0, 0.11, 0.56));
+    const boot = ball.clone().clamp(new Vector3(-0.045, -0.11, -0.07), new Vector3(0.045, 0.02, 0.19));
+    expect(Math.abs(boot.distanceTo(ball) - 0.11)).toBeLessThan(0.03);
     model.destroy();
   });
 

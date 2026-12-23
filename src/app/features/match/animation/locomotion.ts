@@ -43,3 +43,22 @@ export function advanceGait(gait: GaitMemory, distance: number, speed: number, h
 export function turnStepAmount(yawRate: number, speed: number): number {
   return speed < 1 ? Math.min(1, Math.abs(yawRate) / 2.2) * 0.5 : 0;
 }
+
+/** The part of a gait phase after the last landing. */
+export const frac = (value: number): number => ((value % 1) + 1) % 1;
+
+/**
+ * Metres of one cycle for a man of 1.82 m by the way he moves: `side` and `back` are the shares of sidestepping and running
+ * backwards. Slow walking takes shorter steps than `strideFor`, or the legs would crawl.
+ */
+export function strideOf(speed: number, side: number, back: number): number {
+  const ahead = Math.min(strideFor(speed, 1.82), 0.55 + 0.75 * speed);
+  return ahead * (1 - Math.max(side, back)) + Math.max(side, back) * (side >= back ? 0.52 + 0.17 * speed : 0.55 + 0.32 * speed);
+}
+
+/** How far the body travels over a planted foot, in metres: most of the walk, a quarter of the sprint. */
+export function contactLengthFor(speed: number, side: number, back: number): number {
+  const ahead = Math.min(0.3 + 0.42 * speed, 0.72 + 0.022 * speed);
+  const across = Math.max(side, back);
+  return ahead * (1 - across) + across * (side >= back ? 0.24 + 0.05 * speed : 0.3 + 0.09 * speed);
+}

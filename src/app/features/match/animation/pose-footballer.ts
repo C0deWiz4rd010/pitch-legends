@@ -1,16 +1,19 @@
 import * as THREE from 'three';
 import type { PlayerRuntimeSnapshot } from '../../../models/match.model';
-import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS } from '../../../core/football/action-timing';
+import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS, isLocomotionAction } from '../../../core/football/action-timing';
 import type { ProceduralFootballer } from '../three-player.factory';
 import { footOnBallSide, kickingFoot, poseBall, poseOverhead, settleBall } from './ball-pose';
 import { clipSet } from './clip-store';
 import { poseContact, settleContact } from './contact-pose';
-import { poseEmotion, poseExpression, settleEmotion } from './emotion-pose';
+import { celebratesWithOpenHands, poseEmotion, poseExpression, settleEmotion } from './emotion-pose';
+import { aimFoot, ANKLE_HEIGHT } from './keyed-clip';
 import { poseKeeper, settleKeeper } from './keeper-pose';
 import { blendSecondsFor } from './kick-phase';
 import { advanceGait, newGait, strideFor, turnStepAmount } from './locomotion';
 import { poseJockey, poseLocomotion, settleLocomotion } from './locomotion-pose';
-import { CONTEXT, jointList, liftBuriedFoot, placeFoot, PoseContext, poseMemory, PoseMood, TAU } from './pose-context';
+import { steadyBody } from './steady-body';
+import { CONTEXT, jointList, liftBuriedFoot, PoseContext, poseMemory, PoseMood, TAU } from './pose-context';
+import { FOOT_OF, hypot, SHIN_OF, THIGH_OF } from './pose-math';
 
 const BLEND_SECONDS = 0.14;
 
@@ -18,8 +21,9 @@ const BLEND_SECONDS = 0.14;
  * Continuous, distance-driven locomotion and simulation-timed action poses. The order matters:
  *
  * 1. `pose...` of every area on top of the gait: these are cross-faded when the action changes.
- * 2. The look at the ball, then the cross-fade; its result is remembered as the start of the next fade.
+ * 2. The look at the ball, then the cross-fade.
  * 3. `settle...` of every area and the contact of the foot: solved afresh every frame, never faded.
+ * 4. `steadyBody`: no limb faster than a body can move it. What is shown in the end is remembered as the start of the next fade.
  *
  * `limp` is a render-only 0 to 1 flag (the renderer reads it from the match, the simulation and its hashes never see it):
  * the hurt leg drags, the body drops and leans onto the other leg. `mood` is render-only as well.
@@ -27,6 +31,8 @@ const BLEND_SECONDS = 0.14;
 export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntimeSnapshot, tick: number, time: number, reducedMotion = false, chargePower = 0, lookAt?: { x: number; y: number; z?: number }, limp = 0, mood?: PoseMood): void {
   const ctx = readContext(model, state, tick, time, reducedMotion, chargePower, lookAt, limp, mood);
   poseExpression(ctx);
+  // What a limit has held back would arrive with the second drawing of the same tick, although no time has passed.
+  if (ctx.still) { recall(ctx); finish(ctx); return; }
   for (const joint of jointList(model)) joint.rotation.set(0, 0, 0);
 
   poseLocomotion(ctx);
@@ -46,13 +52,14 @@ export function poseFootballer(model: ProceduralFootballer, state: PlayerRuntime
   settleContact(ctx);
   meetBall(ctx);
   settleEmotion(ctx);
+  steadyBody(ctx);
   finish(ctx);
 }
 
 /** Everything the modules read, and the clocks of the figure's memory. */
 function readContext(model: ProceduralFootballer, state: PlayerRuntimeSnapshot, tick: number, time: number, reducedMotion: boolean, chargePower: number, lookAt: PoseContext['lookAt'], limp: number, mood: PoseMood | undefined): PoseContext {
   const ctx = CONTEXT, memory = poseMemory(model);
-  const speed = Math.hypot(state.vx, state.vy);
+  const speed = hypot(state.vx, state.vy);
   // Facing change per second drives a lean into turns.
   const facing = Math.atan2(state.facingX, state.facingY);
   const elapsed = time - memory.time;
@@ -61,18 +68,30 @@ function readContext(model: ProceduralFootballer, state: PlayerRuntimeSnapshot, 
     turnAngle = Math.atan2(Math.sin(facing - memory.facing), Math.cos(facing - memory.facing));
     memory.yawRate += (turnAngle / elapsed - memory.yawRate) * Math.min(1, elapsed * 10);
   } else if (!memory.initialised || elapsed < 0) memory.yawRate = 0;
-  // Start a cross-fade from the last shown pose whenever the action changes.
-  if (memory.initialised && memory.action !== state.action && time >= memory.time) {
+  // Start a cross-fade from the last shown pose whenever the action changes, or when the same one starts afresh: a pass after a
+  // pass, a kick given up and tried again. A first touch follows the ball by itself, whatever the clock of the action says.
+  const again = memory.started !== state.actionStartedTick && tick > memory.tick && state.action !== 'receive' && !isLocomotionAction(state.action);
+  const tickStep = tick - memory.tick;
+  ctx.fresh = !memory.initialised || elapsed < 0 || elapsed >= 0.25 || tickStep < 0 || tickStep > 15;
+  // Further than he can have run: he has been put somewhere else, for a corner or a kick-off. A few steps away only the boots start
+  // anew, body and arms still fade.
+  const way = hypot(state.x - memory.x, state.y - memory.y), placed = !ctx.fresh && way > Math.min(3, 0.35 + 1.5 * Math.max(speed, memory.speed) * Math.max(tickStep / 60, elapsed));
+  if (placed) ctx.fresh = true;
+  const contactTick = state.contact?.tick ?? -1;
+  ctx.still = !ctx.fresh && elapsed === 0 && tickStep === 0 && memory.action === state.action && memory.started === state.actionStartedTick && memory.contact === contactTick
+    && memory.x === state.x && memory.y === state.y && memory.facing === facing && memory.speed === speed
+    && memory.distance === (state.animationDistance ?? 0) && memory.calm === reducedMotion && memory.limp === limp && memory.mood === (mood?.kind ?? '');
+  // Somewhere else or at another time there is nothing to come from.
+  if (ctx.fresh && !(placed && way <= 3)) memory.blendStart = -1;
+  else if (placed || memory.action !== state.action || again) {
     for (let i = 0; i < memory.from.length; i++) memory.from[i].copy(memory.previous[i]);
     memory.fromHips.copy(memory.previousHips);
     memory.blendStart = time;
   }
-  memory.action = state.action;
+  memory.action = state.action; memory.started = state.actionStartedTick;
 
   ctx.model = model; ctx.j = model.joints; ctx.state = state; ctx.action = state.action; ctx.memory = memory;
   ctx.tick = tick; ctx.time = time; ctx.elapsed = elapsed;
-  const tickStep = tick - memory.tick;
-  ctx.fresh = !memory.initialised || elapsed < 0 || elapsed >= 0.25 || tickStep < 0 || tickStep > 15 || Math.abs(state.x - memory.x) + Math.abs(state.y - memory.y) > 3;
   ctx.ticks = Math.max(0, tick - state.actionStartedTick);
   ctx.age = ctx.ticks / 60;
   ctx.duration = ACTION_DURATION_TICKS[state.action] ?? 12;
@@ -105,7 +124,7 @@ function lookAtBall(ctx: PoseContext): void {
   if (!lookAt || gazeWeight <= 0 || state.action === 'celebrate' || state.action.startsWith('keeper-')) return;
   const dx = lookAt.x - state.x, dy = lookAt.y - state.y;
   const forward = dx * state.facingX + dy * state.facingY, lateral = dx * state.facingY - dy * state.facingX;
-  const distance = Math.hypot(forward, lateral);
+  const distance = hypot(forward, lateral);
   if (distance > 0.6) {
     const yaw = THREE.MathUtils.clamp(Math.atan2(lateral, forward), -1.1, 1.1);
     j.head.rotation.y = gazeWeight < 1 ? THREE.MathUtils.lerp(j.head.rotation.y, yaw * 0.7, gazeWeight) : yaw * 0.7;
@@ -115,6 +134,20 @@ function lookAtBall(ctx: PoseContext): void {
 }
 
 const BLEND_TARGET = new THREE.Quaternion();
+/** The pose of this moment as the start of the next fade. */
+function remember({ model, j, memory }: PoseContext): void {
+  const joints = jointList(model);
+  for (let i = 0; i < joints.length; i++) memory.previous[i].copy(joints[i].quaternion);
+  memory.previousHips.copy(j.hips.position);
+}
+
+/** The last pose shown, back on the joints. */
+function recall({ model, j, memory }: PoseContext): void {
+  const joints = jointList(model);
+  for (let i = 0; i < joints.length; i++) joints[i].quaternion.copy(memory.previous[i]);
+  j.hips.position.copy(memory.previousHips);
+}
+
 /** Fade into the new action; contact and keeper solvers after it stay exact. */
 function crossFade(ctx: PoseContext): void {
   const { model, j, memory } = ctx, joints = jointList(model);
@@ -127,9 +160,8 @@ function crossFade(ctx: PoseContext): void {
     }
     j.hips.position.lerpVectors(memory.fromHips, j.hips.position, blend);
   } else memory.blendStart = -1;
-  // The blend layer is remembered before keeper and contact IK, which are re-solved every frame.
-  for (let i = 0; i < joints.length; i++) memory.previous[i].copy(joints[i].quaternion);
-  memory.previousHips.copy(j.hips.position);
+  // A celebration goes back to this after the feet and hands have been solved.
+  if (ctx.action === 'celebrate') remember(ctx);
 }
 
 const CONTACT_OLD = [new THREE.Quaternion(), new THREE.Quaternion(), new THREE.Quaternion()];
@@ -142,19 +174,20 @@ function meetBall(ctx: PoseContext): void {
   const dx = contact.x - state.x, dy = contact.y - state.y;
   const forward = dx * state.facingX + dy * state.facingY - 0.31;
   const lateral = dx * state.facingY - dy * state.facingX;
-  const distance = Math.hypot(forward, lateral);
+  const distance = hypot(forward, lateral);
   // A ball in the air (volley) is met with a raised ankle; on the ground it is the old ankle height of 11 cm.
   const ankle = Math.min(maximumReach * 0.7, Math.max(0.11, contact.z - 0.08));
   const raised = ankle > 0.2;
-  const reachable = raised ? Math.hypot(forward, lateral, Math.max(0, j.hips.position.y - ankle)) < maximumReach * 0.97 : distance < maximumReach * 0.85;
+  const reachable = raised ? hypot(forward, lateral, Math.max(0, j.hips.position.y - ankle)) < maximumReach * 0.97 : distance < maximumReach * 0.85;
   if (state.action === 'bicycle-kick' || !reachable) return;
   const weight = Math.max(0, 1 - (tick - contact.tick) / 9) * ctx.contactWeight;
   const targetDrop = Math.sqrt(Math.max(0.2, maximumReach * maximumReach - distance * distance));
   // The hips come back up with the leg; held down they would push the standing boot into the turf.
   if (!raised) j.hips.position.y = THREE.MathUtils.lerp(j.hips.position.y, Math.min(j.hips.position.y, 0.11 + targetDrop), weight);
-  const thigh = j[`${contact.foot}Thigh`], shin = j[`${contact.foot}Shin`], foot = j[`${contact.foot}Foot`];
+  const thigh = j[THIGH_OF[contact.foot]], shin = j[SHIN_OF[contact.foot]], foot = j[FOOT_OF[contact.foot]];
   CONTACT_OLD[0].copy(thigh.quaternion); CONTACT_OLD[1].copy(shin.quaternion); CONTACT_OLD[2].copy(foot.quaternion);
-  placeFoot(model, contact.foot, lateral, ankle, forward);
+  // The hips may be turned into the run or lean into a curve.
+  aimFoot(model, contact.foot, lateral, ankle - ANKLE_HEIGHT, forward);
   thigh.quaternion.copy(CONTACT_OLD[0].slerp(thigh.quaternion, weight));
   shin.quaternion.copy(CONTACT_OLD[1].slerp(shin.quaternion, weight));
   foot.quaternion.copy(CONTACT_OLD[2].slerp(foot.quaternion, weight));
@@ -170,11 +203,13 @@ function finish(ctx: PoseContext): void {
       const dx = lookAt.x - state.x, dy = lookAt.y - state.y;
       GAZE.x = dx * state.facingY - dy * state.facingX; GAZE.y = (lookAt.z ?? 0) + 0.11; GAZE.z = dx * state.facingX + dy * state.facingY;
     }
-    model.finishPose(state.action, ctx.speed, lookAt && state.action !== 'celebrate' ? GAZE : undefined);
+    model.finishPose(state.action, ctx.speed, lookAt && state.action !== 'celebrate' ? GAZE : undefined, state.action === 'celebrate' && celebratesWithOpenHands(model) ? 0.15 : undefined);
   }
+  remember(ctx);
   memory.facing = ctx.facing;
   memory.time = ctx.time;
   memory.tick = ctx.tick; memory.x = state.x; memory.y = state.y;
+  memory.speed = ctx.speed; memory.distance = state.animationDistance ?? 0; memory.calm = ctx.reducedMotion; memory.limp = ctx.limp; memory.mood = ctx.mood?.kind ?? ''; memory.contact = state.contact?.tick ?? -1;
   memory.initialised = true;
 }
 

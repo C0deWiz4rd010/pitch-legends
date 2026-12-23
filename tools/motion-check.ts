@@ -136,7 +136,9 @@ function measure(trail: Trail, state: PlayerRuntimeSnapshot, tick: number): void
   const contact = state.contact;
   if (contact && contact.tick === tick && trail.contact !== tick && counted) {
     trail.contact = tick;
-    push(gaps, `${state.action}, ${contact.kind}${contact.dribble && isLocomotionAction(state.action) ? ' (dribbling)' : ''}`, { gap: gapToBall(model, contact) * 100, away: Math.hypot(contact.x - state.x, contact.y - state.y) * 100 });
+    // A dribbled ball is taken by whichever boot swings through; the match only names one of them.
+    const gap = contact.dribble && contact.kind === 'foot' ? Math.min(gapToBall(model, { ...contact, foot: 'left' }), gapToBall(model, { ...contact, foot: 'right' })) : gapToBall(model, contact);
+    push(gaps, `${state.action}, ${contact.kind}${contact.dribble && isLocomotionAction(state.action) ? ' (dribbling)' : ''}`, { gap: gap * 100, away: Math.hypot(contact.x - state.x, contact.y - state.y) * 100 });
   }
   trail.tick = tick; trail.x = state.x; trail.y = state.y;
 }

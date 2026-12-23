@@ -209,9 +209,9 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
     setDetail(level) { mesh.geometry = build(typeof level === 'boolean' ? level ? 'near' : 'far' : level); },
     setTraces(traces) { own.traces.set(traces.mud, traces.wet, traces.sweat, traces.seed); },
     setExpression(jaw) { mouth = jaw * 110; },
-    finishPose(action, speed, gaze) {
+    finishPose(action, speed, gaze, celebrationGrip = 0.9) {
       const grip = goalkeeper && action.startsWith('keeper-') ? action === 'keeper-punch' ? 1 : 0.05
-        : action === 'celebrate' ? 0.9 : action === 'keeper-throw' ? 0.1 : 0.3 + 0.4 * THREE.MathUtils.smoothstep(speed, 3, 7);
+        : action === 'celebrate' ? celebrationGrip : action === 'keeper-throw' ? 0.1 : 0.3 + 0.4 * THREE.MathUtils.smoothstep(speed, 3, 7);
       poseHelperBones(joints, helpers, { leftGrip: grip, rightGrip: grip, mouth, gaze });
     },
     destroy() {

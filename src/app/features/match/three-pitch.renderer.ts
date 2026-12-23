@@ -9,6 +9,8 @@ import { MatchRenderFrame, MatchRenderState, MatchSnapshot, PlayerRuntimeSnapsho
 import { Player } from '../../models/player.model';
 import { MATCH_TICK } from '../../core/football/match-types';
 import { RefereeRig } from './animation/referee';
+import { CelebrationStage, slidesOnTurf } from './animation/celebration-stage';
+import { MatchMoods } from './animation/match-moods';
 import { GpuTimer } from './gpu-timer';
 import { decideQuality } from './quality-policy';
 import { SAFE_TEAM_COLORS } from '../../core/hud-prefs';
@@ -144,7 +146,10 @@ export class ThreePitchRenderer {
   private shake = 0;
   /** Camera of the goal replay, chosen by the page from what happened (see replay-director). */
   private replayShot: ReplayShot = 'broadcast';
-  private celebration: { scorerId: string; elapsed: number } | null = null;
+  private celebration: { scorerId: string; elapsed: number; staged: boolean } | null = null;
+  private readonly stage = new CelebrationStage();
+  /** What the players feel at a stoppage or after a chance: read from the match, only drawn. */
+  private readonly moods = new MatchMoods();
   /** The walk-on before kick-off: set while the page draws the intro instead of the match. */
   private intro: { elapsed: number } | null = null;
   private readonly introPlayers: PlayerRuntimeSnapshot[] = [];
@@ -577,7 +582,12 @@ export class ThreePitchRenderer {
 
   /** The scorer is shown celebrating in a close shot before the replay. */
   renderCelebration(match: ArcadeMatch, snapshot: MatchSnapshot, scorerId: string, elapsed: number, deltaSeconds: number): void {
-    this.celebration = { scorerId, elapsed };
+    this.ensureMatch(match);
+    const goal = match.replaySnapshots().at(-1), scorer = this.models.get(scorerId);
+    // The page hands over its own copy of the goal's frame; here it gets everybody's way and what he does.
+    const staged = goal && scorer && goal.players !== snapshot.players && goal.players.length === snapshot.players.length;
+    if (staged) this.stage.stage(goal, snapshot, scorerId, elapsed, celebrationVariant(scorer));
+    this.celebration = { scorerId, elapsed, staged: !!staged };
     try { this.render(match, { previous: snapshot as never, current: snapshot as never, alpha: 1, deltaSeconds }, snapshot); }
     finally { this.celebration = null; }
   }
@@ -630,7 +640,8 @@ export class ThreePitchRenderer {
     const mirror = state.attackDirection;
     const lookAt = { x: mirror > 0 ? state.ball.x : -state.ball.x, y: state.ball.y, z: state.ball.z };
     this.watchEvents(match);
-    let index = 0;
+    if (!replay) this.moods.observe(match, state);
+    let index = 0, place = -1;
     let mastIndex = 0;
     const cold = match.config.weather === 'snow' && this.quality !== 'low' && !match.config.camera.reducedMotion;
     // The wear map is stamped every sixth frame of the live match (not in replays) and uploaded twice a second.
@@ -651,6 +662,7 @@ export class ThreePitchRenderer {
     this.aura.material.opacity = auraMode === 'subtle' ? 0.38 : 0.75;
     for (const model of this.models.values()) model.mesh.visible = false;
     for (const player of state.players) {
+      place++;
       const model = this.models.get(player.id);
       if (!model) continue;
       model.mesh.visible = player.active;
@@ -679,11 +691,12 @@ export class ThreePitchRenderer {
       }
       if (!replay && traceDt > 0) {
         if (cold && breathDue(marks, traceDt, Math.hypot(player.vx, player.vy))) this.spawnBreath(model.mesh.position.x + player.facingX * mirror * 0.22, model.recipe.height - 0.14, model.mesh.position.z + player.facingY * 0.22);
-        // A knee slide after a goal leaves its track in the grass.
-        if (player.action === 'celebrate' && celebrationVariant(model) === 1 && state.tick - player.actionStartedTick < 60 && Math.hypot(player.vx, player.vy) > 0.6) { stampScuff(this.scuff, player.x, player.y, FIELD_LENGTH, FIELD_WIDTH, 30); this.scuffDirty = true; }
       }
+      // A slide on knees or belly after a goal leaves its track in the grass.
+      if (player.action === 'celebrate' && (!replay || this.celebration) && simDt > 0 && slidesOnTurf(celebrationVariant(model), state.tick - player.actionStartedTick) && Math.hypot(player.vx, player.vy) > 0.6) { stampScuff(this.scuff, player.x, player.y, FIELD_LENGTH, FIELD_WIDTH, 7); this.scuffDirty = true; }
+      const mood = this.intro ? undefined : this.celebration?.staged ? this.stage.moodAt(place) : this.moods.of(player.id, state.tick, mirror);
       // Injuries are known to the match, not to the render state; the limp is a render-only flag that never feeds back.
-      poseFootballer(model, playerInCameraSpace(player,mirror,this.mirroredPlayer), state.tick, this.poseClock, match.config.camera.reducedMotion,player.id===state.controlledPlayerId&&!replay?match.actionPower:0, lookAt, match.isInjured(player.id) ? 1 : 0);
+      poseFootballer(model, playerInCameraSpace(player,mirror,this.mirroredPlayer), state.tick, this.poseClock, match.config.camera.reducedMotion,player.id===state.controlledPlayerId&&!replay?match.actionPower:0, lookAt, match.isInjured(player.id) ? 1 : 0, mood);
       if (player.action === 'slide' && state.tick - player.actionStartedTick < 3 && this.turfSpawned.get(player.id) !== player.actionStartedTick) {
         this.turfSpawned.set(player.id, player.actionStartedTick);
         this.spawnTurf(model.mesh.position.x, model.mesh.position.z, 12, 3.2);
@@ -759,7 +772,7 @@ export class ThreePitchRenderer {
     this.shadow.count = index;
     if (this.wearStamp && this.time - this.wearUploaded > 0.5) { this.wearTexture.needsUpdate = true; this.wearUploaded = this.time; }
     // A fresh scrape shows at once: it is the mark of the tackle the player just made.
-    if (this.scuffDirty && this.wearClock % 3 === 0) { this.scuffTexture.needsUpdate = true; this.scuffDirty = false; }
+    if (this.scuffDirty && (this.celebration || this.wearClock % 3 === 0)) { this.scuffTexture.needsUpdate = true; this.scuffDirty = false; }
     this.mastShadows.count = mastIndex;
     this.mastShadows.visible = this.floodlit && this.quality !== 'low' && mastIndex > 0;
     this.mastShadows.instanceMatrix.needsUpdate = true;
@@ -1178,6 +1191,7 @@ export class ThreePitchRenderer {
       for (const model of this.models.values()) model.destroy();
       this.models.clear();
       this.marks.clear();
+      this.moods.reset();
       this.lastLiveTraceTick = -1;
       this.breathLife.fill(0);
       this.referee?.destroy();

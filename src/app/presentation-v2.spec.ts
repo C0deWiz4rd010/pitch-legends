@@ -69,10 +69,10 @@ describe('Presentation 2', () => {
     model.destroy(); running.model.destroy();
   });
 
-  it('spreads five celebrations across players deterministically', () => {
+  it('spreads twelve celebrations across players deterministically', () => {
     const { home } = createPracticeTeams();
     const variants = new Set(home.players.map(player => celebrationVariant(createProceduralFootballer(player.visuals, home.visuals.kits.home, 1, false, false, true))));
     expect(variants.size).toBeGreaterThanOrEqual(3);
-    for (const variant of variants) expect(variant).toBeLessThan(6);
+    for (const variant of variants) expect(variant).toBeLessThan(12);
   });
 });

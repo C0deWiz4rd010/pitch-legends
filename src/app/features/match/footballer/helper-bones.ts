@@ -23,6 +23,11 @@ export interface HelperCues {
 }
 
 type Joints = ProceduralFootballer['joints'];
+/** Names by side, written out: put together every frame they would be 22 new strings for each figure. */
+const SIDES = [
+  { sign: 1, foot: 'leftFoot', arm: 'leftArm', hand: 'leftHand', eye: 'leftEye', clavicle: 'leftClavicle', twist: 'leftForearmTwist', fingers: 'leftFingers', tips: 'leftFingertips', thumb: 'leftThumb', toes: 'leftToes' },
+  { sign: -1, foot: 'rightFoot', arm: 'rightArm', hand: 'rightHand', eye: 'rightEye', clavicle: 'rightClavicle', twist: 'rightForearmTwist', fingers: 'rightFingers', tips: 'rightFingertips', thumb: 'rightThumb', toes: 'rightToes' },
+] as const;
 const IDENTITY = new THREE.Quaternion();
 const UP = new THREE.Vector3(0, 1, 0);
 const TURN = new THREE.Quaternion(), VECTOR = new THREE.Vector3(), POINT = new THREE.Vector3();
@@ -51,36 +56,36 @@ export function poseHelperBones(joints: Joints, helpers: HelperBones, cues: Help
   helpers.jaw.rotation.set(clamp(cues.mouth, 0, 1) * 0.22, 0, 0);
 
   modelRotation(joints.head, joints.hips, TURN).invert();
-  for (const side of ['left', 'right'] as const) {
-    const sign = side === 'left' ? 1 : -1;
-    const eye = helpers[`${side}Eye`];
+  for (const side of SIDES) {
+    const sign = side.sign;
+    const eye = helpers[side.eye];
     if (cues.gaze) {
       modelPosition(eye, joints.hips, POINT);
       VECTOR.set(cues.gaze.x, cues.gaze.y, cues.gaze.z).sub(POINT).applyQuaternion(TURN);
       // What lies behind him he cannot look at.
       const yaw = VECTOR.z > 0 ? Math.atan2(VECTOR.x, VECTOR.z) : 0;
-      const pitch = VECTOR.z > 0 ? -Math.atan2(VECTOR.y, Math.hypot(VECTOR.x, VECTOR.z)) : 0;
+      const pitch = VECTOR.z > 0 ? -Math.atan2(VECTOR.y, Math.sqrt(VECTOR.x * VECTOR.x + VECTOR.z * VECTOR.z)) : 0;
       eye.rotation.set(clamp(pitch, -EYE_PITCH, EYE_PITCH), clamp(yaw, -EYE_YAW, EYE_YAW), 0);
     } else eye.rotation.set(0, 0, 0);
 
     // The shoulder rises with a lifted arm and follows it forwards and back.
-    VECTOR.set(0, -1, 0).applyQuaternion(joints[`${side}Arm`].quaternion);
+    VECTOR.set(0, -1, 0).applyQuaternion(joints[side.arm].quaternion);
     const lift = Math.acos(clamp(-VECTOR.y, -1, 1));
-    helpers[`${side}Clavicle`].rotation.set(0, -sign * 0.16 * VECTOR.z, sign * Math.min(0.45, 0.22 * Math.max(0, lift - 0.35)));
+    helpers[side.clavicle].rotation.set(0, -sign * 0.16 * VECTOR.z, sign * Math.min(0.45, 0.22 * Math.max(0, lift - 0.35)));
 
     // Half of the hand's turn about the forearm sits in the forearm: the wrist does not wring like a cloth.
-    const hand = joints[`${side}Hand`].quaternion;
-    helpers[`${side}ForearmTwist`].quaternion.setFromAxisAngle(UP, Math.atan2(hand.y, Math.abs(hand.w)) * Math.sign(hand.w || 1));
+    const hand = joints[side.hand].quaternion;
+    helpers[side.twist].quaternion.setFromAxisAngle(UP, Math.atan2(hand.y, Math.abs(hand.w)) * Math.sign(hand.w || 1));
 
-    const grip = clamp(side === 'left' ? cues.leftGrip : cues.rightGrip, 0, 1) - REST_GRIP;
-    helpers[`${side}Fingers`].rotation.set(0, 0, -sign * grip * 1.7);
-    helpers[`${side}Fingertips`].rotation.set(0, 0, -sign * grip * (grip > 0 ? 2.1 : 0.9));
-    helpers[`${side}Thumb`].rotation.set(grip * 0.55, 0, -sign * grip * 0.6);
+    const grip = clamp(sign > 0 ? cues.leftGrip : cues.rightGrip, 0, 1) - REST_GRIP;
+    helpers[side.fingers].rotation.set(0, 0, -sign * grip * 1.7);
+    helpers[side.tips].rotation.set(0, 0, -sign * grip * (grip > 0 ? 2.1 : 0.9));
+    helpers[side.thumb].rotation.set(grip * 0.55, 0, -sign * grip * 0.6);
   }
-  for (const side of ['left', 'right'] as const) {
+  for (const side of SIDES) {
     // On tiptoe the toes stay flat on the turf; in the air they are straight.
-    const toes = helpers[`${side}Toes`];
-    modelRotation(joints[`${side}Foot`], joints.hips, TURN);
+    const toes = helpers[side.toes];
+    modelRotation(joints[side.foot], joints.hips, TURN);
     VECTOR.set(0, 0, 1).applyQuaternion(TURN);
     const heelUp = Math.asin(clamp(-VECTOR.y, -1, 1));
     const height = modelPosition(toes, joints.hips, POINT).y;

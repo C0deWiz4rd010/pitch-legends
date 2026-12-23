@@ -77,8 +77,8 @@ export interface ProceduralFootballer {
   /** What the match has left on him: mud, soaked cloth, sweat. Only drawn. */
   setTraces(traces: PlayerTraces): void;
   setExpression(jaw: number, brows: number): void;
-  /** Bones that follow from the finished pose (modelled figures only); `gaze` is the ball in the space of the figure. */
-  finishPose?(action: string, speed: number, gaze?: { x: number; y: number; z: number }): void;
+  /** Bones that follow from the finished pose (modelled figures only); `gaze` is the ball in the space of the figure, the grip 0 (open) to 1 (fist). */
+  finishPose?(action: string, speed: number, gaze?: { x: number; y: number; z: number }, celebrationGrip?: number): void;
   destroy(): void;
 }
 

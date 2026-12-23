@@ -847,7 +847,9 @@ export class MatchPage implements OnDestroy {
       // Hit-stop: the frame the ball crossed the line stands for a moment before anything else happens.
       const hitStop = reduced ? 0 : IMPACT_TIME.goalFreeze;
       if (this.replayElapsed < hitStop && this.currentRenderState) {
-        this.renderer?.render(this.arcade, { previous: this.currentRenderState, current: this.currentRenderState, alpha: 1, deltaSeconds: renderDelta });
+        // By now the simulation has lined everybody up for the kick-off; the last frame of the replay still has the goal.
+        const goal = frames.at(-1), still = goal ? { ...this.currentRenderState, tick: goal.tick, players: goal.players, ball: goal.ball, attackDirection: goal.attackDirection } : this.currentRenderState;
+        this.renderer?.render(this.arcade, { previous: still, current: still, alpha: 1, deltaSeconds: renderDelta });
         this.raf = requestAnimationFrame((time) => this.loop(time));
         return;
       }
