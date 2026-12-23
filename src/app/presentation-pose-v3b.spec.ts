@@ -170,26 +170,27 @@ describe('Presentation 3b – the swing follows the simulated contact tick', () 
 });
 
 describe('Presentation 3b – limping after an injury', () => {
-  const gait = (limp: number, distance: number) => {
-    const model = createProceduralFootballer(createPlayerVisualIdentity('limp'), kit, 7);
+  const walker = () => createProceduralFootballer(createPlayerVisualIdentity('limp'), kit, 7);
+  const gait = (model: ReturnType<typeof walker>, limp: number, distance: number) => {
     const state = { ...baseState(), action: 'jog' as const, vy: 3, animationDistance: distance };
     poseFootballer(model, state, 100, 1, true, 0, undefined, limp);
-    return model;
   };
 
   it('drops the body onto the hurt leg and drags it, and still plants the foot on the turf', () => {
     // Over a whole step the hurt leg's foot is lifted less than the healthy one's; the hips dip when it carries the weight.
     let hurtLift = 0, healthyLift = 0, lowestHips = Infinity, lowestFit = Infinity;
+    // One figure each for all steps: building one takes far longer than posing it.
+    const fit = walker(), hurt = walker();
     for (let i = 0; i < 40; i++) {
-      const fit = gait(0, i * 0.12), hurt = gait(1, i * 0.12);
+      gait(fit, 0, i * 0.12); gait(hurt, 1, i * 0.12);
       const reference = hurtLeg(hurt);
       const healthy = reference === 'left' ? 'right' : 'left';
       hurtLift = Math.max(hurtLift, footWorld(hurt, reference).y);
       healthyLift = Math.max(healthyLift, footWorld(hurt, healthy).y);
       lowestHips = Math.min(lowestHips, hurt.joints.hips.position.y);
       lowestFit = Math.min(lowestFit, fit.joints.hips.position.y);
-      fit.destroy(); hurt.destroy();
     }
+    fit.destroy(); hurt.destroy();
     expect(hurtLift).toBeLessThan(healthyLift * 0.7);
     expect(lowestHips).toBeLessThan(lowestFit - 0.03);
     const model = createProceduralFootballer(createPlayerVisualIdentity('limp-slide'), kit, 7);
