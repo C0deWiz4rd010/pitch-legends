@@ -26,6 +26,16 @@ describe('match hints', () => {
     expect(hintSituation(state({ rule: 'halftime' }))).toBeNull();
   });
 
+  it('knows the player in his own goal and the ball in his keeper\'s hands', () => {
+    expect(hintSituation(state({ ballSide: 'away', carrying: false, ballDistance: 9, inGoal: true }))).toBe('keeper');
+    expect(hintSituation(state({ ballSide: null, carrying: false, ballDistance: 9, inGoal: true }))).toBe('keeper');
+    expect(hintSituation(state({ inGoal: true, inHands: true }))).toBe('keeperBall');
+    expect(hintSituation(state({ rule: 'penalty', restartSide: 'away', inGoal: true }))).toBe('penaltyKeeper');
+    const prefs = defaultControlPrefs();
+    expect(hintsFor('keeper', { prefs, device: 'keyboard', pick })[0]).toEqual({ keys: 'L', label: 'Springen' });
+    expect(hintsFor('keeperBall', { prefs, device: 'gamepad', pick }).map((entry) => entry.keys)).toEqual(['A', 'Y', 'X', 'Linker Stick']);
+  });
+
   it('offers no shot at an indirect free kick', () => {
     const situation = hintSituation(state({ rule: 'freeKick', restartSide: 'home', indirect: true }));
     const labels = hintsFor(situation, { prefs: defaultControlPrefs(), device: 'keyboard', pick }).map((entry) => entry.label);
@@ -74,7 +84,7 @@ describe('match hints', () => {
   it('names the slide on the lob key and never more than five entries', () => {
     const prefs = defaultControlPrefs();
     expect(hintsFor('tackle', { prefs, device: 'keyboard', pick })).toContainEqual({ keys: 'U', label: 'Grätsche' });
-    const all: HintSituation[] = ['ball', 'finish', 'support', 'tackle', 'chase', 'loose', 'header', 'kickoff', 'freeKick', 'indirectFreeKick', 'corner', 'throwIn', 'goalKick', 'penalty', 'penaltyAgainst'];
+    const all: HintSituation[] = ['ball', 'finish', 'support', 'tackle', 'chase', 'loose', 'header', 'kickoff', 'freeKick', 'indirectFreeKick', 'corner', 'throwIn', 'goalKick', 'penalty', 'penaltyAgainst', 'penaltyKeeper', 'keeper', 'keeperBall'];
     for (const situation of all) {
       const entries = hintsFor(situation, { prefs, device: 'keyboard', pick, keeper: true, ultimate: true });
       expect(entries.length).toBeGreaterThan(0);

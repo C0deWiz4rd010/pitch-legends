@@ -108,7 +108,8 @@ function readContext(model: ProceduralFootballer, state: PlayerRuntimeSnapshot, 
   ctx.phase = ctx.cycle * TAU;
   ctx.moving = Math.max(Math.min(1, speed / 0.8), turnStepAmount(memory.yawRate, speed));
   ctx.clips = model.goalkeeper ? null : clipSet();
-  ctx.reducedMotion = reducedMotion; ctx.chargePower = chargePower; ctx.lookAt = lookAt; ctx.limp = limp; ctx.mood = mood;
+  // With the ball in his hands, or waiting for a shot, a keeper draws back no leg for the button.
+  ctx.reducedMotion = reducedMotion; ctx.chargePower = state.action.startsWith('keeper-') ? 0 : chargePower; ctx.lookAt = lookAt; ctx.limp = limp; ctx.mood = mood;
   ctx.kickSide = kickingFoot(model, state, lookAt);
   ctx.ballSide = footOnBallSide(model, state, lookAt);
   ctx.ballOther = ctx.ballSide === 'right' ? 'left' : 'right';

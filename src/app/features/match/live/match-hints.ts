@@ -5,7 +5,7 @@ import type { RulePhase, Side } from '../../../models/match.model';
 /** What the player can do right now; decides which keys are worth showing. */
 export type HintSituation =
   | 'ball' | 'finish' | 'support' | 'tackle' | 'chase' | 'loose' | 'header'
-  | 'kickoff' | 'freeKick' | 'indirectFreeKick' | 'corner' | 'throwIn' | 'goalKick' | 'penalty' | 'penaltyAgainst';
+  | 'kickoff' | 'freeKick' | 'indirectFreeKick' | 'corner' | 'throwIn' | 'goalKick' | 'penalty' | 'penaltyAgainst' | 'penaltyKeeper' | 'keeper' | 'keeperBall';
 
 export interface HintState {
   rule: RulePhase;
@@ -22,6 +22,10 @@ export interface HintState {
   ballDistance: number;
   goalDistance: number;
   ballHeight: number;
+  /** The player stands in his own goal and dives himself. */
+  inGoal?: boolean;
+  /** His keeper has the ball in his hands. */
+  inHands?: boolean;
 }
 
 export interface HintEntry { keys: string; label: string }
@@ -38,11 +42,13 @@ export function hintSituation(state: HintState): HintSituation | null {
   const own = state.restartSide === state.side;
   switch (state.rule) {
     case 'playing': case 'advantage': break;
-    case 'penalty': return own ? 'penalty' : 'penaltyAgainst';
+    case 'penalty': return own ? 'penalty' : state.inGoal ? 'penaltyKeeper' : 'penaltyAgainst';
     case 'freeKick': return !own ? null : state.indirect ? 'indirectFreeKick' : 'freeKick';
     case 'kickoff': case 'corner': case 'throwIn': case 'goalKick': return own ? state.rule : null;
     default: return null;
   }
+  if (state.inHands) return 'keeperBall';
+  if (state.inGoal && state.ballSide !== state.side) return 'keeper';
   if (state.ballSide === state.side) return !state.carrying ? 'support' : state.goalDistance <= FINISH_RANGE ? 'finish' : 'ball';
   if (state.ballSide) return state.ballDistance <= TACKLE_RANGE ? 'tackle' : 'chase';
   if (state.ballHeight > HEADER_HEIGHT && state.ballDistance <= HEADER_RANGE) return 'header';
@@ -126,6 +132,14 @@ export function hintsFor(situation: HintSituation | null, options: HintOptions):
       case 'throwIn': return [entry('pass', 'Kurzer Einwurf', 'Short throw'), entry('lob', 'Weiter Einwurf', 'Long throw'), move('Zielen', 'Aim')];
       case 'goalKick': return [entry('pass', 'Kurz spielen', 'Play it short'), entry('lob', 'Weiter Abstoß', 'Long goal kick'), move('Zielen', 'Aim')];
       case 'penalty': return [entry('shoot', 'Schuss (halten)', 'Shoot (hold)'), move('Ecke wählen', 'Pick a corner')];
+      case 'penaltyKeeper': return [entry('shoot', 'Springen', 'Dive'), move('Hoch oder runter: Ecke wählen', 'Up or down: pick a corner')];
+      case 'keeper': return [
+        entry('shoot', 'Springen', 'Dive'), move('Hoch oder runter: Seite', 'Up or down: side'), entry('jockey', 'Bereit stehen', 'Get set'),
+        entry('through', 'Rauslaufen', 'Rush out'),
+      ];
+      case 'keeperBall': return [
+        entry('pass', 'Rollen, werfen', 'Roll, throw'), entry('through', 'In den Lauf werfen', 'Throw into space'), entry('lob', 'Abschlag', 'Kick it out'), move('Zielen', 'Aim'),
+      ];
       case 'penaltyAgainst': return [move('Hoch oder runter: Ecke wählen', 'Up or down: pick a corner')];
     }
   })();

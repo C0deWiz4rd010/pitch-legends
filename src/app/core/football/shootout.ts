@@ -1,5 +1,5 @@
 import type { MatchEvent, PenaltyShootout, Side } from '../../models/match.model';
-import { Rng } from '../util';
+import { Rng, clamp } from '../util';
 import type { ArcadeActor } from './match-types';
 import { shootoutConversionChance } from './penalty';
 
@@ -22,6 +22,7 @@ export interface KickOutcome {
  * One penalty of an interactive shoot-out. The base chance is the same formula the automatic shoot-out
  * uses; the choices bend it: a keeper who guesses the corner saves most placed kicks, one who guesses
  * wrong almost never stops them, power beats a correct guess more often but sometimes misses the goal.
+ * `timing` is when a keeper moved by hand goes, in seconds before (negative) or after the strike.
  */
 export function kickOutcome(
   shooting: number,
@@ -30,17 +31,30 @@ export function kickOutcome(
   choice: KickChoice,
   dive: Aim,
   rng: Rng,
+  timing?: number,
 ): KickOutcome {
   const base = shootoutConversionChance(shooting, goalkeeping, bonus);
   const missChance = choice.power ? 0.1 : choice.aim === 0 ? 0.01 : 0.04;
   if (rng.bool(missChance)) return { scored: false, saved: false, offTarget: true };
-  const guessed = dive === choice.aim;
-  const chance = guessed
-    ? base * (choice.power ? 0.74 : 0.55)
-    : Math.min(0.98, 0.62 + base * 0.5 + (choice.power ? 0.04 : 0));
+  const open = Math.min(0.98, 0.62 + base * 0.5 + (choice.power ? 0.04 : 0));
+  let guessed = dive === choice.aim;
+  let covered = base * (choice.power ? 0.74 : 0.55);
+  if (timing !== undefined && guessed) {
+    // Gone too early the taker sees it and changes the corner; too late and the ball is past before the hands are there.
+    if (dive && timing < -DIVE_EARLY && rng.bool(clamp(shooting / 100, 0, 1) * 0.8))
+      guessed = false;
+    const late = clamp((timing - DIVE_ON_TIME) / DIVE_LATE, 0, 1);
+    covered = covered * 0.86 + (open - covered * 0.86) * late;
+  }
+  const chance = guessed ? covered : open;
   const scored = rng.bool(chance);
   return { scored, saved: !scored, offTarget: false };
 }
+
+/** Seconds before the strike at which a dive is seen; after it the grace, and how much later there is nothing left to save. */
+export const DIVE_EARLY = 0.2;
+export const DIVE_ON_TIME = 0.12;
+export const DIVE_LATE = 0.4;
 
 /** What an AI shooter does: mostly a corner, sometimes down the middle, now and then a hard one. */
 export function aiShooterChoice(rng: Rng): KickChoice {
@@ -180,6 +194,7 @@ export class ShootoutSession {
     aim?: Aim;
     power?: boolean;
     dive?: Aim;
+    timing?: number;
   }): (KickOutcome & { side: Side; takerId: string }) | null {
     if (this.decided) return null;
     const side = this.turn;
@@ -199,6 +214,7 @@ export class ShootoutSession {
           kick,
           dive,
           rng,
+          humanShoots ? undefined : choice.timing,
         )
       : { scored: false, saved: false, offTarget: true };
     this.record(side, taker, outcome.scored);

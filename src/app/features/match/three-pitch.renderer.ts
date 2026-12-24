@@ -1081,8 +1081,10 @@ export class ThreePitchRenderer {
     const restart = match.rule.phase;
     if (!replay && (restart === 'corner' || restart === 'penalty' || restart === 'freeKick') && Math.abs(bx) > FIELD_LENGTH / 2 - 38 * frame) {
       const goalX = Math.sign(bx) * (FIELD_LENGTH / 2);
-      targetX = THREE.MathUtils.clamp(THREE.MathUtils.lerp(bx, goalX, restart === 'penalty' ? 0.55 : 0.32), -limitX, limitX);
-      targetWidth = Math.min(targetWidth, (restart === 'penalty' ? 24 : 32) * frame * preset.width);
+      targetX = THREE.MathUtils.clamp(THREE.MathUtils.lerp(bx, goalX, 0.32), -limitX, limitX);
+      // A penalty is a duel: taker, ball, keeper and goal all belong in the picture, so the usual slack of the camera is added on top.
+      if (restart === 'penalty') targetX = THREE.MathUtils.lerp(bx, goalX, 0.42) + Math.sign(bx) * 3.2;
+      targetWidth = Math.min(targetWidth, (restart === 'penalty' ? 25 : 32) * frame * preset.width);
     }
     // Kick-off: the centre circle and both teams lined up; half time and full time: the whole pitch from high up, drifting slowly.
     const stage = match.phase;

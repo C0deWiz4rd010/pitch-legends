@@ -63,6 +63,7 @@ export type PlayerActionState =
   | 'keeper-parry'
   | 'keeper-dive'
   | 'keeper-throw'
+  | 'keeper-roll'
   | 'keeper-kick'
   | 'keeper-punch'
   | 'keeper-smother'
@@ -108,6 +109,8 @@ export interface MatchConfig {
   teammateAi?: 'easy' | 'normal' | 'hard';
   assist: AssistPreset;
   autoSwitch?: 'receivers' | 'assisted' | 'manual';
+  /** `manual`: one on one and at penalties the player stands in goal himself. Default: the keeper acts on his own. */
+  keeperControl?: 'auto' | 'manual';
   playerLockId: string | null;
   weather: MatchWeather;
   /** Set to false to ignore traits, form and morale (balance comparisons); default on. */
@@ -233,13 +236,16 @@ export interface PendingKick {
   actorId: string;
   startTick: number;
   contactTick: number;
-  type: 'pass' | 'shoot' | 'cross' | 'volley' | 'side-volley' | 'bicycle-kick' | 'flying-header' | 'first-time';
+  type: 'pass' | 'shoot' | 'cross' | 'release' | 'volley' | 'side-volley' | 'bicycle-kick' | 'flying-header' | 'first-time';
   power: number;
   aimX: number;
   aimY: number;
   through?: boolean;
   lob?: boolean;
   forcedId?: string;
+  /** Out of the keeper's hands: which way, and the button it was asked for with. */
+  release?: KeeperRelease;
+  button?: 'pass' | 'through' | 'lob';
   /** Sharp flat pass (modifier held at release). */
   sharp?: boolean;
   finesse?: boolean;
@@ -348,6 +354,8 @@ export function emptyTeamMatchStats(): TeamMatchStats {
 }
 
 export interface RuleState {
+  /** A penalty against a keeper the player moves himself: seconds after the whistle at which it is struck. */
+  runUp?: number;
   phase: RulePhase;
   restartSide: Side | null;
   spotX: number;
@@ -369,6 +377,27 @@ export interface FootballContact {
   dribble?: boolean;
   /** A buffered pass redirected the incoming ball at this contact. */
   directPass?: boolean;
+}
+
+/** What a goalkeeper's body is doing: finding his place, waiting on his toes, pushing off and flying, hands at the ball, getting up. */
+export type KeeperPhase = 'position' | 'set' | 'takeoff' | 'contact' | 'recover';
+/** The ways out of his hands, and the kick from the edge of the goal area. */
+export type KeeperRelease = 'roll' | 'throw' | 'punt';
+
+export interface KeeperState {
+  phase: KeeperPhase;
+  /** Tick it began, and the one it ends (0: open). */
+  since: number;
+  until: number;
+  /** The strike he has read, by its tick, and the first tick he can push off after it. */
+  read?: number;
+  leaves?: number;
+  /** The side the player has sent him to while this strike is in the air: he goes when the ball asks for it. */
+  called?: 1 | -1;
+  /** A dive: ticks of the push, the landing and of standing again. In the air the velocity stays what it was at the push. `z` is the height he goes for. */
+  dive?: { tick: number; land: number; up: number; vx: number; vy: number; z: number };
+  /** How he is about to give the ball away, and since when. */
+  release?: { kind: KeeperRelease; since: number; at: number };
 }
 
 export interface PlayerRuntimeSnapshot {
@@ -398,6 +427,8 @@ export interface PlayerRuntimeSnapshot {
   animationDistance: number;
   /** How far the body leans into an opponent beside it, -1 (to his left) to 1 (to his right). */
   lean?: number;
+  /** Goalkeepers only. */
+  keeper?: KeeperState;
 }
 
 export interface BallSnapshot {
@@ -558,7 +589,11 @@ export interface MatchCheckpoint {
       /** AI give-and-go: the receiver hands the ball straight back to the runner. */
       oneTwoReturn?: { receiverId: string; runnerId: string; untilTick: number } | null;
       /** The keeper with the ball in his hands and the tick he got it: he looks for a team-mate before he lets go. */
-      keeperHold?: { id: string; sinceTick: number } | null;
+      keeperHold?: { id: string; sinceTick: number; /** Buttons still down from before he had it: they mean nothing until they are let go. */ stale?: string[] } | null;
+      /** Where and when a keeper last gave the ball out of his hands: for a moment nobody may stand in its way. */
+      keeperRelease?: { side: Side; x: number; y: number; tick: number; /** Until somebody else has touched it he may not pick it up again. */ id?: string } | null;
+      /** The keeper has been given to the player for an attacker who is through; `refused` when he then switched away. */
+      goalCall?: { tick: number; refused?: number } | null;
       /** A yellow card held back during an advantage; shown at the next stoppage. */
       pendingYellow?: string | null;
       /** Cards waiting for the next stoppage because the referee played advantage. */
@@ -573,7 +608,7 @@ export interface MatchCheckpoint {
     lastPasser: { id: string; side: Side; at: number; received?: boolean } | null;
     pendingOffsideTargetId: string | null;
     intendedReceiverId: string | null;
-    activeShot: { shooterId: string; side: Side; xG: number; targetY: number; checkedKeeper: boolean; keeperQuality?: number; releasedTick?: number; awaitingOnTarget?: true; deflectedBy?: string; wasOnTarget?: boolean } | null;
+    activeShot: { shooterId: string; side: Side; xG: number; targetY: number; checkedKeeper: boolean; keeperQuality?: number; keeperHands?: number; releasedTick?: number; awaitingOnTarget?: true; deflectedBy?: string; wasOnTarget?: boolean } | null;
     /** Effect pipeline state that decides later ticks: situation flags, awake signatures and their tallies. */
     effects?: {
       possessionGainedTick: Record<Side, number>;

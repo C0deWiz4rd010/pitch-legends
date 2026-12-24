@@ -28,5 +28,5 @@ export function eventImpact(event: Pick<MatchEvent, 'type' | 'messageKey'>): Imp
   if (event.type === 'goal') return 'goal';
   if (event.type === 'save') return 'save';
   if (event.messageKey === 'match.post') return 'post';
-  return event.messageKey === 'match.blocked' || event.messageKey === 'match.blockedOwn' || event.messageKey === 'match.deflected' ? 'block' : null;
+  return event.messageKey === 'match.blocked' || event.messageKey === 'match.blockedOwn' || event.messageKey === 'match.deflected' || event.messageKey === 'match.slipThrough' ? 'block' : null;
 }

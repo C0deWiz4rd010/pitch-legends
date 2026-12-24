@@ -17,7 +17,7 @@
         </button>
       }
     } @else {
-      @for (group of buttons; track group.id) {
+      @for (group of buttons(); track group.id) {
         <div class="action-group" [class.primary]="group.id === 'ball'">
           @for (button of group.actions; track button.action) {
             @if (button.action !== 'ultimate' || ultimate()) {

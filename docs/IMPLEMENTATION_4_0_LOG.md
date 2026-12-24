@@ -290,6 +290,94 @@ Die Grenze von 600 ms je Spiel war wieder nicht prüfbar: Auf dem belasteten Rec
 - **Gleiche Simulation auf jedem System**: `Math.pow` und `**` rundeten unter Linux in der letzten Stelle anders als unter Windows; derselbe Startwert ergab dort ein anderes Spiel.
   Die Simulation nutzt jetzt `power` und `square` aus `util.ts`; `engine-golden.spec.ts` verbietet die Systemfunktionen.
 
+## H. Torwart
+
+- **Fünf Phasen** (`ai/keeper-body.ts`, Zustand `actor.keeper`): Stellung, gespannt, Absprung, Kontakt, Aufstehen. Er spannt an, sobald der Schütze ausholt. Wann er abspringt,
+  folgt aus Reaktion, Stand und Laufrichtung; auf dem falschen Fuß dauert es am längsten. In der Luft ändert er nichts mehr, und bevor er wieder hält, muss er aufstehen:
+  Der Abpraller ist eine Chance. Pfeift der Schiedsrichter, landet er erst.
+- **Fangen, abwehren, lenken** (`ai/keeper.ts`): Erreichbarkeit im Kontakttick, Tempo, Höhe, Hand oder Fingerspitzen, Stand, Nässe und Werte entscheiden, kein einzelner Wurf mehr. Je Schuss
+  fallen zwei Zufallswerte (Lesen, Hände). Mittige Schüsse hält er fest, harte wehrt er ab, hohe in den Winkel lenkt er vorbei, platzierte aus der Nähe sind drin.
+- **Abpraller** gehen dahin, wo die Hand den Ball trifft: vom Tor weg, bei guten Torhütern weiter zur Seite. Bei Regen rutscht der Ball selten durch die Hände oder unter ihm durch; ein Kommentar sagt es an.
+- **Selbst halten** (Optionen und Pausenmenü, „Torwart im Duell und beim Elfmeter“, Standard Automatisch): Steht ein Gegner allein vor dem Tor, übernimmt der Spieler. Steilpass-Taste
+  rauslaufen, Stellen gespannt stehen, Schuss mit Richtung springen; von selbst springt er dann nicht. Beim Elfmeter gibt es einen sichtbaren Anlauf ungleicher Länge: Wer zu früh springt,
+  verrät die Ecke. Im Elfmeterschießen Ecke wählen und im richtigen Moment drücken. Hinweise, Touch-Tasten und Handbuch nennen es.
+- **Aufbau** (`actions/release.ts`): rollen (bis 17 m), werfen (36 m), abschlagen (62 m), je mit eigener Vorbereitung und Genauigkeit. Vorschau und Ausführung rechnen dasselbe. Ein Gegner direkt
+  davor blockt den Abwurf nicht. Eine Taste, die schon bei der Parade gedrückt war, zählt nicht. Die KI sucht den freien Mann, lange Abstöße spielen nur Teams mit langen Bällen.
+- **Kamera beim Elfmeter**: Tor, Torwart und Schütze sind im Bild; vorher war das Tor am Rand abgeschnitten.
+- Behoben: Lief ein Ballführer diagonal, stand der Torwart 4 bis 5 m neben der Mitte.
+
+| Messung, 500 KI-Spiele | vorher | nachher |
+|---|---|---|
+| Tore | 2,63 | 2,62 |
+| Aufs Tor / Paraden | 9,68 / 7,05 | 8,63 / 6,01 |
+| Schüsse je Team / xG | 10,97 / 3,31 | 10,18 / 3,15 |
+| Passquote | 68,2 % | 68,3 % |
+| Fouls / gewonnene Zweikämpfe | 0,66 / 2,56 | 0,70 / 2,46 |
+| Unentschieden / Heimsiege | 26,4 / 46,4 % | 28,6 / 42,0 % |
+| Tore des Solisten, normal / schwer, bester Weg (Grenze 5) | 2,9 / 2,0 | 3,3 / 2,8 |
+| Kreis, Zickzack am Ball, normal (Grenze 8 s) | 5,8 / 5,7 s | 5,4 / 5,9 s |
+
+Verwandlung genau platzierter Schüsse in Prozent, Torwart 75, Abstand von der Tormitte 0 / 1 / 2 / 2,7 / 3,3 m:
+
+| Schuss | vorher | nachher |
+|---|---|---|
+| flach, 24 m/s, 6 m | 0 / 22 / 33 / 100 / 100 | 0 / 0 / 100 / 100 / 100 |
+| flach, 11 m | 0 / 0 / 23 / 97 / 100 | 0 / 0 / 0 / 45 / 93 |
+| flach, 16 m | 0 / 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 / 35 |
+| halbhoch, 29 m/s, 11 m | 0 / 0 / 52 / 100 / 100 | 0 / 0 / 23 / 100 / 100 |
+| halbhoch, 29 m/s, 16 m | 0 / 0 / 0 / 62 / 100 | 0 / 0 / 0 / 0 / 33 |
+| hoch, 24 m/s, 11 m | 0 / 0 / 23 / 97 / 100 | 0 / 0 / 0 / 80 / 100 |
+| mittig flach festgehalten, 11 bis 30 m | 25 bis 45 | 88 bis 100 |
+
+Elfmeter der KI (300): 59 % Tore statt 47 %. Von Hand: Sprung beim Schuss auf gut Glück 61 %, gut 0,2 s zu früh 85 %, gar nicht 72 %.
+
+- Tests: `goalkeeper.spec.ts` (alle Regeln), `shootout-panel.component.spec.ts`. Sechs alte Prüfungen galten dem alten Verhalten und wurden angepasst, die Referenz-Hashes erneuert.
+  Szenen: `keeper-dive`, `keeper-roll`, `keeper-throw`, `keeper-punt`, `keeper-duel`, `keeper-penalty`. Spielstand-Version bleibt 2, neue Felder sind optional.
+- **Offen**: Rund eine Parade und ein Schuss aufs Tor je Spiel weniger als vorher, weil mehr Bälle festgehalten werden und es weniger Nachschüsse gibt. Der Durchrutscher kam in 30 Regenspielen
+  nicht vor (nur im Test). Beim Abstoß gibt es keine Vorschau. Die Grenze von 600 ms je Spiel riss auf diesem Rechner schon der alte Stand (1906 ms unter Last).
+  Der geduldige Solist kassiert mehr Gegentore (normal 3,0 statt 1,75, schwer 3,7 statt 2,3; nur je 12 Spiele). Nicht getestet: echtes Handy, echtes Gamepad,
+  ein ganzes Elfmeterschießen von Hand im Browser.
+
+**Nachbesserung nach der Prüfung** (die Tabellen oben zeigen den ersten Stand, diese den jetzigen):
+
+- **Elfmeter von Hand**: Wer früh ohne Richtung sprang, zog den Schützen in die Mitte und hielt fast alles. Jetzt bleibt er bis zum Schuss auf der Linie. Automatisch ist eine gewählte Ecke
+  nicht mehr schlechter als keine Eingabe.
+- **Sprung von Hand** ging immer 3,2 m weit und ließ nahe Bälle durch. Stimmt die Seite, geht er nach dem Schuss zum Ball; davor bleibt er ein Sprung auf gut Glück.
+- **Übernahme im Duell** kommt früher, auch bei „Wechsel von Hand“. Marke und Hinweis kündigen sie an. Danach bekommt der Spieler wieder einen Verteidiger.
+- **Platzierung**: Der Torwart liest Schüsse ungenauer, vor allem harte, angeschnittene und als schwächerer Mann. Fernschüsse neben den Pfosten gehen wieder rein, aus der Nähe hält er mehr.
+- **Abwurf** erst, wenn er wieder steht. Einen selbst abgespielten Ball nimmt er nicht noch einmal auf, solange ihn kein anderer berührt hat. Im Liegen drückt er ihn an den Körper.
+  Nach einem Pfiff fliegt er zu Ende und steht auf.
+- **Elfmeterschießen**: Auf flachen Bildschirmen (667x375, 740x360) ist der Knopf ohne Scrollen zu sehen. Es zählt das Drücken, nicht das Loslassen; gehaltenes Enter springt nicht mehr
+  sofort. Die Leertaste tat dort nichts, jetzt geht sie.
+- **Handbuch**: eigener Eintrag „Selbst halten“, am Touchscreen mit den Namen der Tasten im Tor.
+- **Tempo**: Schritt H hatte die Simulation um rund ein Viertel verlangsamt (57 auf 71 µs je Tick), weil `keeper` erst später an zwei der 22 Spieler kam. Das Feld ist jetzt von Anfang an da: 57 µs.
+- **Herausforderung Elfmeter**: Mit dem festen Seed 70105 sprang der Torwart fünfmal falsch, bloßes Tippen gab Gold. Neuer Seed 70115. `e2e/platform.spec.ts` liest dort jetzt den
+  Versuchszähler, weil der Zustand am Canvas nur jede Sekunde geschrieben wird.
+
+| Messung, 500 KI-Spiele | vor Schritt H | erster Stand | jetzt |
+|---|---|---|---|
+| Tore | 2,63 | 2,62 | 2,94 |
+| Aufs Tor / Paraden | 9,68 / 7,05 | 8,63 / 6,01 | 8,68 / 5,74 |
+| Schüsse je Team / xG | 10,97 / 3,31 | 10,18 / 3,15 | 10,34 / 3,27 |
+| Passquote | 68,2 % | 68,3 % | 68,5 % |
+| Fouls / gewonnene Zweikämpfe | 0,66 / 2,56 | 0,70 / 2,46 | 0,70 / 2,63 |
+| Unentschieden / Heimsiege | 26,4 / 46,4 % | 28,6 / 42,0 % | 26,8 / 46,0 % |
+| Tore starker / schwacher Teams (240 / 120 Spiele, ±0,12) | 3,33 / 2,18 | 3,82 / 1,99 | 3,26 / 2,31 |
+| Elfmeter gegen den Spieler, automatisch: keine Eingabe / Ecke (±2) | – | 63 / 68 % | 66 / 65 % |
+| Von Hand: Ecke beim Schuss / gar nicht (±2) | – | 61 / 72 % | 53 / 72 % |
+| Tore im Duell, automatisch / von Hand mit Reaktion (±3) | – | von Hand doppelt so viele | 27 / 29 %, schwer 21 / 25 % |
+| Übernahmen je Spiel | – | 0,50 | 1,13 |
+| Tore des Solisten, normal / schwer, bester Weg (Grenze 5) | 2,9 / 2,0 | 3,3 / 2,8 | 2,7 / 2,5 |
+| Kreis, Zickzack am Ball, normal (Grenze 8 s) | 5,8 / 5,7 s | 5,4 / 5,9 s | 5,5 / 5,8 s |
+
+Genau platzierte Schüsse, Prozent Tore wie oben (0,3 / 1 / 2 / 2,7 / 3,3 m): flach 11 m 0 / 0 / 18 / 29 / 58, flach 16 m 0 / 0 / 0 / 27 / 37, halbhoch 11 m 0 / 0 / 26 / 76 / 94,
+halbhoch 16 m 0 / 0 / 13 / 35 / 32, hoch 11 m 0 / 0 / 26 / 37 / 88. Schüsse des Spielers aus 18 bis 20 m mit einem Verteidiger davor: 6 bis 10 %, dicht am Pfosten rund ein Viertel.
+
+- **Offen**: Aufs Tor und Paraden bleiben unter dem Stand vor Schritt H (mehr gehaltene Bälle und Ecken, weniger Nachschüsse). Bei großem Klassenunterschied fallen 3,6 Tore statt 3,2 (120 Spiele).
+  Steht der Schütze ganz allein, kommt der Torwart beim langen Ausholen fast 6 m heraus; Gewaltschüsse aus 18 bis 20 m treffen dann nur zu 1 bis 4 %. Ein Elfmeter ohne Zielen durch die Mitte
+  trifft öfter (72 %) als in die Ecke (60 %), das war schon vorher so. Die Übernahme bleibt kurz, weil die KI schnell schießt. Beim Elfmeter von Hand bringt Reagieren weniger als Raten.
+  Die 600 ms je Spiel sind auf diesem Rechner weiter nicht erreichbar (1178 ms). Nicht getestet: echtes Handy, echtes Gamepad.
+
 ## X (erster Teil). Hauptmenü
 
 - **Aufbau** (`features/start`): eine Liste statt Kacheln, bedienbar mit Maus, Pfeiltasten und Gamepad. Rechts steht ein 3D-Fußballer im Flutlichtstadion

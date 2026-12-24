@@ -138,6 +138,9 @@ function insideGoal(crossing: { y: number; z: number } | null, margin = 0): bool
   return !!crossing && Math.abs(crossing.y - FIELD_WIDTH / 2) <= GOAL_WIDTH / 2 - BALL_RADIUS + margin && crossing.z <= GOAL_HEIGHT - BALL_RADIUS + margin;
 }
 
+/** Whether the ball, left alone, ends in the goal `side` attacks. */
+export function shotGoesIn(m: ArcadeMatch, side: ArcadeActor['side']): boolean { return insideGoal(goalCrossing(m, side)); }
+
 /** Count a confirmed goal or a keeper contact that prevents the free ball from crossing inside the goal. */
 export function recordShotOnTarget(m: ArcadeMatch, keeperContact: boolean): boolean {
   const shot = m.activeShot;

@@ -2,7 +2,7 @@ import type { Player } from '../../models/player.model';
 import type { AttributeKey } from '../../models/enums';
 import type { SignatureRuntime } from '../rpg/signatures';
 import type { StatBlock } from '../rpg/stat-block';
-import type { PlayerActionState, PlayerRuntimeSnapshot, Side } from '../../models/match.model';
+import type { KeeperState, PlayerActionState, PlayerRuntimeSnapshot, Side } from '../../models/match.model';
 
 /** Pitch dimensions in metres. Everything on the pitch is derived from these values. */
 export interface PitchGeometry {
@@ -77,6 +77,8 @@ export interface ArcadeActor {
   animationDistance: number;
   /** How far the body leans into an opponent beside it, -1 (to his left) to 1 (to his right); only during a shoulder duel. */
   lean: number;
+  /** Goalkeepers only: what the body is doing (see `ai/keeper-body.ts`). */
+  keeper?: KeeperState;
   /** Formation slot this player fills (drives positional familiarity). */
   slotPosition?: string;
   /** Effect-pipeline numbers; rebuilt whenever a different player takes the actor. */
@@ -117,8 +119,9 @@ export interface ActiveShot {
   checkedKeeper: boolean;
   releasedTick?: number;
   awaitingOnTarget?: true;
-  /** The keeper's fixed form for this shot (0-1), drawn the first time he is in range. */
+  /** How well the keeper reads this shot and how sure his hands are (0-1, 0.5 is as usual), drawn once as it leaves the foot. */
   keeperQuality?: number;
+  keeperHands?: number;
   /** The last body that changed its course, and whether it was on target before that. */
   deflectedBy?: string;
   wasOnTarget?: boolean;

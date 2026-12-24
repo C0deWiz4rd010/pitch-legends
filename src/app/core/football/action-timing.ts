@@ -8,7 +8,7 @@ export const ACTION_DURATION_TICKS: Partial<Record<PlayerActionState, number>> =
   'step-over': 24, roulette: 30, nutmeg: 18, 'flick-up': 20,
   'standing-tackle': 20, slide: 38, stumble: 28, fall: 66,
   'keeper-catch': 42, 'keeper-parry': 40, 'keeper-dive': 66,
-  'keeper-throw': 27, 'keeper-kick': 29, 'subbed-on': 24, injured: 150,
+  'keeper-throw': 27, 'keeper-roll': 27, 'keeper-kick': 29, 'subbed-on': 24, injured: 150,
   'keeper-punch': 34, 'keeper-smother': 40, volley: 30, 'side-volley': 36, 'bicycle-kick': 44, 'flying-header': 36, 'wall-jump': 24, 'fake-shot': 22,
 };
 

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { RouterLink, type UrlTree } from '@angular/router';
 import { AudioService } from '../../../core/services/audio.service';
+import { HudPrefsService } from '../../../core/services/hud-prefs.service';
 import { I18nService } from '../../../core/services/i18n.service';
 import { Mentality, PressingIntensity, Width } from '../../../models/enums';
 import { MatchConfig, MatchEvent } from '../../../models/match.model';
@@ -89,6 +90,12 @@ export class MatchPauseMenuComponent implements OnInit {
     { key: 'receivers', de: 'Ruhig', en: 'Calm', hintDe: 'Wechselt, wenn dein Team den Ball bekommt oder dein Mann klar überlaufen ist', hintEn: 'Switches when your team gets the ball or your man is clearly beaten' },
     { key: 'assisted', de: 'Automatisch', en: 'Automatic', hintDe: 'Wechselt früher und auch bei freien Bällen zu dem, der zuerst dort ist', hintEn: 'Switches earlier, and at loose balls to whoever gets there first' },
     { key: 'manual', de: 'Von Hand', en: 'Manual', hintDe: 'Wechselt nur auf Tastendruck', hintEn: 'Switches only when you press the key' },
+  ];
+
+  protected readonly hud = inject(HudPrefsService);
+  protected readonly keeperWays: readonly { byHand: boolean; de: string; en: string; hintDe: string; hintEn: string }[] = [
+    { byHand: false, de: 'Automatisch', en: 'Automatic', hintDe: 'Er hält von allein; beim Elfmeter gibst du mit der Richtung die Ecke vor', hintEn: 'He keeps goal on his own; at a penalty your direction picks the corner' },
+    { byHand: true, de: 'Von Hand', en: 'By hand', hintDe: 'Du übernimmst ihn, wenn ein Gegner allein vor dem Tor steht, und springst selbst', hintEn: 'You take him over when an opponent is alone in front of goal, and dive yourself' },
   ];
 
   constructor() {

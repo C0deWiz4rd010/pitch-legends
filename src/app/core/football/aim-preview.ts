@@ -1,8 +1,9 @@
 import { BALL_RADIUS, ballAtX, integrateBall } from './ball-physics';
 import { CURL_DEADZONE, choosePass, crossLaunch, overrun, passKind, passLaunch } from './actions/pass';
 import { shotFor } from './actions/kick';
+import { holdsBall } from './actions/release';
 import { shotLaunch, shotPlan } from './actions/shot';
-import { ArcadeActor, FIELD_WIDTH, GOAL_HEIGHT, GOAL_WIDTH, MATCH_TICK } from './match-types';
+import { ArcadeActor, FIELD_WIDTH, GOAL_HEIGHT, GOAL_WIDTH, MATCH_TICK, len2 } from './match-types';
 import { MATCH_TUNING as T } from './tuning';
 import { HK } from '../rpg/effects';
 import type { ArcadeMatch } from '../services/arcade-match';
@@ -61,8 +62,9 @@ export function passPreview(m: ArcadeMatch): PassPreview | null {
   let over = 0;
   if (shown.charging) {
     const waiting = m.football.queuedAction, power = waiting?.targetId === shown.id && !m.actionHeld[shown.kind] ? waiting.power : m.charge(m.actionHeld[shown.kind], 0.8);
-    const { cross, through, lob, sharp, plan } = choosePass(m, passer, shown.kind, power, shown.aimX, shown.aimY, shown.sharp, shown.chip);
-    if (!cross && plan) over = overrun(m, passer, passKind(through, lob, sharp), plan.length, power);
+    const { cross, through, lob, sharp, plan, release } = choosePass(m, passer, shown.kind, power, shown.aimX, shown.aimY, shown.sharp, shown.chip);
+    if (release) over = release.over;
+    else if (!cross && plan) over = overrun(m, passer, passKind(through, lob, sharp), plan.length, power);
   }
   return { actor, charging: shown.charging, over };
 }
@@ -101,20 +103,27 @@ export function shotCone(m: ArcadeMatch): ShotCone | null {
  * and never writes it or draws a random number, so showing it cannot change the match.
  */
 export function aimPreview(m: ArcadeMatch): FlightPath | null {
-  if (m.actionHeld.lob <= 0) return null;
-  const actor = aimingActor(m);
+  const actor = aimingActor(m), hands = !!actor && holdsBall(m, actor), held = m.actionHeld;
+  if (held.lob <= 0 && !(hands && (held.pass > 0 || held.through > 0))) return null;
   if (!actor || m.ball.ownerId !== actor.player.id) return null;
   const input = m.previousInput;
   const direction = m.currentAttackDirection;
   const aimX = (Math.abs(input.aimX) + Math.abs(input.aimY) > 0.1 ? input.aimX : 1) * direction;
   const aimY = input.aimY;
   // With the through button held as well it becomes a lofted through ball.
-  const button = m.actionHeld.through > 0 ? 'through' : 'lob';
+  const button = held.through > 0 ? 'through' : held.lob > 0 ? 'lob' : 'pass';
   const power = m.charge(m.actionHeld[button], 0.8);
   const curl = Math.abs(input.curl) > CURL_DEADZONE ? Math.max(-1, Math.min(1, input.curl)) * direction : 0;
   let dx: number, dy: number, length: number, speed: number, vz: number, spin: number, topspin: number;
-  const { cross, through, target, plan } = choosePass(m, actor, button, power, aimX, aimY, false, true);
-  if (cross && target) {
+  const { cross, through, target, plan, release } = choosePass(m, actor, button, power, aimX, aimY, false, true);
+  let from = { x: m.ball.x, y: m.ball.y, z: m.ball.z };
+  if (release) {
+    // He turns to his man first: the ball leaves in front of him, at the height of the hand or the boot.
+    ({ dx, dy, length, speed, vz } = release);
+    from = { x: actor.x + dx / length * 0.35, y: actor.y + dy / length * 0.35, z: release.height };
+    spin = 0;
+    topspin = release.kind === 'punt' ? -1 : 0;
+  } else if (cross && target) {
     ({ dx, dy, length, speed, vz } = crossLaunch(m.ball, target, through, power));
     const inward = Math.sign(m.attackDirection(actor.side) * (m.pitch.width / 2 - actor.y)) || 1;
     spin = m.hook(actor, HK.curve, 3 * (curl || inward));
@@ -125,7 +134,7 @@ export function aimPreview(m: ArcadeMatch): FlightPath | null {
     spin = curl * T.pass.curlLob;
     topspin = -2;
   }
-  scratch.x = m.ball.x; scratch.y = m.ball.y; scratch.z = Math.max(BALL_RADIUS, m.ball.z);
+  scratch.x = from.x; scratch.y = from.y; scratch.z = Math.max(BALL_RADIUS, from.z);
   scratch.vx = dx / length * speed; scratch.vy = dy / length * speed; scratch.vz = vz;
   scratch.spin = spin; scratch.topspin = topspin;
   const wet = m.config.weather !== 'clear';
@@ -133,7 +142,9 @@ export function aimPreview(m: ArcadeMatch): FlightPath | null {
   const points = path.points;
   points[0] = scratch.x; points[1] = scratch.y; points[2] = scratch.z; count = 1;
   for (let tick = 1; count < MAX_POINTS && !landed; tick++) {
-    landed = flyTick(wet) && tick > 6;
+    const touched = flyTick(wet) && tick > 6;
+    // Rolled out it is on the grass all the way: the line ends where it is meant to go.
+    landed = release?.kind === 'roll' ? len2(scratch.x - from.x, scratch.y - from.y) >= length || len2(scratch.vx, scratch.vy) < 1 : touched;
     if (tick % TICKS_PER_POINT === 0 || landed) {
       points[count * 3] = scratch.x; points[count * 3 + 1] = scratch.y; points[count * 3 + 2] = scratch.z;
       count++;

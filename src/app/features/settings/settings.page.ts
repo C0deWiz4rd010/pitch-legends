@@ -9,6 +9,7 @@ import { I18nService } from '../../core/services/i18n.service';
 import { RpgService } from '../../core/services/rpg.service';
 import { AudioService } from '../../core/services/audio.service';
 import { GraphicsPrefsService } from '../../core/services/graphics-prefs.service';
+import { HudPrefsService } from '../../core/services/hud-prefs.service';
 import { FrameCap, GraphicsQualityPref } from '../../core/graphics-prefs';
 import { APP_VERSION } from '../../core/version';
 import { HudSettingsComponent } from '../../shared/components/hud-settings.component';
@@ -29,6 +30,7 @@ export class SettingsPage {
   private readonly rpg = inject(RpgService);
   protected readonly audio = inject(AudioService);
   protected readonly graphics = inject(GraphicsPrefsService);
+  protected readonly hud = inject(HudPrefsService);
 
   protected readonly message = signal('');
   protected readonly confirmNew = signal(false);

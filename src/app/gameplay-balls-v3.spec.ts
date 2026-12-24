@@ -74,28 +74,24 @@ describe('Phase 2 – goalkeeper', () => {
     const { match, placed } = stage([{ side: 'away', index: 0, x: 40, y: 34 }]);
     const keeper = keeperOf(match, 'home');
     Object.assign(keeper, { active: true, x: 1.5, y: 34, vx: 0, vy: 0, decisionCooldown: 100 });
-    Object.assign(match.ball, { ownerId: null, x: 2.5, y: 35.2, z: 2.0, vx: -14, vy: 0, vz: 0, controlledTouch: 1, lastTouch: 'away', lastTouchPlayerId: placed[0].player.id });
+    Object.assign(match.ball, { ownerId: null, x: 2, y: 34.9, z: 2.0, vx: -26, vy: 0, vz: 0, controlledTouch: 1, lastTouch: 'away', lastTouchPlayerId: placed[0].player.id });
     internals(match)['activeShot'] = { shooterId: placed[0].player.id, side: 'away', xG: 0.3, targetY: 34, checkedKeeper: false, keeperQuality: 0.9 };
-    // The first roll is the catch at full stretch (missed here), the second the tip over the bar.
-    let rolls = 0;
-    internals(match)['rng'].bool = () => rolls++ > 0;
     internals(match)['handlePostsAndKeeper']();
-    // Not held, so it is tipped: up and back over the goal line.
+    // Too hard to hold, so it is tipped: up and back over the goal line.
     expect(match.ball.vz).toBeGreaterThan(4);
     expect(match.ball.vx).toBeLessThan(0);
   });
 
   it('lets a human keeper choose the corner of a penalty with the stick', () => {
-    const { match } = stage([{ side: 'away', index: 0, x: 80, y: 34 }], 'human');
-    const keeper = keeperOf(match, 'home');
-    Object.assign(keeper, { active: true, x: 1, y: 34 });
-    internals(match)['previousInput'] = command({ moveY: -1 });
-    internals(match)['keeperGuessesPenalty']('away');
-    expect(keeper.action).toBe('keeper-dive');
-    expect(keeper.actionTarget!.y).toBeLessThan(34);
-    internals(match)['previousInput'] = command({ moveY: 1 });
-    internals(match)['keeperGuessesPenalty']('away');
-    expect(keeper.actionTarget!.y).toBeGreaterThan(34);
+    for (const moveY of [-1, 1]) {
+      const { match } = stage([{ side: 'away', index: 0, x: 80, y: 34 }], 'human');
+      const keeper = keeperOf(match, 'home');
+      Object.assign(keeper, { active: true, x: 1, y: 34 });
+      internals(match)['previousInput'] = command({ moveY });
+      internals(match)['keeperGuessesPenalty']('away');
+      expect(keeper.action).toBe('keeper-dive');
+      expect(Math.sign(keeper.actionTarget!.y - 34)).toBe(moveY);
+    }
   });
 });
 

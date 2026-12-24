@@ -5,6 +5,7 @@ import { ACTION_DURATION_TICKS, actionIsPlaying, isDown } from './action-timing'
 import { integrateBall } from './ball-physics';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, MATCH_TICK, PITCH, distance, len2 } from './match-types';
 import { ARCADE_MATCH_TUNING, MATCH_TUNING as T } from './tuning';
+import { keeperIsAlone } from './ai/keeper';
 
 /**
  * Who gets to the ball first, and whom the switch button takes. Everything but `handleSelection` only looks at the match: no dice, nothing
@@ -103,6 +104,35 @@ export function keeperIsTheMan(m: ArcadeMatch, keeper: ArcadeActor): boolean {
   return m.actors.every((actor) => !actor.active || actor.side !== keeper.side || actor === keeper || isBusy(m, actor) || reachTime(m, actor) > own + T.switching.keeperLead);
 }
 
+/** Whether the carrier is through: he runs at the goal, and no defender can be in his way before he is in the area. `slack` is how much too late that may be (s). */
+function isThrough(m: ArcadeMatch, keeper: ArcadeActor, carrier: ArcadeActor | undefined, slack: number): boolean {
+  if (!carrier || carrier.side === keeper.side) return false;
+  const direction = m.attackDirection(keeper.side), depth = direction > 0 ? carrier.x : FIELD_LENGTH - carrier.x, area = PITCH.penaltyDepth;
+  if (depth <= area || depth > T.switching.throughDepth * FIELD_LENGTH / 105 || carrier.vx * direction > -T.switching.throughPace) return false;
+  const share = (depth - area) / depth, x = carrier.x - direction * (depth - area), y = carrier.y + (FIELD_WIDTH / 2 - carrier.y) * share;
+  const seconds = len2(x - carrier.x, y - carrier.y) / Math.max(1, m.maxSpeed(carrier, true));
+  return m.actors.every((actor) => !actor.active || actor.side !== keeper.side || actor === keeper || readyIn(m, actor) + runTime(m, actor, x, y) > seconds - slack);
+}
+
+/** Whoever keeps goal by hand is called for when an attacker is through or alone in front of it, and stays until shot and danger are over. */
+function calledToGoal(m: ArcadeMatch, keeper: ArcadeActor): boolean {
+  if (m.config.keeperControl !== 'manual' || keeper.player.positionGroup !== 'GK' || keeper.side !== m.controlledSide) return false;
+  const call = m.football.goalCall, owner = m.owner(), stays = keeper.player.id === m.selectedPlayerId;
+  if (call?.refused !== undefined && m.tick - call.refused < T.switching.defendHoldTicks) return false;
+  if (stays && (m.activeShot && m.activeShot.side !== keeper.side || keeper.keeper?.dive || keeper.keeper?.phase === 'contact')) return true;
+  // Nobody has the use of a keeper for the blink of an eye.
+  if (stays && call && owner?.side !== keeper.side && m.tick - call.tick < T.switching.callTicks) return true;
+  // Once the call has begun it does not end because a defender gains half a step.
+  const begun = stays || m.football.switchCandidate?.id === keeper.player.id;
+  return keeperIsAlone(m, keeper, owner, m.attackDirection(keeper.side)) || isThrough(m, keeper, owner, begun ? T.switching.throughSlack : 0);
+}
+
+/** The keeper of the player while he is about to be handed over: he already wears the mark of the next man, and the keys already say what they do in goal. */
+export function keeperIsNext(m: ArcadeMatch): ArcadeActor | undefined {
+  const id = m.football.switchCandidate?.id;
+  return m.config.keeperControl === 'manual' && id && id !== m.selectedPlayerId ? m.actors.find((actor) => actor.player.id === id && actor.player.positionGroup === 'GK') : undefined;
+}
+
 export interface SwitchWish {
   /** Direction on the pitch the player points in; zero without one. */
   x: number;
@@ -120,7 +150,7 @@ export function switchOrder(m: ArcadeMatch, wish: SwitchWish): ArcadeActor[] {
   const options: { actor: ArcadeActor; score: number }[] = [];
   for (const actor of m.actors) {
     if (!actor.active || actor.side !== m.controlledSide || actor === selected || seen.includes(actor.player.id) || isBusy(m, actor)) continue;
-    if (actor.player.positionGroup === 'GK' && !keeperIsTheMan(m, actor)) continue;
+    if (actor.player.positionGroup === 'GK' && !keeperIsTheMan(m, actor) && !calledToGoal(m, actor)) continue;
     const gap = selected ? distance(actor, selected) : 0;
     const alignment = selected && length > 0.25 && gap > 0.5 ? ((actor.x - selected.x) * wish.x + (actor.y - selected.y) * wish.y) / (gap * length) : 0;
     if (wish.pointed) {
@@ -165,7 +195,7 @@ function afterAutomatic(m: ArcadeMatch): ArcadeActor | 'confirms' | undefined {
   const auto = m.football.autoSwitch;
   if (!auto || m.tick - auto.tick > T.switching.confirmTicks) return undefined;
   if (auto.marked === m.selectedPlayerId || m.ball.ownerId === m.selectedPlayerId) return 'confirms';
-  return m.actors.find((actor) => actor.player.id === auto.marked && actor.active && !isBusy(m, actor) && (actor.player.positionGroup !== 'GK' || keeperIsTheMan(m, actor)));
+  return m.actors.find((actor) => actor.player.id === auto.marked && actor.active && !isBusy(m, actor) && (actor.player.positionGroup !== 'GK' || keeperIsTheMan(m, actor) || calledToGoal(m, actor)));
 }
 
 /** The automatic and the button, once per tick. */
@@ -221,7 +251,8 @@ function mark(m: ArcadeMatch, wish: SwitchWish): void {
     rivals[slot] = null;
     return best;
   };
-  const first = order.length && meant && meant !== 'confirms' ? meant.player.id : settle(0, null), second = settle(1, first);
+  const next = keeperIsNext(m);
+  const first = order.length && meant && meant !== 'confirms' ? meant.player.id : next && order.includes(next) ? next.player.id : settle(0, null), second = settle(1, first);
   m.football.switchMarks = { first, second, from: m.selectedPlayerId, tick: m.tick, x: wish.x, y: wish.y, rivals };
 }
 
@@ -232,6 +263,9 @@ function sameWish(marks: { x: number; y: number }, wish: SwitchWish): boolean {
 }
 
 function choose(m: ArcadeMatch, actor: ArcadeActor): void {
+  // Switching away from his keeper he does not want him back for this attack.
+  const keeper = m.actors.find((other) => other.player.id === m.selectedPlayerId && other.player.positionGroup === 'GK');
+  if (m.football.goalCall) m.football.goalCall = keeper ? { ...m.football.goalCall, refused: m.tick } : null;
   m.selectedPlayerId = actor.player.id;
   holdChoice(m);
 }
@@ -246,10 +280,15 @@ function holdChoice(m: ArcadeMatch): void {
 
 function automatic(m: ArcadeMatch, input: MatchCommand): void {
   const policy = m.config.autoSwitch ?? 'receivers';
-  const candidate = policy === 'manual' || m.tick < m.football.selectionUntilTick ? undefined : automaticChoice(m, input, policy === 'assisted');
+  // Keeping goal by hand is a choice of its own: he is handed over whatever the switching does otherwise, and given back afterwards.
+  const toGoal = goalChoice(m, input), ready = m.tick >= m.football.selectionUntilTick;
+  const candidate = toGoal ?? (!ready || policy === 'manual' && !comesFromGoal(m) ? undefined : automaticChoice(m, input, policy === 'assisted'));
   if (!candidate || candidate.player.id === m.selectedPlayerId) { m.football.switchCandidate = null; return; }
   if (m.football.switchCandidate?.id !== candidate.player.id) m.football.switchCandidate = { id: candidate.player.id, sinceTick: m.tick };
-  if (m.tick - m.football.switchCandidate.sinceTick < T.switching.settleTicks) return;
+  // With an attacker still on his way there is time to see it coming.
+  const wait = toGoal && !keeperIsAlone(m, toGoal, m.owner(), m.attackDirection(toGoal.side)) ? T.switching.callNotice : T.switching.settleTicks;
+  if (m.tick - m.football.switchCandidate.sinceTick < wait) return;
+  if (toGoal) m.football.goalCall = { tick: m.tick };
   const shown = m.football.switchMarks, marked = shown && shown.tick === m.tick - 1 ? shown.first : null;
   m.selectedPlayerId = candidate.player.id;
   m.football.selectionUntilTick = m.tick + T.switching.autoHoldTicks;
@@ -258,12 +297,33 @@ function automatic(m: ArcadeMatch, input: MatchCommand): void {
   m.football.switchCycle = null;
 }
 
+/** The keeper, when an attacker is through and the player keeps goal himself; not out of a tackle, and not against a choice he has just made. */
+function goalChoice(m: ArcadeMatch, input: MatchCommand): ArcadeActor | undefined {
+  if (m.config.keeperControl !== 'manual' || m.config.controllerMode !== 'human') return undefined;
+  const selected = m.selectedPlayerId, keeper = m.actors.find((actor) => actor.active && actor.side === m.controlledSide && actor.player.positionGroup === 'GK');
+  if (!keeper || keeper.player.id === selected || m.tick - (m.football.manualTick ?? -100_000) < T.switching.callAfterChoice
+    || input.jockey && closeToCarrier(m) || m.football.pendingTackles?.some((tackle) => tackle.actorId === selected)) return undefined;
+  return calledToGoal(m, keeper) ? keeper : undefined;
+}
+
+/** Holding the jockey button near the carrier he is still in the duel. */
+function closeToCarrier(m: ArcadeMatch): boolean {
+  const owner = m.owner(), selected = m.actors.find((actor) => actor.player.id === m.selectedPlayerId);
+  return !!owner && !!selected && distance(owner, selected) < T.switching.duelRange;
+}
+
+/** He has been put in goal and has not switched since. */
+function comesFromGoal(m: ArcadeMatch): boolean {
+  const call = m.football.goalCall;
+  return !!call && call.refused === undefined && m.actors.some((actor) => actor.player.id === m.selectedPlayerId && actor.player.positionGroup === 'GK');
+}
+
 function automaticChoice(m: ArcadeMatch, input: MatchCommand, eager: boolean): ArcadeActor | undefined {
   const owner = m.owner();
   if (owner?.side === m.controlledSide) return owner.player.positionGroup === 'GK' ? undefined : owner;
   const selected = m.actors.find((actor) => actor.player.id === m.selectedPlayerId)!;
   // The keeper dives better on his own: he goes back to the computer when a shot comes or the danger has left his area.
-  if (selected.player.positionGroup === 'GK') return keeperIsTheMan(m, selected) ? undefined : bestControlledActor(m);
+  if (selected.player.positionGroup === 'GK') return keeperIsTheMan(m, selected) || calledToGoal(m, selected) ? undefined : bestControlledActor(m);
   if (!owner && !eager) return undefined;
   // A man picked by hand, containing his opponent or in the middle of a tackle is left alone.
   if (m.tick - (m.football.manualTick ?? -100_000) < T.switching.defendHoldTicks || input.jockey || m.football.pendingTackles?.some((tackle) => tackle.actorId === selected.player.id)) return undefined;

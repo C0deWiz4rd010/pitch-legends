@@ -63,7 +63,7 @@ const MOVES: Move[] = [
   { value: 'keeper-ready', de: 'Grundstellung', en: 'Set position', group: 'keeper' }, { value: 'keeper-catch', de: 'Fangen', en: 'Catch', group: 'keeper' },
   { value: 'keeper-dive', de: 'Hechten', en: 'Dive', group: 'keeper' }, { value: 'keeper-parry', de: 'Abwehren', en: 'Parry', group: 'keeper' },
   { value: 'keeper-punch', de: 'Fausten', en: 'Punch', group: 'keeper' }, { value: 'keeper-smother', de: 'Abtauchen', en: 'Smother', group: 'keeper' },
-  { value: 'keeper-throw', de: 'Abwerfen', en: 'Throw', group: 'keeper' },
+  { value: 'keeper-throw', de: 'Abwerfen', en: 'Throw', group: 'keeper' }, { value: 'keeper-roll', de: 'Abrollen', en: 'Roll out', group: 'keeper' },
 ];
 
 const SPEEDS: { value: number; de: string; en: string }[] = [

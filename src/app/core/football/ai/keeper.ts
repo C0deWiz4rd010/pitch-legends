@@ -1,123 +1,169 @@
 import { MatchCommand, Side } from '../../../models/match.model';
 import { playerName } from '../../ratings';
-import { clamp } from '../../util';
-import { actionIsPlaying } from '../action-timing';
-import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, PITCH, distance, len2 } from '../match-types';
+import { clamp, square } from '../../util';
+import { ACTION_DURATION_TICKS } from '../action-timing';
+import { ArcadeActor, ArcadeBall, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, PITCH, distance, len2 } from '../match-types';
+import { type KeeperIntent, keeperPositionIntent } from '../keeper-ai';
 import { closestOpponentDistance } from '../pitch-analysis';
-import { HK } from '../../rpg/effects';
 import { MATCH_TUNING as T } from '../tuning';
-import { looseRebound, recordShotOnTarget } from '../actions/shot';
+import { looseRebound, recordShotOnTarget, shotGoesIn } from '../actions/shot';
+import { gaveItAway, releaseKind, scheduleRelease } from '../actions/release';
+import { handsReach, keeperHandling, keeperTouched, launchDive, penaltyByHand, waitsAtPenalty } from './keeper-body';
 import { chargeForPass } from '../actions/pass';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
+/** Where the ball meets his hands. `tight` is how far out on his reach it passes him (0 at the body, 1 at the last finger). */
+interface HandContact { speed: number; tight: number; height: number }
+
+/**
+ * Hands at the ball. Whether he gets there, holds it, pushes it away or only brushes it follows from where both are at this moment, how hard
+ * it comes and how he stands. Two values drawn as the shot left the foot say how well he read it and how sure his hands are this time.
+ */
 export function handlePostsAndKeeper(m: ArcadeMatch): void {
-  if (m.ball.ownerId || m.ball.z > T.keeper.claimHeight) return;
-  // Hands only with the ball inside the own penalty area; a dive extends the reach, coming for a cross the height.
-  const keeper = m.actors.find(actor => actor.active && actor.player.positionGroup === 'GK'
-    && m.ball.z <= (actor.action === 'keeper-rush' ? T.keeper.claimHeight : T.keeper.handHeight)
-    && m.inOwnPenaltyArea(actor) && m.ballInPenaltyAreaOf(actor.side)
-    && distance(actor, m.ball) < m.keeperReach(actor));
-  if (!keeper || (m.ball.lastTouchPlayerId === keeper.player.id && m.ball.controlledTouch < 0.35)) return;
+  const ball = m.ball;
+  if (ball.ownerId || ball.z > T.keeper.claimHeight) return;
+  // Hands only with the ball inside the own penalty area; coming for a cross he gets higher.
+  let keeper: ArcadeActor | undefined, reach = 0;
+  for (const actor of m.actors) {
+    if (!actor.active || actor.player.positionGroup !== 'GK' || ball.z > (actor.action === 'keeper-rush' ? T.keeper.claimHeight : T.keeper.handHeight)
+      || Math.abs(actor.x - ball.x) > 2.6 || Math.abs(actor.y - ball.y) > 2.6 || !m.inOwnPenaltyArea(actor) || !m.ballInPenaltyAreaOf(actor.side)) continue;
+    reach = handsReach(m, actor, ball.z, ball.x - actor.x, ball.y - actor.y);
+    if (distance(actor, ball) < reach) { keeper = actor; break; }
+  }
+  if (!keeper || (ball.lastTouchPlayerId === keeper.player.id && ball.controlledTouch < 0.35) || gaveItAway(m, keeper)) return;
   // Back-pass rule: a deliberate pass from a team-mate may not be handled.
-  if (!m.activeShot && m.lastPasser?.side === keeper.side && m.lastPasser.id === m.ball.lastTouchPlayerId
+  if (!m.activeShot && m.lastPasser?.side === keeper.side && m.lastPasser.id === ball.lastTouchPlayerId
     && m.lastPasser.id !== keeper.player.id) return;
   const shot = m.activeShot;
   if (shot?.checkedKeeper) return;
-  const reaction = m.hook(keeper, HK.keeperReaction, m.stat(keeper,'goalkeeping') / 100);
-  const speed = len2(m.ball.vx, m.ball.vy);
-  const reachDistance = distance(keeper, m.ball);
-  // Each shot meets the keeper in one fixed form (read, jump, hands). Every sub-step the ball is measured against what he can
-  // really reach with that form, so a ball that passes close always meets a hand and one that is too far never does.
-  let form = 0.5;
-  if (shot) form = shot.keeperQuality ??= m.rng.next();
-  const keeperLevel = m.aiLevel(keeper.side);
-  const levelSkill = keeperLevel === 'hard' ? 0.04 : keeperLevel === 'easy' ? -0.05 : 0;
-  const reacted = shot?.releasedTick === undefined || m.tick - shot.releasedTick >= 8;
-  const effectiveReach = m.keeperReach(keeper) * clamp(T.keeper.reachBase + levelSkill + reaction * 0.3 + form * 0.3 - speed * 0.004, 0.45, 1)
-    * (reacted ? 1 : 0.8);
-  if (reachDistance > 0.4 && reachDistance > effectiveReach) return;
-  if (!m.legalRestartTouch(keeper)) return;
+  const contact = handContact(ball, keeper, reach);
+  if (!contact || !m.legalRestartTouch(keeper)) return;
+  const { speed, tight, height } = contact, wet = m.config.weather !== 'clear', handling = keeperHandling(m, keeper);
   if (shot) shot.checkedKeeper = true;
-  const difficulty = speed / 95 + Math.max(0, m.ball.z - 1.2) * 0.1;
   // One on one: the shooter is close and the ball low, so the keeper smothers it at the feet; a crowded box asks for a punch.
   const shooter = shot ? m.actors.find((candidate) => candidate.player.id === shot.shooterId) : undefined;
-  const oneOnOne = !!shot && shot.side !== keeper.side && !!shooter && distance(shooter, keeper) < 7.5 && m.ball.z < 0.7;
-  const crowd = !shot && m.ball.z > 1.3 && m.actors.filter((other) => other.active && other.side !== keeper.side && distance(other, keeper) < 4.2).length >= 2;
-  // Close to the body he holds most balls; at full stretch he still holds the slower ones instead of pushing everything away.
-  const stretch = reachDistance < 1.15 ? 0 : T.keeper.stretchCatchCost;
-  const catchBall = reachDistance < T.keeper.catchReach && m.rng.bool(clamp(0.45 + reaction * 0.5 - difficulty - stretch + (oneOnOne ? 0.06 : 0) - (crowd ? 0.2 : 0), stretch ? 0.03 : 0.15, 0.92));
-  if (shot && shot.side !== keeper.side && recordShotOnTarget(m, true)) {
+  const oneOnOne = !!shot && shot.side !== keeper.side && !!shooter && distance(shooter, keeper) < 7.5 && height < 0.7;
+  const crowd = !shot && height > 1.3 && m.actors.filter((other) => other.active && other.side !== keeper.side && distance(other, keeper) < 4.2).length >= 2;
+  const sure = shot ? shot.keeperHands ??= m.rng.next() : crowd || wet ? m.rng.next() : 0.5;
+  const dive = keeper.keeper?.dive;
+  const holds = T.keeper.holdPace + handling * T.keeper.holdPerSkill - square(tight) * T.keeper.stretchCost - (dive ? T.keeper.diveCost : 0)
+    - Math.max(0, height - 1.4) * T.keeper.highCost - (wet ? T.keeper.wetCost : 0) - (crowd ? T.keeper.crowdCost : 0) + (oneOnOne ? T.keeper.smother : 0)
+    + (sure - 0.5) * 2 * T.keeper.handsSpread;
+  const slips = wet && !crowd && speed > 8 && sure < T.keeper.slip * speed / 25 * (1.7 - handling / 100);
+  const caught = !slips && tight < firmHands(speed) && speed <= holds;
+  const touch = { x: ball.x, y: ball.y, z: ball.z };
+  const saves = !!shot && shot.side !== keeper.side && recordShotOnTarget(m, true);
+  const past = caught ? false : slips ? spill(m, keeper, contact, sure) : crowd ? (punch(m, keeper), false) : push(m, keeper, contact, handling);
+  if (saves && !past) {
     m.stats(keeper.side).saves++;
     m.recordRoleAction(keeper, 'saves');
     m.addFocus(keeper.side, 4);
-    m.ratings[keeper.player.id] = clamp((m.ratings[keeper.player.id] ?? 6.5) + 0.18 + shot.xG * 0.25, 1, 10);
+    m.ratings[keeper.player.id] = clamp((m.ratings[keeper.player.id] ?? 6.5) + 0.18 + shot!.xG * 0.25, 1, 10);
     m.events.push({ minute: m.footballMinute, type: 'save', side: keeper.side, playerId: keeper.player.id, params: { keeper: playerName(keeper.player) } });
   }
-  keeper.contact = { tick: m.tick, x: m.ball.x, y: m.ball.y, z: m.ball.z, kind: 'hand', foot: 'right' };
-  m.ball.lastTouch = keeper.side;
-  m.ball.lastTouchPlayerId = keeper.player.id;
-  m.ball.controlledTouch = 0;
-  m.ball.spin = m.ball.topspin = 0;
-  if (catchBall) {
-    m.ball.ownerId = keeper.player.id;
-    m.ball.vx = m.ball.vy = m.ball.vz = 0;
-    m.setAction(keeper, oneOnOne ? 'keeper-smother' : 'keeper-catch');
+  if (slips) m.events.push({ minute: m.footballMinute, type: 'commentary', side: keeper.side, playerId: keeper.player.id, messageKey: past ? 'match.slipThrough' : 'match.spill', params: { player: playerName(keeper.player) } });
+  keeper.contact = { tick: m.tick, ...touch, kind: 'hand', foot: 'right' };
+  // A ball he could only brush stays the shooter's when it goes in.
+  if (!past) {
+    ball.lastTouch = keeper.side;
+    ball.lastTouchPlayerId = keeper.player.id;
+  }
+  ball.controlledTouch = 0;
+  ball.spin = ball.topspin = 0;
+  if (caught) {
+    ball.ownerId = keeper.player.id;
+    ball.vx = ball.vy = ball.vz = 0;
+    m.setAction(keeper, oneOnOne && !dive ? 'keeper-smother' : 'keeper-catch', true);
     keeper.decisionCooldown = 0.45;
     m.football.keeperHold = { id: keeper.player.id, sinceTick: m.tick };
-  } else {
-    const direction = m.attackDirection(keeper.side);
-    if (crowd) {
-      // Punched clear: high, long and to the side, away from the danger zone.
-      const wide = Math.sign(m.ball.y - FIELD_WIDTH / 2) || 1;
-      m.ball.vx = direction * (8 + m.stat(keeper, 'goalkeeping') * 0.04);
-      m.ball.vy = wide * 3;
-      m.ball.vz = 5.5;
-      m.setAction(keeper, 'keeper-punch');
-    } else if (shot && m.ball.z > 1.7 && m.rng.bool(0.5)) {
-      // A high shot is tipped over the bar, behind the goal line: corner.
-      m.ball.vx = -direction * Math.max(4, Math.abs(m.ball.vx) * 0.3);
-      m.ball.vy = (m.ball.y >= keeper.y ? 1 : -1) * 1.5;
-      m.ball.vz = 4.5;
-    } else {
-      // Parries go wide and away from goal rather than back into the danger zone.
-      const wide = Math.sign(m.ball.y - FIELD_WIDTH / 2) || (m.ball.y >= keeper.y ? 1 : -1);
-      m.ball.vx = direction * Math.max(3, Math.abs(m.ball.vx) * 0.3);
-      m.ball.vy = wide * (4 + speed * 0.24);
-      m.ball.vz = 2.2;
-    }
-    if (!crowd) m.setAction(keeper, oneOnOne ? 'keeper-smother' : keeper.action==='keeper-dive'||distance(keeper, m.ball) > 1.15 ? 'keeper-dive' : 'keeper-parry');
-  }
-  keeper.actionTarget={x:keeper.contact.x,y:keeper.contact.y,z:keeper.contact.z};
-  m.activeShot = null;
+  } else if (crowd) m.setAction(keeper, 'keeper-punch');
+  else if (!dive) m.setAction(keeper, oneOnOne ? 'keeper-smother' : 'keeper-parry', true);
+  keeperTouched(m, keeper, caught, caught ? ACTION_DURATION_TICKS[keeper.action] ?? 0 : 0);
+  if (!dive) keeper.actionTarget = touch;
+  if (!past) m.activeShot = null;
   m.intendedReceiverId = null;
-  if (catchBall) m.football.offsideCandidates = [];
-  else if (shot && !crowd) looseRebound(m, shot.side);
+  if (caught) m.football.offsideCandidates = [];
+  else if (shot && !past && !crowd) looseRebound(m, shot.side);
 }
 
-export function keeperReach(m: ArcadeMatch, keeper: ArcadeActor): number {
-  const base = m.hook(keeper, HK.keeperReach, 1.3 + m.stat(keeper,'goalkeeping') * 0.006);
-  if (keeper.action !== 'keeper-dive' || !actionIsPlaying('keeper-dive', keeper.actionStartedTick, m.tick)) return base;
-  const age = (m.tick - keeper.actionStartedTick) / 60;
-  return base + 0.75 * clamp(age / 0.22, 0, 1) * (age < 0.6 ? 1 : 0.4);
+/** How the ball passes him, seen from his own moving body; null when it is already on its way past. */
+function handContact(ball: ArcadeBall, keeper: ArcadeActor, reach: number): HandContact | null {
+  const dx = ball.x - keeper.x, dy = ball.y - keeper.y, gap = len2(dx, dy), vx = ball.vx - keeper.vx, vy = ball.vy - keeper.vy, pace = len2(vx, vy);
+  const speed = len2(ball.vx, ball.vy);
+  if (pace > 3 && gap > T.keeper.body && dx * vx + dy * vy >= 0) return null;
+  return { speed, tight: clamp((pace > 1 ? Math.min(gap, Math.abs(dx * vy - dy * vx) / pace) : gap) / reach, 0, 1), height: ball.z };
+}
+
+/** Up to this share of his reach his whole hand is behind the ball; a hard one turns the hand of an outstretched arm away. */
+function firmHands(speed: number): number { return T.keeper.fingertips - Math.max(0, speed - T.keeper.hardPace) * T.keeper.hardTips; }
+
+/**
+ * Pushed away. The hands stand at the ball like a wall that gives: the harder it comes, the further it goes, and the further out on his reach
+ * they are, the more it is only turned aside. A good keeper lays it to the side, a poor one back in front of the goal. True when it still goes in.
+ */
+function push(m: ArcadeMatch, keeper: ArcadeActor, { speed, tight, height }: HandContact, handling: number): boolean {
+  const ball = m.ball, away = m.attackDirection(keeper.side), beside = ball.y - keeper.y, k = T.keeper;
+  // Straight at him it goes to the side the ball came from the middle of the goal.
+  const side = Math.sign(Math.abs(beside) > 0.15 ? beside : ball.y - FIELD_WIDTH / 2) || 1;
+  const { vx, vy, vz } = ball;
+  const firm = firmHands(speed);
+  if (tight >= firm) {
+    // Fingertips only take it off its way: round the post, over the bar, or not enough.
+    const turned = (0.7 + handling / 250) * (1 - (tight - firm) / (1 - firm) * 0.45);
+    ball.vx = vx * k.tipKeep;
+    ball.vy = vy * k.tipKeep + side * k.tipPush * turned;
+    ball.vz = height > 1.6 ? Math.max(vz, k.tipLift * turned) : Math.max(vz, 0.8);
+    return goesIn(m, keeper.side);
+  }
+  if (height > 1.75) {
+    // A high one goes over the bar while he can still get it there.
+    ball.vx = vx * 0.45; ball.vy = vy * 0.4 + side; ball.vz = k.tipLift;
+    if (!goesIn(m, keeper.side)) return false;
+  }
+  const angle = clamp(k.parryAngle + k.parrySkill * handling / 100 + k.parryStretch * tight, 0, 84) * Math.PI / 180;
+  const pace = k.parryPace + speed * k.parryShare;
+  ball.vx = away * Math.cos(angle) * pace;
+  ball.vy = side * Math.sin(angle) * pace;
+  ball.vz = height > 1 ? 1.2 : 1 + speed * 0.05;
+  return false;
+}
+
+function goesIn(m: ArcadeMatch, side: Side): boolean { return shotGoesIn(m, m.opposite(side)); }
+
+/** Punched clear: high, long and to the side, away from the danger zone. */
+function punch(m: ArcadeMatch, keeper: ArcadeActor): void {
+  const ball = m.ball;
+  ball.vx = m.attackDirection(keeper.side) * (8 + m.stat(keeper, 'goalkeeping') * 0.04);
+  ball.vy = (Math.sign(ball.y - FIELD_WIDTH / 2) || 1) * 3;
+  ball.vz = 5.5;
+}
+
+/** Wet leather: it drops in front of him, or, hard and right at him, slides through his hands. True when it is still on its way into the goal. */
+function spill(m: ArcadeMatch, keeper: ArcadeActor, { speed, tight }: HandContact, sure: number): boolean {
+  const ball = m.ball, through = speed > 17 && tight < 0.6 && sure < T.keeper.slip * 0.6;
+  ball.vz = through ? Math.min(ball.vz, 0.5) : 1.4;
+  if (through) { ball.vx *= 0.5; ball.vy *= 0.5; return goesIn(m, keeper.side); }
+  ball.vx = m.attackDirection(keeper.side) * (1.5 + speed * 0.1);
+  ball.vy = ball.vy * 0.1 + (Math.sign(ball.y - keeper.y) || 1) * 0.8;
+  return false;
 }
 
 /** The keeper commits to a side (or stays central) as the penalty is struck. */
 export function keeperGuessesPenalty(m: ArcadeMatch, shootingSide: Side): void {
   const keeper = m.actors.find(actor => actor.active && actor.side !== shootingSide && actor.player.positionGroup === 'GK');
-  if (!keeper) return;
-  let guessY: number;
-  if (m.config.controllerMode === 'human' && keeper.side === m.controlledSide) {
-    // The defending player picks the corner with the stick (up or down the screen); a neutral stick stays in the middle.
-    const stick = m.previousInput.moveY;
-    if (Math.abs(stick) < 0.35) return;
-    guessY = FIELD_WIDTH / 2 + Math.sign(stick) * 2.4;
-  } else {
+  // He may be on his way already: whoever keeps goal by hand has chosen the moment too.
+  if (!keeper || keeper.keeper?.dive || penaltyByHand(m, shootingSide)) return;
+  // The defending player picks the corner with the stick (up or down the screen); with a neutral stick he guesses for himself like every other.
+  const stick = m.config.controllerMode === 'human' && keeper.side === m.controlledSide ? m.previousInput.moveY : 0;
+  let side = 0;
+  if (Math.abs(stick) >= 0.35) side = Math.sign(stick);
+  else {
     const roll = m.rng.next();
-    if (roll < 0.2) return;
-    guessY = FIELD_WIDTH / 2 + (roll < 0.6 ? -1 : 1) * 2.4;
+    if (roll >= 0.2) side = roll < 0.6 ? -1 : 1;
   }
-  m.setAction(keeper, 'keeper-dive');
-  keeper.actionTarget = { x: keeper.x, y: guessY, z: 0.7 };
+  if (!side && m.activeShot) waitsAtPenalty(m, keeper, m.activeShot);
+  // Going with the strike instead of reading it, he does not always get his whole weight behind it.
+  if (side) launchDive(m, keeper, { x: keeper.x, y: FIELD_WIDTH / 2 + side * T.keeper.penaltyCorner * GOAL_WIDTH / 7.32, z: 0.7 }, 0.42, false, m.rng.float(T.keeper.penaltyPush, 1));
 }
 
 const CLAIM_TICKS = [6, 12, 18, 24, 30, 36, 42, 48, 54, 60] as const;
@@ -149,6 +195,12 @@ export function keeperClaimTarget(m: ArcadeMatch, keeper: ArcadeActor, direction
   return null;
 }
 
+/** Where he belongs for the ball as it is now. */
+export function keeperPlace(m: ArcadeMatch, keeper: ArcadeActor): KeeperIntent {
+  const direction = m.attackDirection(keeper.side), owner = m.owner();
+  return keeperPositionIntent(keeper, m.ball, !!owner, direction, keeperIsAlone(m, keeper, owner, direction), m.config.weather !== 'clear');
+}
+
 /** Alone against the carrier: nobody of his own between the ball and the goal. */
 export function keeperIsAlone(m: ArcadeMatch, keeper: ArcadeActor, owner: ArcadeActor | undefined, direction: 1 | -1): boolean {
   if (!owner || owner.side === keeper.side) return false;
@@ -167,6 +219,8 @@ export function keeperIsAlone(m: ArcadeMatch, keeper: ArcadeActor, owner: Arcade
  * runner up the pitch, everybody else throws to a free team-mate nearby; only when nothing opens up does he kick long.
  */
 export function keeperDistribute(m: ArcadeMatch, keeper: ArcadeActor, direction: 1 | -1, pressureDistance: number): void {
+  // The ball is on its way out already.
+  if (m.football.pendingKick?.actorId === keeper.player.id) return;
   let hold = m.football.keeperHold;
   if (!hold || hold.id !== keeper.player.id) hold = m.football.keeperHold = { id: keeper.player.id, sinceTick: m.tick };
   // Distances were tuned on the full pitch and shrink with the five-a-side cage.
@@ -198,9 +252,22 @@ export function keeperDistribute(m: ArcadeMatch, keeper: ArcadeActor, direction:
   else if (pressured || expired) {
     const target = runner ?? furthest;
     if (target) release(m, keeper, target);
-    else { m.pass(keeper, false, true, 0.85, direction, 0); m.setAction(keeper, 'keeper-kick'); }
-  } else return;
-  m.football.keeperHold = null;
+    else scheduleRelease(m, keeper, 'lob', 0.8, direction, 0, 'punt');
+  }
+}
+
+/** A goal kick of a side that plays long balls: far up the pitch to the freest man there. The others play it short. */
+export function longGoalKick(m: ArcadeMatch, taker: ArcadeActor, direction: 1 | -1): ArcadeActor | undefined {
+  const scale = FIELD_LENGTH / 105;
+  if (m.teamOf(taker.side).tactics.buildUp !== 'long-ball') return undefined;
+  let target: ArcadeActor | undefined, best = 0;
+  for (const mate of m.actors) {
+    const gain = (mate.x - taker.x) * direction;
+    if (!mate.active || mate.side !== taker.side || gain < 22 * scale || gain > 58 * scale) continue;
+    const room = closestOpponentDistance(mate, m.actors);
+    if (room > best) { best = room; target = mate; }
+  }
+  return target;
 }
 
 /**
@@ -241,15 +308,8 @@ export function keeperPlayAtFeet(m: ArcadeMatch, keeper: ArcadeActor, direction:
   }
 }
 
-/** A team-mate within throwing range gets the ball from the hand, flat and safe; anybody further away the long kick. */
+/** Out of his hands to this man, the way that suits the distance and whoever stands in between. */
 function release(m: ArcadeMatch, keeper: ArcadeActor, target: ArcadeActor): void {
-  const gap = distance(keeper, target);
-  if (gap > T.keeper.throwRange) {
-    m.pass(keeper, false, true, chargeForPass('lob', gap), target.x - keeper.x, target.y - keeper.y, target);
-    m.setAction(keeper, 'keeper-kick');
-    return;
-  }
-  m.pass(keeper, false, false, chargeForPass('ground', gap), target.x - keeper.x, target.y - keeper.y, target);
-  m.setAction(keeper, 'keeper-throw');
-  if (keeper.contact) { keeper.contact.kind = 'hand'; m.ball.vz = 1.8; }
+  const kind = releaseKind(m, keeper, target, distance(keeper, target));
+  scheduleRelease(m, keeper, kind === 'punt' ? 'lob' : 'pass', 0.65, target.x - keeper.x, target.y - keeper.y, kind, target.player.id);
 }

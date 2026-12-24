@@ -4,7 +4,7 @@ import { TouchEdge, TouchGesture, swipeSide, swipesFor } from '../../core/contro
 import { HapticsService } from '../../core/services/haptics.service';
 import { HudPrefsService } from '../../core/services/hud-prefs.service';
 import { I18nService } from '../../core/services/i18n.service';
-import { TOUCH_BUTTONS, TOUCH_PADS, TouchAction } from '../../data/control-bindings';
+import { KEEPER_LABELS, TOUCH_BUTTONS, TOUCH_PADS, TouchAction, TouchRole } from '../../data/control-bindings';
 
 interface Finger {
   id: number;
@@ -30,12 +30,14 @@ export class TouchControlsComponent implements OnDestroy {
   protected readonly i18n = inject(I18nService);
   protected readonly hud = inject(HudPrefsService);
   private readonly haptics = inject(HapticsService);
-  protected readonly buttons = TOUCH_BUTTONS;
+  protected readonly buttons = computed(() => TOUCH_BUTTONS.map((group) => ({ ...group, actions: group.actions.map((button) => ({ ...button, ...this.asKeeper(button) })) })));
   readonly layout = input.required<TouchLayout>();
   readonly preview = input(false);
   readonly ultimate = input(false);
   /** Whether the controlled player has the ball: it decides the labels and how long a button waits for a swipe. */
   readonly onBall = input(true);
+  /** In his own goal, or with the ball in the keeper's hands, some buttons do something else. */
+  readonly role = input<TouchRole>('field');
   readonly move = output<readonly [number, number]>();
   readonly action = output<{ action: TouchAction; pressed: boolean }>();
   /** Direction on the screen in which the player wants to take over a man. */
@@ -46,6 +48,7 @@ export class TouchControlsComponent implements OnDestroy {
     return TOUCH_PADS.filter((pad) => pad.action !== 'ultimate' || this.ultimate()).map((pad) => ({
       ...pad,
       label: context.onBall ? pad.label : (pad.offBall ?? pad.label),
+      ...this.asKeeper(pad),
       // Without the ball the switch button takes a swipe in any direction.
       arrows: context.gestures && pad.action === 'switch' && !context.onBall ? (['up', 'left', 'right'] as const)
         : swipesFor(pad.action, context).map((swipe) => swipeSide(swipe.direction, context.leftHanded)),
@@ -58,6 +61,12 @@ export class TouchControlsComponent implements OnDestroy {
   private readonly fingers = new Map<TouchAction, Finger>();
   /** How many fingers hold an action: two swipes can share the modifier. */
   private readonly held = new Map<TouchAction, number>();
+
+  /** Label and spoken name of a button in goal; nothing where it stays as it is. */
+  private asKeeper({ action }: { action: TouchAction }) {
+    const role = this.role(), label = role === 'field' ? undefined : KEEPER_LABELS[role][action];
+    return label ? { label, name: label } : {};
+  }
 
   constructor() {
     // A button that leaves the screen under the finger gets no more pointer events.

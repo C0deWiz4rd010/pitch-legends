@@ -97,7 +97,7 @@ describe('Goalkeeper', () => {
   });
 
   it('throws and kicks the ball away without a jolt and the same way every time', () => {
-    for (const action of ['keeper-throw', 'keeper-kick'] as const) {
+    for (const action of ['keeper-throw', 'keeper-roll', 'keeper-kick'] as const) {
       const runs = [0, 1].map(() => { const model = keeper('again'), run = play(model, action, 27, 0, { x: 0, y: 1.1, z: 0.35 }, false); return { ...run, last: run.seen.map(({ hips }) => hips.toArray()) }; });
       expect(runs[0].last).toEqual(runs[1].last);
       expect(deepest(runs[0].seen), action).toBeGreaterThan(-0.02);

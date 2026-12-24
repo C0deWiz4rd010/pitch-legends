@@ -13,6 +13,7 @@ import type { ArcadeMatch } from '../../services/arcade-match';
 import { firstTimeError } from '../strike';
 import { passFor } from './kick';
 import { controlFoot } from './skill';
+import { blocksRelease } from './release';
 
 export function tieOrder(m: ArcadeMatch, actor: ArcadeActor): number {
   return hash32(`${m.tick}|${actor.player.id}`);
@@ -33,6 +34,9 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     if (!actor.active || isDown(actor, m.tick) || (m.football.beatenUntil?.[actor.player.id] ?? 0) > m.tick || (m.ball.controlledTouch < 0.14 && actor.player.id === m.ball.lastTouchPlayerId)) continue;
     // A player who has committed to a strike at this ball (volley, side volley, scissor kick, diving header) hits it; he does not kill it first.
     if (striker === actor.player.id) continue;
+    if (blocksRelease(m, actor)) continue;
+    // A keeper meets a shot with his hands or his body (`handlePostsAndKeeper`), and on the ground he plays nothing with his feet.
+    if (actor.player.positionGroup === 'GK' && (actor.keeper?.dive || (m.activeShot && m.activeShot.side !== actor.side))) continue;
     if (Math.abs(actor.x - m.ball.x) > 1.05 + Math.abs(stepX) || Math.abs(actor.y - m.ball.y) > 1.05 + Math.abs(stepY)) continue;
     const intended = actor.player.id === m.intendedReceiverId;
     const interceptsFlight = !intended && !!m.lastPasser && !m.lastPasser.received && actor.side !== m.lastPasser.side;

@@ -100,6 +100,13 @@
         }
       </div>
     </div>
+    <div class="setting">
+      <span>{{ i18n.pick('Torwart im Duell und beim Elfmeter', 'Keeper one on one and at penalties') }}</span>
+      <div class="mini-seg" role="group" [attr.aria-label]="i18n.pick('Torwart im Duell und beim Elfmeter', 'Keeper one on one and at penalties')">
+        <button [class.active]="!hud.prefs().keeperByHand" [attr.aria-pressed]="!hud.prefs().keeperByHand" (click)="hud.update({ keeperByHand: false })">{{ i18n.pick('Automatisch', 'Automatic') }}</button>
+        <button [class.active]="hud.prefs().keeperByHand" [attr.aria-pressed]="hud.prefs().keeperByHand" (click)="hud.update({ keeperByHand: true })">{{ i18n.pick('Von Hand', 'By hand') }}</button>
+      </div>
+    </div>
     <a routerLink="/controls" class="btn btn--ghost btn--block">{{ i18n.pick('Steuerung & Tastenbelegung', 'Controls & key bindings') }} ›</a>
     <label class="toggle"><input type="checkbox" [checked]="gs.game()?.settings?.autoSave" (change)="toggleAutosave()" /><span>{{ 'settings.autosave' | t }}</span></label>
     <label class="toggle"><input type="checkbox" [checked]="gs.game()?.settings?.soundEnabled" (change)="toggleSound()" /><span>{{ 'settings.sound' | t }}</span></label>

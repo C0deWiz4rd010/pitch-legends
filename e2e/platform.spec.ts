@@ -111,13 +111,18 @@ test('keys can be rebound and the new shot key takes the penalty', { tag: '@cros
   const rule = async () => JSON.parse((await pitch.getAttribute('data-match-state')) ?? '{}').rule;
   await expect.poll(rule).toBe('penalty');
   // The rebound shot key P takes the penalty (pressed until the taker is ready) …
-  await expect.poll(async () => { await page.keyboard.press('KeyP'); await page.waitForTimeout(300); return rule(); }, { timeout: 10_000 }).not.toBe('penalty');
+  // The counter tells it: the state on the canvas is written once a second, and a penalty can be over in half of that.
+  const attempt = async () => Number((await page.locator('.challenge-hud b').first().innerText()).split('/')[0]);
+  await expect.poll(async () => { if (await attempt() === 1 && await rule() === 'penalty') await page.keyboard.press('KeyP'); await page.waitForTimeout(300); return attempt(); }, { timeout: 40_000 }).toBeGreaterThan(1);
   // … and on the next penalty the old key J does nothing.
   // An attempt runs up to five seconds of match time after the kick, which take several times as long on software graphics.
   await expect.poll(rule, { timeout: 40_000 }).toBe('penalty');
   await page.waitForTimeout(1_000);
+  const waiting = await attempt();
   for (let press = 0; press < 5; press++) { await page.keyboard.press('KeyJ'); await page.waitForTimeout(300); }
+  await page.waitForTimeout(1_100);
   expect(await rule()).toBe('penalty');
+  expect(await attempt()).toBe(waiting);
 });
 
 test.describe('touch layout', () => {

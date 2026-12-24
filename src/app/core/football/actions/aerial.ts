@@ -15,6 +15,7 @@ import { planShot } from '../ai/attack';
 import { addSway } from './duel';
 import { QueuedAction, shotFor } from './kick';
 import { markOffside, stanceValue } from './shot';
+import { blocksRelease } from './release';
 import type { ArcadeMatch, Point, AerialKind } from '../../services/arcade-match';
 
 export function tryHeader(m: ArcadeMatch): void {
@@ -27,7 +28,7 @@ export function tryHeader(m: ArcadeMatch): void {
   for (const candidate of m.actors) {
     if (!candidate.active || candidate.player.positionGroup === 'GK' || isDown(candidate, m.tick) || (m.football.beatenUntil?.[candidate.player.id] ?? 0) > m.tick || (candidate.player.id === m.ball.lastTouchPlayerId && m.ball.controlledTouch < 0.3)) continue;
     const gap = distance(candidate, m.ball);
-    if (gap >= 0.9) continue;
+    if (gap >= 0.9 || blocksRelease(m, candidate)) continue;
     const aerial = m.hook(candidate, HK.aerial, m.stat(candidate,'physical') * 0.75 + m.stat(candidate,'defending') * 0.15 + m.stat(candidate,'shooting') * 0.10);
     if (m.ball.z > 2.2 + aerial / 100 * 0.7) continue;
     const score = aerial * T.aerial.ability + (0.9 - gap) * T.aerial.place + jumpTiming(m, candidate) * T.aerial.timing
@@ -186,7 +187,7 @@ export function tryAerialStrike(m: ArcadeMatch): boolean {
   for (const actor of m.actors) {
     if (!actor.active || actor.player.positionGroup === 'GK' || isDown(actor, m.tick)) continue;
     if (Math.abs(actor.x - ball.x) > 4 || Math.abs(actor.y - ball.y) > 4) continue;
-    if (actor.player.id === ball.lastTouchPlayerId && ball.controlledTouch < 0.3) continue;
+    if ((actor.player.id === ball.lastTouchPlayerId && ball.controlledTouch < 0.3) || blocksRelease(m, actor)) continue;
     const human = m.isHumanControlled(actor);
     const served = !!passer && !passer.received && passer.side === actor.side && passer.id !== actor.player.id;
     const follows = rebound?.side === actor.side;

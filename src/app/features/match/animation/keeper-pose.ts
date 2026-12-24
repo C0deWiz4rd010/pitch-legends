@@ -3,7 +3,7 @@ import type { ProceduralFootballer } from '../three-player.factory';
 import { isThrowIn } from './ball-pose';
 import { along, clearBoots, curve, layOnTurf, LEFT_ARM, measureBody, moveOverBoots, POINTS, restOnTurf, RIGHT_ARM, swingBody, tipHips, TURNS, CHEST, wrapAngle } from './body-ground';
 import { DIVE, DIVE_FORWARD, DIVE_TICKS, GATHER, LEAP, PUNT, REACH, SMOTHER, THROW_OVERARM, THROW_UNDERARM } from './clips-keeper';
-import { aimHand, applyActionClip, applyClip, pickVariant } from './keyed-clip';
+import { aimHand, applyActionClip, applyClip } from './keyed-clip';
 import { smooth } from './kick-phase';
 import type { PoseContext, Side } from './pose-context';
 import { ARM_OF, FOREARM_OF, HAND_OF, hypot, THIGH_OF } from './pose-math';
@@ -115,9 +115,10 @@ function closeness(distance: number): number { return 1 - smooth(0.6, 1.3, dista
 /** The ball is in his hands: close before the chest and off the turf. */
 function holding(ctx: PoseContext): boolean {
   const { lookAt, state, action } = ctx;
+  if (state.keeper?.release && action === 'keeper-ready') return true;
   // Nobody has said where the ball is: a catch has it.
   if (!lookAt) return action === 'keeper-catch';
-  if (action === 'keeper-dive' || action === 'keeper-parry' || action === 'keeper-punch' || action === 'keeper-rush' || action === 'keeper-throw' || action === 'keeper-kick') return false;
+  if (action === 'keeper-dive' || action === 'keeper-parry' || action === 'keeper-punch' || action === 'keeper-rush' || action === 'keeper-throw' || action === 'keeper-roll' || action === 'keeper-kick') return false;
   const height = lookAt.z ?? 0;
   if (action === 'keeper-catch' || action === 'keeper-smother') return hypot(lookAt.x - state.x, lookAt.y - state.y) < 2.2 && (ctx.ticks < 12 || height > 0.2);
   return hypot(lookAt.x - state.x, lookAt.y - state.y) < 0.65 && height > 0.35 && height < 1.4;
@@ -126,6 +127,20 @@ function alertness({ lookAt, state }: PoseContext): number {
   return lookAt ? 1 - smooth(18, 36, hypot(lookAt.x - state.x, lookAt.y - state.y)) : 0.8;
 }
 const ease = (value: number, goal: number, up: number, down = up) => value + clamp(goal - value, -down, up);
+
+/** The dive of the clip at this moment: the match says when he lands and when he stands again. */
+function diveClock({ state, tick, ticks }: PoseContext): number {
+  const dive = state.keeper?.dive;
+  if (!dive) return ticks;
+  const age = tick - dive.tick, land = Math.max(1, dive.land - dive.tick);
+  return age <= land ? age / land * LANDED : LANDED + (age - land) / Math.max(1, dive.up - dive.land) * (DIVE_TICKS - LANDED);
+}
+const LANDED = 20;
+/** 0 to 1: how far he has come in making ready to give the ball away. */
+function readiness({ state, tick, action }: PoseContext): number {
+  const release = action === 'keeper-ready' ? state.keeper?.release : undefined;
+  return release ? smooth(release.since, release.at, tick) : 0;
+}
 
 /** Before the cross-fade: the whole body of everything he does. */
 export function poseKeeper(ctx: PoseContext): void {
@@ -144,9 +159,9 @@ export function poseKeeper(ctx: PoseContext): void {
     j.hips.rotation.x += 0.06 * run; j.spine.rotation.x += 0.10 * run; j.head.rotation.x -= 0.08 * run;
     for (const side of SIDES) { j[ARM_OF[side]].rotation.x *= 1 + 0.7 * run; j[FOREARM_OF[side]].rotation.x -= 0.4 * run; }
   }
-  if (action === 'keeper-dive') { memory.diveTick = ticks; poseDive(ctx, memory, ticks); }
+  if (action === 'keeper-dive') { memory.diveTick = diveClock(ctx); poseDive(ctx, memory, memory.diveTick); }
   else if (memory.divedTo >= 0 && action === 'keeper-catch') {
-    const dive = memory.divedTo + (DIVE_TICKS - memory.divedTo) * Math.min(1, ticks / duration);
+    const dive = ctx.state.keeper?.dive ? diveClock(ctx) : memory.divedTo + (DIVE_TICKS - memory.divedTo) * Math.min(1, ticks / duration);
     memory.diveTick = dive; poseDive(ctx, memory, dive);
   } else {
     memory.diveTick = -1;
@@ -156,12 +171,16 @@ export function poseKeeper(ctx: PoseContext): void {
     else if (action === 'keeper-smother') {
       poseReach(ctx, memory.towards, memory.height, 1 - smooth(1, 7, ticks));
       if (ticks < duration) { applyClip(model, SMOTHER, ticks, 1, model.recipe.seed % 2 > 0); swingBody(model, clamp(memory.towards, -1.25, 1.25) * (1 - smooth(1, 9, ticks))); }
-    } else if (action === 'keeper-throw') {
+    } else if (action === 'keeper-throw' || action === 'keeper-roll') {
       ctx.contactWeight = 0;
-      if (ticks < duration) applyActionClip(ctx, throwOf(ctx), throwingSide(ctx));
+      if (ticks < duration) applyActionClip(ctx, action === 'keeper-roll' ? THROW_UNDERARM : THROW_OVERARM, throwingSide(ctx));
     } else if (action === 'keeper-kick') {
       ctx.contactWeight = 0; ctx.blendSeconds = 0.04;
       if (ticks < duration) applyActionClip(ctx, PUNT, ctx.kickSide);
+    } else if (ctx.state.keeper?.release) {
+      // The arm goes back, or the ball down towards the boot: where the throw or the kick begins.
+      const { kind } = ctx.state.keeper.release, side = kind === 'punt' ? ctx.kickSide : throwingSide(ctx);
+      applyClip(model, kind === 'roll' ? THROW_UNDERARM : kind === 'throw' ? THROW_OVERARM : PUNT, 0, readiness(ctx), side === 'left');
     } else if (memory.brace > 0) poseReach(ctx, Math.atan2(memory.aim.x, memory.aim.z), memory.aim.y, smoothShare(memory.brace));
   }
   if (action !== 'keeper-dive' && memory.divedTo < 0) lookAt(ctx, memory);
@@ -174,8 +193,6 @@ function forget({ model }: PoseContext): void {
 }
 const smoothShare = (share: number) => share * share * (3 - 2 * share);
 const throwingSide = (ctx: PoseContext): Side => ctx.model.footedness > 0 ? 'right' : 'left';
-const throwOf = (ctx: PoseContext) => pickVariant(THROWS, ctx.model.recipe.seed, ctx.state.actionStartedTick);
-const THROWS = [THROW_OVERARM, THROW_OVERARM, THROW_UNDERARM];
 
 /** Reads the flight of a ball that comes at him and says how far he already goes to meet it. */
 function watchForBall(ctx: PoseContext, memory: KeeperMemory, steps: number): void {
@@ -206,8 +223,11 @@ function watchForBall(ctx: PoseContext, memory: KeeperMemory, steps: number): vo
 
 /** Set: hips low over boots wide apart, hands open before him, bouncing on his toes. Far from the ball he stands easier. */
 function poseReady(ctx: PoseContext, memory: KeeperMemory): void {
-  const { model, j, moving, reducedMotion, time } = ctx, low = memory.alert * (1 - 0.8 * memory.grip), still = 1 - moving;
-  const bounce = reducedMotion ? 0 : Math.sin(time * 9.5 + model.recipe.seed % 7) * low * (0.4 + 0.6 * still);
+  const { model, j, moving, reducedMotion, time } = ctx, still = 1 - moving, keeper = ctx.state.keeper;
+  // A leg swings: he sinks onto his toes and stops bouncing.
+  const set = keeper?.phase === 'set' ? smooth(0, 6, ctx.tick - keeper.since) : 0;
+  const low = (memory.alert + 0.35 * set) * (1 - 0.8 * memory.grip);
+  const bounce = reducedMotion ? 0 : (1 - set) * Math.sin(time * 9.5 + model.recipe.seed % 7) * low * (0.4 + 0.6 * still);
   moveOverBoots(model, 0, -0.045 - 0.10 * low + 0.016 * bounce, 0.02 * low, 0.09 * (0.35 + 0.65 * still) * (0.5 + 0.5 * low));
   j.hips.rotation.x += 0.10 * low; j.spine.rotation.x = 0.10 + 0.17 * low; j.chest.rotation.x = 0.04 + 0.05 * low;
   // The thighs hang from the hips that have just been tipped forward.
@@ -313,10 +333,12 @@ export function settleKeeper(ctx: PoseContext): void {
   const memory = MEMORY.get(ctx.model);
   if (!memory) return;
   const { model, state, action, ticks } = ctx, contact = state.contact?.kind === 'hand' && state.contact.tick >= state.actionStartedTick ? state.contact : undefined;
-  let weight = 0, spread = 0.11;
+  let weight = 0, spread = 0.11, free = 0;
   if (action === 'keeper-ready' || action === 'keeper-rush') {
     HANDS_AT.copy(BALL).lerp(memory.aim, 1 - memory.grip);
     weight = Math.max(memory.grip, smoothShare(memory.brace));
+    // The throwing hand takes it alone.
+    if (state.keeper?.release && state.keeper.release.kind !== 'punt') free = readiness(ctx);
   } else if (action === 'keeper-catch' || action === 'keeper-smother') {
     HANDS_AT.copy(BALL); weight = Math.max(memory.grip, 1 - smooth(2, 8, ticks));
     // A ball pushed away at his feet is let go.
@@ -336,13 +358,13 @@ export function settleKeeper(ctx: PoseContext): void {
       weight = (hit > 0 ? smooth(hit - 6, hit, ticks) : 1) * (1 - smooth(hit + 4, hit + 14, ticks));
     }
     spread = action === 'keeper-punch' ? 0.055 : 0.09;
-  } else if (action === 'keeper-throw') { HANDS_AT.copy(BALL); if (contact) seen(ctx, contact.x, contact.y, contact.z, HANDS_AT); weight = 1 - smooth(0, 4, ticks); }
+  } else if (action === 'keeper-throw' || action === 'keeper-roll') { free = 1; HANDS_AT.copy(BALL); if (contact) seen(ctx, contact.x, contact.y, contact.z, HANDS_AT); weight = 1 - smooth(0, 4, ticks); }
 
   if (weight > 0) {
     // A dive carries the shoulders there itself, except for the first moment of one that starts out of the lunge.
-    const bring = action === 'keeper-dive' || memory.divedTo >= 0 ? memory.forwards && memory.divedTo < 0 ? 1 - smooth(2, 9, ticks) : 0 : action === 'keeper-throw' ? 0 : 1;
+    const bring = action === 'keeper-dive' || memory.divedTo >= 0 ? memory.forwards && memory.divedTo < 0 ? 1 - smooth(2, 9, ticks) : 0 : 1 - free;
     if (bring > 0) bringShouldersTo(model, HANDS_AT, weight * bring);
-    handsOnBall(model, HANDS_AT, weight, spread);
+    handsOnBall(model, HANDS_AT, weight, spread, throwingSide(ctx), 1 - free);
   }
   if (action === 'keeper-dive' || memory.divedTo >= 0) {
     const tick = memory.diveTick, steps = ctx.elapsed * 60;
@@ -380,7 +402,7 @@ function bringShouldersTo(model: ProceduralFootballer, ball: THREE.Vector3, weig
 
 const ACROSS = new THREE.Vector3(), OUT = new THREE.Vector3(), MIDDLE = new THREE.Vector3();
 /** Both palms on the ball, one from each side and a little behind it. */
-function handsOnBall(model: ProceduralFootballer, ball: THREE.Vector3, weight: number, spread: number): void {
+function handsOnBall(model: ProceduralFootballer, ball: THREE.Vector3, weight: number, spread: number, main: Side, other: number): void {
   measureBody(model);
   MIDDLE.copy(POINTS[LEFT_ARM]).add(POINTS[RIGHT_ARM]).multiplyScalar(0.5);
   OUT.subVectors(ball, MIDDLE);
@@ -392,7 +414,7 @@ function handsOnBall(model: ProceduralFootballer, ball: THREE.Vector3, weight: n
   const behind = lerp(0.05, 0.17, smooth(0.35, 0.62, distance));
   for (const side of SIDES) {
     const sign = side === 'left' ? 1 : -1;
-    aimHand(model, side, ball.x - OUT.x * behind + ACROSS.x * sign * spread, Math.max(0.1, ball.y - OUT.y * behind + ACROSS.y * sign * spread), ball.z - OUT.z * behind + ACROSS.z * sign * spread, weight);
+    aimHand(model, side, ball.x - OUT.x * behind + ACROSS.x * sign * spread, Math.max(0.1, ball.y - OUT.y * behind + ACROSS.y * sign * spread), ball.z - OUT.z * behind + ACROSS.z * sign * spread, side === main ? weight : weight * other);
   }
 }
 

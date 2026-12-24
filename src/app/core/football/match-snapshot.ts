@@ -1,5 +1,10 @@
-import type { BallSnapshot, PlayerRuntimeSnapshot } from '../../models/match.model';
+import type { BallSnapshot, KeeperState, PlayerRuntimeSnapshot } from '../../models/match.model';
 import { ArcadeActor, ArcadeBall } from './match-types';
+
+/** Two men on the pitch have one: a fresh object each is cheap enough. */
+function copyKeeper(state: KeeperState): KeeperState {
+  return { ...state, ...(state.dive && { dive: { ...state.dive } }), ...(state.release && { release: { ...state.release } }) };
+}
 
 export function actorSnapshot(actor: ArcadeActor): PlayerRuntimeSnapshot {
   return {
@@ -27,6 +32,7 @@ export function actorSnapshot(actor: ArcadeActor): PlayerRuntimeSnapshot {
     intentY: actor.intentY,
     animationDistance: actor.animationDistance,
     ...(actor.lean && { lean: actor.lean }),
+    ...(actor.keeper && { keeper: copyKeeper(actor.keeper) }),
   };
 }
 
@@ -60,6 +66,7 @@ export function writeActorSnapshot(actor: ArcadeActor, target: PlayerRuntimeSnap
   target.intentY = actor.intentY;
   target.animationDistance = actor.animationDistance;
   target.lean = actor.lean || undefined;
+  target.keeper = actor.keeper && copyKeeper(actor.keeper);
   return target;
 }
 
@@ -101,6 +108,7 @@ export function applyActorSnapshot(actor: ArcadeActor, saved: PlayerRuntimeSnaps
   actor.intentY = saved.intentY;
   actor.animationDistance = saved.animationDistance ?? 0;
   actor.lean = saved.lean ?? 0;
+  actor.keeper = saved.keeper && copyKeeper(saved.keeper);
 }
 
 export function ballSnapshot(ball: ArcadeBall): BallSnapshot {

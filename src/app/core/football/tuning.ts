@@ -103,6 +103,18 @@ export const MATCH_TUNING = {
     lead: 1,
     eagerLead: 0.6,
     nearSeconds: 1.1,
+    /**
+     * Keeping goal by hand: from this far out (m) and at this pace towards goal (m/s) a carrier nobody can catch is through, and how much of a lead he
+     * may lose again before the keeper is given back (s). The keeper is marked for so many ticks before he is handed over and then stays for at least
+     * this long; the call waits after a choice by hand, and while the player contains the carrier from within this distance (m).
+     */
+    throughDepth: 48,
+    throughPace: 2,
+    throughSlack: 0.7,
+    callNotice: 15,
+    callTicks: 75,
+    callAfterChoice: 30,
+    duelRange: 4,
   },
   recovery: {
     /** Share of the normal speed while a kick or tackle is still being recovered from. */
@@ -112,19 +124,102 @@ export const MATCH_TUNING = {
     tackleMissTicks: 24,
   },
   keeper: {
-    /** Share of a keeper's reach he covers with a poor read; reaction and the shot's roll add the rest. */
-    reachBase: 0.45,
-    /** Dives: how early a shot is read (seconds of flight), the reaction time and what the body covers without a push. */
-    diveHorizon: 0.55,
-    reactionBase: 0.3,
-    reactionPerSkill: 0.0018,
-    diveBodyReach: 1.1,
+    /** Standing, how far from the body his hands get (m), what each point of ability adds, and what the stretch of a dive adds on its side. */
+    reach: 0.8,
+    reachPerSkill: 0.0065,
+    stretch: 0.36,
+    /** Without his hands: what the body covers by itself, and after which ticks the arms are out for a shot he did not see coming. */
+    body: 0.62,
+    armsFrom: 3,
+    armsTicks: 7,
+    /** How far ahead a shot is read (s), the reaction time (s) and what each point of ability takes off it. */
+    diveHorizon: 1.4,
+    reactionBase: 0.425,
+    reactionPerSkill: 0.0036,
+    /** What delays the push (s): not being set, each m/s he still moves, each m/s in the wrong direction, and the most a misread shot costs or saves. */
+    unset: 0.07,
+    unsetPace: 0.012,
+    wrongFoot: 0.03,
+    misread: 0.09,
+    /** How far beside the ball his hands can be in a dive because he has judged it wrongly (m), for a keeper of 75, how much more for a ball that swings, and the share each point below or above 75 adds or takes. */
+    misaim: 1.15,
+    misaimBend: 0.1,
+    misaimPerSkill: 0.055,
+    /** Ticks he has to stand still before he counts as set, and how long he stays so when nothing comes. */
+    setTicks: 5,
+    setHold: 14,
+    /** From how far out (m) a swing of the leg makes him set himself. */
+    setRange: 38,
+    /** Pace of a dive (m/s) and what each point adds; ticks of the push, and in the air for a low ball and for one a metre higher. */
+    divePace: 3.5,
+    divePacePerSkill: 0.017,
+    pushTicks: 4,
+    airTicks: 14,
+    airPerMetre: 5,
+    /** What each metre above the chest takes off the reach of a dive (m). */
+    diveHigh: 0.55,
+    /** From this far beside him (m) he dives instead of leaning over; up to this far beyond his reach he tries all the same. */
+    diveFrom: 1.02,
+    despair: 1.1,
+    /** Side steps while a far shot is on its way (m/s). */
+    shuffle: 2.0,
+    /** Ticks of the hands at the ball, of finding his feet after a save standing up, and of getting up after a dive, less with pace and strength. */
+    contactTicks: 8,
+    steadyTicks: 10,
+    riseTicks: 43,
+    risePerSkill: 0.12,
+    /** On the ground he still gets this far (m), up to this height. */
+    groundReach: 0.75,
+    groundHeight: 0.6,
+    /** Height at which he holds a caught ball while he lies (m), and how far the player's own dive goes when it is a guess (m). */
+    lyingHold: 0.4,
+    guessWay: 3.2,
+    /** The pace (m/s) of a ball he just holds: for a poor keeper, per point of ability, and what takes from it at full stretch, in a dive, per metre above the chest, in the wet, in a crowd. */
+    holdPace: 13,
+    holdPerSkill: 0.13,
+    stretchCost: 9,
+    diveCost: 3.5,
+    highCost: 4,
+    wetCost: 2,
+    crowdCost: 11,
+    /** A ball at the shooter's feet he smothers with the whole body; how much his hands vary (m/s either way). */
+    smother: 3,
+    handsSpread: 3.5,
+    /** From this share of his reach on only the fingertips are there. */
+    fingertips: 0.84,
+    /** Above this pace (m/s) a ball needs more of the hand: so much of his reach goes for each m/s. */
+    hardPace: 26,
+    hardTips: 0.012,
+    /** What a parry leaves of the pace, at least (m/s) and as a share; how far off the straight way back it goes (degrees), more for a good keeper and at a stretch. */
+    parryPace: 2.5,
+    parryShare: 0.17,
+    parryAngle: 18,
+    parrySkill: 36,
+    parryStretch: 34,
+    /** Fingertips: how much of its way the ball keeps, and the push to the side or over the bar (m/s). */
+    tipKeep: 0.6,
+    tipPush: 5.5,
+    tipLift: 4.4,
+    /** Chance that a wet ball slips from his hands at 25 m/s, less for a good keeper. */
+    slip: 0.05,
     /** Share of the ball's distance from goal the keeper comes out when he is alone against the carrier. */
     oneOnOneDepth: 0.42,
+    /** Where he throws himself at a penalty (m from the middle of a full goal), and the least share of his pace when he goes on a guess. */
+    penaltyCorner: 2.9,
+    penaltyPush: 0.55,
+    /** Whoever stays in the middle to see where it goes leaves this much later than for a shot out of play (ticks). */
+    penaltyWaits: 16,
+    /** Kept by hand at a penalty: the shortest wait before the strike and how much longer it can be (s), the run-up (s and m). */
+    penaltyWait: 1.5,
+    penaltyWaitSpread: 1.1,
+    penaltyRun: 0.75,
+    penaltyRunUp: 2.6,
+    /** A dive so many ticks before the strike is seen; a taker with full ability then changes the corner this often. */
+    penaltySeen: 8,
+    penaltySwitch: 0.8,
+    /** The player's own dive without having set himself first: share of the pace. */
+    unsetDive: 0.86,
     /** Highest ball he takes with his hands standing, and when he comes for a cross. */
-    /** How far from the body a ball can still be held, and what holding it at a stretch costs in catch chance. */
-    catchReach: 2.1,
-    stretchCatchCost: 0.3,
     handHeight: 2.45,
     claimHeight: 2.8,
     /** Seconds he keeps the ball in his hands at least, and at most, before it is released. */
@@ -132,8 +227,20 @@ export const MATCH_TUNING = {
     holdMax: 6,
     /** How far inside the line of his area he stops with the ball in his hands (m). */
     holdEdge: 0.5,
-    /** Up to this distance the ball is thrown, beyond it kicked. */
-    throwRange: 30,
+    /**
+     * The ways out of his hands: how far each goes at most (m), its pace (`base` + `perMetre`, m/s), the height it leaves at (m), the share of the
+     * way after which it comes down, how far it strays (1 is a pass along the ground) and the ticks he needs to get ready.
+     */
+    release: {
+      roll: { reach: 17, base: 4.2, perMetre: 0.5, height: 0.25, lands: 1, error: 0.6, ready: 14 },
+      throw: { reach: 36, base: 9, perMetre: 0.3, height: 1.8, lands: 0.65, error: 1.3, ready: 18 },
+      punt: { reach: 62, base: 12, perMetre: 0.2, height: 0.6, lands: 0.8, error: 2.6, ready: 26 },
+    },
+    /** The distances (m) a tap and a full charge of the pass buttons ask for with the ball in his hands. */
+    buttons: { pass: { tap: 7, full: 34 }, through: { tap: 16, full: 36 }, lob: { tap: 30, full: 60 } },
+    /** For so many ticks, and within so many metres of him, no opponent may touch the ball he lets go of. */
+    clearTicks: 24,
+    clearRange: 5,
   },
   body: {
     /** Knocks: from this closing speed (m/s) a contact between opponents counts, and the speed that is one full load. */

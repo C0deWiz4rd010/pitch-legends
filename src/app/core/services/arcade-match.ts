@@ -45,7 +45,6 @@ import { closestOpponentDistance, isOffsidePosition, passLanePressure } from '..
 import { PlayerCollisionGrid } from '../football/collisions';
 import { bestControlledActor, handleSelection, switchTargets } from '../football/switching';
 import { actorSnapshot, applyActorSnapshot, ballSnapshot, fnv1aHex, writeBallSnapshot, writePlayers } from '../football/match-snapshot';
-import { keeperDiveTarget, keeperPositionIntent } from '../football/keeper-ai';
 import { arrangeRestart, chooseRestartTaker, isCrossedRestart } from '../football/set-pieces';
 import { actionValue, dribbleSuccess, expectedThreat, passCompletion } from '../football/xt';
 import { shootoutConversionChance } from '../football/penalty';
@@ -70,9 +69,11 @@ import { performSkill, tryAiSkill, dribbleFoot } from '../football/actions/skill
 import { directDribbleTouch, gatherVelocity, shieldFrom, shieldOffset, stepAfterBall } from '../football/actions/dribble';
 import { tryHeader, headAtGoal, predictBall, tryAerialStrike, strikeAerial, defensiveHeader } from '../football/actions/aerial';
 import { chooseAiIntent, bestPassOption, betterPlacedTeammate } from '../football/ai/carrier';
-import { handlePostsAndKeeper, holdControlled, keeperActsAlone, keeperReach, keeperGuessesPenalty } from '../football/ai/keeper';
+import { handlePostsAndKeeper, holdControlled, keeperActsAlone, keeperPlace, keeperGuessesPenalty } from '../football/ai/keeper';
+import { heldInDive, keepsByHand, resetKeepers, stepKeeper } from '../football/ai/keeper-body';
 import { callFoul, jumpWall, applyPendingCards } from '../football/rules/fouls';
 import { updateAdvantage } from '../football/rules/advantage';
+import { handsInput } from '../football/actions/release';
 import { setRestart, updateRestart, legalRestartTouch, resetKickoff, handleBoundary } from '../football/rules/restarts';
 
 import { FlightLanding, FlightPath, PassPreview, ShotCone, aimPreview, flightLanding, passPreview, shotCone } from '../football/aim-preview';
@@ -368,7 +369,7 @@ export class ArcadeMatch {
     if (!Number.isFinite(dt) || dt <= 0) return;
     if (this.paused || this.finished || this.phase === 'halftime' || this.phase === 'goalReplay' || this.shootoutRun) return;
     const acceptsHumanInput = this.config.controllerMode === 'human' && this.tick - this.controllerChangedAtTick >= 15;
-    const input = acceptsHumanInput ? normaliseCommand(rawInput) : EMPTY_MATCH_COMMAND;
+    const input = acceptsHumanInput ? handsInput(this, normaliseCommand(rawInput)) : EMPTY_MATCH_COMMAND;
     const safeDt = Math.min(dt, MATCH_TICK);
     this.tick++;
 
@@ -401,7 +402,9 @@ export class ArcadeMatch {
       // Rushing out is only possible for a ball close to the own goal, never across the pitch.
       const keeperRush = input.keeperRush && !canTackle && actor.side === this.controlledSide && actor.player.positionGroup === 'GK' && ownerBeforeMovement?.side !== actor.side
         && Math.abs(this.ball.x - (this.attackDirection(actor.side) > 0 ? 0 : FIELD_LENGTH)) < 22;
-      if (actor.action === 'injured' && actionIsPlaying('injured', actor.actionStartedTick, this.tick)) {
+      if (actor.player.positionGroup === 'GK' && actor.action !== 'injured' && !isDown(actor, this.tick) && stepKeeper(this, actor, safeDt, this.isHumanControlled(actor) ? input : null)) {
+        // His body is taken up by a save or by getting ready for one.
+      } else if (actor.action === 'injured' && actionIsPlaying('injured', actor.actionStartedTick, this.tick)) {
         this.moveActor(actor, 0, 0, false, safeDt);
       } else if ((actor.action === 'flying-header' || actor.action === 'bicycle-kick') && actionIsPlaying(actor.action, actor.actionStartedTick, this.tick)) {
         this.committedMove(actor, safeDt);
@@ -554,6 +557,8 @@ export class ArcadeMatch {
     this.football.shoulderDuel = null;
     this.football.sway = undefined;
     for (const actor of this.actors) actor.lean = 0;
+    resetKeepers(this);
+    this.football.keeperHold = this.football.keeperRelease = this.football.goalCall = null;
     this.football.runRequest = null;
     this.football.oneTwoReturn = null;
     this.football.restartRelease = null;
@@ -845,6 +850,7 @@ export class ArcadeMatch {
     }
     this.config.playerLockId = checkpoint.config.playerLockId;
     this.config.autoSwitch = checkpoint.config.autoSwitch;
+    this.config.keeperControl = checkpoint.config.keeperControl;
     const players = [...this.home.players, ...this.away.players];
     for (let index = 0; index < checkpoint.actors.length; index++) {
       const saved = checkpoint.actors[index];
@@ -954,6 +960,7 @@ export class ArcadeMatch {
         skillCooldown: 0,
         tackleCooldown: 0,
         lean: 0,
+        keeper: undefined,
         intentX: x,
         intentY: y,
         animationDistance: 0,
@@ -1013,7 +1020,10 @@ export class ArcadeMatch {
     // A shielding carrier who stands shows the wide, low stance of a defender with his back to the opponent.
     const speed = len2(actor.vx, actor.vy);
     const sprinting = moving && input.sprint || !moving && actor.action === 'sprint' && speed > 3.8;
-    this.setAction(actor, this.football.keeperHold?.id === actor.player.id ? 'keeper-ready' : close ? 'close-control' : shielding ? 'jockey' : speed < 0.15 && !moving ? 'idle'
+    // In goal he side-steps with his eyes on the ball.
+    const inGoal = keepsByHand(this, actor) && !(moving && input.sprint);
+    if (inGoal) turnFacing(actor, this.ball.x - actor.x, this.ball.y - actor.y, 10 * dt);
+    this.setAction(actor, this.football.keeperHold?.id === actor.player.id || inGoal ? 'keeper-ready' : close ? 'close-control' : shielding ? 'jockey' : speed < 0.15 && !moving ? 'idle'
       : sprinting ? 'sprint' : this.ball.ownerId === actor.player.id ? 'carry' : 'jog');
     if (input.skill && !this.previousInput.skill) this.performSkill(actor, worldX, input.moveY, input.modifier);
   }
@@ -1087,26 +1097,6 @@ export class ArcadeMatch {
 
   moveAi(actor: ArcadeActor, dt: number): void {
     const containing = actor.action === 'jockey' ? actor.actionStartedTick : 0;
-    if(actor.player.positionGroup==='GK') {
-      const dive=keeperDiveTarget(actor,this.ball,this.activeShot,this.stat(actor,'goalkeeping'),this.config.weather !== 'clear',this.tick);
-      if(dive) {
-        this.setAction(actor,'keeper-dive');
-        actor.actionTarget=dive;
-      }
-    }
-    if(actor.player.positionGroup==='GK' && (actor.action==='keeper-dive'||actor.action==='keeper-catch'||actor.action==='keeper-parry') && actionIsPlaying(actor.action,actor.actionStartedTick,this.tick)) {
-      const age=(this.tick-actor.actionStartedTick)/60;
-      if(actor.action==='keeper-dive' && actor.actionTarget && age<.34) {
-        // The dive really covers ground: a fast lateral push towards the target, faster for better keepers.
-        const diveSpeed=5.2+this.stat(actor,'goalkeeping')/38;
-        const dy=actor.actionTarget.y-actor.y;
-        const step=clamp(dy,-diveSpeed*dt,diveSpeed*dt);
-        actor.y=clamp(actor.y+step,.8,FIELD_WIDTH-.8);
-        actor.vy=step/dt; actor.vx=0;
-        actor.animationDistance+=Math.abs(step);
-      } else this.moveActor(actor,0,0,false,dt);
-      return;
-    }
     actor.decisionCooldown -= dt;
     if (actor.decisionCooldown <= 0) {
       this.chooseAiIntent(actor);
@@ -1122,6 +1112,11 @@ export class ArcadeMatch {
     const pressing = actor.action === 'press' || actor.action === 'support-press';
     const runner = pressing && !!this.ball.ownerId && this.ball.lastTouch !== actor.side && this.aiLevel(actor.side) !== 'easy'
       && len2(this.ball.vx, this.ball.vy) > T.tackle.runnerPace;
+    if (actor.action === 'keeper-ready' && this.ball.ownerId !== actor.player.id && this.aiLevel(actor.side) !== 'easy') {
+      // The place in goal moves with the ball: he goes along with it instead of standing where it was at his last look.
+      const place = keeperPlace(this, actor);
+      if (place.action === 'keeper-ready') { actor.intentX = place.x; actor.intentY = place.y; }
+    }
     // A player who is closing the ball down keeps re-aiming at it every tick instead of running to a spot chosen up to half a second ago.
     if (actor.action === 'press' && this.ball.ownerId !== actor.player.id && this.aiLevel(actor.side) !== 'easy') {
       // A carrier at a run is cut off, not chased: the further away the man still is, the further ahead he aims.
@@ -1192,6 +1187,8 @@ export class ArcadeMatch {
       }
     }
     for (const kind of ['pass', 'through', 'lob', 'shoot'] as const) {
+      // In goal the slide button is the dive, whoever has the ball.
+      if (kind === 'shoot' && carrier !== actor && keepsByHand(this, actor)) { this.actionHeld.shoot = 0; continue; }
       if (defending) {
         // Tackles fire on the press itself: no release delay against a dribbler.
         if (input[kind] && !this.previousInput[kind]) this.attemptTackle(actor, kind === 'shoot' || kind === 'lob');
@@ -1370,13 +1367,16 @@ export class ArcadeMatch {
   }
 
   updateBall(dt: number, input = this.previousInput): void {
-    const owner = this.owner();
+    const owner = this.owner(), letGo = this.football.keeperRelease;
     this.ball.controlledTouch += dt;
+    if (letGo?.id && this.ball.lastTouchPlayerId !== letGo.id) delete letGo.id;
     if(owner?.player.positionGroup==='GK' && (this.football.keeperHold?.id === owner.player.id || owner.action==='keeper-catch')) {
       const blend=1-Math.exp(-16*dt);
       this.ball.x+=(owner.x+owner.facingX*.35-this.ball.x)*blend;
       this.ball.y+=(owner.y+owner.facingY*.35-this.ball.y)*blend;
-      const heldHeight = owner.action === 'keeper-smother' && actionIsPlaying(owner.action, owner.actionStartedTick, this.tick) ? 0.42 : 1.1;
+      const letsGo = owner.keeper?.release, ready = letsGo ? clamp((this.tick - letsGo.since) / Math.max(1, letsGo.at - letsGo.since), 0, 1) : 0;
+      const heldHeight = owner.keeper?.dive ? heldInDive(owner.keeper.dive, this.tick) : letsGo ? 1.1 + (T.keeper.release[letsGo.kind].height - 1.1) * clamp(ready * 1.6 - 0.4, 0, 1)
+        : owner.action === 'keeper-smother' && actionIsPlaying(owner.action, owner.actionStartedTick, this.tick) ? 0.42 : 1.1;
       this.ball.z += (heldHeight - this.ball.z) * blend;
       this.ball.vx=this.ball.vy=this.ball.vz=0;
       return;
@@ -1448,8 +1448,6 @@ export class ArcadeMatch {
     const goalDistance = this.attackDirection(side) > 0 ? this.ball.x : FIELD_LENGTH - this.ball.x;
     return goalDistance <= PITCH.penaltyDepth + BALL_RADIUS && Math.abs(this.ball.y - FIELD_WIDTH / 2) <= PITCH.penaltyHalfWidth + BALL_RADIUS;
   }
-
-  keeperReach(keeper: ArcadeActor): number { return keeperReach(this, keeper); }
 
   inOwnPenaltyArea(actor: ArcadeActor): boolean {
     const goalDistance = this.attackDirection(actor.side) > 0 ? actor.x : FIELD_LENGTH - actor.x;
@@ -1672,7 +1670,7 @@ export class ArcadeMatch {
    * Plays the next kick. As the shooter the human passes aim and power, as the keeper only `dive`;
    * the other side is decided by the AI. Returns the outcome, or null when nothing is pending.
    */
-  playShootoutKick(choice: { aim?: Aim; power?: boolean; dive?: Aim }): (KickOutcome & { side: Side; takerId: string }) | null {
+  playShootoutKick(choice: { aim?: Aim; power?: boolean; dive?: Aim; timing?: number }): (KickOutcome & { side: Side; takerId: string }) | null {
     return this.shootoutRun?.play(choice) ?? null;
   }
 

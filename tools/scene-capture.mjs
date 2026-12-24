@@ -34,7 +34,7 @@ const SCENES = {
     inputs: [between(0, 2, { moveX: 0.6, moveY: 0.6, sprint: true }), between(2, 5, { moveX: 0.6, moveY: 0.6, shoot: true })],
   },
   save: {
-    title: 'Schuss mit Parade', focus: ['away', 0], shots: [24, 36, 46, 58],
+    title: 'Schuss mit Parade', focus: ['away', 0], shots: [24, 58, 72, 84],
     home: [{ index: 9, x: L - 22, y: mid - 5 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 21.4, y: mid - 5, owner: { side: 'home', index: 9 } },
     inputs: [between(0, 22, { moveX: 0.4, aimX: 1, aimY: 0.35, shoot: true }), between(22, 23, { aimX: 1, aimY: 0.35 })],
   },
@@ -92,6 +92,15 @@ SCENES.jockey = { title: 'Stellen', focus: ['home', 3], shots: [30, 60, 90, 120]
 SCENES['jockey-tackle'] = { title: 'Tackling aus dem Stellen', focus: ['home', 3], shots: [40, 43, 46, 56], home: [{ index: 3, x: 45, y: 34 }], away: [{ index: 9, x: 47, y: 34.2 }], ball: { x: 46.5, y: 34.4, owner: { side: 'away', index: 9 } }, inputs: [between(0, 40, { jockey: true }), between(40, 44, { jockey: true, pass: true }), between(44, 90, { jockey: true })] };
 SCENES['second-press'] = { title: 'Zweiter Mann presst', focus: ['home', 2], shots: [2, 40, 80, 110], ...BACKS, home: [{ index: 3, x: 46, y: 33 }, { index: 2, x: 42, y: 22 }, { index: 4, x: 40, y: 46 }], inputs: [between(0, 200, { jockey: true, skill: true })] };
 SCENES['keeper-own'] = { title: 'Torwart selbst gesteuert, Ball in den Händen', focus: ['home', 0], shots: [20, 90, 160, 330], hands: true, home: [{ index: 0, x: 8, y: 34 }, { index: 2, x: 30, y: 20 }, { index: 3, x: 30, y: 48 }], away: [{ index: 9, x: 40, y: 34 }], ball: { x: 8.4, y: 34, owner: { side: 'home', index: 0 } }, inputs: [between(30, 220, { moveX: 1 })] };
+const HANDS = { focus: ['home', 0], hands: true, assist: 'assisted', home: [{ index: 0, x: 8, y: 34 }, { index: 2, x: 19, y: 40 }, { index: 3, x: 33, y: 42 }, { index: 9, x: 58, y: 28 }], away: [{ index: 9, x: 26, y: 33 }], ball: { x: 8.4, y: 34, owner: { side: 'home', index: 0 } } };
+SCENES['keeper-roll'] = { title: 'Torwart rollt ab', shots: [26, 38, 44, 52], ...HANDS, inputs: [between(20, 28, { aimX: 1, aimY: 0.6, pass: true }), between(28, 90, { aimX: 1, aimY: 0.6 })] };
+SCENES['keeper-throw'] = { title: 'Torwart wirft ab', shots: [56, 68, 76, 84], ...HANDS, inputs: [between(20, 58, { aimX: 1, aimY: 0.3, pass: true }), between(58, 120, { aimX: 1, aimY: 0.3 })] };
+SCENES['keeper-punt'] = { title: 'Torwart schlägt ab', shots: [56, 74, 85, 92], ...HANDS, inputs: [between(20, 58, { aimX: 1, aimY: -0.15, shoot: true }), between(58, 120, { aimX: 1, aimY: -0.15 })] };
+// Kept by hand: one on one, and the run-up of a penalty.
+const DIVE = { focus: ['away', 0], home: [{ index: 9, x: L - 14, y: mid + 1 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 13.4, y: mid + 1, owner: { side: 'home', index: 9 } } };
+SCENES['keeper-dive'] = { title: 'Hechtsprung', shots: [30, 38, 46, 54, 62, 74, 90, 106], ...DIVE, inputs: [between(0, 16, { aimX: 1, aimY: 0.45, shoot: true }), between(16, 40, { aimX: 1, aimY: 0.45 })] };
+SCENES['keeper-duel'] = { title: 'Torwart im Duell, von Hand', focus: ['home', 0], shots: [20, 34, 44, 70], byHand: true, home: [{ index: 0, x: 3, y: 34 }], away: [{ index: 9, x: 14, y: 33 }], ball: { x: 13.5, y: 33, owner: { side: 'away', index: 9 } }, inputs: [between(8, 24, { jockey: true }), between(24, 27, { moveY: 1, shoot: true })] };
+SCENES['keeper-penalty'] = { title: 'Elfmeter, von Hand gehalten', focus: ['home', 0], shots: [40, 90, 118, 140], byHand: true, home: [{ index: 0, x: 1, y: 34 }], away: [{ index: 9, x: 12, y: 34 }], ball: { x: 11, y: 34 }, restart: { phase: 'penalty', side: 'away' }, inputs: [between(112, 115, { moveY: -1, shoot: true })] };
 SCENES['second-cover'] = { ...SCENES['second-press'], title: 'Zweiter Mann schließt den Raum', inputs: [between(0, 200, { jockey: true, skill: true, modifier: true })] };
 
 // Beside the pitch: `minute` is the time of the match, `stand` the camera of the close pictures (from x, y, z to x, y, z in the scene, then the angle).
@@ -149,6 +158,7 @@ await page.evaluate(() => {
       scene = setup; tick = 0; focus = null;
       if (arcade.phase === 'goalReplay') arcade.endReplay();
       arcade.config.assist = setup.assist ?? 'balanced';
+      arcade.config.keeperControl = setup.byHand ? 'manual' : 'auto';
       arcade.controllerMode = setup.full ? 'auto' : 'human';
       if (!setup.full) arcade.setupScenario(setup);
       renderer.setHud({ ...renderer.hudView, highContrast: !!setup.contrast });

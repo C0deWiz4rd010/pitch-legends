@@ -42,6 +42,12 @@
               <button type="button" [attr.aria-pressed]="switchPolicy() === policy.key" (click)="switchPolicyChange.emit(policy.key)"><b>{{ i18n.pick(policy.de, policy.en) }}</b><small>{{ i18n.pick(policy.hintDe, policy.hintEn) }}</small></button>
             }
           </div>
+          <h3 id="pause-keeper">{{ i18n.pick('Torwart im Duell und beim Elfmeter', 'Keeper one on one and at penalties') }}</h3>
+          <div class="choices" role="group" aria-labelledby="pause-keeper">
+            @for (way of keeperWays; track way.byHand) {
+              <button type="button" [attr.aria-pressed]="hud.prefs().keeperByHand === way.byHand" (click)="hud.update({ keeperByHand: way.byHand })"><b>{{ i18n.pick(way.de, way.en) }}</b><small>{{ i18n.pick(way.hintDe, way.hintEn) }}</small></button>
+            }
+          </div>
         }
         @case ('display') { <app-hud-settings [compact]="true" /> }
         @case ('sound') {

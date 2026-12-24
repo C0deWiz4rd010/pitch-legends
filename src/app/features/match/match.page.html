@@ -238,7 +238,7 @@
           }
         }
         @if (livePlay() && !autoEnabled() && selectedMode() === 'play') {
-          <app-touch-controls class="touch-controls" [layout]="controlPrefs.prefs().touch" [ultimate]="matchView().hasUltimate" [onBall]="onBall()"
+          <app-touch-controls class="touch-controls" [layout]="controlPrefs.prefs().touch" [ultimate]="matchView().hasUltimate" [onBall]="onBall()" [role]="keeperRole()"
             (move)="moveTouch($event)" (action)="setTouchAction($event.action, $event.pressed)" (pick)="pickByTouch($event)" />
         }
         @if (!playing() && phase() === 'match' && !pausedForHelp() && !shootoutPrompt()) {
@@ -471,6 +471,7 @@
 
 @if (shootoutPrompt(); as prompt) {
   <app-shootout-panel [prompt]="prompt" [homeName]="arcadeHomeName()" [awayName]="arcadeAwayName()" [last]="shootoutLast()"
-    (shoot)="takeShootoutKick($event)" (dive)="takeShootoutKick({ dive: $event })" />
+    [byHand]="hud.prefs().keeperByHand"
+    (shoot)="takeShootoutKick($event)" (dive)="takeShootoutKick($event)" />
 }
 

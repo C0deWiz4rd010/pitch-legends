@@ -2,7 +2,7 @@ import { BUTTON_ACTIONS, ButtonAction, MOVE_ACTIONS, buttonFor, buttonLabel, key
 import { swipeSide } from '../../core/controls/touch-gestures';
 import { ControlPrefsService } from '../../core/services/control-prefs.service';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
-import { CONTROL_BINDINGS, CONTROL_CHAPTERS, ControlBinding, ControlGlyph, HumanInputDevice, TOUCH_BUTTONS, TOUCH_PADS, TOUCH_SWIPES } from '../../data/control-bindings';
+import { CONTROL_BINDINGS, CONTROL_CHAPTERS, ControlBinding, ControlGlyph, HumanInputDevice, KEEPER_LABELS, TOUCH_BUTTONS, TOUCH_PADS, TOUCH_SWIPES } from '../../data/control-bindings';
 import { I18nService } from '../../core/services/i18n.service';
 import { ControlHelpService } from '../../core/services/control-help.service';
 import { TouchControlsComponent } from './touch-controls.component';
@@ -47,7 +47,7 @@ export class ControlHandbookComponent {
   protected glyphs(binding: ControlBinding): readonly ControlGlyph[] {
     const device = this.help.device();
     const prefs = this.controls.prefs();
-    const action = (binding.action === 'keeper' ? 'through' : binding.action) as ButtonAction;
+    const action = (binding.action === 'keeper' ? 'through' : binding.action === 'keeper-hand' ? 'shoot' : binding.action) as ButtonAction;
     if (device === 'keyboard') {
       if (binding.action === 'move') {
         const movement = MOVE_ACTIONS.some((move) => prefs.keyboard[move])
@@ -63,6 +63,10 @@ export class ControlHandbookComponent {
         ? [{ label: buttonLabel(buttonFor(prefs, action)) }] : binding.gamepad;
     }
     if (binding.action === 'move') return [{ label: this.text('Stick', 'Stick') }];
+    if (binding.action === 'keeper-hand') {
+      const { shoot, jockey } = KEEPER_LABELS.goal;
+      return [{ label: this.text(shoot!.de, shoot!.en), tone: 'red' }, { label: this.text(jockey!.de, jockey!.en), tone: 'blue' }];
+    }
     if (this.layout().gestures) return this.gestureGlyphs(action);
     const button = TOUCH_BUTTONS.flatMap(group => group.actions).find(candidate => candidate.action === action);
     return button ? [{ label: this.text(button.label.de, button.label.en), tone: button.tone }] : [];

@@ -8,6 +8,7 @@ import { HK } from '../../rpg/effects';
 import { partnerBonus } from '../../rpg/partners';
 import { canUse } from '../../rpg/stat-block';
 import { MATCH_TUNING as T } from '../tuning';
+import { type ReleasePlan, holdsBall, planRelease } from './release';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
 export function inCrossingZone(m: ArcadeMatch, actor: ArcadeActor): boolean {
@@ -118,7 +119,7 @@ export function passKind(through: boolean, lob: boolean, sharp: boolean): PassKi
 }
 
 /** Share of a full charge in a power value: the shortest tap is 0.3 (see `charge`). */
-const chargeOf = (power: number): number => clamp((power - 0.3) / 0.7, 0, 1);
+export const chargeOf = (power: number): number => clamp((power - 0.3) / 0.7, 0, 1);
 
 /** The distance in metres a charge of this kind of pass is meant for. */
 export function passReach(kind: PassKind, power: number): number {
@@ -153,12 +154,12 @@ export function chargeForPass(kind: PassKind, length: number): number {
   return clamp(0.3 + 0.7 * raise(share, 1 / curve.bend), 0.3, 0.95);
 }
 
-function aidOf(m: ArcadeMatch, actor: ArcadeActor): { help: number; forgive: number } {
+export function aidOf(m: ArcadeMatch, actor: ArcadeActor): { help: number; forgive: number } {
   return T.pass.aid[m.isHumanControlled(actor) ? m.config.assist : 'balanced'];
 }
 
 /** The receiver the player was shown a tick ago for this button, and the lead he has over the others: a big one while he is new and the stick rests. */
-function keptTarget(m: ArcadeMatch, kind: PassButton, aimX: number, aimY: number): { id: string; stick: number } | undefined {
+export function keptTarget(m: ArcadeMatch, kind: PassButton, aimX: number, aimY: number): { id: string; stick: number } | undefined {
   const shown = m.football.passTarget;
   if (!shown || shown.kind !== kind || m.tick - shown.tick > 1) return undefined;
   const fresh = m.tick - (shown.since ?? 0) < (shown.charging ? T.pass.holdTicks : T.pass.aimTicks)
@@ -290,7 +291,7 @@ export function passLaunch(m: ArcadeMatch, actor: ArcadeActor, plan: PassPlan, t
 
 export type PassButton = 'pass' | 'through' | 'lob';
 /** What a pass button turns into in the present situation, and whom it goes to. */
-export interface PassChoice { cross: boolean; through: boolean; lob: boolean; sharp: boolean; target: ArcadeActor | undefined; plan?: PassPlan }
+export interface PassChoice { cross: boolean; through: boolean; lob: boolean; sharp: boolean; target: ArcadeActor | undefined; plan?: PassPlan; /** Out of the keeper's hands. */ release?: ReleasePlan }
 
 /**
  * The one answer to "what happens if this button is let go now": a cross near the goal line, otherwise a pass, with the man it is meant
@@ -298,6 +299,10 @@ export interface PassChoice { cross: boolean; through: boolean; lob: boolean; sh
  */
 export function choosePass(m: ArcadeMatch, actor: ArcadeActor, button: PassButton, power: number, aimX: number, aimY: number, sharp: boolean, chip: boolean): PassChoice {
   const through = button === 'through';
+  if (holdsBall(m, actor)) {
+    const release = planRelease(m, actor, button, power, aimX, aimY);
+    return { cross: false, through: false, lob: release.kind === 'punt', sharp: false, target: release.target, release };
+  }
   if (button !== 'pass' && inCrossingZone(m, actor)) {
     const target = crossRunner(m, actor, aimX, aimY, through, power);
     if (target) return { cross: true, through, lob: !through, sharp: false, target };

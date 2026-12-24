@@ -224,7 +224,7 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
     setBib(color, share) { setBibColor(own.bib, color, share); },
     finishPose(action, speed, gaze, celebrationGrip = 0.9) {
       const grip = goalkeeper && action.startsWith('keeper-') ? action === 'keeper-punch' ? 1 : 0.05
-        : action === 'celebrate' ? celebrationGrip : action === 'keeper-throw' ? 0.1 : 0.3 + 0.4 * THREE.MathUtils.smoothstep(speed, 3, 7);
+        : action === 'celebrate' ? celebrationGrip : action === 'keeper-throw' || action === 'keeper-roll' ? 0.1 : 0.3 + 0.4 * THREE.MathUtils.smoothstep(speed, 3, 7);
       poseHelperBones(joints, helpers, { leftGrip: grip, rightGrip: grip, mouth, gaze });
     },
     destroy() {

@@ -64,7 +64,7 @@ import { ControlHelpService } from '../../core/services/control-help.service';
 import { PortraitService } from '../../core/services/portrait.service';
 import { BINDABLE_ACTIONS, BUTTON_ACTIONS, ButtonAction, buttonFor, keysFor } from '../../core/controls/control-prefs';
 import { ControlPrefsService } from '../../core/services/control-prefs.service';
-import { PICK_KEYS, TouchAction } from '../../data/control-bindings';
+import { PICK_KEYS, TouchAction, TouchRole } from '../../data/control-bindings';
 import { TouchControlsComponent } from '../../shared/components/touch-controls.component';
 import { weatherFor } from '../../core/football/weather';
 import { ClubCrestComponent } from '../../shared/components/club-crest.component';
@@ -73,6 +73,9 @@ import { ManagerPortraitComponent } from '../../shared/components/manager-portra
 import { TravelService } from '../../core/services/travel.service';
 import { BufferedButton, TickInputBuffer } from '../../core/football/tick-input';
 import { Impact, eventImpact, impactOf } from '../../core/football/impact';
+import { holdsBall } from '../../core/football/actions/release';
+import { keepsByHand } from '../../core/football/ai/keeper-body';
+import { keeperIsNext } from '../../core/football/switching';
 import { MatchMetrics } from '../../core/football/match-metrics';
 import { createPracticeTeams } from '../../core/football/practice';
 import { interpolateThreeReplay, RenderInterpolationScratch } from './three-render-state';
@@ -311,6 +314,7 @@ export class MatchPage implements OnDestroy {
     { equal: (a, b) => a.situation === b.situation && a.keeper === b.keeper && a.ultimate === b.ultimate && a.locked === b.locked });
   /** False while the opponents have the ball, pass it among themselves or take a restart; the touch buttons change their labels with it. */
   protected readonly onBall = signal(true);
+  protected readonly keeperRole = signal<TouchRole>('field');
   private previousLearningPass = false;
   private pendingPassAttempt = -1;
   private readonly autoStartRequested = this.route.snapshot.queryParamMap.get('auto') === '1';
@@ -508,6 +512,10 @@ export class MatchPage implements OnDestroy {
     effect(() => {
       const reducedMotion = this.reducedMotion();
       if (this.arcade) this.arcade.config.camera.reducedMotion = reducedMotion;
+    });
+    effect(() => {
+      const byHand = this.hud.prefs().keeperByHand;
+      if (this.arcade) this.arcade.config.keeperControl = byHand ? 'manual' : 'auto';
     });
     const practiceAutoStart = this.practice && (!this.exhibition || this.exhibition.autoStart);
     if (this.autoStartRequested || this.instantStartRequested || practiceAutoStart) queueMicrotask(() => { this.kickOff(); if (this.practice) this.skipIntro(); });
@@ -711,6 +719,7 @@ export class MatchPage implements OnDestroy {
       teammateAi: settings?.teammateAi ?? 'normal',
       assist: this.assist(),
       autoSwitch: this.switchPolicy(),
+      keeperControl: this.hud.prefs().keeperByHand ? 'manual' : 'auto',
       playerLockId: lockId,
       weather: this.practice ? this.exhibition?.weather ?? 'clear' : this.expectedWeather(),
       inputDevice: this.selectedMode() === 'coach' ? 'ai' : this.inputDevice(),
@@ -1020,7 +1029,7 @@ export class MatchPage implements OnDestroy {
   protected arcadeAwayName(): string { return this.arcade?.away.shortName ?? ''; }
 
   /** One penalty: the player's choice goes into the match, the next prompt (or the result) follows. */
-  protected takeShootoutKick(choice: { aim?: Aim; power?: boolean; dive?: Aim }): void {
+  protected takeShootoutKick(choice: { aim?: Aim; power?: boolean; dive?: Aim; timing?: number }): void {
     const arcade = this.arcade;
     if (!arcade) return;
     const outcome = arcade.playShootoutKick(choice);
@@ -1097,10 +1106,11 @@ export class MatchPage implements OnDestroy {
     const owner = match.actors.find((candidate) => candidate.player.id === match.ball.ownerId);
     const side = match.controlledSide, forward = match.currentAttackDirection > 0;
     const ball = { rule: match.rule.phase, restartSide: match.rule.restartSide, side, ballSide: owner?.side ?? null, lastTouch: match.ball.lastTouch };
+    const inGoal = !!actor && keepsByHand(match, actor), inHands = !!actor && holdsBall(match, actor), nextInGoal = !inHands && !!keeperIsNext(match);
     const situation = actor ? hintSituation({
       ...ball, indirect: match.rule.indirect, carrying: owner === actor,
       ballDistance: Math.hypot(actor.x - match.ball.x, actor.y - match.ball.y),
-      goalDistance: Math.hypot((forward ? FIELD_LENGTH : 0) - actor.x, FIELD_WIDTH / 2 - actor.y), ballHeight: match.ball.z,
+      goalDistance: Math.hypot((forward ? FIELD_LENGTH : 0) - actor.x, FIELD_WIDTH / 2 - actor.y), ballHeight: match.ball.z, inGoal: inGoal || nextInGoal, inHands,
     }) : null;
     this.hintState.set({
       situation: this.steadyHint.next(situation, timestamp),
@@ -1109,6 +1119,7 @@ export class MatchPage implements OnDestroy {
       locked: !!match.config.playerLockId,
     });
     this.onBall.set(actsOnBall(ball));
+    this.keeperRole.set(inHands ? 'hands' : inGoal ? 'goal' : 'field');
   }
 
   /** Vibration for what the player does himself, on the device he plays with. */
@@ -1121,6 +1132,8 @@ export class MatchPage implements OnDestroy {
     this.audio.resetContacts();
     this.switchPolicy.set(this.arcade?.config.autoSwitch ?? 'receivers');
     if (!this.arcade) return;
+    // A resumed match goes by what is chosen on this device now.
+    this.arcade.config.keeperControl = this.hud.prefs().keeperByHand ? 'manual' : 'auto';
     const state = this.arcade.renderState();
     this.previousRenderState = state;
     this.currentRenderState = state;

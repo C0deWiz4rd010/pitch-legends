@@ -5,12 +5,20 @@ import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, PITCH, distance } from '../matc
 import { MATCH_TUNING as T } from '../tuning';
 import { PassButton, choosePass } from './pass';
 import { evadeTackles } from './skill';
+import { holdsBall, playRelease, scheduleRelease } from './release';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
 /** A released human action: the kick is committed now and the ball is struck ACTION_CONTACT_TICKS later (the wind-up). */
 export function executeFootballAction(m: ArcadeMatch, actor: ArcadeActor, action: QueuedAction): void {
   if (m.football.pendingKick) return;
   if (action.kind === 'shoot' && action.feint) { m.feint(actor); return; }
+  if (holdsBall(m, actor)) {
+    const button = action.kind === 'shoot' ? 'lob' : action.kind;
+    const { target, release } = choosePass(m, actor, button, action.power, action.aimX, action.aimY, false, false);
+    const shown = action.targetId && m.actors.some((mate) => mate.active && mate.player.id === action.targetId) ? action.targetId : undefined;
+    scheduleRelease(m, actor, button, action.power, action.aimX, action.aimY, release!.kind, shown ?? target?.player.id);
+    return;
+  }
   const { kick, state } = action.kind === 'shoot' ? shotFor(action) : passFor(m, actor, action);
   m.scheduleKick(actor, kick, state);
 }
@@ -74,6 +82,9 @@ export function performKick(m: ArcadeMatch, actor: ArcadeActor, kick: PendingKic
         m.pass(actor, false, !kick.through, kick.power, spotX - actor.x, FIELD_WIDTH / 2 - actor.y, undefined, false, kick.curl ?? 0);
       }
       return;
+    case 'release':
+      playRelease(m, actor, kick.button ?? 'pass', kick.power, kick.aimX, kick.aimY, kick.release ?? 'throw', forced);
+      return;
     case 'shoot':
       m.shoot(actor, kick.power, kick.aimX, kick.aimY, !!kick.finesse, !!kick.low, !!kick.chip, !!kick.driven, false, (kick.timed ? 0.6 : 1) * (kick.accuracy ?? 1));
       return;
@@ -87,7 +98,8 @@ export function cancelKick(m: ArcadeMatch, actor: ArcadeActor): void {
   const kick = m.football.pendingKick;
   m.football.pendingKick = null;
   if (!kick) return;
-  if (kick.type === 'shoot') m.feint(actor);
+  if (kick.type === 'release') { if (actor.keeper) actor.keeper.release = undefined; }
+  else if (kick.type === 'shoot') m.feint(actor);
   else m.setAction(actor, 'carry', true);
 }
 

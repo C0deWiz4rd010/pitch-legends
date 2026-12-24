@@ -113,7 +113,8 @@ describe('Phase 8 follow-up – wind-up between release and ball contact', () =>
       const kick = internals(match).football.pendingKick;
       if (!kick) continue;
       observed++;
-      expect(kick.contactTick - kick.startTick).toBeLessThanOrEqual(12);
+      // A keeper needs longer to throw or to kick the ball out of his hands.
+      expect(kick.contactTick - kick.startTick).toBeLessThanOrEqual(kick.type === 'release' ? 26 : 12);
       if (['pass', 'shoot', 'cross'].includes(kick.type)) {
         waiting++;
         // The ball is not yet away: it is still with the kicker, or a tackle has just taken it (the strike is then dropped next tick).
@@ -252,7 +253,7 @@ describe('Phase 8 follow-up – new actions', () => {
       const goalX = 105;
       Object.assign(keeper, { x: goalX - 4, y: FIELD_WIDTH / 2, facingX: -1, facingY: 0 });
       attackers.forEach((actor, index) => Object.assign(actor, { x: goalX - 7 - index, y: FIELD_WIDTH / 2 + (index - 1) * 1.6, decisionCooldown: 99, intentX: goalX - 7 - index, intentY: FIELD_WIDTH / 2 }));
-      Object.assign(match.ball, { x: goalX - 5.2, y: FIELD_WIDTH / 2, z: 1.8, vx: 3, vy: 0, vz: 0, ownerId: null, lastTouch: 'home', lastTouchPlayerId: attackers[0].player.id, controlledTouch: 1 });
+      Object.assign(match.ball, { x: goalX - 5.6, y: FIELD_WIDTH / 2, z: 2, vx: 16, vy: 0, vz: 0, ownerId: null, lastTouch: 'home', lastTouchPlayerId: attackers[0].player.id, controlledTouch: 1 });
       tick(match, {}, 4);
       if (keeper.action === 'keeper-punch') punches++;
     }

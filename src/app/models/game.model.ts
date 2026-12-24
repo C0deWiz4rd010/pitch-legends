@@ -28,7 +28,7 @@ export interface ManagerAttributes {
   /** Dealing with the press (version 8); a missing value counts as 55. */
   media?: number;
 }
-export type InputAction = 'move' | 'pass' | 'through' | 'lob' | 'shoot' | 'sprint' | 'skill' | 'switch' | 'tactics' | 'keeper' | 'jockey' | 'ultimate' | 'modifier' | 'request';
+export type InputAction = 'move' | 'pass' | 'through' | 'lob' | 'shoot' | 'sprint' | 'skill' | 'switch' | 'tactics' | 'keeper' | 'keeper-hand' | 'jockey' | 'ultimate' | 'modifier' | 'request';
 
 export interface ControlLearningState {
   introSeen: boolean;

@@ -1,7 +1,7 @@
 import type { PlayerActionState } from '../../models/match.model';
 import { clamp } from '../util';
 import { MATCH_TUNING as T } from './tuning';
-import { ActiveShot, ArcadeActor, ArcadeBall, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, distance } from './match-types';
+import { ArcadeActor, ArcadeBall, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, distance } from './match-types';
 import { ballAtX } from './ball-physics';
 
 export interface KeeperIntent { action: PlayerActionState; x: number; y: number; }
@@ -15,7 +15,8 @@ export function keeperPositionIntent(keeper: ArcadeActor, ball: ArcadeBall, ball
   // Alone against the carrier he comes well off his line to narrow the angle, but never past the ball.
   const depth = oneOnOne ? clamp(ballDepth * T.keeper.oneOnOneDepth, 2.5, 9) : clamp(ballDepth * 0.11, 1.1, 5);
   const x = goalX + direction * depth;
-  const incoming = ball.vx * direction < -3;
+  // A carrier who runs at the goal is no shot: for him the angle counts, not where his next touches go.
+  const incoming = !ballOwned && ball.vx * direction < -3;
   const crossing = incoming && Math.abs(ball.spin) > 0.25 ? ballAtX(ball, x, wet, 0.75) : null;
   const centre = FIELD_WIDTH / 2, reach = GOAL_WIDTH / 2 + 1.04;
   const angleY = centre + (ball.y - centre) * depth / Math.max(depth, ballDepth);
@@ -25,26 +26,37 @@ export function keeperPositionIntent(keeper: ArcadeActor, ball: ArcadeBall, ball
   return { action: 'keeper-ready', x, y: clamp(incoming ? projectedY + correction : angleY, centre - reach, centre + reach) };
 }
 
+/** Pace of his dive, how far his hands get standing, and what the body covers within `seconds` of the push. */
+export function divePace(skill: number): number { return T.keeper.divePace + skill * T.keeper.divePacePerSkill; }
+function handSpan(skill: number): number { return T.keeper.reach + skill * T.keeper.reachPerSkill; }
+function diveWay(skill: number, seconds: number, height: number): number {
+  const push = T.keeper.pushTicks / 60;
+  return divePace(skill) * clamp(seconds - push / 2, 0, airTicks(height) / 60);
+}
+
+/** The upper corner is further away than the lower one: part of the stretch goes upwards. */
+export function diveHighCost(height: number): number { return Math.max(0, height - 1.3) * T.keeper.diveHigh; }
+
+/** Ticks he hangs in the air: the higher he has to go, the longer. */
+export function airTicks(height: number): number {
+  return Math.round(T.keeper.airTicks + T.keeper.airPerMetre * clamp(height - 0.3, 0, 1.7));
+}
+
+export interface KeeperDive { x: number; y: number; z: number; /** Seconds until the ball is there. */ flight: number; /** Whether his hands can get to it at all. */ reachable: boolean }
+
 /**
- * Dive target for a shot that is too wide to meet with a side-step. What he can cover is his reaction time plus the push
- * of the dive in the flight time that is left: a far shot can be reached in either corner, a close one only near the body.
+ * The dive a shot asks for right now, or null as long as standing, leaning over or waiting is better. What he covers is the push in the time
+ * that is left. `wait` is how long he still needs to react (s). The hardest dive goes off at once, an easier one when the ball asks for it.
  */
-export function keeperDiveTarget(keeper: ArcadeActor, ball: ArcadeBall, shot: ActiveShot | null, skill = 70, wet = false, tick?: number): { x: number; y: number; z: number } | null {
-  if (keeper.action !== 'keeper-ready' || !shot || shot.side === keeper.side || ball.ownerId || Math.abs(ball.vx) <= 8) return null;
-  const reaction = T.keeper.reactionBase - skill * T.keeper.reactionPerSkill;
-  if (tick !== undefined && shot.releasedTick !== undefined && (tick - shot.releasedTick) / 60 < reaction) return null;
-  const straightY = ball.y + (keeper.x - ball.x) / ball.vx * ball.vy;
-  if (Math.abs(ball.spin) < 0.02 && Math.abs(straightY - keeper.y) < 0.65) return null;
+export function keeperDive(keeper: ArcadeActor, ball: ArcadeBall, skill: number, wet: boolean, wait = 0): KeeperDive | null {
+  if (Math.abs(ball.vx) <= 8) return null;
   const crossing = ballAtX(ball, keeper.x, wet, T.keeper.diveHorizon);
-  if (!crossing) return null;
-  const { time: flight, y: targetY, z: targetHeight } = crossing;
-  const lateral = Math.abs(targetY - keeper.y);
-  if (!(flight > .02 && flight < T.keeper.diveHorizon)) return null;
-  const diveSpeed = 5.2 + skill / 38;
-  const cover = T.keeper.diveBodyReach + diveSpeed * clamp(flight - reaction, 0, .34);
-  // He goes when the ball asks for it: a dive begun too early is over before the ball arrives.
-  if (lateral > .65 && lateral < cover && flight < lateral / diveSpeed + .16 && targetHeight < 2.3 && targetHeight > -.1) {
-    return { x: keeper.x, y: targetY, z: clamp(targetHeight, .15, 2.3) };
-  }
-  return null;
+  if (!crossing || crossing.time <= 0.02 || crossing.z > 2.6) return null;
+  const lateral = Math.abs(crossing.y - keeper.y), z = clamp(crossing.z, 0.15, 2.3);
+  if (lateral <= T.keeper.diveFrom) return null;
+  const beyond = lateral - handSpan(skill) - T.keeper.stretch * 0.7 + diveHighCost(z);
+  const needed = Math.max(0, beyond) / divePace(skill) + T.keeper.pushTicks / 60;
+  if (crossing.time - wait > needed + 0.07) return null;
+  const reachable = beyond <= diveWay(skill, crossing.time - wait, z);
+  return { x: keeper.x, y: crossing.y, z, flight: crossing.time, reachable };
 }

@@ -1,5 +1,5 @@
 import { ArcadeMatch, MATCH_TICK } from './core/services/arcade-match';
-import { keeperDiveTarget, keeperPositionIntent } from './core/football/keeper-ai';
+import { keeperDive, keeperPositionIntent } from './core/football/keeper-ai';
 import { MATCH_TUNING } from './core/football/tuning';
 import { FIELD_WIDTH } from './core/football/match-types';
 import { createNewGame } from './data/generators';
@@ -20,17 +20,14 @@ describe('Goalkeeper 2.0', () => {
     const match = autoMatch(1);
     const keeper = match.actors.find((actor) => actor.side === 'home' && actor.player.positionGroup === 'GK')!;
     keeper.x = 2; keeper.y = FIELD_WIDTH / 2; keeper.action = 'keeper-ready';
-    const shot = { shooterId: 'x', side: 'away' as const, xG: 0.1, targetY: keeper.y + 3, checkedKeeper: false };
-    // 10 m out at 20 m/s towards a point 3 m beside him: half a second of flight.
-    const far = { ...match.ball, ownerId: null, x: 12, y: keeper.y, z: 0.3, vx: -20, vy: 6, vz: 2.5 };
-    expect(keeperDiveTarget(keeper, far, shot, 80)).not.toBeNull();
+    // 12 m out at 20 m/s towards a point 2.5 m beside him, who needs 0.3 s to react.
+    const far = { ...match.ball, ownerId: null, x: 13.6, y: keeper.y, z: 0.3, vx: -20, vy: 4.4, vz: 2.5 };
+    expect(keeperDive(keeper, far, 80, false, 0.3)?.reachable).toBe(true);
     // The same corner from 4 m: no time to get there.
-    const close = { ...far, x: 6, vy: 15 };
-    expect(keeperDiveTarget(keeper, close, shot, 80)).toBeNull();
+    expect(keeperDive(keeper, { ...far, x: 6, vy: 12 }, 80, false, 0.2)?.reachable).toBe(false);
     // A better keeper covers more of the goal than a poor one at the edge of the reach.
-    const edge = { ...match.ball, ownerId: null, x: 8, y: keeper.y, z: 0.3, vx: -20, vy: 7.5, vz: 2.5 };
-    expect(keeperDiveTarget(keeper, edge, shot, 95)).not.toBeNull();
-    expect(keeperDiveTarget(keeper, edge, shot, 40)).toBeNull();
+    expect(keeperDive(keeper, far, 95, false, 0.3)?.reachable).toBe(true);
+    expect(keeperDive(keeper, far, 40, false, 0.3)?.reachable).toBe(false);
   });
 
   it('comes off his line when he is alone against the carrier', () => {
@@ -47,11 +44,9 @@ describe('Goalkeeper 2.0', () => {
     const match = autoMatch(3);
     const keeper = match.actors.find(actor => actor.side === 'home' && actor.player.positionGroup === 'GK')!;
     Object.assign(keeper, { x: 2, y: FIELD_WIDTH / 2, action: 'keeper-ready' });
-    const shot = { shooterId: 'x', side: 'away' as const, xG: 0.1, targetY: 34, checkedKeeper: false, releasedTick: 100 };
     const ball = { ...match.ball, ownerId: null, x: 9, y: 35, z: 0.9, vx: -20, vy: 2, vz: 1.2, spin: -6 };
-    expect(keeperDiveTarget(keeper, ball, shot, 80, false, 102)).toBeNull();
-    const curled = keeperDiveTarget(keeper, ball, shot, 80, false, 120);
-    const straight = keeperDiveTarget(keeper, { ...ball, spin: 0 }, shot, 80, false, 120);
+    const curled = keeperDive(keeper, ball, 80, false, 0.2);
+    const straight = keeperDive(keeper, { ...ball, spin: 0 }, 80, false, 0.2);
     expect(curled?.y).toBeGreaterThan(straight!.y + 0.2);
   });
 

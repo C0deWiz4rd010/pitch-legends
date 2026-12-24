@@ -5,6 +5,8 @@ import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, GOAL_HEIGHT, GOAL_WIDTH, PITCH,
 import { arrangeRestart, chooseRestartTaker, isCrossedRestart } from '../set-pieces';
 import { Cond } from '../../rpg/conditions';
 import { MATCH_TUNING as T } from '../tuning';
+import { longGoalKick } from '../ai/keeper';
+import { groundKeepers, penaltyByHand, resetKeepers, stepDives, stepKeeper } from '../ai/keeper-body';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
 export function setRestart(m: ArcadeMatch, phase: RuleState['phase'], side: Side, x: number, y: number, indirect = false): void {
@@ -17,6 +19,8 @@ export function setRestart(m: ArcadeMatch, phase: RuleState['phase'], side: Side
   m.football.pendingKick = null;
   m.football.pendingTackles = undefined;
   m.football.keeperHold = null;
+  // For a penalty he is put on his line and may stand there first.
+  if (phase === 'penalty') resetKeepers(m); else groundKeepers(m);
   m.football.oneTwoReturn = null;
   m.applyPendingCards();
   m.football.offsideCandidates = [];
@@ -46,9 +50,13 @@ export function updateRestart(m: ArcadeMatch, dt: number, input: MatchCommand): 
   if (!taker) return;
   if (m.rule.elapsed === 0) {
     m.autoSubstitutions();
+    if (taker.keeper?.dive) resetKeepers(m);
     m.arrangeRestart(taker);
     m.actionHeld = {pass:0,through:0,lob:0,shoot:0};
-  }
+  } else if (phase !== 'penalty') stepDives(m, dt);
+  // Against a keeper the player moves himself the taker runs up where he can see it, and the moment is not always the same.
+  const goalie = phase === 'penalty' ? penaltyByHand(m, side) : undefined;
+  if (goalie) penaltyRunUp(m, taker, goalie, dt, input);
   m.rule.elapsed += dt;
   const human = side === m.controlledSide && m.config.controllerMode === 'human';
   if (human) for (const kind of ['pass','through','lob','shoot'] as const) {
@@ -60,7 +68,7 @@ export function updateRestart(m: ArcadeMatch, dt: number, input: MatchCommand): 
   }
   // A human restart waits for the kick; only after a long pause is it taken automatically (never in training scenarios).
   const forced = !m.scenarioActive && m.rule.elapsed >= T.restart.autoSeconds;
-  if (m.rule.elapsed < .42 || (human && !m.football.queuedAction && !forced)) return;
+  if (m.rule.elapsed < .42 || (human && !m.football.queuedAction && !forced) || m.rule.elapsed < (m.rule.runUp ?? 0)) return;
   const command = m.football.queuedAction;
   const indirect = m.rule.indirect;
   const direction = m.attackDirection(side);
@@ -80,13 +88,14 @@ export function updateRestart(m: ArcadeMatch, dt: number, input: MatchCommand): 
     && m.stat(taker,'shooting') >= 62 && m.rng.bool(0.7);
   if (phase === 'penalty' || aiDirectFreeKick || command?.kind === 'shoot' && phase !== 'throwIn' && !indirect) {
     m.penaltyNerves = phase === 'penalty' ? m.penaltyComposure(taker) : 1;
-    m.shoot(taker,command?.power ?? (aiDirectFreeKick ? .78 : .72),direction,command?.aimY ?? m.rng.float(-.8,.8),command?.finesse ?? aiDirectFreeKick,command?.low ?? false);
+    m.shoot(taker,command?.power ?? (aiDirectFreeKick ? .78 : phase === 'penalty' ? .84 : .72),direction,command?.aimY ?? (phase === 'penalty' ? penaltyAim(m, taker, goalie) : m.rng.float(-.8,.8)),command?.finesse ?? aiDirectFreeKick,command?.low ?? false);
     m.penaltyNerves = 1;
     if (phase === 'penalty') m.keeperGuessesPenalty(side);
   } else {
     const short = command?.kind === 'pass' && (phase === 'corner' || phase === 'goalKick' || phase === 'throwIn' || phase === 'freeKick');
     const lob = (phase === 'corner' && !short) || command?.kind === 'lob';
     let outlet: ArcadeActor | undefined;
+    const far = !command && phase === 'goalKick' ? longGoalKick(m, taker, direction) : undefined;
     if (short && len2(command.aimX, command.aimY) <= 0.1) {
       let closest = 16 * FIELD_LENGTH / 105;
       for (const mate of m.actors) {
@@ -98,7 +107,8 @@ export function updateRestart(m: ArcadeMatch, dt: number, input: MatchCommand): 
     // A corner is a real delivery into the box, steered by the stick; without a target it falls back to a lofted pass.
     const delivered = !short && isCrossedRestart({ ...m.rule, phase, indirect }, goalDistance, Math.abs(m.ball.y - FIELD_WIDTH / 2))
       && m.cross(taker, command?.kind === 'through', command?.power ?? .75, command ? aimX : 0, command ? aimY : 0);
-    if (!delivered) m.pass(taker,command?.kind==='through',lob,command?.power ?? (lob?.75:.4),aimX,aimY,outlet);
+    if (far) m.pass(taker, false, true, .75, far.x - taker.x, far.y - taker.y, far);
+    else if (!delivered) m.pass(taker,command?.kind==='through',lob,command?.power ?? (lob?.75:.4),aimX,aimY,outlet);
     if (phase === 'throwIn') {
       // A throw leaves the hands at 8-14 m/s, not at passing speed.
       const throwSpeed = len2(m.ball.vx, m.ball.vy) || 1;
@@ -121,6 +131,30 @@ export function updateRestart(m: ArcadeMatch, dt: number, input: MatchCommand): 
   m.actionHeld = {pass:0,through:0,lob:0,shoot:0};
 }
 
+/** One tick before the strike: the taker waits, then runs at the ball; the keeper stands on his toes or is already on his way. */
+function penaltyRunUp(m: ArcadeMatch, taker: ArcadeActor, keeper: ArcadeActor, dt: number, input: MatchCommand): void {
+  const direction = m.attackDirection(taker.side), k = T.keeper, start = m.rule.spotX - direction * (0.45 + k.penaltyRunUp);
+  if (m.rule.runUp === undefined) {
+    m.rule.runUp = k.penaltyWait + m.rng.float(0, k.penaltyWaitSpread);
+    m.selectedPlayerId = keeper.player.id;
+  }
+  const run = clamp(1 - (m.rule.runUp - m.rule.elapsed) / k.penaltyRun, 0, 1), x = start + direction * k.penaltyRunUp * run;
+  taker.vx = run > 0 && run < 1 ? direction * k.penaltyRunUp / k.penaltyRun : 0;
+  if (run > 0) taker.animationDistance += Math.abs(x - taker.x);
+  taker.x = x;
+  m.setAction(taker, run > 0 ? 'jog' : 'idle');
+  if (!stepKeeper(m, keeper, dt, input)) { m.setAction(keeper, 'keeper-ready'); m.moveActor(keeper, 0, 0, false, dt); }
+}
+
+/** Where the computer puts it. A keeper who is seen to go early often gets it into the other corner. */
+function penaltyAim(m: ArcadeMatch, taker: ArcadeActor, keeper: ArcadeActor | undefined): number {
+  // One in five goes down the middle, the others well towards a corner.
+  const roll = m.rng.float(-1, 1), aim = Math.abs(roll) < 0.2 ? roll : Math.sign(roll) * (0.56 + Math.abs(roll) * 0.32), dive = keeper?.keeper?.dive;
+  // One who only comes towards him leaves both corners open.
+  if (!dive || Math.abs(dive.vy) < 1 || m.tick - dive.tick < T.keeper.penaltySeen || !m.rng.bool(m.stat(taker, 'shooting') / 100 * T.keeper.penaltySwitch)) return aim;
+  return -Math.sign(dive.vy) * (0.45 + Math.abs(aim) * 0.4);
+}
+
 export function legalRestartTouch(m: ArcadeMatch, actor: ArcadeActor): boolean {
   const restart = m.football.restartRelease;
   if (!restart) return true;
@@ -139,6 +173,7 @@ export function resetKickoff(m: ArcadeMatch, side: Side): void {
   m.football.pendingKick = null;
   m.football.pendingTackles = undefined;
   m.football.keeperHold = null;
+  resetKeepers(m);
   m.football.runRequest = null;
   m.football.oneTwoReturn = null;
   m.applyPendingCards();
