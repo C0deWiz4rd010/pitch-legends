@@ -111,6 +111,9 @@ button:has(.arrow[data-side='left']) .label { font-size: .92em; }
 .arrow[data-side='up'] { top: 9%; left: 50%; transform: translateX(-50%) rotate(45deg); }
 .arrow[data-side='left'] { top: 50%; left: 1%; transform: translateY(-50%) rotate(-45deg); }
 .arrow[data-side='right'] { top: 50%; right: 1%; transform: translateY(-50%) rotate(135deg); }
+// Outside the ring of a small button: inside, its word needs the whole width.
+button[data-size='small'] .arrow[data-side='left'] { left: -20%; }
+button[data-size='small'] .arrow[data-side='right'] { right: -20%; }
 
 :host(.high-contrast) button, :host(.high-contrast) .touch-stick { border-color: var(--text); opacity: 1; }
 :host(.high-contrast) button { background: var(--ink-950); }

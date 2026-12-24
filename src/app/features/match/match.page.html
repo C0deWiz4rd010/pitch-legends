@@ -239,7 +239,7 @@
         }
         @if (livePlay() && !autoEnabled() && selectedMode() === 'play') {
           <app-touch-controls class="touch-controls" [layout]="controlPrefs.prefs().touch" [ultimate]="matchView().hasUltimate" [onBall]="onBall()"
-            (move)="moveTouch($event)" (action)="setTouchAction($event.action, $event.pressed)" />
+            (move)="moveTouch($event)" (action)="setTouchAction($event.action, $event.pressed)" (pick)="pickByTouch($event)" />
         }
         @if (!playing() && phase() === 'match' && !pausedForHelp() && !shootoutPrompt()) {
           <app-match-pause-menu [homeName]="homeTeam()?.shortName ?? ''" [awayName]="awayTeam()?.shortName ?? ''" [homeScore]="homeScore()" [awayScore]="awayScore()"

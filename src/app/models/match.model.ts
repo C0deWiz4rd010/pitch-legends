@@ -470,6 +470,8 @@ export interface MatchViewState {
   restartSeconds: number;
 }
 
+export interface SwitchRival { id: string; sinceTick: number }
+
 export interface MatchCheckpoint {
   version: 2;
   controllerMode: MatchControllerMode;
@@ -501,6 +503,19 @@ export interface MatchCheckpoint {
     football?: {
       selectionUntilTick: number;
       switchCandidate?: {id:string;sinceTick:number} | null;
+      /** The men the next two presses of the switch button take, for whom (`from`) and for which direction of the stick. */
+      switchMarks?: { first: string | null; second: string | null; from: string; tick: number; x: number; y: number;
+        /** Who would like to have the first or the second mark, and since when. */
+        rivals: [SwitchRival | null, SwitchRival | null] } | null;
+      /** Men already left behind by quick presses in a row: the next press goes on to somebody new. */
+      switchCycle?: { ids: string[]; untilTick: number } | null;
+      /** When the player last chose a man himself; when the automatic last did it for him, and who wore the first mark then. */
+      manualTick?: number | null;
+      autoSwitch?: { tick: number; marked: string } | null;
+      /** The team-mate sent to help while the button is held, for the ball or to close the space behind; against whom, and who would be earlier by now. */
+      secondDefender?: { id: string; cover: boolean; carrierId: string; rival?: SwitchRival | null } | null;
+      /** Seconds of hard running the help has cost lately, and whether it has to get its breath back. */
+      secondEffort?: { seconds: number; spent: boolean } | null;
       queuedAction: { kind: 'pass' | 'through' | 'lob' | 'shoot'; expiresTick: number; power: number; aimX: number; aimY: number; finesse: boolean; low: boolean; chip?: boolean; sharp?: boolean; feint?: boolean; curl?: number; receiverId?: string; targetId?: string; madeTick?: number; /** Who had touched the ball last when it was asked for. */ touchId?: string } | null;
       /** The team-mate a pass of the player would go to right now. Kept, so that the choice does not flicker between two of them. */
       passTarget?: PassTarget | null;

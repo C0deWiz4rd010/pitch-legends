@@ -1,3 +1,4 @@
+import { power } from '../util';
 import { len2 } from './match-types';
 export const BALL_RADIUS = 0.11;
 const FRAME_RADIUS = 0.06;
@@ -64,7 +65,7 @@ export function integrateBall(ball: SpinningBall, h: number, wet: boolean): void
     const drag = Math.exp(-(p.airDrag + p.airDragQuadratic * speed) * h);
     ball.vx *= drag;
     ball.vy *= drag;
-    const decay = Math.pow(p.airSpinDecay, h);
+    const decay = power(p.airSpinDecay, h);
     ball.spin *= decay;
     ball.topspin *= decay;
     return;
@@ -85,8 +86,8 @@ export function integrateBall(ball: SpinningBall, h: number, wet: boolean): void
     ball.vx *= next / speed;
     ball.vy *= next / speed;
   }
-  ball.spin *= Math.pow(p.groundSpinDecay, h);
-  ball.topspin *= Math.pow(p.groundSpinDecay, h);
+  ball.spin *= power(p.groundSpinDecay, h);
+  ball.topspin *= power(p.groundSpinDecay, h);
 }
 
 function clampSpin(value: number): number {

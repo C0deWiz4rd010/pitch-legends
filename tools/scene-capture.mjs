@@ -84,6 +84,16 @@ SCENES['cone-balanced'] = { ...SCENES['cone-set'], title: 'Streukegel, ausgewoge
 SCENES['first-time'] = { title: 'Direktabnahme', focus: ['home', 9], shots: [30, 36, 40, 48], home: [{ index: 9, x: L - 14, y: mid }, { index: 7, x: L - 16, y: mid - 14 }], away: [{ index: 0, x: L - 1.2, y: mid }], ball: { x: L - 14.2, y: mid - 9 }, flight: { vy: 15, vx: 0.6 }, inputs: [between(20, 26, { aimX: 1, aimY: -0.5, shoot: true }), between(26, 60, { aimX: 1, aimY: -0.5 })] };
 SCENES.blocked = { title: 'Schuss ans Bein', focus: ['away', 3], shots: [16, 20, 24, 34], home: [{ index: 9, x: L - 20, y: mid + 1 }], away: [{ index: 0, x: L - 1.2, y: mid + 1 }, { index: 3, x: L - 13, y: mid + 1.4 }], ball: { x: L - 19.5, y: mid + 1.2, owner: { side: 'home', index: 9 } }, inputs: [between(0, 8, { aimX: 1, shoot: true }), between(8, 60, { aimX: 1 })] };
 
+// Defending: whom the switch button takes next (first and second mark), the jockey stance, the tackle out of it, and the second man.
+const BACKS = { home: [{ index: 6, x: 56, y: 40 }, { index: 2, x: 42, y: 26 }, { index: 3, x: 40, y: 38 }, { index: 4, x: 45, y: 50 }], away: [{ index: 9, x: 52, y: 32 }, { index: 10, x: 50, y: 48 }], ball: { x: 51.5, y: 32, owner: { side: 'away', index: 9 } } };
+SCENES['switch-marks'] = { title: 'Wechselziele', focus: ['home', 3], shots: [6, 20], ...BACKS, inputs: [] };
+SCENES['switch-contrast'] = { title: 'Wechselziele, hoher Kontrast', focus: ['home', 2], shots: [6, 20], contrast: true, ...BACKS, inputs: [] };
+SCENES.jockey = { title: 'Stellen', focus: ['home', 3], shots: [30, 60, 90, 120], home: [{ index: 3, x: 44, y: 33 }], away: [{ index: 9, x: 50, y: 30 }], ball: { x: 49.5, y: 30, owner: { side: 'away', index: 9 } }, inputs: [between(0, 200, { jockey: true })] };
+SCENES['jockey-tackle'] = { title: 'Tackling aus dem Stellen', focus: ['home', 3], shots: [40, 43, 46, 56], home: [{ index: 3, x: 45, y: 34 }], away: [{ index: 9, x: 47, y: 34.2 }], ball: { x: 46.5, y: 34.4, owner: { side: 'away', index: 9 } }, inputs: [between(0, 40, { jockey: true }), between(40, 44, { jockey: true, pass: true }), between(44, 90, { jockey: true })] };
+SCENES['second-press'] = { title: 'Zweiter Mann presst', focus: ['home', 2], shots: [2, 40, 80, 110], ...BACKS, home: [{ index: 3, x: 46, y: 33 }, { index: 2, x: 42, y: 22 }, { index: 4, x: 40, y: 46 }], inputs: [between(0, 200, { jockey: true, skill: true })] };
+SCENES['keeper-own'] = { title: 'Torwart selbst gesteuert, Ball in den Händen', focus: ['home', 0], shots: [20, 90, 160, 330], hands: true, home: [{ index: 0, x: 8, y: 34 }, { index: 2, x: 30, y: 20 }, { index: 3, x: 30, y: 48 }], away: [{ index: 9, x: 40, y: 34 }], ball: { x: 8.4, y: 34, owner: { side: 'home', index: 0 } }, inputs: [between(30, 220, { moveX: 1 })] };
+SCENES['second-cover'] = { ...SCENES['second-press'], title: 'Zweiter Mann schließt den Raum', inputs: [between(0, 200, { jockey: true, skill: true, modifier: true })] };
+
 // Beside the pitch: `minute` is the time of the match, `stand` the camera of the close pictures (from x, y, z to x, y, z in the scene, then the angle).
 SCENES.touchline = { title: 'Seitenlinie', focus: ['home', 9], shots: [60, 200, 420, 700], minute: 20, stand: [-19, 2.6, -25, -21, 0.9, -37, 62], home: [{ index: 9, x: 45, y: 12 }], away: [{ index: 3, x: 70, y: 30 }], ball: { x: 45.6, y: 12, owner: { side: 'home', index: 9 } }, inputs: [] };
 SCENES.substitution = { title: 'Einwechslung', focus: ['home', 9], shots: [30, 85, 130, 185], minute: 20, stand: [-6.6, 1.5, -33.6, -4.6, 1.1, -34.6], change: [5, 6], restart: { phase: 'throwIn', side: 'away' }, home: [{ index: 9, x: 60, y: 30 }, { index: 5, x: 40, y: 20 }, { index: 6, x: 44, y: 44 }], away: [{ index: 3, x: 64, y: 30 }], ball: { x: 70, y: 68 }, inputs: [] };
@@ -141,6 +151,7 @@ await page.evaluate(() => {
       arcade.config.assist = setup.assist ?? 'balanced';
       arcade.controllerMode = setup.full ? 'auto' : 'human';
       if (!setup.full) arcade.setupScenario(setup);
+      renderer.setHud({ ...renderer.hudView, highContrast: !!setup.contrast });
       // Buttons still held at the end of the last scene are no input of this one.
       arcade.previousInput = { ...empty };
       arcade.actionHeld = { pass: 0, through: 0, lob: 0, shoot: 0 };
@@ -151,6 +162,7 @@ await page.evaluate(() => {
       players = actorOf(setup.focus);
       if (setup.celebrate) players.facingX = 0, players.facingY = 1;
       if (setup.run) for (const actor of arcade.actors) if (actor.active) { actor.vx = -setup.run; actor.facingX = -1; actor.intentX = actor.x - 20; }
+      if (setup.hands) arcade.football.keeperHold = { id: players.player.id, sinceTick: arcade.tick };
       if (setup.flight) Object.assign(arcade.ball, setup.flight);
       if (setup.fall) {
         const [ahead, right] = setup.fall;

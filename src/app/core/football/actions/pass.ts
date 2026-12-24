@@ -1,5 +1,5 @@
 import { AssistPreset } from '../../../models/match.model';
-import { clamp } from '../../util';
+import { clamp, power as raise } from '../../util';
 import { isDown } from '../action-timing';
 import { BALL_PHYSICS, BALL_RADIUS } from '../ball-physics';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, distance, len2 } from '../match-types';
@@ -100,6 +100,9 @@ export function registerPass(m: ArcadeMatch, actor: ArcadeActor, target: ArcadeA
 export function selectReceiver(m: ArcadeMatch, receiver: ArcadeActor): void {
   if (m.config.playerLockId || (m.config.autoSwitch ?? 'receivers') === 'manual' || receiver.player.positionGroup === 'GK') return;
   m.selectedPlayerId = receiver.player.id;
+  // Whoever wanted this very man with the button and was a moment late has him now: his press only confirms it.
+  const marks = m.football.switchMarks;
+  if (marks?.tick === m.tick && marks.first === receiver.player.id) m.football.autoSwitch = { tick: m.tick, marked: receiver.player.id };
   m.football.selectionUntilTick = m.tick + 45;
   m.football.switchCandidate = null;
 }
@@ -120,7 +123,7 @@ const chargeOf = (power: number): number => clamp((power - 0.3) / 0.7, 0, 1);
 /** The distance in metres a charge of this kind of pass is meant for. */
 export function passReach(kind: PassKind, power: number): number {
   const curve = T.pass.power[kind];
-  return curve.tap + (curve.full - curve.tap) * Math.pow(chargeOf(power), curve.bend);
+  return curve.tap + (curve.full - curve.tap) * raise(chargeOf(power), curve.bend);
 }
 
 /** How fast the ball leaves (m/s) for a distance and a charge. */
@@ -147,7 +150,7 @@ export function overrun(m: ArcadeMatch, actor: ArcadeActor, kind: PassKind, leng
 export function chargeForPass(kind: PassKind, length: number): number {
   const curve = T.pass.power[kind];
   const share = clamp((length + T.pass.aid.balanced.forgive * 0.9 - curve.tap) / (curve.full - curve.tap), 0, 1);
-  return clamp(0.3 + 0.7 * Math.pow(share, 1 / curve.bend), 0.3, 0.95);
+  return clamp(0.3 + 0.7 * raise(share, 1 / curve.bend), 0.3, 0.95);
 }
 
 function aidOf(m: ArcadeMatch, actor: ArcadeActor): { help: number; forgive: number } {

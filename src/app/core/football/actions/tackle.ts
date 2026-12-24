@@ -24,7 +24,9 @@ export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
     const pressing = m.teamOf(defender.side).tactics.pressing;
     const press = pressing === 'gegenpress' ? 1.45 : pressing === 'high' ? 1.2 : 1;
     // With the carrier's body in between there are only his legs to hit.
-    const covered = distance(defender, m.ball) > distance(defender, owner) + 0.1 ? T.tackle.behindCaution : 1;
+    const behind = distance(defender, m.ball) > distance(defender, owner) + 0.1;
+    // At the heels of a man at full pace a leg or a shoulder is nearly always a foul: most run on beside him and wait.
+    const covered = !behind ? 1 : len2(owner.vx, owner.vy) > T.tackle.runnerPace && chasing(defender, owner) ? T.tackle.heelsCaution : T.tackle.behindCaution;
     if (m.rng.bool(dt * covered * m.hook(defender, HK.pressTackle, 0.22 + m.stat(defender,'defending') / 115) * press * (exposed ? T.tackle.exposed[m.aiLevel(defender.side)] : 1))) {
       if (runningAlongside(defender, owner)) { startShoulderDuel(m, defender, owner); continue; }
       const slideChance = pressing === 'gegenpress' ? 0.08 : pressing === 'high' ? 0.04 : pressing === 'medium' ? 0.01 : 0.004;
@@ -49,7 +51,7 @@ function ballComesToFoot(m: ArcadeMatch, defender: ArcadeActor, owner: ArcadeAct
  */
 export function attemptTackle(m: ArcadeMatch, actor: ArcadeActor, sliding: boolean): void {
   const owner = m.owner();
-  if (!owner || owner.side === actor.side || actor.tackleCooldown > 0 || isDown(actor, m.tick)) return;
+  if (!owner || owner.side === actor.side || (actor.tackleCooldown > 0 && !(sliding && goesToGround(m, actor))) || isDown(actor, m.tick)) return;
   const gap = distance(actor, owner);
   // A tackle can be started from further out than the foot reaches: too early leaves the player short, and out of the play.
   if (gap > (sliding ? T.tackle.slideLungeReach : T.tackle.standingLungeReach)) return;
@@ -58,17 +60,31 @@ export function attemptTackle(m: ArcadeMatch, actor: ArcadeActor, sliding: boole
   const jockeyed = actor.action === 'jockey' || (m.isHumanControlled(actor) && m.previousInput.jockey);
   const state = sliding ? 'slide' : 'standing-tackle';
   actor.tackleCooldown = sliding ? 1.15 : 0.45;
+  if (sliding) dropStandingTackle(m, actor);
   m.setAction(actor, state, true);
   // A keeper who has the ball in his own area is protected: going in on him is mostly a foul.
   if (m.football.keeperHold?.id === owner.player.id && m.inOwnPenaltyArea(owner) && m.rng.bool(0.8)) {
     m.callFoul(actor, owner, sliding, len2(actor.vx - owner.vx, actor.vy - owner.vy));
     return;
   }
-  const ticks = ACTION_CONTACT_TICKS[state] ?? 0;
+  const early = jockeyed && !sliding ? T.jockey.sooner : 0;
+  // The weight is already on the right foot: the swing starts where another one has got to by then.
+  actor.actionStartedTick -= early;
+  const ticks = (ACTION_CONTACT_TICKS[state] ?? 0) - early;
   // A good defender reads where the ball is going; a poor one kicks at where it was.
   const read = ticks / 60 * clamp(0.35 + m.stat(actor, 'defending') / 150, 0.35, 1);
   const lunge = sliding ? T.tackle.slideLunge : T.tackle.standingLunge;
-  const toX = m.ball.x + (owner.vx - actor.vx) * read - actor.x, toY = m.ball.y + (owner.vy - actor.vy) * read - actor.y;
+  let toX = m.ball.x + (owner.vx - actor.vx) * read - actor.x, toY = m.ball.y + (owner.vy - actor.vy) * read - actor.y;
+  if (early) {
+    // He has watched the ball: the foot goes past the man, on the side where it lies.
+    const manX = owner.x + (owner.vx - actor.vx) * read - actor.x, manY = owner.y + (owner.vy - actor.vy) * read - actor.y, reach = len2(toX, toY) || 1;
+    const across = (manX * toY - manY * toX) / reach, room = T.tackle.legWidth + 0.06 - Math.abs(across);
+    if (room > 0 && manX * toX + manY * toY > 0) {
+      const side = Math.sign(across) || 1, shift = Math.min(room, 0.24) * side;
+      const sideX = toY / reach, sideY = -toX / reach;
+      toX -= sideX * shift; toY -= sideY * shift;
+    }
+  }
   const length = len2(toX, toY);
   const aimX = length > 0.05 ? toX / length : actor.facingX, aimY = length > 0.05 ? toY / length : actor.facingY;
   const speed = len2(actor.vx - owner.vx, actor.vy - owner.vy);
@@ -77,10 +93,30 @@ export function attemptTackle(m: ArcadeMatch, actor: ArcadeActor, sliding: boole
   actor.vy = actor.vy * keep + aimY * lunge;
   if (sliding) { actor.facingX = aimX; actor.facingY = aimY; }
   // Going in costs time whatever comes of it; winning the ball cuts it short.
-  m.startRecovery(actor, sliding ? T.recovery.slideMissTicks : T.recovery.tackleMissTicks);
+  m.startRecovery(actor, sliding ? T.recovery.slideMissTicks : early ? T.jockey.missTicks : T.recovery.tackleMissTicks);
   (m.football.pendingTackles ??= []).push({
     actorId: actor.player.id, startTick: m.tick, contactTick: m.tick + ticks, sliding, aimX, aimY, speed, ...(jockeyed && { jockeyed }),
   });
+}
+
+/**
+ * A standing tackle may still turn into a slide while the leg is out: the swipe on a touch screen starts with the tackle and ends on the
+ * slide. The other way round, or a second standing tackle, has to wait for the cooldown.
+ */
+function goesToGround(m: ArcadeMatch, actor: ArcadeActor): boolean {
+  const duel = m.football.shoulderDuel;
+  if (duel?.actorId === actor.player.id) return m.tick - duel.startTick <= T.tackle.slideOverTicks;
+  return actor.action === 'standing-tackle' && m.tick - actor.actionStartedTick <= T.tackle.slideOverTicks;
+}
+
+/** The slide takes the place of what the standing leg had started. */
+function dropStandingTackle(m: ArcadeMatch, actor: ArcadeActor): void {
+  const pending = m.football.pendingTackles, at = pending?.findIndex((tackle) => tackle.actorId === actor.player.id) ?? -1;
+  if (at >= 0) pending!.splice(at, 1);
+  if (m.football.shoulderDuel?.actorId === actor.player.id) {
+    m.football.shoulderDuel = null;
+    for (const other of m.actors) other.lean = 0;
+  }
 }
 
 /** Tackles whose foot arrives this tick. */
@@ -109,7 +145,8 @@ function resolveContact(m: ArcadeMatch, actor: ArcadeActor, owner: ArcadeActor |
   // The Kaiser slide: a clean, well-timed slide that reaches a little further.
   const kaiser = sliding && canUse(m.statsOf(actor), 'kaiser-slide');
   const reach = (sliding ? T.tackle.slideReach : T.tackle.standingReach) + defending * T.tackle.reachPerDefending + (kaiser ? T.tackle.kaiserReach : 0);
-  const window = (sliding ? T.tackle.slideWindow : T.tackle.standingWindow) + defending * T.tackle.windowPerDefending;
+  const jockeyed = !sliding && !!tackle.jockeyed;
+  const window = (sliding ? T.tackle.slideWindow : T.tackle.standingWindow) + defending * T.tackle.windowPerDefending + (jockeyed ? T.jockey.window : 0);
   const ballX = ball.x - actor.x, ballY = ball.y - actor.y;
   const ballAlong = ballX * aimX + ballY * aimY, ballAcross = Math.abs(ballX * aimY - ballY * aimX);
   const onBall = !tackle.evaded && ball.z < 0.65 && ballAlong > -0.2 && ballAlong <= reach && ballAcross <= window;
@@ -136,7 +173,7 @@ function resolveContact(m: ArcadeMatch, actor: ArcadeActor, owner: ArcadeActor |
   const heldOff = inFront && manAcross <= T.tackle.legWidth + Math.max(0, shielding) * T.shield.width;
 
   if (onBall && !(inFront && manInPath) && !heldOff) {
-    const jockeyBonus = (!sliding && tackle.jockeyed ? 0.06 : 0) + (actor.side === 'home' ? ARCADE_MATCH_TUNING.homeComposure * 0.3 : 0);
+    const jockeyBonus = (jockeyed ? T.jockey.skill : 0) + (actor.side === 'home' ? ARCADE_MATCH_TUNING.homeComposure * 0.3 : 0);
     const skill = clamp(m.hook(actor, HK.tackleWin, 0.28 + defending / 170 - m.stat(owner, 'dribbling') / 260 + approach * 0.12 + (sliding ? 0.08 : 0) + (kaiser ? 0.05 : 0) + jockeyBonus), 0.12, 0.82);
     // How well the foot meets the ball: in the middle of the sweep, and not at full stretch.
     const clean = (1 - ballAcross / window) * 0.6 + (1 - clamp(ballAlong / reach, 0, 1)) * 0.4;
@@ -174,7 +211,7 @@ function resolveContact(m: ArcadeMatch, actor: ArcadeActor, owner: ArcadeActor |
     const backing = -(owner.vx * relativeX + owner.vy * relativeY) / gap;
     if (behind && shielding >= 0.2 && !sliding && backing > 2.2) { m.callFoul(owner, actor, false, 2.5); return 'foul'; }
     // The man before the ball: at walking pace the leg is simply held off, with speed or on the ground it takes him down.
-    if (sliding || speed > T.tackle.foulSpeed) { m.callFoul(actor, owner, sliding, speed); return 'foul'; }
+    if (sliding || speed > (jockeyed ? T.jockey.foulSpeed : T.tackle.foulSpeed)) { m.callFoul(actor, owner, sliding, speed); return 'foul'; }
   }
   return 'missed';
 }

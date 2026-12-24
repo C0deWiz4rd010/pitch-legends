@@ -3,10 +3,12 @@ import { Page } from '@playwright/test';
 /**
  * Engine messages that are not errors of the game:
  * - Safari does not know the `interactive-widget` viewport key (used by Chrome on Android) and says so.
+ * - WebKit reports requests to the game's own server that the next page load cuts short as "due to access control checks".
  * - Firefox reports font downloads cut short by the next navigation (NS_BINDING_ABORTED).
  */
 const BROWSER_NOISE = [
   /Viewport argument key "interactive-widget" not recognized/,
+  /\/127\.0\.0\.1:4200\/\S+ due to access control checks/,
   /downloadable font: download failed.*status=2152398850/,
 ];
 

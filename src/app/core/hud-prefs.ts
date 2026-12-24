@@ -13,6 +13,8 @@ export interface HudPrefs {
   passTarget: boolean;
   /** Shows how far a shot may scatter while it is charged (never with manual assistance). */
   shotCone: boolean;
+  /** Marks the two men the switch button takes next while the opponents have the ball. */
+  switchMarks: boolean;
   /** Both teams in blue and orange on the minimap, the score and the charts, whatever their shirts look like. */
   safeColors: boolean;
   /** Solid panels, brighter text and stronger outlines. */
@@ -32,13 +34,13 @@ export const TEXT_SCALES: readonly TextScale[] = [1, 1.15, 1.3];
 export const SAFE_TEAM_COLORS = { home: '#5cb8ff', away: '#ff9f2e' } as const;
 
 export const DEFAULT_HUD_PREFS: HudPrefs = {
-  scale: 1, minimap: null, hints: true, passTarget: true, shotCone: true, safeColors: false, highContrast: false, textScale: 1, reducedMotion: false, vibration: true,
+  scale: 1, minimap: null, hints: true, passTarget: true, shotCone: true, switchMarks: true, safeColors: false, highContrast: false, textScale: 1, reducedMotion: false, vibration: true,
 };
 
 /** Anything that is not a valid choice falls back to the default for that field. */
 export function sanitizeHudPrefs(value: unknown): HudPrefs {
   const input = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
-  const flag = (key: 'hints' | 'passTarget' | 'shotCone' | 'safeColors' | 'highContrast' | 'reducedMotion' | 'vibration') =>
+  const flag = (key: 'hints' | 'passTarget' | 'shotCone' | 'switchMarks' | 'safeColors' | 'highContrast' | 'reducedMotion' | 'vibration') =>
     typeof input[key] === 'boolean' ? (input[key] as boolean) : DEFAULT_HUD_PREFS[key];
   const scale = input['scale'];
   return {
@@ -47,6 +49,7 @@ export function sanitizeHudPrefs(value: unknown): HudPrefs {
     hints: flag('hints'),
     passTarget: flag('passTarget'),
     shotCone: flag('shotCone'),
+    switchMarks: flag('switchMarks'),
     safeColors: flag('safeColors'),
     highContrast: flag('highContrast'),
     textScale: TEXT_SCALES.includes(input['textScale'] as TextScale) ? (input['textScale'] as TextScale) : 1,

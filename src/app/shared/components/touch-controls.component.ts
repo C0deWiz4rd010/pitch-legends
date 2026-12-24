@@ -38,13 +38,17 @@ export class TouchControlsComponent implements OnDestroy {
   readonly onBall = input(true);
   readonly move = output<readonly [number, number]>();
   readonly action = output<{ action: TouchAction; pressed: boolean }>();
+  /** Direction on the screen in which the player wants to take over a man. */
+  readonly pick = output<readonly [number, number]>();
   protected readonly stick = signal<readonly [number, number]>([0, 0]);
   protected readonly pads = computed(() => {
     const context = this.context();
     return TOUCH_PADS.filter((pad) => pad.action !== 'ultimate' || this.ultimate()).map((pad) => ({
       ...pad,
       label: context.onBall ? pad.label : (pad.offBall ?? pad.label),
-      arrows: swipesFor(pad.action, context).map((swipe) => swipeSide(swipe.direction, context.leftHanded)),
+      // Without the ball the switch button takes a swipe in any direction.
+      arrows: context.gestures && pad.action === 'switch' && !context.onBall ? (['up', 'left', 'right'] as const)
+        : swipesFor(pad.action, context).map((swipe) => swipeSide(swipe.direction, context.leftHanded)),
     }));
   });
   private readonly context = computed(() => ({
@@ -106,7 +110,9 @@ export class TouchControlsComponent implements OnDestroy {
 
   protected drag(event: PointerEvent, action: TouchAction): void {
     const finger = this.fingerOf(event, action);
-    if (finger) this.send(finger.gesture.move(event.clientX, event.clientY, performance.now()));
+    if (!finger) return;
+    this.send(finger.gesture.move(event.clientX, event.clientY, performance.now()));
+    this.point(finger);
   }
 
   protected release(event: PointerEvent, action: TouchAction): void {
@@ -114,6 +120,7 @@ export class TouchControlsComponent implements OnDestroy {
     if (!finger) return;
     this.forget(action, finger);
     this.send(finger.gesture.end(event.clientX, event.clientY, performance.now()));
+    this.point(finger);
   }
 
   protected drop(event: PointerEvent, action: TouchAction): void {
@@ -124,6 +131,11 @@ export class TouchControlsComponent implements OnDestroy {
   protected activate(event: MouseEvent, action: TouchAction): void {
     if (event.detail !== 0 || this.fingers.has(action)) return;
     this.send([{ action, pressed: true }, { action, pressed: false }]);
+  }
+
+  private point(finger: Finger): void {
+    const pick = finger.gesture.takePick();
+    if (pick) this.pick.emit(pick);
   }
 
   private fingerOf(event: PointerEvent, action: TouchAction): Finger | undefined {

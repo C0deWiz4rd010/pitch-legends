@@ -86,8 +86,8 @@ export class MatchPauseMenuComponent implements OnInit {
     { key: 'SPIELER', de: 'Spieler', en: 'Player', hintDe: 'Folgt dem Spieler, den du steuerst', hintEn: 'Follows the player you control' },
   ];
   protected readonly policies: readonly { key: SwitchPolicy; de: string; en: string; hintDe: string; hintEn: string }[] = [
-    { key: 'receivers', de: 'Ruhig', en: 'Calm', hintDe: 'Wechselt nur, wenn der Ball einen neuen Besitzer hat', hintEn: 'Switches only when somebody else has the ball' },
-    { key: 'assisted', de: 'Automatisch', en: 'Automatic', hintDe: 'Wechselt auch bei freien Bällen zum Nächsten', hintEn: 'Also switches to the closest player at loose balls' },
+    { key: 'receivers', de: 'Ruhig', en: 'Calm', hintDe: 'Wechselt, wenn dein Team den Ball bekommt oder dein Mann klar überlaufen ist', hintEn: 'Switches when your team gets the ball or your man is clearly beaten' },
+    { key: 'assisted', de: 'Automatisch', en: 'Automatic', hintDe: 'Wechselt früher und auch bei freien Bällen zu dem, der zuerst dort ist', hintEn: 'Switches earlier, and at loose balls to whoever gets there first' },
     { key: 'manual', de: 'Von Hand', en: 'Manual', hintDe: 'Wechselt nur auf Tastendruck', hintEn: 'Switches only when you press the key' },
   ];
 

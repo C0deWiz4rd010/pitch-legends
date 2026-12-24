@@ -84,6 +84,53 @@ describe('touch gestures', () => {
     expect(text(right.end(140, 100, 1050))).toBe('-pass');
   });
 
+  it('waits with the switch button also without the ball, so that a swipe can name the man', () => {
+    const tap = touch('switch', OFF);
+    expect(text(tap.start())).toBe('');
+    expect(text(tap.end(102, 101, 1030))).toBe('+switch -switch');
+    const hold = touch('switch', OFF);
+    hold.start();
+    expect(text(hold.wait(1119))).toBe('');
+    expect(text(hold.wait(1120))).toBe('+switch');
+    expect(text(hold.end(100, 140, 1300))).toBe('-switch');
+    expect(hold.takePick()).toBeNull();
+  });
+
+  it('still reads a slow swipe on the switch button, instead of taking somebody else', () => {
+    const slow = touch('switch', OFF);
+    slow.start();
+    expect(text(slow.move(88, 100, 1100))).toBe('');
+    expect(text(slow.wait(1200))).toBe('');
+    expect(text([...slow.move(70, 100, 1250), ...slow.end(66, 100, 1300)])).toBe('');
+    expect(slow.takePick()![0]).toBe(-1);
+  });
+
+  it('never points while the player has the ball: a swipe to the side does nothing', () => {
+    const swipe = touch('switch', ON);
+    swipe.start();
+    expect(text([...swipe.move(60, 100, 1050), ...swipe.end(60, 100, 1080)])).toBe('');
+    expect(swipe.takePick()).toBeNull();
+  });
+
+  it.each([[0, -40], [-40, 0], [40, 0], [0, 40], [30, -30]])('points at the man in the direction of the swipe (%i/%i) without pressing anything', (dx, dy) => {
+    for (const leftHanded of [false, true]) {
+      const swipe = touch('switch', { ...OFF, leftHanded });
+      swipe.start();
+      expect(text([...swipe.move(100 + dx, 100 + dy, 1050), ...swipe.end(100 + dx, 100 + dy, 1080)])).toBe('');
+      const [x, y] = swipe.takePick()!;
+      expect(x).toBeCloseTo(dx / Math.hypot(dx, dy));
+      expect(y).toBeCloseTo(dy / Math.hypot(dx, dy));
+      expect(swipe.takePick()).toBeNull();
+    }
+  });
+
+  it('sends the second man into the space with a swipe up on his button', () => {
+    const cover = touch('skill', OFF);
+    expect(text(cover.start())).toBe('+skill');
+    expect(text(cover.move(100, 70, 1100))).toBe('-skill +modifier +skill');
+    expect(text(cover.end(100, 70, 1900))).toBe('-skill -modifier');
+  });
+
   it.each(['sprint', 'jockey', 'ultimate'] as const)('presses %s without waiting', (action) => {
     expect(text(touch(action, ON).start())).toBe(`+${action}`);
   });

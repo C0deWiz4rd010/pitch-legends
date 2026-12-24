@@ -187,7 +187,7 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
 function interceptionReach(m: ArcadeMatch, actor: ArcadeActor, speed: number): number {
   const ball = m.ball;
   const facingBall = speed > 0.1 ? -(actor.facingX * ball.vx + actor.facingY * ball.vy) / speed : 0;
-  const reach = clamp(0.78 + facingBall * 0.14 + (m.stat(actor, 'defending') - 70) * 0.004
+  const reach = clamp(0.78 + facingBall * 0.14 + (m.stat(actor, 'defending') - 70) * 0.004 + (actor.action === 'jockey' ? T.jockey.lane : 0)
     - Math.max(0, speed - 10) * 0.012, 0.48, 1.05);
   return reach * (ball.z > 0.75 ? 0.72 : 1);
 }

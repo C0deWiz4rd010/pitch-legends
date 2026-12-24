@@ -52,6 +52,9 @@ describe('display settings', () => {
     expect(hud.prefs()).toMatchObject({ passTarget: false, shotCone: false });
     click('Passempfänger anzeigen');
     expect(hud.prefs()).toMatchObject({ passTarget: true, shotCone: false });
+    click('Wechselziele anzeigen');
+    expect(hud.prefs().switchMarks).toBe(false);
+    expect(sanitizeHudPrefs({}).switchMarks).toBe(true);
     // Settings stored before these switches existed show the aids.
     expect(sanitizeHudPrefs({ scale: 1.1 })).toMatchObject({ passTarget: true, shotCone: true });
   });

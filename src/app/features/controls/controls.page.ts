@@ -39,18 +39,24 @@ export class ControlsPage {
   protected readonly keyboardActions = BINDABLE_ACTIONS;
   protected readonly gamepadActions = BUTTON_ACTIONS;
   protected readonly touch = computed(() => this.controls.prefs().touch);
-  protected readonly swipes = computed(() => TOUCH_SWIPES.map((swipe) => {
-    const from = TOUCH_PADS.find((pad) => pad.action === swipe.on)!;
-    const button = this.text(from.label.de, from.label.en);
-    const to = {
-      up: this.text('nach oben', 'upwards'), left: this.text('nach links', 'to the left'), right: this.text('nach rechts', 'to the right'),
-    }[swipeSide(swipe.direction, this.touch().leftHanded)];
-    return {
-      start: `${button} ${to}`,
-      title: this.text(swipe.title.de, swipe.title.en),
-      offBall: swipe.offBall ? this.text(swipe.offBall.de, swipe.offBall.en) : '–',
-    };
-  }));
+  protected readonly swipes = computed(() => {
+    // Without the ball a swipe on the switch button names a man, whatever direction it takes.
+    const take = this.text('Den Mann dort übernehmen', 'Take over the man there');
+    return [...TOUCH_SWIPES.map((swipe) => {
+      const from = TOUCH_PADS.find((pad) => pad.action === swipe.on)!;
+      const button = this.text(from.label.de, from.label.en);
+      const to = {
+        up: this.text('nach oben', 'upwards'), left: this.text('nach links', 'to the left'), right: this.text('nach rechts', 'to the right'),
+      }[swipeSide(swipe.direction, this.touch().leftHanded)];
+      return {
+        start: `${button} ${to}`,
+        title: this.text(swipe.title.de, swipe.title.en),
+        offBall: swipe.on === 'switch' ? take : swipe.offBall ? this.text(swipe.offBall.de, swipe.offBall.en) : '–',
+      };
+    }), {
+      start: this.text('Wechsel in jede andere Richtung', 'Switch in any other direction'), title: '–', offBall: take,
+    }];
+  });
   private padFrame = 0;
 
   constructor() {

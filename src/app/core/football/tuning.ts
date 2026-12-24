@@ -72,6 +72,38 @@ export const MATCH_TUNING = {
     /** A human-controlled restart is taken for the player after this many seconds. */
     autoSeconds: 8,
   },
+  /** Whom the player controls: everything is weighed in seconds until a man really meets the ball. */
+  switching: {
+    /** How near is near enough (m), the highest ball he gets to (m), and for how long a carrier is thought to run straight on (s). */
+    reach: 0.9,
+    height: 1.9,
+    carrierSeconds: 1.2,
+    /** What a half turn costs twice over, a full loss of balance, and coming from behind instead of from the goal side (s). */
+    turnSeconds: 0.1,
+    swaySeconds: 0.35,
+    wrongSide: 0.3,
+    /** The keeper has to be this much earlier than every defender before he is offered (s). */
+    keeperLead: 0.35,
+    /** What pointing exactly at a man with the stick is worth when the button is pressed (s), and how far away a flick finds one (m). */
+    direction: 0.3,
+    pointRange: 45,
+    /** Lead another man needs to take the mark away from the marked one (s). */
+    stick: 0.16,
+    /** Presses in quick succession go round this many men; the round is forgotten after so many ticks. */
+    round: 3,
+    roundTicks: 75,
+    /** After a choice by hand the automatic waits: in general, and before it takes a defender away again (ticks). */
+    holdTicks: 90,
+    defendHoldTicks: 180,
+    /** The automatic itself: how long somebody has to be the better man, how long it then rests, and a press this soon after it only confirms it (ticks). */
+    settleTicks: 12,
+    autoHoldTicks: 45,
+    confirmTicks: 14,
+    /** Lead of the better man before it takes over: calm, eager, and never from a man who is this close himself (s). */
+    lead: 1,
+    eagerLead: 0.6,
+    nearSeconds: 1.1,
+  },
   recovery: {
     /** Share of the normal speed while a kick or tackle is still being recovered from. */
     speed: 0.55,
@@ -98,6 +130,8 @@ export const MATCH_TUNING = {
     /** Seconds he keeps the ball in his hands at least, and at most, before it is released. */
     holdMin: 0.9,
     holdMax: 6,
+    /** How far inside the line of his area he stops with the ball in his hands (m). */
+    holdEdge: 0.5,
     /** Up to this distance the ball is thrown, beyond it kicked. */
     throwRange: 30,
   },
@@ -168,13 +202,64 @@ export const MATCH_TUNING = {
     /** Half the width of the carrier's legs, and the closing speed from which hitting them is a foul. */
     legWidth: 0.3,
     foulSpeed: 1.2,
+    /** For this long after a standing tackle started it may still become a slide (a swipe takes up to 0.2 s). */
+    slideOverTicks: 14,
     /** How readily the AI goes in when the carrier's body is between it and the ball (1: as from the front); the impatient leg from behind is where fouls come from. */
     behindCaution: 1.1,
+    /** The same at the heels of a carrier who runs away from it at full pace. */
+    heelsCaution: 0.4,
     /** A ball pushed ahead of a running carrier that a foot could meet in time: how much more readily the AI goes in, per level. */
     exposed: { easy: 1, normal: 2, hard: 2.8 } as Record<Difficulty, number>,
     /** Pace of a carrier (m/s) from which he counts as running at the defence, and how far ahead of him (s) the men are picked who meet him. */
     runnerPace: 6.2,
     runnerLead: 0.7,
+  },
+  /** Containing the carrier. */
+  jockey: {
+    /** Room he leaves (m), and how much more for every m/s the carrier comes at him; how far the stick shifts his place. */
+    room: 1.35,
+    roomPerPace: 0.09,
+    stick: 1.1,
+    /** Share of jogging pace, how much faster the low stance picks up and loses speed, how hard he closes a gap (per second), and how quickly he turns (rad/s). */
+    speed: 0.92,
+    agility: 1.35,
+    close: 3.2,
+    turn: 12,
+    /** A carrier who has pushed the ball this far ahead (m) is still contained. */
+    looseRange: 4,
+    /** From which share of half the width a carrier counts as wide, and how far inside the lane is then closed. */
+    wideFrom: 0.4,
+    inside: 0.45,
+    /** A leg out of this stance is there this many ticks sooner, sweeps wider (m), meets the ball better, may touch the man at this closing speed (m/s) and is back sooner (ticks). */
+    sooner: 1,
+    window: 0.05,
+    skill: 0.08,
+    foulSpeed: 2.4,
+    missTicks: 17,
+    /** The AI contains a man within this distance (m) who comes towards its goal faster than this (m/s), but not this close to it (m). */
+    aiRange: 3.4,
+    aiPace: 4.5,
+    aiGoal: 19,
+    /** How far the AI leans its place towards the most dangerous pass (share of the stick). */
+    aiLane: 0.5,
+    /** The low stance gets a foot to passes this much further away (m). */
+    lane: 0.06,
+  },
+  /** The second defender the player sends. */
+  second: {
+    /** How far behind the first man he waits, and how far to the side (m); extra strength it costs per football minute, and below which he only jogs. */
+    coverDepth: 6,
+    coverSide: 1.1,
+    /** Up to this distance from its goal (m) the AI covers behind a containing man; further up he takes the nearest pass away. */
+    aiDepth: 45,
+    drain: 0.45,
+    tiredBelow: 25,
+    /** How much earlier somebody else has to be before he takes over (s). */
+    lead: 0.8,
+    /** Seconds of help at a sprint before it runs out of breath; how fast that comes back without the button (share), and at which share of it the next sprint is there. */
+    breath: 4,
+    rest: 0.6,
+    again: 0.35,
   },
   shot: {
     /** Assist levels with a timing finish: a second shoot press inside the wind-up cleans up the strike (off for the strongest assist). */

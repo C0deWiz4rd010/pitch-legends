@@ -113,7 +113,8 @@ test('keys can be rebound and the new shot key takes the penalty', { tag: '@cros
   // The rebound shot key P takes the penalty (pressed until the taker is ready) …
   await expect.poll(async () => { await page.keyboard.press('KeyP'); await page.waitForTimeout(300); return rule(); }, { timeout: 10_000 }).not.toBe('penalty');
   // … and on the next penalty the old key J does nothing.
-  await expect.poll(rule, { timeout: 10_000 }).toBe('penalty');
+  // An attempt runs up to five seconds of match time after the kick, which take several times as long on software graphics.
+  await expect.poll(rule, { timeout: 40_000 }).toBe('penalty');
   await page.waitForTimeout(1_000);
   for (let press = 0; press < 5; press++) { await page.keyboard.press('KeyJ'); await page.waitForTimeout(300); }
   expect(await rule()).toBe('penalty');

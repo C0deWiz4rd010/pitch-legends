@@ -76,6 +76,8 @@ describe('Calm control and football animation',()=>{
     expect(match.selectedPlayerId).toBe(selected.player.id);
     for(let i=0;i<4;i++) match.step(MATCH_TICK,EMPTY_MATCH_COMMAND);
     expect(match.selectedPlayerId).toBe(other.player.id);
+    // Right after the automatic a press only confirms the man on the ball; a little later it is a choice of its own.
+    for(let i=0;i<16;i++) match.step(MATCH_TICK,EMPTY_MATCH_COMMAND);
     match.step(MATCH_TICK,{...EMPTY_MATCH_COMMAND,switchPlayer:true});
     const chosen=match.selectedPlayerId;
     expect(chosen).not.toBe(other.player.id);

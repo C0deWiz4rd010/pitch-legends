@@ -39,8 +39,8 @@ describe('shared control bindings', () => {
   });
 
   it('explains actions without a button of their own for the gesture layout', () => {
-    for (const action of ['through', 'lob', 'modifier', 'request', 'keeper']) {
-      expect(CONTROL_BINDINGS.find((binding) => binding.action === action)?.touch?.gestures.de, action).toContain('Wische');
+    for (const action of ['through', 'lob', 'modifier', 'request', 'keeper', 'switch', 'skill']) {
+      expect(CONTROL_BINDINGS.find((binding) => binding.action === action)?.touch?.gestures.de, action).toMatch(/[Ww]isch/);
     }
   });
 

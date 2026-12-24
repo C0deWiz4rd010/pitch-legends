@@ -4,6 +4,7 @@ import type { Difficulty } from '../../models/game.model';
 import type { PlayerActionState } from '../../models/match.model';
 import { clamp } from '../util';
 import { FIELD_LENGTH, FIELD_WIDTH, PITCH, len2 } from './match-types';
+import { coverSpot } from './pitch-analysis';
 import { MATCH_TUNING } from './tuning';
 
 export interface TacticalIntent { x: number; y: number; action: PlayerActionState; }
@@ -199,6 +200,10 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
       const cover = rank === 0 ? 0 : -direction * (2.5 + rank) * sx;
       // Nobody covers passes while a man runs straight at the defence: the second one drops in behind the first.
       const running = !!owner && len2(owner.vx, owner.vy) > MATCH_TUNING.tackle.runnerPace && owner.vx * direction < -3;
+      // The first man contains the carrier in the own half: the second one closes the space behind him.
+      if (owner && reads && rank === 1 && ballDepth < MATCH_TUNING.second.aiDepth * sx && frame.pressers[0].action === 'jockey') {
+        return { ...coverSpot(owner, frame.pressers[0], direction), action: 'support-press' };
+      }
       if (owner && reads && rank === 1 && !running) {
         const outlet = coverOutlet(owner, opponents, direction);
         if (outlet) {

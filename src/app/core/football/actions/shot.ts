@@ -1,5 +1,5 @@
 import { playerName } from '../../ratings';
-import { clamp, round } from '../../util';
+import { clamp, power as raise, round, square } from '../../util';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, GOAL_HEIGHT, GOAL_WIDTH, distance, len2 } from '../match-types';
 import { Cond } from '../../rpg/conditions';
 import { HK } from '../../rpg/effects';
@@ -53,7 +53,7 @@ export function shotPlan(m: ArcadeMatch, actor: ArcadeActor, ask: ShotAsk): Shot
   const placedFinish = low && distanceToGoal < 16 * FIELD_LENGTH / 105 && pressure < 0.45;
   const techniqueFactor = (driven ? 1.3 : placedFinish ? 0.76 : low ? 0.88 : 1) * (acrobatic ? 1.2 : 1) * accuracy;
   // Beyond three fifths of the power bar every strike gets wilder, and much wilder out of a run.
-  const over = clamp((power - T.shot.fullFrom) / (1 - T.shot.fullFrom), 0, 1) ** 2;
+  const over = square(clamp((power - T.shot.fullFrom) / (1 - T.shot.fullFrom), 0, 1));
   const stance = (setup?.total ?? 1) * (chip || !setup ? 1 : 1 + over * (T.shot.fullForce + T.shot.fullForceRun * setup.run / T.strike.run));
   const baseError = m.hook(actor, HK.shotError, ((100 - m.stat(actor,'shooting')) / 100 * 2.15 + pressure * 1.35 + fatigue + Math.max(0, distanceToGoal - 20) * 0.15) * techniqueFactor);
   const assistFactor = T.shot.assistError[human ? m.config.assist : 'balanced'];
@@ -75,7 +75,7 @@ export function shotPlan(m: ArcadeMatch, actor: ArcadeActor, ask: ShotAsk): Shot
 export function shotLaunch(m: ArcadeMatch, plan: ShotPlan, ask: ShotAsk, targetY: number, heightError: number): { vx: number; vy: number; vz: number; spin: number } {
   const { goalX, direction, speed, curl, curlGain } = plan;
   const dx = goalX - m.ball.x;
-  const curlDeflection = curl ? 0.024 * 5 * curlGain * dx ** 2 / Math.max(20, 19 + ask.power * 14) * 0.85 : 0;
+  const curlDeflection = curl ? 0.024 * 5 * curlGain * square(dx) / Math.max(20, 19 + ask.power * 14) * 0.85 : 0;
   const dy = targetY - curl * direction * curlDeflection - m.ball.y;
   const length = len2(dx, dy) || 1, hang = length / speed * 4.905;
   const vz = ask.chip ? clamp(hang + 1.6, 4, 8) : ask.low ? 0.7 : ask.driven ? clamp(hang * 0.6 + 0.3, 0.8, 4) : ask.finesse ? clamp(hang + 0.8, 1.8, 6.5) : clamp(hang + (ask.power - 0.5), 1.2, 7);
@@ -151,7 +151,7 @@ export function recordShotOnTarget(m: ArcadeMatch, keeperContact: boolean): bool
 
 /** What a cone of this width is worth to the shooter, against an everyday strike. */
 export function stanceValue(total: number): number {
-  return clamp(Math.pow(T.strike.usual / total, 0.6), 0.6, 1.08);
+  return clamp(raise(T.strike.usual / total, 0.6), 0.6, 1.08);
 }
 
 /** Expected value of shooting now: chance quality, blocked lanes and a keeper caught off the line. */
@@ -167,7 +167,7 @@ export function shotValue(m: ArcadeMatch, actor: ArcadeActor): number {
   const offLine = keeper ? clamp(Math.abs(keeper.y - (FIELD_WIDTH / 2 + (actor.y - FIELD_WIDTH / 2) * 0.12)) / 3, 0, 1) : 1;
   // The man on the ball also knows how he is set for the strike; a poor stance is worth another touch.
   const stance = m.ball.ownerId === actor.player.id ? stanceValue(strikeSetup(actor, m.ball, goalX, FIELD_WIDTH / 2).total) : 1;
-  return xG * Math.pow(0.5, blockers) * (1 + offLine * 0.35) * stance;
+  return xG * raise(0.5, blockers) * (1 + offLine * 0.35) * stance;
 }
 
 export function shotLaneBlockers(m: ArcadeMatch, actor: ArcadeActor, goalX: number, targetY: number): number {
@@ -208,7 +208,7 @@ function blockingLeg(m: ArcadeMatch, actor: ArcadeActor, speed: number): { x: nu
   // Square to the line of the ball, as far as he gets; the further he has to stretch, the more only the tip of the foot meets it.
   const off = ((ball.x - actor.x) * -ball.vy + (ball.y - actor.y) * ball.vx) / speed;
   const furthest = T.deflection.lunge * (0.6 + m.stat(actor, 'defending') / 200), wanted = Math.min(Math.abs(off), furthest);
-  const lunge = Math.sign(off) * (wanted - T.deflection.toe * (wanted / furthest) ** 2);
+  const lunge = Math.sign(off) * (wanted - T.deflection.toe * square(wanted / furthest));
   return { x: -ball.vy / speed * lunge, y: ball.vx / speed * lunge };
 }
 
@@ -247,7 +247,7 @@ export function blockShot(m: ArcadeMatch): boolean {
     }
     const before = insideGoal(goalCrossing(m, shot.side));
     // Full on a leg stands like a post; the thinner the contact, the more it is pushed aside and lets the ball run on.
-    const t = T.deflection, thin = 1 - (into / speed) ** 2;
+    const t = T.deflection, thin = 1 - square(into / speed);
     const back = into * (ball.z < 0.9 ? t.bounceLeg * (1 - thin) - t.give * thin : ball.z < 1.55 ? t.bounceBody : t.bounceHead);
     ball.vx = (ball.vx + nx * into) * t.slide + nx * back;
     ball.vy = (ball.vy + ny * into) * t.slide + ny * back;

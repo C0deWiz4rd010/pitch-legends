@@ -215,8 +215,10 @@ export class ThreePitchRenderer {
   /** Expanding rings where a Legendary or Mythic signature just woke up. */
   private readonly flares: { id: string; age: number; color: string }[] = [];
   private readonly arrow: THREE.Mesh;
-  /** A broken ring under the team-mate the switch button would take next. */
-  private readonly switchRing: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  /** Under the men the next two presses of the switch button take: a ring in four pieces for the first, two brackets for the second, each on a dark edge. */
+  private readonly switchMarks: { mark: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; edge: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>; shapes: { ring: THREE.BufferGeometry; edge: THREE.BufferGeometry }[] }[];
+  /** The same two men, for the badges at the edge and the map. */
+  private readonly switchIds: (string | null)[] = [null, null];
   /** Shirt number and position group per player, for the markers the HUD draws. */
   private readonly hudInfo = new Map<string, { label: string; keeper: boolean }>();
   private readonly playerNames = new Map<string, string>();
@@ -404,13 +406,26 @@ export class ThreePitchRenderer {
     this.aura.renderOrder = 3;
     this.aura.count = 0;
     this.scene.add(this.aura);
-    const arcs = [0, 1, 2, 3].map(i => new THREE.RingGeometry(0.7, 0.78, 10, 1, i * Math.PI / 2 + 0.3, Math.PI / 2 - 0.6));
-    this.switchRing = new THREE.Mesh(mergeGeometries(arcs)!, new THREE.MeshBasicMaterial({ color: SELECTION_FREE, transparent: true, opacity: 0.55, depthWrite: false, toneMapped: false }));
-    arcs.forEach(arc => arc.dispose());
-    this.switchRing.rotation.x = -Math.PI / 2;
-    this.switchRing.renderOrder = 4;
-    this.switchRing.visible = false;
-    this.scene.add(this.switchRing);
+    // Arcs around these angles, `half` radians to each side: the pieces and the gaps tell the two marks apart, not the colour.
+    const arcs = (centres: readonly number[], half: number, inner: number, outer: number) => {
+      const parts = centres.map((centre) => new THREE.RingGeometry(inner, outer, 12, 1, centre - half, half * 2));
+      const shape = mergeGeometries(parts)!.rotateX(-Math.PI / 2);
+      for (const part of parts) part.dispose();
+      return shape;
+    };
+    this.switchMarks = [{ centres: [0.25, 0.75, 1.25, 1.75], half: 0.52 }, { centres: [0, 1], half: 0.5 }].map(({ centres, half }) => {
+      const at = centres.map((turn) => turn * Math.PI);
+      const shapes = [
+        { ring: arcs(at, half, 0.7, 0.79), edge: arcs(at, half + 0.07, 0.64, 0.85) },
+        { ring: arcs(at, half, 0.68, 0.84), edge: arcs(at, half + 0.12, 0.59, 0.93) },
+      ];
+      const material = (color: THREE.ColorRepresentation) => new THREE.MeshBasicMaterial({ color, transparent: true, depthWrite: false, toneMapped: false });
+      const mark = new THREE.Mesh(shapes[0].ring, material(SELECTION_FREE)), edge = new THREE.Mesh(shapes[0].edge, material('#10160f'));
+      mark.renderOrder = 4; edge.renderOrder = 3;
+      mark.visible = edge.visible = false;
+      this.scene.add(edge, mark);
+      return { mark, edge, shapes };
+    });
     const arrowGeometry = new THREE.ConeGeometry(0.20, 0.33, 3);
     this.arrow = new THREE.Mesh(arrowGeometry, new THREE.MeshBasicMaterial({ color: '#ffe875', depthTest: false, toneMapped: false }));
     this.arrow.rotation.z = Math.PI;
@@ -842,14 +857,7 @@ export class ThreePitchRenderer {
     this.shadow.instanceMatrix.needsUpdate = true;
     this.selection.visible = !this.intro && !touchline?.showing && !!this.models.get(state.controlledPlayerId)?.mesh.visible;
     this.arrow.visible = this.selection.visible;
-    // The next switch candidate is only of interest while the other side or nobody has the ball.
-    const hunting = !replay && !this.celebration && match.config.controllerMode === 'human' && match.rule.phase === 'playing' && match.owner()?.side !== match.controlledSide;
-    const nextModel = hunting ? this.models.get(match.switchTarget() ?? '') : undefined;
-    this.switchRing.visible = !!nextModel?.mesh.visible;
-    if (nextModel && this.switchRing.visible) {
-      this.switchRing.position.copy(nextModel.mesh.position).setY(0.026);
-      if (!match.config.camera.reducedMotion) this.switchRing.rotation.z = this.time * 0.9;
-    }
+    this.updateSwitchMarks(match, !!replay || !!this.celebration || !!this.intro || !!touchline?.showing);
     this.updateBall(state, dt, simDt, !!replay);
     this.updateAim(match, state, !!replay || !!this.celebration || !!touchline?.showing);
     if (this.referee) {
@@ -999,7 +1007,7 @@ export class ThreePitchRenderer {
     this.softDot?.dispose();
     this.scene.environment?.dispose();
     disposeTree(this.scene);
-    for (const { ring, edge } of this.receiverShapes) { ring.dispose(); edge.dispose(); }
+    for (const { ring, edge } of [...this.receiverShapes, ...this.switchMarks.flatMap((entry) => entry.shapes)]) { ring.dispose(); edge.dispose(); }
     this.sun.shadow.dispose();
     this.renderer.renderLists.dispose();
     this.renderer.dispose();
@@ -1560,6 +1568,27 @@ export class ThreePitchRenderer {
     }
   }
 
+  /** The next two men of the switch button, while the other side or nobody has the ball, or when the player does all the switching himself. */
+  private updateSwitchMarks(match: ArcadeMatch, hidden: boolean): void {
+    const owner = match.owner();
+    const hunting = !hidden && this.hudView.switchMarks && match.config.controllerMode === 'human' && match.rule.phase === 'playing'
+      && (owner?.side !== match.controlledSide || (match.config.autoSwitch === 'manual' && owner.player.id !== match.selectedPlayerId));
+    const targets = hunting ? match.switchTargets() : null;
+    const contrast = this.hudView.highContrast;
+    for (let index = 0; index < 2; index++) {
+      const { mark, edge, shapes } = this.switchMarks[index];
+      const id = this.switchIds[index] = (index ? targets?.second : targets?.first) ?? null;
+      const model = id ? this.models.get(id) : undefined;
+      mark.visible = edge.visible = !!model?.mesh.visible;
+      if (!model || !mark.visible) continue;
+      const shape = shapes[contrast ? 1 : 0];
+      mark.geometry = shape.ring; edge.geometry = shape.edge;
+      mark.position.copy(model.mesh.position).setY(0.029); edge.position.copy(model.mesh.position).setY(0.027);
+      mark.material.opacity = contrast ? 1 : index ? 0.7 : 0.85;
+      edge.material.opacity = contrast ? 0.95 : 0.4;
+    }
+  }
+
   /** A ring at the feet of the man the pass would go to: quieter while only aiming, clear while it is charged; a stripe shows how far an overhit one runs on. */
   private updateReceiverMark(match: ArcadeMatch, state: VisualState, hidden: boolean): void {
     const pass = hidden ? null : match.passPreview();
@@ -1872,7 +1901,8 @@ export class ThreePitchRenderer {
       const info = this.hudInfo.get(player.id);
       const gap = Math.hypot(player.x - ballX, player.y - ballY);
       const chosen = this.receiver?.id === player.id ? this.receiver : null;
-      if (!info || (!chosen && (info.keeper || gap > MATE_ARROW_RANGE))) continue;
+      const next = this.switchIds.indexOf(player.id);
+      if (!info || (!chosen && next < 0 && (info.keeper || gap > MATE_ARROW_RANGE))) continue;
       this.tagPoint.set((player.x - FIELD_LENGTH / 2) * state.attackDirection, 1, player.y - FIELD_WIDTH / 2).project(this.camera);
       const edge = edgeMarker(this.tagPoint.x, this.tagPoint.y, this.tagPoint.z > 1);
       if (!edge) continue;
@@ -1882,11 +1912,12 @@ export class ThreePitchRenderer {
       const y = Math.min(floor - margin, Math.max(margin, (-edge.y * 0.5 + 0.5) * h));
       // A badge half under a panel or a thumb button only adds clutter.
       const badge = { x: x - 10 * s, y: y - 10 * s, w: 20 * s, h: 20 * s };
-      if (!chosen && this.badgeObstacles.some(area => overlaps(badge, area))) continue;
-      ctx.globalAlpha = this.hudView.highContrast || chosen ? 1 : 0.95 - 0.5 * gap / MATE_ARROW_RANGE;
+      if (!chosen && next !== 0 && this.badgeObstacles.some(area => overlaps(badge, area))) continue;
+      ctx.globalAlpha = this.hudView.highContrast || chosen || next >= 0 ? 1 : 0.95 - 0.5 * gap / MATE_ARROW_RANGE;
       // The pointer: a small triangle outside the badge, towards the player.
       const cos = Math.cos(edge.angle), sin = -Math.sin(edge.angle), r = 9 * s;
       if (chosen) this.receiverRing(ctx, x, y, r + 3.4 * s, s, chosen.charging);
+      else if (next >= 0) this.switchArcs(ctx, x, y, r + 3.4 * s, s, next === 1);
       ctx.fillStyle = dot.rim;
       ctx.beginPath();
       ctx.moveTo(x + cos * (r + 6 * s), y + sin * (r + 6 * s));
@@ -1908,6 +1939,18 @@ export class ThreePitchRenderer {
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.strokeStyle = HUD_SOLID; ctx.lineWidth = width + 2 * s; ctx.stroke();
     ctx.strokeStyle = '#ffe27a'; ctx.lineWidth = width; ctx.stroke();
+  }
+
+  /** The next men of the switch button on badge and map, in the same two forms as on the grass: four pieces for the first, two brackets for the second. */
+  private switchArcs(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, s: number, second: boolean): void {
+    const width = (this.hudView.highContrast ? 2.6 : 1.7) * s, half = second ? 0.55 : 0.5;
+    for (const [color, line, more] of [[HUD_SOLID, width + 1.8 * s, 0.12], ['#81e6ed', width, 0]] as const) {
+      ctx.strokeStyle = color; ctx.lineWidth = line;
+      for (let piece = 0; piece < (second ? 2 : 4); piece++) {
+        const centre = second ? piece * Math.PI : (piece + 0.5) * Math.PI / 2;
+        ctx.beginPath(); ctx.arc(x, y, r, centre - half - more, centre + half + more); ctx.stroke();
+      }
+    }
   }
 
   private drawMinimap(ctx: CanvasRenderingContext2D, state: VisualState, map: HudRect, u: number): void {
@@ -1946,6 +1989,7 @@ export class ThreePitchRenderer {
       if (p.id === state.controlledPlayerId) { own = p; continue; }
       const x = x0 + (forward ? p.x : FIELD_LENGTH - p.x) / FIELD_LENGTH * mapW, y = y0 + p.y / FIELD_WIDTH * mapH;
       if (this.receiver?.id === p.id) this.receiverRing(ctx, x, y, 5 * s, s, this.receiver.charging);
+      else if (this.switchIds.includes(p.id)) this.switchArcs(ctx, x, y, 5 * s, s, this.switchIds[1] === p.id);
       this.mapPlayer(ctx, p.side, x, y, 2.7 * s, safeColors, highContrast);
     }
     if (own) {

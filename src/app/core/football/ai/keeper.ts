@@ -1,4 +1,4 @@
-import { Side } from '../../../models/match.model';
+import { MatchCommand, Side } from '../../../models/match.model';
 import { playerName } from '../../ratings';
 import { clamp } from '../../util';
 import { actionIsPlaying } from '../action-timing';
@@ -201,6 +201,29 @@ export function keeperDistribute(m: ArcadeMatch, keeper: ArcadeActor, direction:
     else { m.pass(keeper, false, true, 0.85, direction, 0); m.setAction(keeper, 'keeper-kick'); }
   } else return;
   m.football.keeperHold = null;
+}
+
+/**
+ * Whether a keeper under control still acts by himself: for a shot always, and otherwise until the player steers him. A press meant for a
+ * defender must not leave him standing. Somebody who plays the keeper all match may let him stand.
+ */
+export function keeperActsAlone(m: ArcadeMatch, keeper: ArcadeActor, input: MatchCommand): boolean {
+  if (m.activeShot && m.activeShot.side !== keeper.side) return true;
+  return !m.config.playerLockId && m.ball.ownerId !== keeper.player.id && !input.jockey && len2(input.moveX, input.moveY) <= 0.1;
+}
+
+/** The player's keeper with the ball in his hands: he cannot leave his area with it, and it goes out in time as with every other keeper. */
+export function holdControlled(m: ArcadeMatch, keeper: ArcadeActor): void {
+  const hold = m.football.keeperHold!;
+  if (m.ball.ownerId !== keeper.player.id) { m.football.keeperHold = null; return; }
+  const direction = m.attackDirection(keeper.side), edge = PITCH.penaltyDepth - T.keeper.holdEdge, half = PITCH.penaltyHalfWidth - T.keeper.holdEdge;
+  const x = direction > 0 ? Math.min(keeper.x, edge) : Math.max(keeper.x, FIELD_LENGTH - edge);
+  const y = clamp(keeper.y, FIELD_WIDTH / 2 - half, FIELD_WIDTH / 2 + half);
+  if (x !== keeper.x) { keeper.x = x; keeper.vx = 0; }
+  if (y !== keeper.y) { keeper.y = y; keeper.vy = 0; }
+  // Whoever is charging a kick just then may finish it, but not wait for ever.
+  const late = (m.tick - hold.sinceTick) / 60 - T.keeper.holdMax;
+  if (late >= (m.actionPower > 0 ? 1 : 0) && m.football.pendingKick?.actorId !== keeper.player.id) keeperDistribute(m, keeper, direction, closestOpponentDistance(keeper, m.actors));
 }
 
 /** A deliberate back-pass stays at the keeper's feet. Take a safe short outlet or clear into space. */

@@ -19,6 +19,9 @@ export const DECISION_MS = 90;
 /** A finger already on its way gets a little longer to finish the swipe. */
 export const DRIFT_MS = 160;
 const DRIFT_DISTANCE = 8;
+/** The switch button waits a little longer without the ball: nothing is charging, and a slow swipe must not end up as a tap on somebody else. */
+export const POINT_DECISION_MS = 120;
+export const POINT_DRIFT_MS = 260;
 /** Without the ball the button has already acted; a swipe can still replace it for this long. */
 export const OFF_BALL_MS = 200;
 
@@ -37,11 +40,18 @@ export function swipesFor(action: TouchAction, context: TouchContext): readonly 
 /**
  * One finger on one button. Every method returns the presses and releases to send, in order.
  * With the ball nothing is sent until it is clear what the finger wants, because a kick starts charging with the press.
- * Without the ball the press is sent at once: a tackle must not wait.
+ * Without the ball the press is sent at once: a tackle must not wait. Only the switch button always waits, because its swipe names a
+ * man: switching first would leave the swipe starting from somebody else.
  */
 export class TouchGesture {
   private readonly swipes: readonly TouchSwipe[];
+  /** Without the ball the switch button points: a swipe picks the man in that direction. */
+  private readonly points: boolean;
+  private readonly waits: boolean;
+  private pick: readonly [number, number] | null = null;
   private held: readonly TouchAction[] = [];
+  /** The swipe has said everything; lifting the finger must not press the button on top. */
+  private finished = false;
   private open: boolean;
   private x: number;
   private y: number;
@@ -54,26 +64,29 @@ export class TouchGesture {
     private readonly startedAt: number,
   ) {
     this.swipes = swipesFor(action, context);
-    this.open = this.swipes.length > 0;
+    this.points = context.gestures && action === 'switch' && !context.onBall;
+    this.waits = context.onBall || this.points;
+    this.open = this.points || this.swipes.length > 0;
     this.x = startX;
     this.y = startY;
   }
 
   start(): TouchEdge[] {
-    return this.open && this.context.onBall ? [] : this.press([this.action]);
+    return this.open && this.waits ? [] : this.press([this.action]);
   }
 
   /** When the finger has to be asked again with `wait`; null once everything is decided. */
   deadline(): number | null {
-    if (!this.open || !this.context.onBall) return null;
-    return this.startedAt + (this.travel() > DRIFT_DISTANCE ? DRIFT_MS : DECISION_MS);
+    if (!this.open || !this.waits) return null;
+    const moving = this.travel() > DRIFT_DISTANCE;
+    return this.startedAt + (this.points ? (moving ? POINT_DRIFT_MS : POINT_DECISION_MS) : moving ? DRIFT_MS : DECISION_MS);
   }
 
   move(x: number, y: number, at: number): TouchEdge[] {
     this.x = x;
     this.y = y;
     if (!this.open) return [];
-    if (!this.context.onBall && at - this.startedAt > OFF_BALL_MS) {
+    if (!this.waits && at - this.startedAt > OFF_BALL_MS) {
       this.open = false;
       return [];
     }
@@ -84,7 +97,23 @@ export class TouchGesture {
       (candidate) => swipeSide(candidate.direction, this.context.leftHanded) === direction,
     );
     if (swipe) return [...this.release(), ...this.press(swipe.actions)];
+    if (this.points) {
+      const travel = this.travel();
+      this.pick = [(x - this.startX) / travel, (y - this.startY) / travel];
+    }
+    // With the ball a swipe that means nothing must not take the player off his carrier.
+    if (this.action === 'switch') {
+      this.finished = true;
+      return [];
+    }
     return this.held.length ? [] : this.press([this.action]);
+  }
+
+  /** The direction a swipe on the switch button named, once. */
+  takePick(): readonly [number, number] | null {
+    const pick = this.pick;
+    this.pick = null;
+    return pick;
   }
 
   wait(at: number): TouchEdge[] {
@@ -93,7 +122,8 @@ export class TouchGesture {
   }
 
   end(x: number, y: number, at: number): TouchEdge[] {
-    return [...this.move(x, y, at), ...this.settle(), ...this.release()];
+    const moved = this.move(x, y, at);
+    return [...moved, ...(this.finished ? [] : this.settle()), ...this.release()];
   }
 
   /** The system took the finger away: let go of what is held, start nothing new. */

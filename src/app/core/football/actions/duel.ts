@@ -1,4 +1,4 @@
-import { clamp } from '../../util';
+import { clamp, power } from '../../util';
 import { ArcadeActor, distance, len2 } from '../match-types';
 import { isDown } from '../action-timing';
 import { MATCH_TUNING as T } from '../tuning';
@@ -107,7 +107,7 @@ export function resolveContacts(m: ArcadeMatch, contacts: readonly { a: ArcadeAc
 
 /** What a knock at this closing speed does to `actor`; a player who stands firm and square to it takes less of it. */
 function knockLoad(m: ArcadeMatch, actor: ArcadeActor, other: ArcadeActor, speed: number): number {
-  return speed / T.body.fullKnock * (heft(m, other) / heft(m, actor)) ** 1.5 * (1.25 - bodyBalance(m, actor));
+  return speed / T.body.fullKnock * power(heft(m, other) / heft(m, actor), 1.5) * (1.25 - bodyBalance(m, actor));
 }
 
 /**

@@ -1,4 +1,5 @@
 import { ButtonAction, ControlPrefs, buttonFor, buttonLabel, keyLabel, primaryKey } from '../../../core/controls/control-prefs';
+import { PICK_KEYS } from '../../../data/control-bindings';
 import type { RulePhase, Side } from '../../../models/match.model';
 
 /** What the player can do right now; decides which keys are worth showing. */
@@ -72,7 +73,7 @@ export interface HintOptions {
   locked?: boolean;
 }
 
-/** At most five keys with what they do in this situation, most useful first. */
+/** At most five keys with what they do in this situation, most useful first. Together they fit on one line of `HINTS_AREA`, or they would cover the badges above. */
 export function hintsFor(situation: HintSituation | null, options: HintOptions): HintEntry[] {
   if (!situation) return [];
   const { prefs, device, pick } = options;
@@ -83,6 +84,10 @@ export function hintsFor(situation: HintSituation | null, options: HintOptions):
       : (['move-up', 'move-left', 'move-down', 'move-right'] as const).map((action) => keyLabel(primaryKey(prefs, action))).join(' '),
     label: pick(de, en),
   });
+  const point: HintEntry = {
+    keys: device === 'gamepad' ? pick('Rechter Stick', 'Right stick') : (['up', 'left', 'down', 'right'] as const).map((side) => keyLabel(PICK_KEYS[side])).join(' '),
+    label: pick('Mann wählen', 'Pick a man'),
+  };
   const entries = ((): HintEntry[] => {
     switch (situation) {
       case 'ball': return [
@@ -94,19 +99,18 @@ export function hintsFor(situation: HintSituation | null, options: HintOptions):
         entry('lob', 'Flanke', 'Cross'), entry('skill', 'Trick', 'Skill'),
       ];
       case 'support': return [
-        entry('request', 'Mitspieler in die Tiefe schicken', 'Send a runner'), entry('switch', 'Spieler wechseln', 'Switch player'), move('Freilaufen', 'Find space'),
+        entry('request', 'Mitspieler in die Tiefe schicken', 'Send a runner'), entry('switch', 'Wechseln', 'Switch'), move('Freilaufen', 'Find space'),
       ];
       case 'tackle': return [
         entry('pass', 'Tackling', 'Tackle'), entry('lob', 'Grätsche', 'Slide'), entry('jockey', 'Stellen', 'Jockey'),
-        entry('skill', 'Zweiter Mann', 'Second defender'), entry('switch', 'Spieler wechseln', 'Switch player'),
+        entry('skill', 'Zweiter Mann', 'Second defender'), entry('switch', 'Wechseln', 'Switch'),
       ];
       case 'chase': return [
-        entry('switch', 'Spieler wechseln', 'Switch player'), entry('sprint', 'Sprint', 'Sprint'),
-        entry('jockey', 'Stellen', 'Jockey'), entry('skill', 'Zweiter Mann', 'Second defender'),
+        entry('switch', 'Wechseln', 'Switch'), entry('jockey', 'Stellen', 'Jockey'), entry('skill', 'Zweiter Mann', 'Second defender'), point,
       ];
       case 'loose': return [
         entry('pass', 'Direkt passen', 'First-time pass'), entry('shoot', 'Direkt schießen', 'First-time shot'),
-        entry('sprint', 'Sprint', 'Sprint'), entry('switch', 'Spieler wechseln', 'Switch player'),
+        entry('sprint', 'Sprint', 'Sprint'), entry('switch', 'Wechseln', 'Switch'),
       ];
       case 'header': return [
         entry('shoot', 'Kopfball', 'Header'), entry('pass', 'Weiterleiten', 'Lay it off'), move('Unter den Ball laufen', 'Get under the ball'),
@@ -117,7 +121,7 @@ export function hintsFor(situation: HintSituation | null, options: HintOptions):
       ];
       case 'indirectFreeKick': return [entry('pass', 'Kurz spielen', 'Play it short'), entry('lob', 'Flanke', 'Cross'), move('Zielen', 'Aim')];
       case 'corner': return [
-        entry('lob', 'Hoch hereingeben', 'High delivery'), entry('through', 'Scharf hereingeben', 'Driven delivery'), entry('pass', 'Kurze Ecke', 'Short corner'), move('Zielen', 'Aim'),
+        entry('lob', 'Hohe Ecke', 'High delivery'), entry('through', 'Scharfe Ecke', 'Driven delivery'), entry('pass', 'Kurze Ecke', 'Short corner'), move('Zielen', 'Aim'),
       ];
       case 'throwIn': return [entry('pass', 'Kurzer Einwurf', 'Short throw'), entry('lob', 'Weiter Einwurf', 'Long throw'), move('Zielen', 'Aim')];
       case 'goalKick': return [entry('pass', 'Kurz spielen', 'Play it short'), entry('lob', 'Weiter Abstoß', 'Long goal kick'), move('Zielen', 'Aim')];
@@ -126,9 +130,10 @@ export function hintsFor(situation: HintSituation | null, options: HintOptions):
     }
   })();
   if (options.keeper && situation === 'tackle') entries[3] = entry('through', 'Torwart raus', 'Rush keeper');
-  if (options.keeper && situation === 'chase') entries.splice(2, 0, entry('through', 'Torwart raus', 'Rush keeper'));
+  // The choice by direction stays: near the own goal the right defender matters most.
+  if (options.keeper && situation === 'chase') entries[2] = entry('through', 'Torwart raus', 'Rush keeper');
   if (options.ultimate && (situation === 'ball' || situation === 'finish')) entries[4] = entry('ultimate', 'Ultimate', 'Ultimate');
-  return (options.locked ? entries.filter((hint) => hint.keys !== key('switch')) : entries).slice(0, 5);
+  return (options.locked ? entries.filter((hint) => hint !== point && hint.keys !== key('switch')) : entries).slice(0, 5);
 }
 
 /** Keeps a value for a minimum time, so that a line of hints can be read before the next one replaces it. */

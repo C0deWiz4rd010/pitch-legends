@@ -4,6 +4,16 @@ export function clamp(value: number, min: number, max: number): number {
   return value < min ? min : value > max ? max : value;
 }
 
+/**
+ * `base` to the power of `exponent`, for bases from 0 up. The match uses this instead of Math.pow and `**`: those take the maths library of the
+ * operating system, whose last digit differs between Windows and Linux, and then the same seed would play a different match.
+ */
+export function power(base: number, exponent: number): number {
+  return base > 0 ? Math.exp(exponent * Math.log(base)) : exponent === 0 ? 1 : 0;
+}
+
+export const square = (value: number): number => value * value;
+
 export function round(value: number, dp = 0): number {
   const f = 10 ** dp;
   return Math.round(value * f) / f;

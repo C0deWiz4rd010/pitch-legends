@@ -43,6 +43,7 @@ import { BALL_RADIUS, collideGoalFrame, integrateBall } from '../football/ball-p
 import { ActiveShot, ArcadeActor, ArcadeBall, FIELD_LENGTH, FIELD_WIDTH, FULL_PITCH, GOAL_HEIGHT, GOAL_WIDTH, MATCH_TICK, PITCH, PitchGeometry, SMALL_PITCH, applyPitch, distance, oppositeSide, len2, len3 } from '../football/match-types';
 import { closestOpponentDistance, isOffsidePosition, passLanePressure } from '../football/pitch-analysis';
 import { PlayerCollisionGrid } from '../football/collisions';
+import { bestControlledActor, handleSelection, switchTargets } from '../football/switching';
 import { actorSnapshot, applyActorSnapshot, ballSnapshot, fnv1aHex, writeBallSnapshot, writePlayers } from '../football/match-snapshot';
 import { keeperDiveTarget, keeperPositionIntent } from '../football/keeper-ai';
 import { arrangeRestart, chooseRestartTaker, isCrossedRestart } from '../football/set-pieces';
@@ -69,7 +70,7 @@ import { performSkill, tryAiSkill, dribbleFoot } from '../football/actions/skill
 import { directDribbleTouch, gatherVelocity, shieldFrom, shieldOffset, stepAfterBall } from '../football/actions/dribble';
 import { tryHeader, headAtGoal, predictBall, tryAerialStrike, strikeAerial, defensiveHeader } from '../football/actions/aerial';
 import { chooseAiIntent, bestPassOption, betterPlacedTeammate } from '../football/ai/carrier';
-import { handlePostsAndKeeper, keeperReach, keeperGuessesPenalty } from '../football/ai/keeper';
+import { handlePostsAndKeeper, holdControlled, keeperActsAlone, keeperReach, keeperGuessesPenalty } from '../football/ai/keeper';
 import { callFoul, jumpWall, applyPendingCards } from '../football/rules/fouls';
 import { updateAdvantage } from '../football/rules/advantage';
 import { setRestart, updateRestart, legalRestartTouch, resetKickoff, handleBoundary } from '../football/rules/restarts';
@@ -77,6 +78,7 @@ import { setRestart, updateRestart, legalRestartTouch, resetKickoff, handleBound
 import { FlightLanding, FlightPath, PassPreview, ShotCone, aimPreview, flightLanding, passPreview, shotCone } from '../football/aim-preview';
 
 import { resolveContacts, settleBalance, stepShoulderDuel } from '../football/actions/duel';
+import { aiContain, aiContains, containCarrier, lastCarrier, moveSecondDefender, updateSecondDefender } from '../football/actions/jockey';
 
 export { ARCADE_MATCH_TUNING } from '../football/tuning';
 
@@ -381,13 +383,10 @@ export class ArcadeMatch {
     if (this.mythicSide.away) this.addFocus('away', 0.08 * safeDt);
     if (input.ultimate && !this.previousInput.ultimate) this.triggerUltimate(this.controlledSide);
     if ((this.mythicSide.home || this.mythicSide.away) && this.tick % 20 === 0) this.aiUltimate();
-    this.handleSelection(input);
+    // A match without a player has nobody to select.
+    if (this.config.mode !== 'instant') handleSelection(this, input);
     const ownerBeforeMovement = this.owner();
-    const supportPresser = input.skill && ownerBeforeMovement && ownerBeforeMovement.side !== this.controlledSide
-      ? this.actors
-          .filter((actor) => actor.active && actor.side === this.controlledSide && actor.player.id !== this.selectedPlayerId && actor.player.positionGroup !== 'GK')
-          .sort((a, b) => distance(a, this.ball) - distance(b, this.ball))[0]
-      : undefined;
+    const helper = input.skill || this.football.secondDefender || this.football.secondEffort ? updateSecondDefender(this, input) : undefined;
     // The same button tackles and sends the keeper out: a defender in tackling range tackles, anyone further away rushes the keeper.
     const controlledDefender = acceptsHumanInput && ownerBeforeMovement && ownerBeforeMovement.side !== this.controlledSide
       ? this.actors.find((candidate) => candidate.player.id === this.selectedPlayerId && candidate.active)
@@ -411,11 +410,16 @@ export class ArcadeMatch {
       } else if (actor.action === 'slide' && this.ball.ownerId !== actor.player.id && actionIsPlaying('slide', actor.actionStartedTick, this.tick)) {
         // On the ground there is no steering: the slide runs out in the direction it was started.
         this.committedMove(actor, safeDt);
-      } else if (keeperRush || supportPresser?.player.id === actor.player.id) {
-        this.setAction(actor, keeperRush ? 'keeper-rush' : 'support-press');
+      } else if (keeperRush) {
+        this.setAction(actor, 'keeper-rush');
         this.moveActor(actor, this.ball.x - actor.x, this.ball.y - actor.y, true, safeDt);
-      } else if (this.isHumanControlled(actor)) this.moveControlled(actor, input, safeDt);
-      else this.moveAi(actor, safeDt);
+      } else if (helper === actor) moveSecondDefender(this, actor, safeDt);
+      else if (this.isHumanControlled(actor) && !(actor.player.positionGroup === 'GK' && keeperActsAlone(this, actor, input))) {
+        const holds = this.football.keeperHold?.id === actor.player.id;
+        // With the ball in his hands there are no tricks and no shielding.
+        this.moveControlled(actor, holds ? { ...input, skill: false, jockey: false } : input, safeDt);
+        if (holds) holdControlled(this, actor);
+      } else this.moveAi(actor, safeDt);
     }
     this.resolvePlayerCollisions(safeDt);
     stepShoulderDuel(this);
@@ -543,6 +547,8 @@ export class ArcadeMatch {
     this.football.queuedAction = null;
     this.football.pendingKick = null;
     this.football.passTarget = null;
+    this.football.switchMarks = this.football.manualTick = this.football.autoSwitch = null;
+    this.football.switchCandidate = this.football.switchCycle = this.football.secondDefender = this.football.secondEffort = null;
     this.football.rebound = null;
     this.football.pendingTackles = undefined;
     this.football.shoulderDuel = null;
@@ -975,149 +981,20 @@ export class ArcadeMatch {
     return locked ?? this.bestControlledActor();
   }
 
-  bestControlledActor(): ArcadeActor {
-    const candidates = this.actors
-      .filter((actor) => actor.active && actor.side === this.controlledSide && actor.player.positionGroup !== 'GK')
-      .sort((a, b) => this.interceptTime(a) - this.interceptTime(b));
-    return candidates[0] ?? this.actors.find((actor) => actor.active && actor.side === this.controlledSide)!;
-  }
+  bestControlledActor(): ArcadeActor { return bestControlledActor(this); }
 
-  /**
-   * Whom the switch button would take right now, without a stick direction: the next of the three players who reach the ball
-   * first. Read-only (the renderer marks him); it follows the same order as `handleSelection`.
-   */
-  switchTarget(): string | null {
-    if (this.config.playerLockId) return null;
-    let first: ArcadeActor | undefined, second: ArcadeActor | undefined, third: ArcadeActor | undefined;
-    let firstTime = Infinity, secondTime = Infinity, thirdTime = Infinity;
-    for (const actor of this.actors) {
-      if (!actor.active || actor.side !== this.controlledSide || actor.player.positionGroup === 'GK') continue;
-      const time = this.interceptTime(actor);
-      if (time < firstTime) { third = second; thirdTime = secondTime; second = first; secondTime = firstTime; first = actor; firstTime = time; }
-      else if (time < secondTime) { third = second; thirdTime = secondTime; second = actor; secondTime = time; }
-      else if (time < thirdTime) { third = actor; thirdTime = time; }
-    }
-    const selected = this.selectedPlayerId;
-    const next = first?.player.id === selected ? second ?? first : second?.player.id === selected ? third ?? first : first;
-    return next && next.player.id !== selected ? next.player.id : null;
-  }
-
-  interceptTime(actor: ArcadeActor): number {
-    const speed = Math.max(1, this.maxSpeed(actor, false));
-    let time = distance(actor, this.ball) / speed;
-    for (let sample = 0; sample < 2; sample++) {
-      const lead = clamp(time, 0.06, 0.65) * 0.86;
-      const x = clamp(this.ball.x + this.ball.vx * lead, 0, FIELD_LENGTH);
-      const y = clamp(this.ball.y + this.ball.vy * lead, 0, FIELD_WIDTH);
-      const gap = len2(x - actor.x, y - actor.y);
-      const heading = ((x - actor.x) * actor.facingX + (y - actor.y) * actor.facingY) / Math.max(0.1, gap);
-      time = gap / speed + (1 - heading) * 0.1;
-    }
-    return time;
-  }
+  /** The two men the switch button would take now and after that, for the marks on the grass. Presentation only. */
+  switchTargets(): { first: string | null; second: string | null } { return switchTargets(this); }
 
   isHumanControlled(actor: ArcadeActor): boolean {
     return this.config.mode !== 'instant' && this.config.controllerMode === 'human' && this.tick - this.controllerChangedAtTick >= 15 && actor.player.id === this.selectedPlayerId;
   }
 
-  handleSelection(input: MatchCommand): void {
-    if (this.config.playerLockId) {
-      const locked = this.actors.find((actor) => actor.player.id === this.config.playerLockId && actor.active);
-      this.selectedPlayerId = locked?.player.id ?? this.bestControlledActor().player.id;
-      return;
-    }
-    const owner = this.owner();
-    const selected=this.actors.find(actor=>actor.player.id===this.selectedPlayerId&&actor.active);
-    const policy=this.config.autoSwitch ?? 'receivers';
-    const canAutoSwitch=this.tick>=this.football.selectionUntilTick && policy!=='manual';
-    let candidate:ArcadeActor|undefined;
-    if(!selected) this.selectedPlayerId=this.bestControlledActor().player.id;
-    if(canAutoSwitch && owner?.side===this.controlledSide && owner.player.positionGroup!=='GK') candidate=owner;
-    if(canAutoSwitch && !owner && policy==='assisted' && selected) {
-      const best=this.bestControlledActor();
-      if(distance(best,this.ball)<5 && distance(selected,this.ball)>distance(best,this.ball)+3.5) candidate=best;
-    }
-    if(canAutoSwitch && owner && owner.side!==this.controlledSide && selected && !candidate) {
-      // Defending: when the controlled player is far from the carrier, take the team-mate best placed between ball and goal.
-      const best=this.bestDefenderAgainst(owner);
-      if(best && best.player.id!==selected.player.id && distance(selected,owner)>12 && distance(best,owner)<distance(selected,owner)-4) candidate=best;
-    }
-    if(candidate && candidate.player.id!==this.selectedPlayerId) {
-      if(this.football.switchCandidate?.id!==candidate.player.id) this.football.switchCandidate={id:candidate.player.id,sinceTick:this.tick};
-      if(this.tick-this.football.switchCandidate.sinceTick>=12) {
-        this.selectedPlayerId=candidate.player.id;
-        this.football.selectionUntilTick=this.tick+45;
-        this.football.switchCandidate=null;
-      }
-    } else this.football.switchCandidate=null;
-    if (len2(input.pickX, input.pickY) > 0.65 && len2(this.previousInput.pickX, this.previousInput.pickY) <= 0.65 && selected) {
-      // Right stick flick: the team-mate in that direction from the current player.
-      const dx = input.pickX * this.currentAttackDirection, dy = input.pickY, flick = len2(dx, dy);
-      let pick: ArcadeActor | undefined;
-      let pickScore = -Infinity;
-      for (const mate of this.actors) {
-        if (!mate.active || mate.side !== this.controlledSide || mate === selected || mate.player.positionGroup === 'GK') continue;
-        const gap = distance(mate, selected);
-        if (gap < 0.5 || gap > 45) continue;
-        const alignment = ((mate.x - selected.x) * dx + (mate.y - selected.y) * dy) / (gap * flick);
-        if (alignment < 0.5) continue;
-        const score = alignment * 3 - gap * 0.04;
-        if (score > pickScore) { pickScore = score; pick = mate; }
-      }
-      if (pick) {
-        this.selectedPlayerId = pick.player.id;
-        this.football.selectionUntilTick = this.tick + 90;
-        this.football.switchCandidate = null;
-      }
-    }
-    if (input.switchPlayer && !this.previousInput.switchPlayer) {
-      this.football.selectionUntilTick = this.tick + 90;
-      this.football.switchCandidate=null;
-      const direction = len2(input.aimX, input.aimY);
-      const candidates = this.actors
-        .filter((actor) => actor.active && actor.side === this.controlledSide && actor.player.positionGroup !== 'GK')
-        .map((actor) => {
-          const dx = actor.x - this.ball.x;
-          const dy = actor.y - this.ball.y;
-          const directional = direction > 0.25
-            ? (dx * input.aimX * this.currentAttackDirection + dy * input.aimY) / (Math.max(1, len2(dx, dy)) * direction) : 0;
-          return { actor, score: this.interceptTime(actor) - directional * 0.22 };
-        })
-        .sort((a, b) => a.score - b.score)
-        .slice(0, 3);
-      const index = candidates.findIndex(({ actor }) => actor.player.id === this.selectedPlayerId);
-      this.selectedPlayerId = candidates[(index + 1) % Math.max(1, candidates.length)]?.actor.player.id ?? this.selectedPlayerId;
-    }
-  }
-
-  /** The outfield player of the controlled side who is best placed to meet this ball carrier: near, and goal-side. */
-  bestDefenderAgainst(carrier: ArcadeActor): ArcadeActor | undefined {
-    const ownGoalX = this.attackDirection(this.controlledSide) > 0 ? 0 : FIELD_LENGTH;
-    let best: ArcadeActor | undefined;
-    let bestScore = Number.POSITIVE_INFINITY;
-    for (const actor of this.actors) {
-      if (!actor.active || actor.side !== this.controlledSide || actor.player.positionGroup === 'GK') continue;
-      const goalSide = Math.abs(actor.x - carrier.x) < 1 || Math.sign(ownGoalX - carrier.x) === Math.sign(actor.x - carrier.x);
-      const score = distance(actor, carrier) + (goalSide ? 0 : 6);
-      if (score < bestScore) { bestScore = score; best = actor; }
-    }
-    return best;
-  }
-
   moveControlled(actor: ArcadeActor, input: MatchCommand, dt: number): void {
     const worldX = input.moveX * this.currentAttackDirection;
-    const carrier = this.owner();
+    const carrier = this.owner() ?? (input.jockey && len2(worldX, input.moveY) <= 0.1 ? lastCarrier(this, actor.side) : undefined);
     if (input.jockey && carrier && carrier.side !== actor.side) {
-      // Contain: hold a goal-side position 1.9 m from the carrier, face the ball and give ground under control.
-      const goalX = this.attackDirection(actor.side) > 0 ? 0 : FIELD_LENGTH;
-      const gx = goalX - carrier.x, gy = FIELD_WIDTH / 2 - carrier.y, gl = len2(gx, gy) || 1;
-      const holdX = carrier.x + gx / gl * 1.9, holdY = carrier.y + gy / gl * 1.9;
-      const { facingX, facingY } = actor;
-      this.moveActor(actor, worldX * 0.6 + (holdX - actor.x) * 0.9, input.moveY * 0.6 + (holdY - actor.y) * 0.9, false, dt, 0.78, true);
-      // Side-steps and backward steps keep the body facing the ball.
-      const facing = turnTowards(facingX, facingY, carrier.x - actor.x, carrier.y - actor.y, 12 * dt);
-      actor.facingX = facing.x; actor.facingY = facing.y;
-      this.setAction(actor, 'jockey');
+      containCarrier(this, actor, carrier, dt, worldX, input.moveY);
       return;
     }
     // With the ball, the same button shields it: slower, but the carrier is much harder to tackle. On the move that is
@@ -1136,7 +1013,7 @@ export class ArcadeMatch {
     // A shielding carrier who stands shows the wide, low stance of a defender with his back to the opponent.
     const speed = len2(actor.vx, actor.vy);
     const sprinting = moving && input.sprint || !moving && actor.action === 'sprint' && speed > 3.8;
-    this.setAction(actor, close ? 'close-control' : shielding ? 'jockey' : speed < 0.15 && !moving ? 'idle'
+    this.setAction(actor, this.football.keeperHold?.id === actor.player.id ? 'keeper-ready' : close ? 'close-control' : shielding ? 'jockey' : speed < 0.15 && !moving ? 'idle'
       : sprinting ? 'sprint' : this.ball.ownerId === actor.player.id ? 'carry' : 'jog');
     if (input.skill && !this.previousInput.skill) this.performSkill(actor, worldX, input.moveY, input.modifier);
   }
@@ -1147,7 +1024,7 @@ export class ArcadeMatch {
     (this.football.recoveryUntil ??= {})[actor.player.id] = this.tick + ticks;
   }
 
-  moveActor(actor: ArcadeActor, dx: number, dy: number, sprint: boolean, dt: number, speedScale = 1, direct = false): void {
+  moveActor(actor: ArcadeActor, dx: number, dy: number, sprint: boolean, dt: number, speedScale = 1, direct = false, agility = 1): void {
     const recoveringUntil = this.football.recoveryUntil?.[actor.player.id];
     if (recoveringUntil !== undefined && recoveringUntil > this.tick) speedScale *= T.recovery.speed;
     const previousX = actor.x;
@@ -1163,7 +1040,8 @@ export class ArcadeMatch {
     let acceleration = (actor.stats!.hookMask & HOOK_BIT.acceleration) !== 0 ? this.hook(actor, HK.acceleration, accelerationBase) : accelerationBase;
     // Change of pace: out of a slow dribble a carrier bursts away.
     if (ownsBall && sprint && actor.vx * actor.vx + actor.vy * actor.vy < T.dribble.burstBelow * T.dribble.burstBelow) acceleration *= T.dribble.burst;
-    const braking = ARCADE_MATCH_TUNING.braking * (0.9 + attrs.dribbling * 0.0015);
+    const braking = ARCADE_MATCH_TUNING.braking * (0.9 + attrs.dribbling * 0.0015) * agility;
+    acceleration *= agility;
     if (direct) steerPlayerVelocity(actor, nx, ny, targetSpeed, acceleration, braking, sprint, ownsBall, dt);
     else {
       const targetVx = nx * targetSpeed;
@@ -1208,6 +1086,7 @@ export class ArcadeMatch {
   }
 
   moveAi(actor: ArcadeActor, dt: number): void {
+    const containing = actor.action === 'jockey' ? actor.actionStartedTick : 0;
     if(actor.player.positionGroup==='GK') {
       const dive=keeperDiveTarget(actor,this.ball,this.activeShot,this.stat(actor,'goalkeeping'),this.config.weather !== 'clear',this.tick);
       if(dive) {
@@ -1249,6 +1128,18 @@ export class ArcadeMatch {
       const ahead = runner ? clamp(len2(this.ball.x - actor.x, this.ball.y - actor.y) / 14, .22, .9) : .22;
       actor.intentX = clamp(this.ball.x + this.ball.vx * ahead, 1, FIELD_LENGTH - 1);
       actor.intentY = clamp(this.ball.y + this.ball.vy * ahead, 1, FIELD_WIDTH - 1);
+    }
+    // A trick that got past a waiting man leaves him standing for a moment.
+    const beaten = actor.action === 'jockey' && (this.football.beatenUntil?.[actor.player.id] ?? 0) > this.tick;
+    if (!beaten && (actor.action === 'press' || actor.action === 'jockey')) {
+      const carrier = this.owner();
+      if (carrier && carrier.side !== actor.side && aiContains(this, actor, carrier)) {
+        aiContain(this, actor, carrier, dt);
+        // One long stance, whatever he decided in between.
+        if (containing) actor.actionStartedTick = containing;
+        return;
+      }
+      this.setAction(actor, 'press');
     }
     const dx = actor.intentX - actor.x;
     const dy = actor.intentY - actor.y;

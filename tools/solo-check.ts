@@ -8,18 +8,23 @@ import { EMPTY_MATCH_COMMAND, MatchCommand } from '../src/app/models/match.model
 /**
  * Plays whole matches with three very simple human players and reports what each way of playing earns. No single trick may win every match:
  * running alone at a full sprint and shooting with full power has to stay a gamble, and patient play has to be worth something.
- * node tmp/solo-check.mjs [matches per cell] [normal,hard,small,easy] [run,far,patient]
+ * Nor may anybody keep the ball by simply running round: the last two styles never go for goal, and what counts is how long they hold it.
+ * node tmp/solo-check.mjs [matches per cell] [normal,hard,small,easy] [run,far,patient,circle,zigzag]
  */
-interface Style { shootAt: number; hold: number; sprint: boolean; passEvery?: number }
+interface Style { shootAt: number; hold: number; sprint: boolean; passEvery?: number; keep?: (tick: number) => [x: number, y: number] }
 const STYLES: Record<string, Style> = {
   run: { shootAt: 17, hold: 50, sprint: true },
   far: { shootAt: 26, hold: 54, sprint: true },
   patient: { shootAt: 15, hold: 20, sprint: false, passEvery: 45 },
+  circle: { shootAt: 0, hold: 0, sprint: true, keep: (tick) => [Math.cos(tick / 45), Math.sin(tick / 45)] },
+  zigzag: { shootAt: 0, hold: 0, sprint: true, keep: (tick) => [0.5, tick % 80 < 40 ? 1 : -1] },
 };
 /** Most goals a match the running styles may average before the check fails. */
 const LIMIT = 5;
+/** Longest average spell on the ball (s) of a man who only wants to keep it, on the full pitch. */
+const KEEP_LIMIT = 8;
 
-interface Result { scored: number; conceded: number; shots: number; onTarget: number; xG: number; runs: number; fouls: number; tackles: number }
+interface Result { scored: number; conceded: number; shots: number; onTarget: number; xG: number; runs: number; fouls: number; tackles: number; held: number }
 
 function play(style: string, cell: string, index: number): Result {
   const s = STYLES[style], small = cell === 'small';
@@ -31,7 +36,7 @@ function play(style: string, cell: string, index: number): Result {
     camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true },
   });
   const length = m.pitch.length, middle = m.pitch.width / 2, scale = length / 105, clamp = (v: number) => Math.max(-1, Math.min(1, v));
-  let mode = '', held = 0, wait = 0, corner = 0, runs = 0, had = false;
+  let mode = '', held = 0, wait = 0, corner = 0, runs = 0, onBall = 0, had = false;
   for (let guard = 0; !m.finished && guard < 60_000; guard++) {
     if (m.phase === 'halftime') { m.resumeSecondHalf(); continue; }
     if (m.phase === 'goalReplay') { m.endReplay(); continue; }
@@ -44,9 +49,11 @@ function play(style: string, cell: string, index: number): Result {
       mode = '';
     } else if (mine) {
       if (!had) runs++;
+      onBall++;
       const left = direction > 0 ? length - me.x : me.x, home = clamp((middle - me.y) / 12);
       Object.assign(c, { moveX: 1, moveY: left < 40 * scale ? home * 0.8 : home * 0.2, sprint: s.sprint });
-      const inFront = m.actors.find((actor) => actor.active && actor.side !== me.side && Math.hypot(actor.x - me.x, actor.y - me.y) < 5 && (actor.x - me.x) * direction > 0);
+      if (s.keep) { const [x, y] = s.keep(m.tick); Object.assign(c, { moveX: x, moveY: y }); }
+      const inFront = s.keep ? undefined : m.actors.find((actor) => actor.active && actor.side !== me.side && Math.hypot(actor.x - me.x, actor.y - me.y) < 5 && (actor.x - me.x) * direction > 0);
       if (inFront && !mode) c.moveY = me.y > inFront.y ? 0.9 : -0.9;
       if (!mode && Math.hypot(left, me.y - middle) < s.shootAt * scale) {
         const keeper = m.actors.find((actor) => actor.active && actor.side !== me.side && actor.player.positionGroup === 'GK');
@@ -68,12 +75,12 @@ function play(style: string, cell: string, index: number): Result {
     m.step(MATCH_TICK, { ...EMPTY_MATCH_COMMAND, device: 'keyboard', ...c });
   }
   const home1 = m.controlledSide === 'home', own = m.stats(m.controlledSide), other = m.stats(home1 ? 'away' : 'home');
-  return { scored: home1 ? m.homeScore : m.awayScore, conceded: home1 ? m.awayScore : m.homeScore, shots: own.shots, onTarget: own.shotsOnTarget, xG: own.xG, runs, fouls: other.fouls, tackles: other.tacklesWon };
+  return { scored: home1 ? m.homeScore : m.awayScore, conceded: home1 ? m.awayScore : m.homeScore, shots: own.shots, onTarget: own.shotsOnTarget, xG: own.xG, runs, fouls: other.fouls, tackles: other.tacklesWon, held: onBall / 60 };
 }
 
 if (!isMainThread) parentPort!.on('message', (job: [string, string, number]) => parentPort!.postMessage(play(...job)));
 else {
-  const count = Math.max(2, Number(process.argv[2]) || 12), cells = (process.argv[3] ?? 'normal,hard,small').split(','), styles = (process.argv[4] ?? 'run,far,patient').split(',');
+  const count = Math.max(2, Number(process.argv[2]) || 12), cells = (process.argv[3] ?? 'normal,hard,small').split(','), styles = (process.argv[4] ?? 'run,far,patient,circle,zigzag').split(',');
   const jobs = cells.flatMap((cell) => styles.flatMap((style) => Array.from({ length: count }, (_, index): [string, string, number] => [style, cell, index])));
   const results = new Map<string, Result[]>();
   let next = 0, failed = false;
@@ -93,9 +100,10 @@ else {
     const rows = results.get(`${cell} ${style}`)!, mean = (key: keyof Result) => rows.reduce((sum, row) => sum + row[key], 0) / rows.length;
     const spread = Math.sqrt(rows.reduce((sum, row) => sum + (row.scored - mean('scored')) ** 2, 0) / (rows.length - 1) / rows.length);
     const tooGood = STYLES[style].sprint && mean('scored') - spread > LIMIT;
-    failed ||= tooGood;
+    const spell = mean('held') / Math.max(1, mean('runs')), tooLong = !!STYLES[style].keep && cell !== 'small' && cell !== 'easy' && spell > KEEP_LIMIT;
+    failed ||= tooGood || tooLong;
     console.log(`${cell.padEnd(7)}${style.padEnd(8)} goals ${mean('scored').toFixed(2)}±${spread.toFixed(2)} : ${mean('conceded').toFixed(2)}  shots ${mean('shots').toFixed(1)}  on target ${mean('onTarget').toFixed(1)}`
-      + `  xG ${mean('xG').toFixed(2)}  on the ball ${mean('runs').toFixed(1)}  tackled ${mean('tackles').toFixed(2)}  fouled ${mean('fouls').toFixed(2)}${tooGood ? '  TOO GOOD' : ''}`);
+      + `  xG ${mean('xG').toFixed(2)}  on the ball ${mean('runs').toFixed(1)}  tackled ${mean('tackles').toFixed(2)}  fouled ${mean('fouls').toFixed(2)}  spell ${spell.toFixed(2)} s${tooGood ? '  TOO GOOD' : tooLong ? '  TOO LONG' : ''}`);
   }
   process.exit(failed ? 1 : 0);
 }

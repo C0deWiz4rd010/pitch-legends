@@ -301,6 +301,8 @@ export class MatchPage implements OnDestroy {
   private readonly keys = new Set<string>();
   private readonly edgeKeys = new Set<string>();
   private readonly touchEdges = new Set<TouchAction>();
+  /** Direction of a swipe on the switch button that no tick has used yet. */
+  private touchPick: readonly [number, number] | null = null;
   protected readonly pausedForHelp = signal(false);
   private readonly padGate = new PressGate();
   private prevTackles = 0;
@@ -559,8 +561,8 @@ export class MatchPage implements OnDestroy {
   }
 
   private applyHud(): void {
-    const { scale, minimap, safeColors, highContrast, passTarget, shotCone } = this.hud.prefs();
-    this.renderer?.setHud({ scale, minimap, safeColors, highContrast, passTarget, shotCone, quiet: !this.playing() || this.showTactics() });
+    const { scale, minimap, safeColors, highContrast, passTarget, shotCone, switchMarks } = this.hud.prefs();
+    this.renderer?.setHud({ scale, minimap, safeColors, highContrast, passTarget, shotCone, switchMarks, quiet: !this.playing() || this.showTactics() });
   }
 
   protected askConfirm(action: 'forfeit' | 'simulate'): void {
@@ -913,6 +915,7 @@ export class MatchPage implements OnDestroy {
         const before = this.arcade.ball, speedBefore = Math.hypot(before.vx, before.vy, before.vz);
         const eventsBefore = this.arcade.events.length, striker = this.arcade.selectedPlayerId;
         this.arcade.step(MATCH_TICK, command);
+        this.touchPick = null;
         // How hard the ball came decides how a save, the woodwork, a block or a goal sounds and feels.
         for (let index = eventsBefore; index < this.arcade.events.length; index++) {
           const kind = eventImpact(this.arcade.events[index]);
@@ -1509,6 +1512,12 @@ export class MatchPage implements OnDestroy {
     if (x || y) this.updateInputDevice('touch');
   }
 
+  /** A swipe on the switch button is the flick of a right stick: it stays until a tick has seen it. */
+  protected pickByTouch(direction: readonly [number, number]): void {
+    this.touchPick = direction;
+    this.updateInputDevice('touch');
+  }
+
   private readInput(): MatchCommand {
     const gamepad = typeof navigator !== 'undefined' ? navigator.getGamepads?.()[0] : null;
     this.padGate.poll(gamepad?.buttons);
@@ -1567,8 +1576,8 @@ export class MatchPage implements OnDestroy {
       ultimate: pressed('ultimate'),
       modifier: pressed('modifier'),
       request: pressed('request'),
-      pickX: pickKeyX || (aim.aiming ? 0 : pickX),
-      pickY: pickKeyY || (aim.aiming ? 0 : pickY),
+      pickX: this.touchPick?.[0] ?? (pickKeyX || (aim.aiming ? 0 : pickX)),
+      pickY: this.touchPick?.[1] ?? (pickKeyY || (aim.aiming ? 0 : pickY)),
       tacticX: 0,
       tacticY: 0,
       pause: false,
@@ -1618,6 +1627,7 @@ export class MatchPage implements OnDestroy {
     this.keys.clear();
     this.edgeKeys.clear();
     this.touchEdges.clear();
+    this.touchPick = null;
     this.previousLearningPass = false;
     this.pendingPassAttempt = -1;
     this.touchX.set(0);

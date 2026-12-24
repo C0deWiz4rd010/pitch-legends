@@ -1,5 +1,6 @@
 import { clamp } from '../util';
-import { ArcadeActor, FIELD_LENGTH, distance, len2 } from './match-types';
+import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, distance, len2 } from './match-types';
+import { MATCH_TUNING as T } from './tuning';
 
 /** Distance to the nearest active opponent; 99 when nobody is on the pitch. */
 export function closestOpponentDistance(actor: ArcadeActor, actors: readonly ArcadeActor[]): number {
@@ -43,4 +44,20 @@ export function passLanePressure(from: Pick<ArcadeActor, 'x' | 'y' | 'side'>, to
     else if (gap < 2.2) pressure++;
   }
   return pressure;
+}
+
+/**
+ * Where a second defender closes the space behind the first one: on the way from the carrier to the goal, on the side the first man leaves
+ * open. `direction` is the way his own side attacks.
+ */
+export function coverSpot(carrier: ArcadeActor, first: ArcadeActor | undefined, direction: 1 | -1): { x: number; y: number } {
+  const dx = (direction > 0 ? 0 : FIELD_LENGTH) - carrier.x, dy = FIELD_WIDTH / 2 - carrier.y, goal = len2(dx, dy) || 1, x = dx / goal, y = dy / goal;
+  const depth = Math.min(T.second.coverDepth, goal * 0.55);
+  // Opposite to the first man, and inside when he stands right in the lane.
+  const across = first ? (first.x - carrier.x) * -y + (first.y - carrier.y) * x : 0;
+  const open = Math.abs(across) > 0.4 ? -Math.sign(across) : Math.sign(dy * x) || 1;
+  return {
+    x: clamp(carrier.x + carrier.vx * 0.3 + x * depth - y * open * T.second.coverSide, 1, FIELD_LENGTH - 1),
+    y: clamp(carrier.y + carrier.vy * 0.3 + y * depth + x * open * T.second.coverSide, 1, FIELD_WIDTH - 1),
+  };
 }

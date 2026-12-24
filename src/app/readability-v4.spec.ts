@@ -87,17 +87,18 @@ describe('Readability (V3)', () => {
     for (let tick = 0; tick < 240; tick++) match.step(MATCH_TICK, EMPTY_MATCH_COMMAND);
     for (let round = 0; round < 6; round++) {
       const before = match.stateHash();
-      const target = match.switchTarget();
+      const { first: target, second } = match.switchTargets();
       expect(match.stateHash()).toBe(before);
       expect(target).not.toBe(match.selectedPlayerId);
+      if (target) expect(second).not.toBe(target);
       // Press and release the button; give up the round if the automatic selection got in first.
       const selected = match.selectedPlayerId;
       match.step(MATCH_TICK, { ...EMPTY_MATCH_COMMAND, switchPlayer: true });
-      if (target && match.selectedPlayerId !== selected) expect(match.actors.find((actor) => actor.player.id === match.selectedPlayerId)!.side).toBe(match.controlledSide);
+      if (target && match.selectedPlayerId !== selected) expect([target, second]).toContain(match.selectedPlayerId);
       for (let tick = 0; tick < 100; tick++) match.step(MATCH_TICK, EMPTY_MATCH_COMMAND);
     }
     const locked = humanMatch(6);
     locked.config.playerLockId = locked.selectedPlayerId;
-    expect(locked.switchTarget()).toBeNull();
+    expect(locked.switchTargets()).toEqual({ first: null, second: null });
   });
 });

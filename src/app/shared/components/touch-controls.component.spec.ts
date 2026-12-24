@@ -8,11 +8,12 @@ import { TouchControlsComponent } from './touch-controls.component';
   imports: [TouchControlsComponent],
   template: `@if (shown()) {
     <app-touch-controls [layout]="layout()" [onBall]="onBall()" [ultimate]="ultimate()"
-      (move)="stick.set($event)" (action)="record($event.action, $event.pressed)" />
+      (move)="stick.set($event)" (action)="record($event.action, $event.pressed)" (pick)="picks.push($event)" />
   }`,
 })
 class Host {
   readonly shown = signal(true);
+  readonly picks: (readonly [number, number])[] = [];
   readonly onBall = signal(true);
   readonly ultimate = signal(false);
   readonly layout = signal<TouchLayout>({ ...DEFAULT_TOUCH_LAYOUT });
@@ -45,6 +46,19 @@ describe('touch controls', () => {
     delete (HTMLElement.prototype as any).setPointerCapture;
     localStorage.clear();
     TestBed.resetTestingModule();
+  });
+
+  it('names the man in the direction of a swipe on the switch button', () => {
+    const { fixture, host, button, fire } = setup();
+    host.onBall.set(false);
+    fixture.detectChanges();
+    const target = button('switch');
+    expect(target.querySelectorAll('.arrow')).toHaveLength(3);
+    fire('pointerdown', target);
+    fire('pointermove', target, 1, 60, 100);
+    fire('pointerup', target, 1, 60, 100);
+    expect(host.picks).toEqual([[-1, 0]]);
+    expect(host.log()).toEqual([]);
   });
 
   it('shows few buttons, and the full grid on request', () => {

@@ -38,9 +38,20 @@ describe('match hints', () => {
     const prefs = defaultControlPrefs();
     for (const situation of ['support', 'tackle', 'chase', 'loose'] as const) for (const device of ['keyboard', 'gamepad'] as const) {
       const labels = (locked: boolean) => hintsFor(situation, { prefs, device, pick, keeper: true, locked }).map((entry) => entry.label);
-      expect(labels(false)).toContain('Spieler wechseln');
-      expect(labels(true)).toEqual(labels(false).filter((label) => label !== 'Spieler wechseln'));
+      expect(labels(false)).toContain('Wechseln');
+      expect(labels(true)).toEqual(labels(false).filter((label) => label !== 'Wechseln' && label !== 'Mann wählen'));
     }
+  });
+
+  it('names the direct choice of a man by direction while chasing', () => {
+    const last = (device: 'keyboard' | 'gamepad', locked = false, keeper = false) => hintsFor('chase', { prefs: defaultControlPrefs(), device, pick, locked, keeper }).at(-1);
+    expect(last('keyboard')).toEqual({ keys: 'T V G B', label: 'Mann wählen' });
+    // Five entries of that length would need a second line.
+    expect(hintsFor('chase', { prefs: defaultControlPrefs(), device: 'keyboard', pick }).length).toBe(4);
+    // Also near the own goal, where the keeper can be sent out as well.
+    expect(last('keyboard', false, true)).toEqual({ keys: 'T V G B', label: 'Mann wählen' });
+    expect(last('gamepad')!.keys).toBe('Rechter Stick');
+    expect(last('keyboard', true)!.label).toBe('Zweiter Mann');
   });
 
   it('plays the ball at an own restart, also when the opponent touched it last', () => {

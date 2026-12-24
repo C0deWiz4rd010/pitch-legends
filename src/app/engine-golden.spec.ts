@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { ArcadeMatch, MATCH_TICK } from './core/services/arcade-match';
 import { createNewGame } from './data/generators';
 import { EMPTY_MATCH_COMMAND, MatchCommand, MatchConfig } from './models/match.model';
@@ -8,21 +9,21 @@ import { smallSidedTeam } from './core/football/small-sided';
  * A deliberate gameplay change updates the table below in the same commit (the failure prints the new values).
  */
 const GOLDEN: Record<string, string> = {
-  'auto-101': '37fed62f',
-  'auto-202': '7c81667f',
-  'auto-303': '3668f57f',
-  'auto-404': 'b8fbe621',
-  'auto-505': '5cbbd045',
-  'auto-606': '9b2efa8f',
-  'auto-easy': '2a13fcb5',
-  'auto-hard': '22019867',
-  'auto-no-effects': '26bd8192',
-  'auto-rain': 'c6c53369',
-  'auto-small': '1393a251',
-  'auto-snow': 'd98ce8f7',
-  'play-assisted': '695063bc',
-  'play-balanced': 'c235fc29',
-  'play-manual': '3f8d30a9',
+  'auto-101': '0865b346',
+  'auto-202': '5caaaecf',
+  'auto-303': '9a3c0e47',
+  'auto-404': 'f1f618db',
+  'auto-505': 'cbd1738b',
+  'auto-606': '6656fd20',
+  'auto-easy': 'a33ca052',
+  'auto-hard': 'dd0df09c',
+  'auto-no-effects': '62ab7474',
+  'auto-rain': '84381d4c',
+  'auto-small': '269d4563',
+  'auto-snow': 'c4f3c831',
+  'play-assisted': '59b5848f',
+  'play-balanced': '1db7a64e',
+  'play-manual': '89423a16',
 };
 
 type Case = { name: string; config: Partial<MatchConfig>; scripted?: boolean; smallSided?: boolean; ticks?: number };
@@ -79,6 +80,15 @@ function run(test: Case): string {
 }
 
 describe('Engine golden hashes', () => {
+  /** Math.pow and `**` use the system's maths library: a last digit that differs plays another match on Linux than on Windows. */
+  it('does not use the powers of the platform', () => {
+    const files = readdirSync('src/app/core/football', { recursive: true, encoding: 'utf8' }).filter((file) => file.endsWith('.ts') && !file.endsWith('.spec.ts'))
+      .map((file) => `src/app/core/football/${file}`).concat('src/app/core/services/arcade-match.ts');
+    expect(files.length).toBeGreaterThan(30);
+    const code = (file: string) => readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    expect(files.filter((file) => /Math\.pow|\*\*/.test(code(file)))).toEqual([]);
+  });
+
   it('keeps every reference match bit-identical', () => {
     const actual: Record<string, string> = {};
     for (const test of CASES) actual[test.name] = run(test);

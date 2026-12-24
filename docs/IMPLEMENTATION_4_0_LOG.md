@@ -191,6 +191,7 @@ Rechenzeit unverändert (im direkten Wechsel, schnellster Lauf: 605 bis 674 ms g
   `tackle.exposed`; leicht unverändert). `npm run solo:check` spielt drei einfache Spielweisen und schlägt an, wenn eine Sprintart über 5 Tore je Spiel bringt.
 - **Wucht** (`impact.ts`): drei Stufen für Ton, Kamera, Tornetz und Vibration, auch am Gamepad. Weniger Bewegung lässt einen kurzen, schwachen Impuls. Ohne Einfluss auf die Simulation.
 - **Einstellungen**: „Passempfänger anzeigen“ und „Schussstreuung anzeigen“ in Optionen und Pausenmenü.
+- **Abfangen**: Innenverteidiger fangen im Schnitt 0,58 statt 0,72 Bälle je Spiel ab (80 Spiele), das Team insgesamt etwas mehr. Ihr Entwicklungsziel dauert dadurch etwas länger.
 - Tests: `passing-finishing.spec.ts`. Szenen: `pass-target`, `lob-target`, `cone-set`, `cone-hurried`, `cone-balanced`, `first-time`, `blocked`. Spielstand-Version bleibt 2,
   neue Felder sind optional; 60 Stände der alten Simulation laden.
 
@@ -227,6 +228,67 @@ Rechenzeit: viermal im Wechsel je 60 Spiele, 679 bis 1182 ms vorher und 830 bis 
 - **Offen**: Der sprintende Alleingang wird jetzt etwa neunmal je Spiel gefoult (vorher dreimal). Leichte Spiele bleiben mit 3,75 Toren über dem Korridor, wie schon vorher;
   im Kleinfeld fallen weniger Tore. Tore nach Abfälschung bleiben selten (etwa eines in 100 KI-Spielen). Keine Vorschau bei Standards. Im Kleinfeld nimmt die KI keine
   Schüsse direkt. Auf dem Handy liegt das Kegelende knapp neben den Tasten. Nicht getestet: echtes Handy, echtes Gamepad, Firefox, Klang der Stufen.
+
+## G. Verteidigen und Wechseln
+
+- **Wechseln nach Zeit** (`football/switching.ts`): Taste und Automatik nehmen den Mann, der als Erster am Ball oder am Ballführer sein kann. Gerechnet wird mit
+  Flugbahn, Laufweg, eigenem Tempo, Drehung, Gleichgewicht und Wartezeit nach Sturz oder Grätsche. Wer am Boden liegt, wird nie angeboten, der Torwart nur
+  bei einem Ball im eigenen Strafraum, den er klar als Erster erreicht. Er handelt weiter von selbst, bis der Spieler ihn lenkt, und bei Schüssen immer. Mit dem Ball in
+  den Händen bleibt er im Strafraum und spielt ihn nach 6 s ab.
+- **Automatik**: Nach eigener Wahl hält sie beim Verteidigen 3 s still, beim Stellen und Tackeln immer. War sie einen Augenblick schneller als der Tastendruck
+  (14 Ticks), bestätigt er den eben markierten Mann oder den, der gerade den Ball gewonnen hat; solange ist niemand markiert. Hat sie einen anderen genommen, bekommt der
+  Druck den markierten. „Ruhig“ wechselt ab 1 s Vorsprung, „Automatisch“ ab 0,6 s und auch bei freien Bällen. Spielersperre und „Von Hand“ gelten wie bisher.
+- **Wechselziele**: vier Bögen für den nächsten Mann, zwei Klammern für den übernächsten, auch an den Randmarken und auf der Minikarte. Der Druck nimmt genau den
+  gezeigten Mann. Eine Marke springt erst um, wenn ein anderer 0,2 s lang der bessere ist. Abschaltbar („Wechselziele anzeigen“), kräftiger bei hohem Kontrast.
+- **Stellen** (`actions/jockey.ts`): torseitig, Brust zum Ball, außen etwas weiter innen. Langsamer als Laufen, aber schneller im Richtungswechsel; der Stick bietet
+  eine Seite an. Das Tackling daraus trifft einen Tick früher, zielt am Mann vorbei auf die Ballseite und kostet beim Fehlgriff weniger Zeit.
+- **Zweiter Mann**: Trick-Taste halten schickt einen Mitspieler auf den Ballführer, von der Seite, die der erste offen lässt; mit Mod (Touch: nach oben wischen)
+  schließt er den Raum 6 m dahinter. Geht der Ball auf die andere Seite, übernimmt, wer klar früher dort ist. Nach 4 s geht ihm die Luft aus; er trabt nur noch,
+  bis die Taste gut 4 s frei war. Sein Platz ist solange offen.
+- **Direkt wählen**: Am Touchscreen in Richtung des Mannes auf Wechsel wischen, mit derselben Funktion wie rechter Stick und T/G/V/B. Die Taste wartet dafür bis
+  zu 120 ms, bei bewegtem Finger 260 ms. Mit Ball wählt Wischen niemanden. Hinweise, Steuerungsseite und Handbuch nennen es.
+- **Tackling zu Grätsche**: Bis 14 Ticks nach dem Beginn wird aus dem Tackling noch eine Grätsche. Ein zweites Tackling braucht weiter 0,45 s.
+- **KI**: Der erste Mann stellt einen Ballführer, der in vollem Lauf aufs Tor zukommt, statt das Bein hinzuhalten; wer im Kreis oder zurück
+  läuft, wird angegriffen. Der zweite sichert in der eigenen Hälfte dahinter ab. An den Fersen eines Sprinters geht sie seltener in den Zweikampf. „Leicht“ stellt nicht. Keine besseren Werte.
+
+| Messung | vorher | nachher |
+|---|---|---|
+| Tore, 500 KI-Spiele | 2,65 | 2,63 |
+| Passquote | 68,0 % | 68,3 % |
+| Fouls | 0,67 | 0,66 |
+| Gewonnene Zweikämpfe | 2,63 | 2,56 |
+| Schüsse je Team | 10,95 | 10,94 |
+| Aufs Tor / Paraden | 9,55 / 6,90 | 9,66 / 7,03 |
+| Unentschieden / Heimsiege | 28,0 / 46,0 % | 26,4 / 46,0 % |
+| Abgefangene Bälle je Innenverteidiger (640 Spiele, gleiche Seeds) | 0,61 | 0,60 |
+| Fouls am sprintenden Solisten, normal / schwer | 9,5 / 10,3 | 4,4 / 3,0 |
+| Tore des Solisten, normal / schwer (Grenze 5) | 3,3 / 2,3 | 2,7 / 2,0 |
+
+**Nachbesserung nach der Prüfung:**
+
+- Der Torwart ließ sich mit dem Ball in den Händen über den ganzen Platz steuern oder hielt ihn endlos fest. Beides geht nicht mehr. Ein Druck auf ihn ohne Lenken kostete
+  im selben Steilpass 99 Tore in 400 Versuchen, jetzt 72 (Computer allein 89).
+- Wer nur im Kreis sprintete, behielt den Ball nach dem ersten Stand zu lange. `solo:check` misst das jetzt mit (`circle`, `zigzag`, Grenze 8 s im Mittel; der erste Stand reißt sie):
+
+| Mittlere Zeit am Ball, normal / schwer (16 Spiele) | vor Schritt G | erster Stand | jetzt (12 Spiele) |
+|---|---|---|---|
+| Kreis | 5,2 / 5,6 s | 9,2 / 11,0 s | 5,8 / 5,0 s |
+| Zickzack | 6,0 / 6,9 s | 6,7 / 7,9 s | 5,7 / 6,5 s |
+
+- Dauernd gehaltener zweiter Mann: vorher in allen acht Vergleichen besser, im Mittel 0,4 Tore. Jetzt in sechs Vergleichen zu je 60 Spielen im Mittel kein Vorteil
+  (Tordifferenz -0,6 bis +0,5, Streuung je Vergleich etwa 0,3).
+- Die Hinweisleiste passt beim Verteidigen wieder in eine Zeile und deckt die Randmarken nicht mehr zu; die Wahl per Richtung steht auch im eigenen Drittel dort.
+
+Die Grenze von 600 ms je Spiel war wieder nicht prüfbar: Auf dem belasteten Rechner braucht auch der alte Stand 1400 bis 3800 ms.
+
+- Tests: `defending-switching.spec.ts`. Szenen: `switch-marks`, `switch-contrast`, `jockey`, `jockey-tackle`, `second-press`, `second-cover`, `keeper-own`. Spielstand-Version bleibt 2,
+  neue Felder sind optional. `e2e/centre-back-development.spec.ts` braucht jetzt den Welt-Seed 101021.
+- **Offen**: Am Rand der Passreichweite verschwindet der markierte Passempfänger gelegentlich kurz und kommt zurück (1,6-mal je 2,5 Minuten Spiel, vor diesem Schritt
+  1,2-mal). Ein sehr langsamer Wisch auf Wechsel (Finger ruht erst über 120 ms) zählt weiter als Tippen. Bei vergrößerter Anzeige kann die Hinweisleiste zweizeilig werden.
+  Nicht getestet: echtes Handy, echtes Gamepad.
+
+- **Gleiche Simulation auf jedem System**: `Math.pow` und `**` rundeten unter Linux in der letzten Stelle anders als unter Windows; derselbe Startwert ergab dort ein anderes Spiel.
+  Die Simulation nutzt jetzt `power` und `square` aus `util.ts`; `engine-golden.spec.ts` verbietet die Systemfunktionen.
 
 ## X (erster Teil). Hauptmenü
 
@@ -268,7 +330,7 @@ Rechenzeit: viermal im Wechsel je 60 Spiele, 679 bis 1182 ms vorher und 830 bis 
   Schriftgröße bis 130 % (`text-scale.service.ts`), weniger Bewegung, Vibration. Gelten je Gerät, nicht je Karriere.
 - **Dabei behobene Fehler**: Wer in der Halbzeit den Tab wechselte, konnte die zweite Hälfte nicht mehr spielen. Q im Torreplay öffnete danach von
   selbst die Taktik. Das Elfmeterbrett nannte einen Sieger, bevor geschossen war.
-- **Offen**: Wischen vom Tackling zur Grätsche scheitert vermutlich an der Sperre von 0,45 s in `tackle.ts`. Die Anzeige im Canvas kennt keine
+- **Offen**: Die Anzeige im Canvas kennt keine
   Kamera-Aussparung und keine verschobenen Touch-Tasten. Nicht getestet: echtes Handy, echtes Gamepad, Firefox, WebKit, ein ganzes Elfmeterschießen.
 
 ## Q, R, S. Animation
@@ -306,4 +368,3 @@ dadurch genau auf dem Kontakt-Tick, links und rechts wird gespiegelt, und es ist
 - Nur Darstellung. Aus bei niedriger Qualität und Software-Rendering. Kosten: rund 0,6 bis 1,1 ms je Bild, 132 Draw-Calls in der Totale (Grenze 250).
 - **Offen**: In einem Lauf fehlten einmal Name und Nummer auf einem Trikot; nicht wieder aufgetreten, Ursache unbekannt. Nicht geprüft: Verlängerung,
   echtes Handy, Überspringen mit dem Gamepad.
-- **Abfangen**: Innenverteidiger fangen im Schnitt 0,58 statt 0,72 Bälle je Spiel ab (80 Spiele), das Team insgesamt etwas mehr. Ihr Entwicklungsziel dauert dadurch etwas länger.
