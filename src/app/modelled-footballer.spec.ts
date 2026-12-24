@@ -220,9 +220,10 @@ describe('Modelled footballer', () => {
 
   it('keeps the middle model in the normal camera and the choice of figures in the preferences', () => {
     expect(figureDetail('medium', 90, true, true)).toBe('medium');
-    expect(figureDetail('medium', 200, true, true)).toBe('near');
-    expect(figureDetail('near', 200, false, true)).toBe('medium');
-    expect(figureDetail('medium', 30, true, true)).toBe('far');
+    expect(figureDetail('medium', 240, true, true)).toBe('near');
+    expect(figureDetail('near', 206, true, true)).toBe('near');
+    expect(figureDetail('near', 240, false, true)).toBe('medium');
+    expect(figureDetail('medium', 26, true, true)).toBe('far');
     expect(sanitizeGraphicsPrefs({ figures: 'classic' }).figures).toBe('classic');
     expect('figures' in sanitizeGraphicsPrefs({ figures: 'other' })).toBe(false);
   });

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { FootballerDetail } from '../three-player.factory';
+import { surfaceTexture } from './surface-texture';
 
 /** The body, or one exchangeable part, as it comes out of tools/blender/build_footballer.py. */
 export interface FigureLevel {
@@ -120,6 +121,8 @@ export function loadFigureAssets(baseUrl?: string): Promise<FigureAssets | null>
         return { body, heads, gear };
       };
       const [near, medium, far] = await Promise.all(LEVELS.map(both));
+      // Made here, while everybody waits anyway, instead of in the first picture that shows a figure.
+      surfaceTexture();
       return current = await parseFigureAssets({ near, medium, far });
     } catch (error) {
       console.warn('Modelled footballers unavailable, using the built-in figures.', error);

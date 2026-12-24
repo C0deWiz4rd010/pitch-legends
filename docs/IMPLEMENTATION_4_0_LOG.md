@@ -456,3 +456,39 @@ dadurch genau auf dem Kontakt-Tick, links und rechts wird gespiegelt, und es ist
 - Nur Darstellung. Aus bei niedriger Qualität und Software-Rendering. Kosten: rund 0,6 bis 1,1 ms je Bild, 132 Draw-Calls in der Totale (Grenze 250).
 - **Offen**: In einem Lauf fehlten einmal Name und Nummer auf einem Trikot; nicht wieder aufgetreten, Ursache unbekannt. Nicht geprüft: Verlängerung,
   echtes Handy, Überspringen mit dem Gamepad.
+
+## O. Materialien und Detailstufen
+
+Nur Darstellung. Keine neuen Modelldateien; Simulation und Golden-Hashes sind unverändert.
+
+- **Oberflächen** (`footballer/surface-texture.ts`): eine im Code erzeugte Kachel (256 x 256) mit Poren, Strick und Ledernarbung, von drei Seiten nach der
+  Ruhelage aufgelegt. Jedes Muster blendet nach seiner eigenen Feinheit aus: ganz weg, sobald ein Bildpunkt ein Drittel einer Masche (Pore, Narbe) deckt,
+  das Relief früher als die Farbe. Sonst entstehen Ringe auf dem Stoff. Eine Masche ist 5,2 mm hoch, größer als echt. Schuhe und Torwarthandschuhe sind
+  jetzt Leder, Ohrstecker nicht. Klassische Figuren (Handy, Software-Rendering) bekommen die Kachel nicht; das steht beim Anlegen des Materials fest, im
+  Spiel wird nichts neu übersetzt. Die Kachel entsteht beim Laden der Figuren (rund 40 ms in Node auf diesem Rechner), nicht im ersten Bild.
+- **Haut**: weiches, warmes Kantenlicht aus dem Licht, das auf die Haut fällt; das kalte Randlicht ist dort um 65 % schwächer. Dunkle Haut leuchtet nachts nicht.
+- **Zeichen auf der Haut** (`footballer/skin-marks.ts`): Tape am Oberschenkel aus dem vorhandenen Merkmal, fünf eigene Tattoo-Motive (etwa jeder Sechste),
+  Narben an Braue, Wange oder Knie (etwa jeder Zwölfte, nur in der nahen Stufe). Langarm, Unterzieher, hohe Stutzen und Hosen verdecken sie. Sie kommen aus
+  eigenen Würfen: Kein bisheriges Merkmal ändert sich, gespeichert wird nichts. Bestehende Spieler können dadurch ein Tattoo oder eine Narbe zeigen.
+- **Detailstufen** (`player-traces.ts`): eine Rechnung für Platz und Seitenlinie, mit echter Höhe in Gerätepixeln. Nah ab 240 (zurück unter 205), mittel ab 32
+  (zurück unter 27); klassische Figuren 96/80 und 32/26. Mindestens 0,3 s je Stufe, außer bei einem Kameraschnitt. Im laufenden Spiel ist bei 1600 x 900
+  niemand in der fernen Stufe. Integrierte Grafik zeichnet mit 0,75 der Auflösung: dort sind es bei 1366 x 768 5 % (alte Regel 3 %).
+- **Rückendruck, Absicherung**: einmalige Warnung mit Zahlen, wenn kein Feld frei ist; doppeltes Freigeben schadet nicht; `printCells` in der Diagnose; jeder
+  Punkt des Trikots kennt sein Feld.
+- **Gelenke**: Erhobene Arme, Grätsche, Hechten und tiefe Kniebeuge aus der Nähe angesehen, kein sichtbarer Fehler, nichts geändert.
+- **Werkzeuge**: `DEVICE_SCALE` in `tools/scene-capture.mjs`; Galerien `arms`, `marks`, `bends` im Pilot-Betrachter.
+
+| Messung (1600 x 900) | vorher | nachher |
+|---|---|---|
+| Ganzes Spiel: Draw-Calls / Dreiecke | 86 / 311.596 | 86 / 311.596 |
+| Alle nah: Draw-Calls / Dreiecke | 124 / 1.554.826 | 124 / 1.554.826 |
+| Bildzeit im Wechsel gemessen, gleiche Stufen (Match / Nahaufnahme / alle nah) | 100 % | 101,4 / 100,9 / 101,7 % |
+| Bildzeit beim Anstoß mit den neuen Schwellen (20 statt 1 Figur mittel) | 100 % | 101,3 % |
+| Modelldaten | 5,56 MB | 5,56 MB (Grenze 6 MB, mit Test) |
+
+- **Zur Bildzeit**: Auf dem Rechner liefen fremde Programme. Der letzte Einzellauf kam auf 13,7 ms (ganzes Spiel) und 22,2 ms (alle nah), ein
+  Vergleich mit 6,0 und 8,1 ms ist damit nicht belastbar. Die Prozente sind Mediane aus 40 abwechselnden Paaren; die mittlere Hälfte streut um 5 bis 11 %,
+  alt gegen alt wich um 2 % ab. Integrierte Grafik wurde nur über die Auflösung nachgestellt, ihre Bildzeit nicht gemessen.
+- **Offen**: Die Ursache des einmal fehlenden Namens ist nicht bewiesen. Bildzeit auf ruhigem Rechner und die nahe Stufe bei hoher Pixeldichte in V nachmessen.
+  Vierte Stufe: Entscheidung in V. Klassische Figuren zeigen keine Tattoos und Narben. Die Ränder von Handgelenk-Tape und Schweißband sind aus der Nähe
+  weiterhin unscharf. Nicht getestet: echtes Handy, echter hochauflösender Bildschirm, andere Grafikkarten.

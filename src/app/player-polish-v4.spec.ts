@@ -55,15 +55,15 @@ describe('Player polish (V6)', () => {
     model.destroy(); other.destroy();
   });
 
-  it('chooses detail by projected height, with margins and a profile cap', () => {
-    expect(figureDetail('far', 29, true)).toBe('far');
-    expect(figureDetail('far', 30, true)).toBe('medium');
-    expect(figureDetail('medium', 24, true)).toBe('medium');
-    expect(figureDetail('medium', 23, true)).toBe('far');
-    expect(figureDetail('medium', 71, true)).toBe('medium');
-    expect(figureDetail('medium', 72, true)).toBe('near');
-    expect(figureDetail('near', 60, true)).toBe('near');
-    expect(figureDetail('near', 59, true)).toBe('medium');
+  it('chooses detail by the height in device pixels, with margins and a profile cap', () => {
+    expect(figureDetail('far', 31, true)).toBe('far');
+    expect(figureDetail('far', 32, true)).toBe('medium');
+    expect(figureDetail('medium', 26, true)).toBe('medium');
+    expect(figureDetail('medium', 25, true)).toBe('far');
+    expect(figureDetail('medium', 95, true)).toBe('medium');
+    expect(figureDetail('medium', 96, true)).toBe('near');
+    expect(figureDetail('near', 80, true)).toBe('near');
+    expect(figureDetail('near', 79, true)).toBe('medium');
     expect(figureDetail('near', 120, false)).toBe('medium');
   });
 

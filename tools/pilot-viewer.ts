@@ -16,6 +16,7 @@ import clipIndex from '../public/assets/anim/clips.json';
 import { PlayerActionState, PlayerRuntimeSnapshot } from '../src/app/models/match.model';
 import { KitDesign, PLAYER_HAIR_STYLES, PlayerLook, PlayerVisualIdentity } from '../src/app/models/visual.model';
 import { createPlayerLook } from '../src/app/core/player-appearance';
+import { createPlayerStyle, PlayerStyle, showsThighTape } from '../src/app/core/player-style';
 
 declare const PILOT_NEAR: string, PILOT_GAME: string, PILOT_FAR: string, HEADS_NEAR: string, HEADS_GAME: string, HEADS_FAR: string, GEAR_NEAR: string, GEAR_GAME: string, GEAR_FAR: string, CLIP_DATA: string;
 
@@ -80,6 +81,17 @@ function show(model: ProceduralFootballer, pose: Pose): void {
   time += 1; poseFootballer(model, state, 1000, time, true, 0, pose.ball && { x: pose.ball.x, y: pose.ball.y, z: (pose.ball.z ?? .11) - .11 });
 }
 
+/** The first player who has this trait and shows it: bare arms for a tattoo, bare thighs for tape. */
+function playerWith(trait: Partial<PlayerStyle>): string {
+  for (let i = 0; i < 20_000; i++) {
+    const who = createPlayerVisualIdentity(`trait-${i}`), style = createPlayerStyle(who);
+    if (Object.entries(trait).some(([key, value]) => style[key as keyof PlayerStyle] !== value)) continue;
+    if (trait.tattoo && (who.longSleeves || style.baseLayer !== 'none') || trait.thighTape && !showsThighTape(style)) continue;
+    return `trait-${i}`;
+  }
+  throw new Error(`Nobody has ${JSON.stringify(trait)}`);
+}
+
 function worstEdges(model: ProceduralFootballer, pose: Pose): string[] {
   const geometry = model.mesh.geometry, rest = geometry.getAttribute('position'), index = geometry.getIndex()!;
   show(model, pose);
@@ -135,21 +147,22 @@ async function start(): Promise<void> {
   apply(); view('body');
   Object.assign(window, { pilot: { set(options: { pose?: string; turn?: number; view?: string; level?: 'near' | 'game' }) {
     pose = options.pose ?? pose; turn = options.turn ?? turn; level = options.level ?? level; apply(); view(options.view ?? 'body'); renderer.render(scene, camera);
-  }, gallery(cells: { look?: { face?: object; hair?: object; body?: object; gear?: object }; seed?: string; back?: boolean; close?: boolean; detail?: 'near' | 'medium' | 'far'; body?: boolean; at?: 'legs' | 'boots' | 'hands'; keeper?: boolean; pose?: string }[]) {
+  }, gallery(cells: { look?: { face?: object; hair?: object; body?: object; gear?: object }; seed?: string; back?: boolean; close?: boolean; detail?: 'near' | 'medium' | 'far'; body?: boolean; at?: 'legs' | 'boots' | 'hands' | 'arms'; keeper?: boolean; pose?: string; trait?: Partial<PlayerStyle>; turn?: number }[], size = 300) {
     // One picture per cell: heads (or whole bodies) of different players.
     current.mesh.visible = pilots.near.mesh.visible = pilots.game.mesh.visible = false;
-    renderer.setPixelRatio(1); renderer.setSize(300, 300); camera.aspect = 1;
+    renderer.setPixelRatio(1); renderer.setSize(size, size); camera.aspect = 1;
     const pictures = cells.map((cell) => {
-      const who = cell.seed ? createPlayerVisualIdentity(cell.seed) : identity, own = cell.seed ? createPlayerLook(who) : look;
+      const seed = cell.trait ? playerWith(cell.trait) : cell.seed, who = seed ? createPlayerVisualIdentity(seed) : identity, own = seed ? createPlayerLook(who) : look;
       const model = createModelledFootballer(assets, { identity: who, kit, kitNumber: 10, detail: cell.detail ?? 'near', goalkeeper: cell.keeper, look: {
         ...own, face: { ...own.face, ...cell.look?.face }, hair: { ...own.hair, ...cell.look?.hair }, body: { ...own.body, ...cell.look?.body }, gear: { ...own.gear, ...cell.look?.gear } } });
       scene.add(model.mesh); show(model, POSES[cell.pose ?? 'stand']);
       if (!cell.pose) for (const joint of ['spine', 'chest', 'head'] as const) model.joints[joint].rotation.set(0, 0, 0);
-      model.mesh.position.set(0, 0, 0); model.mesh.rotation.y = cell.back ? 2.5 : -.55;
+      model.mesh.position.set(0, 0, 0); model.mesh.rotation.y = cell.turn ?? (cell.back ? 2.5 : -.55);
       const eye = model.joints.head.getWorldPosition(new THREE.Vector3()).y + .085;
       if (cell.at === 'legs') { camera.position.set(0, .9, 5); controls.target.set(0, .62, 0); camera.fov = 14; }
       else if (cell.at === 'boots') { camera.position.set(0, .7, 2.2); controls.target.set(0, .10, .04); camera.fov = 11; }
       else if (cell.at === 'hands') { const hand = model.joints.leftHand.getWorldPosition(new THREE.Vector3()); camera.position.set(hand.x, hand.y + .2, 2.2); controls.target.copy(hand).setY(hand.y - .04); camera.fov = 10; }
+      else if (cell.at === 'arms') { camera.position.set(0, 1.25, 5); controls.target.set(0, 1.08, 0); camera.fov = 8; }
       else if (cell.body) { camera.position.set(0, 1.1, 6); controls.target.set(0, .95, 0); camera.fov = 21; }
       else { camera.position.set(0, eye + .10, 2.2); controls.target.set(0, eye, 0); camera.fov = cell.close ? 5 : 12; }
       camera.updateProjectionMatrix(); controls.update(); renderer.render(scene, camera);

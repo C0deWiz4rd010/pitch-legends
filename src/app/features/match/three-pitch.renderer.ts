@@ -22,10 +22,10 @@ import { DEFAULT_GRAPHICS_PREFS, GraphicsPrefs } from '../../core/graphics-prefs
 import { loadClipSet } from './animation/clip-store';
 import { createPlayerVisualIdentity } from '../../core/visual-identity';
 import { celebrationVariant, FootballerDetail, poseFootballer, ProceduralFootballer } from './three-player.factory';
-import { setFootballerRim } from './player-material';
+import { printCellsInUse, setFootballerRim } from './player-material';
 import { loadFigureAssets } from './footballer/figure-assets';
 import { createCoachFigure, createMatchFootballer, createRefereeFigure } from './footballer/modelled-footballer';
-import { PlayerMarks, breathDue, figureDetail, markPlayer, newMarks } from './player-traces';
+import { PlayerMarks, breathDue, figurePixels, fitDetail, markPlayer, newMarks } from './player-traces';
 import { interpolateThreeFrame, playerInCameraSpace, RenderInterpolationScratch } from './three-render-state';
 import { graphicsAdapter, wantsModelledFigures } from './graphics-capabilities';
 import { advanceBroadcastCamera, shotFraming } from './broadcast-camera';
@@ -120,6 +120,8 @@ export interface PitchRenderDiagnostics {
   gpuMilliseconds: number | null;
   contextLost: boolean;
   targetFps: number;
+  /** Cells of the shirt print atlas that are taken; every footballer with a name needs one. */
+  printCells: number;
 }
 
 /** GPU rendering is a consumer of the 60 Hz simulation, never a physics owner. */
@@ -175,8 +177,6 @@ export class ThreePitchRenderer {
   private readonly models = new Map<string, ProceduralFootballer>();
   /** What the match has left on each player (mud, wet cloth, sweat) and whether he is drawn as the distant figure. */
   private readonly marks = new Map<string, PlayerMarks>();
-  private readonly figureFeet = new THREE.Vector3();
-  private readonly figureHead = new THREE.Vector3();
   private readonly replayMarks = { mud: 0, wet: 0, sweat: 0, seed: 0 };
   private lastLiveTraceTick = -1;
   /** Breath in the cold: a few soft puffs in front of the players' faces. */
@@ -755,11 +755,9 @@ export class ThreePitchRenderer {
       this.cullSphere.center.copy(model.mesh.position).setY(1);
       if (!this.cullFrustum.intersectsSphere(this.cullSphere)) { model.mesh.visible = false; continue; }
       model.mesh.rotation.y = Math.atan2(player.facingX * mirror, player.facingY);
-      const feet = this.figureFeet.copy(model.mesh.position).project(this.camera);
-      const head = this.figureHead.copy(model.mesh.position).setY(model.recipe.height).project(this.camera);
-      const pixels = Math.abs(head.y - feet.y) * this.height * .5;
-      const detail = figureDetail(model.detail, pixels, this.quality !== 'low' && !this.software, !!model.finishPose);
-      if (detail !== model.detail) model.setDetail(detail);
+      // The small picture of the software path is enlarged afterwards: its figures keep the numbers they have at full size.
+      const pixels = figurePixels(model.recipe.height, this.camera.position.distanceTo(this.cullSphere.center), this.camera.fov, this.height, this.software ? 1 : this.pixelRatio);
+      fitDetail(model, pixels, this.quality !== 'low' && !this.software, this.time);
       if (!this.software) {
         this.replayMarks.seed = marks.seed;
         model.setTraces(replay ? marks.history.sample(state.tick, this.replayMarks) : marks);
@@ -868,7 +866,7 @@ export class ThreePitchRenderer {
     touchline?.update({
       match, players: state.players, seconds: touchline.showing ? dt : simDt, ballX: (state.ball.x - FIELD_LENGTH / 2) * mirror, ballZ: state.ball.y - FIELD_WIDTH / 2,
       goalBy: this.goalBy, goalAge: this.time - this.goalTime, replay: !!replay && !this.celebration && !this.intro, reduced: match.config.camera.reducedMotion, few: this.quality === 'balanced',
-      camera: this.camera, frustum: this.cullFrustum, height: this.height,
+      camera: this.camera, frustum: this.cullFrustum, height: this.height, pixelRatio: this.pixelRatio, now: this.time,
     });
     this.updateAtmosphere(match, dt);
     this.updateTurf(dt);
@@ -893,7 +891,7 @@ export class ThreePitchRenderer {
     return { renderer: 'three-webgl2', quality: this.quality, resolutionScale: this.pixelRatio,
       drawCalls: this.renderer.info.render.calls, triangles: this.renderer.info.render.triangles,
       geometries: this.renderer.info.memory.geometries, textures: this.renderer.info.memory.textures,
-      renderMilliseconds: this.renderMilliseconds, gpuMilliseconds: this.gpuTimer?.ms ?? null, contextLost: this.contextLost, targetFps: this.prefs.frameCap || (this.software ? 30 : 60) };
+      renderMilliseconds: this.renderMilliseconds, gpuMilliseconds: this.gpuTimer?.ms ?? null, contextLost: this.contextLost, targetFps: this.prefs.frameCap || (this.software ? 30 : 60), printCells: printCellsInUse() };
   }
 
   setQuality(quality: PitchQuality): void {

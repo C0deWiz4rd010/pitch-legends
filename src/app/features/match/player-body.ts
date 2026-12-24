@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { KitDesign, PlayerVisualIdentity } from '../../models/visual.model';
 import { mixHex } from '../../core/visual-identity';
 import { createLimbSurface } from './limb-surface';
-import { PlayerStyle } from '../../core/player-style';
+import { PlayerStyle, showsThighTape } from '../../core/player-style';
 import { Surface } from './player-material';
 import { buildKitPanels, ringPoint, ShortsLegProfile, StackRing } from './player-garments';
 
@@ -235,7 +235,7 @@ export function buildBody(c: BodyContext): void {
           { ...low, y: low.y + 0.005, hw: low.hw + 0.005, front: low.front + 0.005, back: low.back + 0.005 },
         ], limb), '#eef2ee', Surface.Fabric);
       }
-      if (style.thighTape === side) c.part(new THREE.BoxGeometry(0.028, upper * 0.4, 0.006), style.accent, thigh, 0.02 * sign, -upper * 0.55, 0.092 * frame.thigh, undefined, new THREE.Euler(-0.06, 0, sign * 0.08), Surface.Fabric);
+      if (style.thighTape === side && showsThighTape(style)) c.part(new THREE.BoxGeometry(0.028, upper * 0.4, 0.006), style.accent, thigh, 0.02 * sign, -upper * 0.55, 0.092 * frame.thigh, undefined, new THREE.Euler(-0.06, 0, sign * 0.08), Surface.Fabric);
     }
 
     buildBoot(c, foot, sign, limb);

@@ -19,15 +19,43 @@ export function newMarks(store: Map<string, PlayerMarks>, id: string, seed: numb
   return marks;
 }
 
-/** Enter a higher detail level above its threshold and leave it below a separate lower threshold. */
-export function figureDetail(previous: FootballerDetail, pixels: number, allowNear: boolean, modelled = false): FootballerDetail {
-  // The modelled figure keeps its face and hands in the middle level; the full one is for close-ups and replays.
-  if (modelled) {
-    if (allowNear && pixels >= (previous === 'near' ? 150 : 175)) return 'near';
-    return pixels >= (previous === 'far' ? 44 : 38) ? 'medium' : 'far';
-  }
-  if (allowNear && pixels >= (previous === 'near' ? 60 : 72)) return 'near';
-  return pixels >= (previous === 'far' ? 30 : 24) ? 'medium' : 'far';
+/**
+ * How tall a figure is on the screen, in device pixels: its true size at this distance (metres, `fov` in degrees). A camera that
+ * looks down on it shortens its picture, but not the detail one can see on it. `pixelRatio` includes the render scale.
+ */
+export function figurePixels(height: number, distance: number, fov: number, viewportHeight: number, pixelRatio: number): number {
+  return height / Math.max(0.1, distance) / (2 * Math.tan(fov * Math.PI / 360)) * viewportHeight * pixelRatio;
+}
+
+/** Device pixels at which a figure enters a level and, further down, leaves it again. */
+interface DetailSteps { near: readonly [enter: number, leave: number]; medium: readonly [enter: number, leave: number] }
+// The modelled figure keeps its face and hands in the middle level; the full one is for close-ups and replays.
+const MODELLED_STEPS: DetailSteps = { near: [240, 205], medium: [32, 27] };
+const BUILT_STEPS: DetailSteps = { near: [96, 80], medium: [32, 26] };
+const RANK: Record<FootballerDetail, number> = { far: 0, medium: 1, near: 2 };
+/** A level stays for at least this long (seconds), unless the size jumps by this factor: a cut of the camera is no flicker. */
+const DETAIL_DWELL = 0.3, DETAIL_JUMP = 1.5;
+
+/** The level of detail for a figure of this height; `shownFor` is how long it has been drawn in its present one, in seconds. */
+export function figureDetail(previous: FootballerDetail, pixels: number, allowNear: boolean, modelled = false, shownFor = Infinity): FootballerDetail {
+  const { near, medium } = modelled ? MODELLED_STEPS : BUILT_STEPS;
+  const levelAt = (size: number): FootballerDetail => allowNear && size >= near[previous === 'near' ? 1 : 0] ? 'near'
+    : size >= medium[previous === 'far' ? 0 : 1] ? 'medium' : 'far';
+  const wanted = levelAt(pixels);
+  if (wanted === previous || shownFor >= DETAIL_DWELL || previous === 'near' && !allowNear) return wanted;
+  return levelAt(RANK[wanted] > RANK[previous] ? pixels / DETAIL_JUMP : pixels * DETAIL_JUMP) === previous ? previous : wanted;
+}
+
+interface DetailedFigure { readonly detail: FootballerDetail; setDetail(level: FootballerDetail): void; finishPose?: unknown }
+/** When each figure last changed its level. Pitch and touchline hand the same figure to each other, so they share this. */
+const detailSince = new WeakMap<DetailedFigure, number>();
+
+/** Draws the figure in the level that fits its size; `now` is the running clock of the renderer in seconds. */
+export function fitDetail(model: DetailedFigure, pixels: number, allowNear: boolean, now: number): void {
+  const detail = figureDetail(model.detail, pixels, allowNear, !!model.finishPose, now - (detailSince.get(model) ?? -Infinity));
+  if (detail === model.detail) return;
+  model.setDetail(detail);
+  detailSince.set(model, now);
 }
 
 /** Presentation-only samples kept for the same twelve seconds as the match replay. */

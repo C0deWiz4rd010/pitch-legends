@@ -34,7 +34,7 @@ function stage(minute = 0, seed = 7000) {
   match.elapsed = match.totalSeconds * minute / 90;
   const touchline = new Touchline(match, (side) => figure(`coach-${side}`), (id) => models.get(id), [kit.shirt, kit.secondary], { geometry: new THREE.CircleGeometry(), material: new THREE.MeshBasicMaterial() });
   open.push(touchline);
-  const frame: TouchlineFrame = { match, players: [], seconds: 0, ballX: 0, ballZ: 0, goalBy: null, goalAge: 100, replay: false, reduced: false, few: false, camera, frustum, height: 900 };
+  const frame: TouchlineFrame = { match, players: [], seconds: 0, ballX: 0, ballZ: 0, goalBy: null, goalAge: 100, replay: false, reduced: false, few: false, camera, frustum, height: 900, pixelRatio: 1, now: 0 };
   const draw = (over: Partial<TouchlineFrame> = {}) => {
     touchline.observe();
     touchline.update(Object.assign(frame, { players: match.renderState().players, seconds: 1 / 60 }, over));

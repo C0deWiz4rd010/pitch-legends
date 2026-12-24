@@ -1,6 +1,6 @@
 # Pitch Legends 4.0: Restplan und Übergabe
 
-Stand: 24.12.2026, Pause nach Schritt H.
+Stand: 24.12.2026, nach Schritt O.
 
 - Ursprünglicher Plan mit allen Unterpunkten: [PITCH_LEGENDS_4_0_PLAN.md](PITCH_LEGENDS_4_0_PLAN.md)
 - Was gebaut und gemessen wurde: [IMPLEMENTATION_4_0_LOG.md](IMPLEMENTATION_4_0_LOG.md)
@@ -12,30 +12,22 @@ Stand: 24.12.2026, Pause nach Schritt H.
 |---|---|---|
 | 1 Fundament | A, B | |
 | 2 Gameplay-Kern | C, D, E, F, G, H | |
-| 3 Charaktermodelle | I, J, K, L, M, N, P | O, Rest von K und L |
+| 3 Charaktermodelle | I, J, K, L, M, N, O, P | Vierte Stufe (Entscheidung in V), weibliche Körperbasis |
 | 4 Animation | Q, R, S | |
 | 5 Spieltiefe | | T, U |
 | 6 Grafik | Bank, Trainer und Ersatzspieler aus W3 | V, Rest von W |
 | 7 UI und UX | Hauptmenü, Karriere-Seiten, Y | Rest von X |
 | 8 Abschluss | | Z |
 
-**Reihenfolge:** O, T, U, V, W, Rest von X, Z. Jeder Schritt ist einzeln auslieferbar.
+**Reihenfolge:** T, U, V, W, Rest von X, Z. Jeder Schritt ist einzeln auslieferbar.
 
-## O. Materialien und Detailstufen
+## O. Materialien und Detailstufen (erledigt)
 
-Schon da: ein Netz und eine Zeichnung je Spieler, drei Stufen (nah ab 175 px Figurhöhe, Spiel, fern unter 38 px), 5,6 von 6 MB Modelldaten,
-Figuren werden erst bei Bedarf geladen.
+Oberflächen, Hautlicht, Tape, Tattoos, Narben und das Umschalten nach echten Gerätepixeln sind drin, siehe Umsetzungslog. Übrig:
 
-1. Gemeinsame Texturen für Haut, Stoff und Leder. Hautton und Farben kommen weiter aus Vertexdaten.
-2. Hautshader mit weichem Randlicht. Schweiß, Schlamm und Nässe bleiben erhalten.
-3. Vierte Stufe für die Taktikkamera (bis 900 Dreiecke). Heute hat die kleinste Stufe 2.919, angezogen bis 3.800.
-4. Umschalten nach echten Bildschirmpixeln prüfen, auch bei hoher Pixeldichte, ohne sichtbares Springen.
-5. Aus K und L übrig: Narben und Tattoos über Masken, Oberschenkeltape, weibliche Körperbasis. Die Körperbasis passt kaum ins Modellbudget
-   (noch 0,4 MB); erst messen, dann entscheiden.
-6. Aus J übrig: Korrekturformen für Schulter, Hüfte und Knie, falls in Nahaufnahmen Fehler zu sehen sind.
-
-**Fertig, wenn** Vorher/Nachher-Bilder in Spielkamera und Nahaufnahme besser aussehen, die Bildzeit am PC gleich bleibt (Spielkamera zuletzt 8,4 ms)
-und die Modelldaten höchstens 6 MB haben. Texturen selbst erzeugen; ein Download braucht die Zustimmung des Nutzers.
+1. Vierte Stufe für die Taktikkamera (bis 900 Dreiecke): in V entscheiden, wenn die Kamera feststeht. Sie lässt sich im Code aus der fernen Stufe ableiten.
+2. Weibliche Körperbasis: zurückgestellt. Sie braucht eine Regel, wer sie bekommt, und als eigenes Modell mehr Platz als die freien 0,4 MB.
+3. Bildzeit der nahen Stufe bei hoher Pixeldichte in V messen.
 
 ## T. KI mit erkennbarem Stil
 
@@ -111,8 +103,8 @@ Grenze: unter 250 Draw-Calls. In der Totale waren es zuletzt 132.
 | Langsames Wischen auf der Wechseltaste zählt manchmal als Tippen (2 von 9) | X |
 | Hinweisleiste kann bei vergrößerter Anzeige umbrechen | X |
 | Beim Abstoß gibt es keine Vorschau, bei Standards keine Marker | U3 |
-| Fuß rutscht seitwärts (4,6 cm) und beim Drehen auf der Stelle (5,8 cm) über das Ziel von 3 cm | O oder V, falls sichtbar |
-| Einmal fehlten Name und Nummer auf einem Trikot, Ursache unbekannt | O |
+| Fuß rutscht seitwärts (4,6 cm) und beim Drehen auf der Stelle (5,8 cm) über das Ziel von 3 cm | V |
+| Einmal fehlten Name und Nummer auf einem Trikot, Ursache unbekannt; seit O meldet die Konsole ein fehlendes Druckfeld | Z |
 | Nie getestet: echtes Handy, echtes Gamepad, Klang, ganzes Elfmeterschießen von Hand | Z |
 
 ## Übergabe-Prompt
@@ -129,7 +121,7 @@ ZUERST LESEN
 Prüfe dann git status, git log und ob der letzte Lauf der Veröffentlichung grün ist (gh run list oder die öffentliche GitHub-API).
 
 AUFGABE
-Arbeite O, T, U, V, W, den Rest von X und Z der Reihe nach ab, ohne Pause und ohne Rückfrage zwischen den Schritten. Beginne mit O.
+Arbeite die offenen Schritte T, U, V, W, den Rest von X und Z der Reihe nach ab, ohne Pause und ohne Rückfrage zwischen den Schritten.
 Halte nur an für: Downloads (Name, Quelle, Größe nennen), den Release in Z und echte Entscheidungen.
 Schwerpunkt sind Gameplay und Charaktermodelle. PC zuerst mit 60 FPS, Handy mit reduzierten Details. Look: stilisiert, hochwertig, moderner Broadcast-Stil.
 

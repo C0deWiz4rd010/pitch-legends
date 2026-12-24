@@ -7,6 +7,7 @@ import { createAppearanceRecipe, createPlayerFootballer, createProceduralFootbal
 import { FigureAssets, figureAssets, FigureLevel } from './figure-assets';
 import { composeFigure, gearPartsOf, wearTrousers } from './figure-shape';
 import { HELPER_BONES, HelperBones, poseHelperBones } from './helper-bones';
+import { setSkinMarks } from './skin-marks';
 
 /** What a corner of the model is made of; the order is the one of SLOTS in the Blender script. */
 const enum Slot { Skin, Shirt, Shorts, Sock, Trim, Boot, Sole, Hair, White, Iris, Pupil, Lip, Lace, Fade, Mouth, Brow, Beard, Gear, Accent, Under, Glove, Strap, Knit }
@@ -43,12 +44,15 @@ function kitCoordinates(level: FigureLevel, pattern: number, longSleeves: boolea
     if (kind === Slot.Shirt || kind === Slot.Shorts || kind === Slot.Sock || kind === Slot.Trim || kind === Slot.Under || kind === Slot.Knit) surface = Surface.Fabric;
     else if (kind === Slot.Skin || kind === Slot.Lip || kind === Slot.Fade) surface = arm && y < HAND_TOP ? gloved ? Surface.Other : Surface.Skin : arm && longSleeves ? Surface.Fabric : Surface.Skin;
     if (trousers && kind === Slot.Skin && y < 0.9 && Math.abs(x) < 0.23) surface = Surface.Fabric;
+    else if (kind === Slot.Boot || kind === Slot.Glove || kind === Slot.Accent && y < BOOT_TOP) surface = Surface.Leather;
     if (kind === Slot.Shirt) { data[i * 4] = x / SHIRT_HALF; data[i * 4 + 1] = (y - SHIRT_LOW) / SHIRT_HEIGHT; data[i * 4 + 2] = pattern; }
     data[i * 4 + 3] = surface;
   }
   return new THREE.BufferAttribute(data, 4);
 }
 const HAND_TOP = 0.955;
+/** The ear stud has the accent colour of the boots, but it is no leather. */
+const BOOT_TOP = 0.3;
 
 /** What covers the forearms: a long shirt sleeve, always for keepers, or the sleeve of a base layer; null for bare skin. */
 function sleeveColor(recipe: PlayerAppearanceRecipe, kit: KitDesign, goalkeeper: boolean): string | null {
@@ -196,12 +200,12 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
     geometry.setAttribute('color', playerColors(level, recipe, options, detail === 'far'));
     geometry.setAttribute('kitA', kitCoordinates(level, KIT_PATTERN_ID[kit.pattern] ?? 0, sleeveColor(recipe, kit, goalkeeper) !== null, goalkeeper || recipe.style.gloves, !!options.trousers));
     geometry.setAttribute('kitB', constant(count, [second.r, second.g, second.b]));
-    geometry.setAttribute('printUv', constant(count, print?.uv ?? [-1, -1, -1, -1], (i) => level.slot[i] === Slot.Shirt && Math.abs(level.position[i * 3]) < 0.16));
+    geometry.setAttribute('printUv', constant(count, print?.uv ?? [-1, -1, -1, -1], (i) => level.slot[i] === Slot.Shirt));
     geometries.set(detail, geometry);
     return geometry;
   };
 
-  const own = createFootballerMaterial();
+  const own = createFootballerMaterial(true);
   own.material.roughness = 0.72;
   own.traces.set(0, 0, 0, (recipe.seed % 997) / 997);
   const mesh = new THREE.SkinnedMesh(build(options.detail ?? 'near'), own.material);
@@ -214,11 +218,13 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
   mesh.castShadow = true;
   mesh.frustumCulled = false;
   let mouth = 0, shown = options.detail ?? 'near';
+  const cover = { armsCovered: sleeveColor(recipe, kit, goalkeeper) !== null, trousers: !!options.trousers };
+  setSkinMarks(own.marks, recipe, cover, shown);
   return {
     mesh, joints, recipe, hipHeight: joints.hips.position.y, thighLength: -joints.leftShin.position.y, shinLength: -joints.leftFoot.position.y,
     footedness: options.leftFooted ? -1 : 1, goalkeeper,
     get detail() { return shown; },
-    setDetail(level) { shown = typeof level === 'boolean' ? level ? 'near' : 'far' : level; mesh.geometry = build(shown); },
+    setDetail(level) { shown = typeof level === 'boolean' ? level ? 'near' : 'far' : level; mesh.geometry = build(shown); setSkinMarks(own.marks, recipe, cover, shown); },
     setTraces(traces) { own.traces.set(traces.mud, traces.wet, traces.sweat, traces.seed); },
     setExpression(jaw) { mouth = jaw * 110; },
     setBib(color, share) { setBibColor(own.bib, color, share); },

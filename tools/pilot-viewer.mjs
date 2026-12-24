@@ -51,11 +51,20 @@ if (process.argv.includes('--shots') || process.argv.includes('--gallery')) {
       boots: [...['classic', 'stripes', 'two-tone', 'neon-sole', 'collar'].flatMap((boot) => [gear({ boot }, { at: 'boots' }), gear({ boot }, { at: 'boots', back: true })]),
         ...range(6, (gloves) => gear({ gloves }, { at: 'hands', keeper: true })), gear({ gloves: 1 }, { at: 'hands', keeper: true, pose: 'dive' }), gear({ gloves: 1 }, { body: true, keeper: true })],
     });
+    // These are looked at closely, so they are larger and only three in a row.
+    const large = ['arms', 'marks', 'bends'];
+    const marked = (trait, more) => [-1.35, 1.35].map((turn) => ({ trait, turn, ...more }));
+    Object.assign(galleries, {
+      arms: ['compass', 'branch', 'peaks', 'feather', 'band'].flatMap((tattoo) => marked({ tattoo }, { at: 'arms' })),
+      marks: [...['brow', 'cheek'].flatMap((scar) => [{ trait: { scar }, close: true, turn: -.5 }, { trait: { scar }, close: true, turn: .5 }]), { trait: { scar: 'knee' }, at: 'legs' },
+        ...['left', 'right'].flatMap((thighTape) => [{ trait: { thighTape }, at: 'legs', turn: 0 }, { trait: { thighTape }, at: 'legs', pose: 'sprint' }]), { trait: { tattoo: 'compass' }, body: true, detail: 'medium', turn: -1.2 }, { trait: { tattoo: 'band' }, body: true, detail: 'far', turn: -1.2 }],
+      bends: [...['cheer', 'slide', 'tackle', 'dive', 'throw', 'bicycle', 'header'].flatMap((pose) => [{ body: true, pose, turn: .6 }, { body: true, pose, turn: 2.2 }]), ...['slide', 'tackle', 'shot', 'sprint'].map((pose) => ({ at: 'legs', pose, turn: .9 }))],
+    });
     const only = process.argv.find((arg) => arg.startsWith('only='))?.slice(5).split(',');
     for (const [name, cells] of Object.entries(galleries).filter(([name]) => !only || only.includes(name))) {
-      const pictures = await page.evaluate((list) => window.pilot.gallery(list), cells);
-      const sheet = await browser.newPage({ viewport: { width: name === 'builds' ? 1200 : 1500, height: 400 } });
-      await sheet.setContent(`<style>body{margin:0;background:#111;color:#fff;font:14px sans-serif;display:grid;grid-template-columns:repeat(${name === 'builds' ? 4 : 6},1fr);gap:3px}div{position:relative}b{position:absolute;left:5px;top:3px}img{width:100%;display:block}</style>${pictures.map((data, i) => `<div><b>${i}</b><img src="${data}"></div>`).join('')}`);
+      const pictures = await page.evaluate(([list, size]) => window.pilot.gallery(list, size), [cells, large.includes(name) ? 640 : 300]);
+      const sheet = await browser.newPage({ viewport: { width: large.includes(name) ? 1920 : name === 'builds' ? 1200 : 1500, height: 400 } });
+      await sheet.setContent(`<style>body{margin:0;background:#111;color:#fff;font:14px sans-serif;display:grid;grid-template-columns:repeat(${large.includes(name) ? 3 : name === 'builds' ? 4 : 6},1fr);gap:3px}div{position:relative}b{position:absolute;left:5px;top:3px}img{width:100%;display:block}</style>${pictures.map((data, i) => `<div><b>${i}</b><img src="${data}"></div>`).join('')}`);
       await sheet.screenshot({ path: `${dir}/gallery-${name}.jpg`, type: 'jpeg', quality: 88, fullPage: true });
       await sheet.close();
     }

@@ -1,6 +1,7 @@
 // Comparison pictures: plays fixed scenes tick by tick and photographs each one with the match camera and from close up.
 //   node tools/scene-capture.mjs <label> [scene ...]      (needs the dev server on port 4200)
 // FIGURES=classic photographs the players built in code instead of the modelled ones.
+// DEVICE_SCALE=2 draws for a screen with that many device pixels per CSS pixel (the match caps it at 1.75).
 // Pictures, a contact sheet and the render figures land in tmp/scenes/<label>/. Always muted.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
@@ -8,6 +9,7 @@ import { chromium } from '@playwright/test';
 const [label = 'current', ...only] = process.argv.slice(2);
 const base = process.env['SCENE_URL'] ?? 'http://localhost:4200';
 const executablePath = process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] ?? (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined);
+const deviceScaleFactor = Number(process.env['DEVICE_SCALE'] ?? 1);
 const L = 105, mid = 34;
 const between = (from, to, command) => ({ from, to, command });
 
@@ -114,7 +116,7 @@ const names = only.length ? only : Object.keys(SCENES);
 const out = `tmp/scenes/${label}`;
 await mkdir(out, { recursive: true });
 const browser = await chromium.launch({ executablePath, args: ['--mute-audio'] });
-const page = await browser.newPage({ viewport: { width: 1600, height: 900 } });
+const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor });
 page.on('pageerror', (error) => console.error('page error:', error.message));
 if (process.env['FIGURES'] === 'classic') await page.addInitScript(() => location.protocol.startsWith('http') && localStorage.setItem('pitch-legends:graphics:v1', JSON.stringify({ quality: 'auto', frameCap: 0, renderScale: 1, figures: 'classic' })));
 await page.goto(`${base}/play`);

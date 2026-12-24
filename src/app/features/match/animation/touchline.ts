@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import type { ArcadeMatch } from '../../../core/services/arcade-match';
 import type { PlayerRuntimeSnapshot, Side } from '../../../models/match.model';
-import { figureDetail } from '../player-traces';
+import { figurePixels, fitDetail } from '../player-traces';
 import type { ProceduralFootballer } from '../three-player.factory';
 import { BENCH_FEET_Z, BENCH_PLACES, BENCH_SPACING, BENCH_X } from '../stadium/ground';
 import { hash } from './celebration-stage';
@@ -62,8 +62,11 @@ export interface TouchlineFrame {
   few: boolean;
   camera: THREE.PerspectiveCamera;
   frustum: THREE.Frustum;
-  /** Height of the picture in CSS pixels. */
+  /** Height of the picture in CSS pixels, and how many device pixels each of them has. */
   height: number;
+  pixelRatio: number;
+  /** Clock of the renderer in seconds. */
+  now: number;
 }
 
 interface Bench {
@@ -559,10 +562,9 @@ export class Touchline {
       SPHERE.center.set(figure.x, 1, figure.z);
       const far = camera.position.distanceTo(SPHERE.center);
       if (far < LENS || !frame.frustum.intersectsSphere(SPHERE)) { figure.hide(); continue; }
-      const pixels = recipe.height / far / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) * frame.height;
+      const pixels = figurePixels(recipe.height, far, camera.fov, frame.height, 1);
       // Nobody looks at them while the ball rolls: full faces and hands only once they are large, or shown.
-      const detail = figureDetail(figure.model.detail, this.shown >= 0 ? pixels : pixels * ASIDE, !frame.few, !!figure.model.finishPose);
-      if (detail !== figure.model.detail) figure.model.setDetail(detail);
+      fitDetail(figure.model, pixels * frame.pixelRatio * (this.shown >= 0 ? 1 : ASIDE), !frame.few, frame.now);
       const calm = figure.speed === 0 && figure.emotion;
       const interval = pixels > 150 || this.shown >= 0 ? 0 : !calm ? 1 / 32 : figure.emotion === SIT && pixels < 110 ? 1 / 8 : 1 / 16;
       figure.show(this.tick, this.clock, interval, frame.ballX, frame.ballZ, frame.reduced);
