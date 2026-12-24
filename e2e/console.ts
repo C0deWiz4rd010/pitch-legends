@@ -8,7 +8,7 @@ import { Page } from '@playwright/test';
  */
 const BROWSER_NOISE = [
   /Viewport argument key "interactive-widget" not recognized/,
-  /\/127\.0\.0\.1:4200\/\S+ due to access control checks/,
+  /\/127\.0\.0\.1:\d+\/\S+ due to access control checks/,
   /downloadable font: download failed.*status=2152398850/,
 ];
 

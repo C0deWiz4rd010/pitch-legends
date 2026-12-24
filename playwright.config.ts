@@ -3,6 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const executablePath = process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'];
 const production = process.env['PLAYWRIGHT_PRODUCTION'] === '1';
 const crossBrowser = process.env['PLAYWRIGHT_CROSS_BROWSER'] === '1';
+// Every process of tools/full-test.mjs has its own port, so several test files can run side by side.
+const port = Number(process.env['PLAYWRIGHT_PORT'] ?? 4200);
 
 export default defineConfig({
   testDir: './e2e',
@@ -13,7 +15,7 @@ export default defineConfig({
   retries: process.env['CI'] ? 2 : 0,
   reporter: 'list',
   use: {
-    baseURL: 'http://127.0.0.1:4200',
+    baseURL: `http://127.0.0.1:${port}`,
     trace: 'retain-on-failure',
     screenshot: 'only-on-failure',
   },
@@ -27,8 +29,8 @@ export default defineConfig({
     ] : []),
   ],
   webServer: {
-    command: production ? 'node tools/serve-production.mjs' : 'npm start -- --host 127.0.0.1 --port 4200',
-    url: 'http://127.0.0.1:4200',
+    command: production ? 'node tools/serve-production.mjs' : `npm start -- --host 127.0.0.1 --port ${port}`,
+    url: `http://127.0.0.1:${port}`,
     reuseExistingServer: !process.env['CI'] && !production,
     timeout: 120_000,
   },

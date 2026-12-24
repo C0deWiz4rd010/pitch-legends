@@ -117,7 +117,7 @@ Grenze: unter 250 Draw-Calls. In der Totale waren es zuletzt 132.
 
 ## Übergabe-Prompt
 
-Die neue Sitzung im Ordner `%USERPROFILE%\PitchLegends-Sicherung` öffnen und diesen Text einfügen:
+Die neue Sitzung im Projektordner öffnen (Klon von `develop`), einmal `npm ci` ausführen und diesen Text einfügen:
 
 ```text
 Setze den Plan "Pitch Legends 4.0" fort. Antworte auf Deutsch. Ultracode ist gewünscht: Nutze für jeden größeren Schritt einen Workflow.
@@ -126,7 +126,7 @@ ZUERST LESEN
 - docs/PITCH_LEGENDS_4_0_RESTPLAN.md (was fehlt, Reihenfolge, offene Punkte)
 - docs/IMPLEMENTATION_4_0_LOG.md (was gebaut und gemessen wurde; die letzten Werte sind die Vergleichsbasis)
 - docs/PITCH_LEGENDS_4_0_PLAN.md (ursprünglicher Plan)
-Prüfe dann git status, git log und ob der letzte Lauf der Veröffentlichung grün ist (gh run list).
+Prüfe dann git status, git log und ob der letzte Lauf der Veröffentlichung grün ist (gh run list oder die öffentliche GitHub-API).
 
 AUFGABE
 Arbeite O, T, U, V, W, den Rest von X und Z der Reihe nach ab, ohne Pause und ohne Rückfrage zwischen den Schritten. Beginne mit O.
@@ -136,16 +136,15 @@ Schwerpunkt sind Gameplay und Charaktermodelle. PC zuerst mit 60 FPS, Handy mit 
 ABLAUF JE SCHRITT
 1. Workflow: bauen, zwei unabhängige Prüfer (Spiel und Balance; Technik und Aussehen), reparieren, Abschnitt im Umsetzungslog. Eine Vorlage liegt lokal in
    tmp/gameplay-step.js (args: step, task, optional fixNote). Subagents immer ausdrücklich mit model "opus" und effort "high".
-2. Diff selbst ansehen, dann alles testen: bash tmp/fulltest.sh im Hintergrund, etwa 30 Minuten. Fehlt die Datei: Unit-Tests in Teilen, E2E in zwei Gruppen,
-   gameplay-performance allein, ng build, styles:check, i18n:check, format:check -- --end-of-line auto. Bei Gameplay zusätzlich balance:check, solo:check,
-   movement:check, ball:check; bei Animation motion:check.
+2. Diff selbst ansehen, dann alles testen: node tools/full-test.mjs im Hintergrund, auf 16 Kernen rund fünf Minuten. Bei Gameplay mit --gameplay, bei Animation mit
+   --animation. Ab Node 25 brauchen einzelne Unit-Tests NODE_OPTIONS=--no-experimental-webstorage; der Testlauf setzt das selbst.
 3. Direkt auf develop committen und pushen, ohne Branch und ohne Pull Request. Ein Push veröffentlicht auf GitHub Pages, also nur Getestetes.
-4. Den Lauf mit gh run watch im Hintergrund beobachten. Der Job "quality" muss grün sein; "cross-browser" ist nur ein Hinweis.
+4. Den Lauf beobachten. Der Job "quality" muss grün sein, bevor wieder gepusht wird, denn ein neuer Push bricht ihn ab; "cross-browser" ist nur ein Hinweis.
 5. Restplan aktualisieren, den nächsten Schritt sofort beginnen.
 
 FESTE REGELN
-- Nur im C:-Ordner %USERPROFILE%\PitchLegends-Sicherung arbeiten. Die alte Kopie auf D: nicht lesen und nicht beschreiben, dort gehen Dateien kaputt.
-  Kein chkdsk, darüber entscheidet der Nutzer.
+- Git Flow: develop ist der Arbeitsstand, master zeigt das letzte Release (Tag pitch-legends-vX.Y.Z) und wird nach jedem Release nachgezogen.
+  Versionen und Tags macht nur release-please, deshalb kein "git flow release finish" und kein "hotfix finish".
 - src/app/game/ gehört zu einem anderen Projekt: nie committen, nie löschen. Ports 4275 bis 4279 kann dieses Projekt belegen.
   Zum Vormerken: git add -A -- docs src tools e2e package.json ':!src/app/game'
 - Ton immer stumm, bevor das Match lädt: Chrome mit --mute-audio, sonst im localStorage
@@ -163,6 +162,6 @@ FESTE REGELN
 
 WERKZEUGE
 Entwicklungsserver: npm start -- --host 127.0.0.1 --port 4200. Szenenbilder: SCENE_URL=http://127.0.0.1:4200 node tools/scene-capture.mjs <name> [szenen].
-Bewegungsstreifen: node tools/pose-film.mjs, Handbuch tmp/anim-api.md. Figuren: node tools/pilot-viewer.mjs --gallery. Modelle baut
-tools/blender/build_footballer.py mit Blender 4.5 LTS (installiert).
+Bewegungsstreifen: node tools/pose-film.mjs. Figuren: node tools/pilot-viewer.mjs --gallery. Modelle baut
+tools/blender/build_footballer.py mit Blender 4.5 LTS (nur nötig, wenn sich die Modelle ändern).
 ```

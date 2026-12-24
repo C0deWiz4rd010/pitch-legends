@@ -36,5 +36,6 @@ const server = createServer(async (request, response) => {
     response.end(request.method === 'HEAD' ? undefined : body);
   } catch { response.writeHead(400); response.end(); }
 });
-server.listen(4200, '127.0.0.1', () => console.log('Production browser QA: http://127.0.0.1:4200'));
+const port = Number(process.env.PLAYWRIGHT_PORT ?? 4200);
+server.listen(port, '127.0.0.1', () => console.log(`Production browser QA: http://127.0.0.1:${port}`));
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => server.close(() => process.exit(0)));

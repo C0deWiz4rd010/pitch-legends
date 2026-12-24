@@ -9,6 +9,7 @@
     "test": "ng test",
     "typecheck": "tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit",
     "test:e2e": "playwright test",
+    "test:full": "node tools/full-test.mjs",
     "balance:check": "esbuild tools/balance-check.ts --bundle --platform=node --format=esm --outfile=tmp/balance-check.mjs && node tmp/balance-check.mjs 500",
     "movement:check": "esbuild tools/movement-check.ts --bundle --platform=node --format=esm --outfile=tmp/movement-check.mjs && node tmp/movement-check.mjs",
     "ball:check": "esbuild tools/ball-check.ts --bundle --platform=node --format=esm --outfile=tmp/ball-check.mjs && node tmp/ball-check.mjs",
