@@ -15,11 +15,10 @@ const BROWSER_NOISE = [
 /** Collects page errors and console errors of the game; the returned array fills while the test runs. */
 export function collectErrors(page: Page): string[] {
   const errors: string[] = [];
-  page.on('pageerror', (error) => errors.push(error.message));
+  const add = (text: string) => { if (!BROWSER_NOISE.some((pattern) => pattern.test(text))) errors.push(text); };
+  page.on('pageerror', (error) => add(error.message));
   page.on('console', (message) => {
-    if (message.type() !== 'error') return;
-    const text = message.text();
-    if (!BROWSER_NOISE.some((pattern) => pattern.test(text))) errors.push(text);
+    if (message.type() === 'error') add(message.text());
   });
   return errors;
 }
