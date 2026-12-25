@@ -166,7 +166,7 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
   let action: PlayerActionState = 'formation';
   const frame = frameFor(actors, team, ball, actor.side, direction, tick);
   const { opponents, teammates } = frame;
-  // Easy opponents do not read the game: no lane cover, no pressing triggers, no overlapping runs.
+  // Easy opponents keep their shape but do not read the game: no lane cover, no pressing triggers, no overlapping runs, no stepping up.
   const reads = level !== 'easy';
   if (!owner) {
     let meetX = ball.x, meetY = ball.y;
@@ -223,31 +223,29 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     depth = Math.min(depth, Math.max(12*sx, ballDepth-5*sx));
     /** How far the back line moves as one (step-up or dropping off); applied after the individual duties below. */
     let lineShift = 0;
-    if (reads) {
-      // One block: the whole side shifts towards the ball, narrows, and nobody stands further ahead of the back line
-      // than the block is long. A lead late on or a man down makes it deeper and tighter.
-      const squeeze = context.shortHanded ? 0.8 : 0.88;
-      y = FIELD_WIDTH / 2 + (actor.homeY - FIELD_WIDTH / 2) * width * squeeze + (ball.y - FIELD_WIDTH / 2) * 0.3;
-      // The back line steps up together when the carrier has turned towards his own goal, has just lost control, or the
-      // ball is played back: it squeezes the space and leaves runners offside.
-      const turned = !!owner && owner.facingX * direction > 0.5;
-      const backPass = !owner && ball.lastTouch !== actor.side && ball.vx * direction > 4;
-      const stepUp = owner?.action === 'heavy-touch' || turned || backPass ? 5 * sx : 0;
-      const defLine = Math.min(frame.defHome + mentality + line + clamp((ballDepth - FIELD_LENGTH / 2) * .35, -13 * sx, 9 * sx), Math.max(12 * sx, ballDepth - 5 * sx))
-        + stepUp - (protecting ? 3 * sx : 0);
-      const blockLength = ((t.pressing === 'gegenpress' ? 30 : t.pressing === 'low' ? 34 : 32) - (protecting || context.shortHanded ? 4 : 0)) * sx;
-      if (actor.player.positionGroup === 'DEF') {
-        lineShift = stepUp - (protecting ? 3 * sx : 0);
-        // The defender who leaves the line to press is covered: his neighbours tuck in towards the gap he left.
-        const first = frame.pressers[0];
-        if (first && first !== actor && first.player.positionGroup === 'DEF' && Math.abs(first.homeY - actor.homeY) < 20 * sy) {
-          y += (first.homeY - y) * 0.25;
-          depth -= 1.5 * sx;
-        }
-      } else {
-        depth = Math.min(depth, defLine + blockLength);
-        if (actor.player.positionGroup === 'MID') depth = Math.max(depth, defLine + 7 * sx);
+    // One block: the whole side shifts towards the ball, narrows, and nobody stands further ahead of the back line
+    // than the block is long. A lead late on or a man down makes it deeper and tighter.
+    const squeeze = context.shortHanded ? 0.8 : 0.88;
+    y = FIELD_WIDTH / 2 + (actor.homeY - FIELD_WIDTH / 2) * width * squeeze + (ball.y - FIELD_WIDTH / 2) * 0.3;
+    // The back line steps up together when the carrier has turned towards his own goal, has just lost control, or the
+    // ball is played back: it squeezes the space and leaves runners offside.
+    const turned = !!owner && owner.facingX * direction > 0.5;
+    const backPass = !owner && ball.lastTouch !== actor.side && ball.vx * direction > 4;
+    const stepUp = !reads ? 0 : owner?.action === 'heavy-touch' || turned || backPass ? 5 * sx : 0;
+    const defLine = Math.min(frame.defHome + mentality + line + clamp((ballDepth - FIELD_LENGTH / 2) * .35, -13 * sx, 9 * sx), Math.max(12 * sx, ballDepth - 5 * sx))
+      + stepUp - (protecting ? 3 * sx : 0);
+    const blockLength = ((t.pressing === 'gegenpress' ? 30 : t.pressing === 'low' ? 34 : 32) - (protecting || context.shortHanded ? 4 : 0)) * sx;
+    if (actor.player.positionGroup === 'DEF') {
+      lineShift = stepUp - (protecting ? 3 * sx : 0);
+      // The defender who leaves the line to press is covered: his neighbours tuck in towards the gap he left.
+      const first = frame.pressers[0];
+      if (reads && first && first !== actor && first.player.positionGroup === 'DEF' && Math.abs(first.homeY - actor.homeY) < 20 * sy) {
+        y += (first.homeY - y) * 0.25;
+        depth -= 1.5 * sx;
       }
+    } else {
+      depth = Math.min(depth, defLine + blockLength);
+      if (actor.player.positionGroup === 'MID') depth = Math.max(depth, defLine + 7 * sx);
     }
     // Recovery run: whoever was ahead of the ball when it was lost races back behind it (the long way home makes him sprint).
     if (reads && owner && actor.player.positionGroup !== 'GK' && homeDepth < ballDepth + 6 * sx && (direction > 0 ? actor.x : FIELD_LENGTH - actor.x) > ballDepth + 4 * sx) {

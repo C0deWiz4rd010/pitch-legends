@@ -33,6 +33,22 @@ export const MATCH_TUNING = {
     laneCaution: 1.8,
     /** Scales the execution error of AI passes (below 1 means cleaner passing); human passes keep their full error. */
     passSkill: 0.86,
+    /** The spread of AI passes against that of a player without any help. The same on every level: the difficulty is in what they see and choose. */
+    passError: 0.30,
+    /**
+     * What a carrier makes of the picture when he looks for a pass, per level: how long it takes him to see the men behind his back (s; 0: at once),
+     * with how many opponents in the lane he still plays it and how much each of them worries him, and how much he makes of a ball forward.
+     */
+    sight: {
+      easy: { lookSeconds: 0.5, laneLimit: 2, laneWeight: 0.8, hope: 1.2 },
+      normal: { lookSeconds: 0, laneLimit: 1, laneWeight: 1, hope: 1 },
+      hard: { lookSeconds: 0, laneLimit: 1, laneWeight: 1, hope: 1 },
+    } as Record<Difficulty, { lookSeconds: number; laneLimit: number; laneWeight: number; hope: number }>,
+    /** How often a shooter goes for the corner that is really the more open one, and how far his aim strays from it whoever he is (1 is a post). */
+    seesCorner: { easy: 0.65, normal: 1, hard: 1 } as Record<Difficulty, number>,
+    aimNoise: 0.2,
+    /** Whoever closes the ball down aims at it anew every so many ticks. */
+    pressLookTicks: { easy: 6, normal: 1, hard: 1 } as Record<Difficulty, number>,
     /** Value an AI passer subtracts from a team-mate who may be offside. */
     offsidePassCost: 0.006,
     /** Share of AI aerial chances (volley, diving header, scissor kick) that are taken instead of controlling the ball. */
@@ -150,6 +166,8 @@ export const MATCH_TUNING = {
     setHold: 14,
     /** From how far out (m) a swing of the leg makes him set himself. */
     setRange: 38,
+    /** He finds his place in goal anew every so many ticks while the ball moves. */
+    lookTicks: { easy: 12, normal: 1, hard: 1 } as Record<Difficulty, number>,
     /** Pace of a dive (m/s) and what each point adds; ticks of the push, and in the air for a low ball and for one a metre higher. */
     divePace: 3.5,
     divePacePerSkill: 0.017,
@@ -306,6 +324,8 @@ export const MATCH_TUNING = {
     slideWon: 0.74,
     poked: 0.47,
     blocked: 0.38,
+    /** For so many ticks the carrier cannot get at a ball that was poked away from him or blocked. */
+    lostTicks: 8,
     /** Half the width of the carrier's legs, and the closing speed from which hitting them is a foul. */
     legWidth: 0.3,
     foulSpeed: 1.2,
@@ -352,11 +372,16 @@ export const MATCH_TUNING = {
     /** The low stance gets a foot to passes this much further away (m). */
     lane: 0.06,
   },
-  /** A carrier who gets nowhere: he stands, only shields the ball or runs round in a narrow circle (see `ai/settled.ts`). */
+  /** A carrier who gets nowhere: he stands, only shields the ball or runs round in circles (see `ai/settled.ts`). */
   settled: {
     /** Within this distance (m, on the full pitch) of where he got the ball he has got nowhere; after so many ticks the opponents have seen enough. */
     room: 12,
     patience: { easy: 420, normal: 150, hard: 110 } as Record<Difficulty, number>,
+    /** Whoever moves about has got somewhere when he is this much nearer to the goal than ever before (m, on the full pitch); without that they watch him for so many ticks. */
+    nearer: 3,
+    /** Whoever comes nearer to it this fast (m/s) is on his way and not in one place: a straight jog is enough. */
+    forward: 3.75,
+    roaming: { easy: 420, normal: 240, hard: 200 } as Record<Difficulty, number>,
     /** So often they think again about who goes: every point of defending counts like so many metres, and more each time. */
     rethinkTicks: 90,
     perPoint: 0.5,
@@ -365,6 +390,11 @@ export const MATCH_TUNING = {
     roundFrom: 3,
     circle: 1.25,
     ballSide: 0.6,
+    /** On the run: how far before him (m) the first one wants to get, and how hard he goes for that place (per second). */
+    ahead: 1,
+    close: 4,
+    /** How much more readily the two go in on the run, with the ball open before them. */
+    eager: 2.5,
     /** How far from him (m) they stand: the first one over the ball, the second one on the side he comes from. */
     stand: 0.87,
     /**

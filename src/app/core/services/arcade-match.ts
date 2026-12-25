@@ -69,7 +69,7 @@ import { performSkill, tryAiSkill, dribbleFoot } from '../football/actions/skill
 import { directDribbleTouch, gatherVelocity, shieldFrom, shieldOffset, stepAfterBall } from '../football/actions/dribble';
 import { tryHeader, headAtGoal, predictBall, tryAerialStrike, strikeAerial, defensiveHeader } from '../football/actions/aerial';
 import { chooseAiIntent, bestPassOption, betterPlacedTeammate } from '../football/ai/carrier';
-import { closeDown, noteSettled, sentTo, standsStill } from '../football/ai/settled';
+import { closeDown, noteSettled, overtake, sentTo, standsStill } from '../football/ai/settled';
 import { handlePostsAndKeeper, holdControlled, keeperActsAlone, keeperPlace, keeperGuessesPenalty } from '../football/ai/keeper';
 import { heldInDive, keepsByHand, resetKeepers, stepKeeper } from '../football/ai/keeper-body';
 import { callFoul, jumpWall, applyPendingCards } from '../football/rules/fouls';
@@ -1112,10 +1112,10 @@ export class ArcadeMatch {
       actor.decisionCooldown = (base + this.rng.float(0, spread)) * tempoFactor * perk;
     }
     const pressing = actor.action === 'press' || actor.action === 'support-press';
-    const runner = pressing && !!this.ball.ownerId && this.ball.lastTouch !== actor.side && this.aiLevel(actor.side) !== 'easy'
+    const runner = pressing && !!this.ball.ownerId && this.ball.lastTouch !== actor.side
       && len2(this.ball.vx, this.ball.vy) > T.tackle.runnerPace;
-    if (actor.action === 'keeper-ready' && this.ball.ownerId !== actor.player.id && this.aiLevel(actor.side) !== 'easy') {
-      // The place in goal moves with the ball: he goes along with it instead of standing where it was at his last look.
+    if (actor.action === 'keeper-ready' && this.ball.ownerId !== actor.player.id && this.tick % T.keeper.lookTicks[this.aiLevel(actor.side)] === 0) {
+      // The place in goal moves with the ball: he goes along with it instead of standing where it was at his last look. A weaker opponent looks less often.
       const place = keeperPlace(this, actor);
       if (place.action === 'keeper-ready') { actor.intentX = place.x; actor.intentY = place.y; }
     }
@@ -1134,8 +1134,14 @@ export class ArcadeMatch {
       }
       return;
     }
+    const past = settled ? overtake(this, actor, settled) : null;
+    if (past) {
+      const sprint = actor.stamina > 25, top = this.maxSpeed(actor, sprint);
+      this.moveActor(actor, past.vx / top, past.vy / top, sprint, dt);
+      return;
+    }
     // A player who is closing the ball down keeps re-aiming at it every tick instead of running to a spot chosen up to half a second ago.
-    if (actor.action === 'press' && this.ball.ownerId !== actor.player.id && (settled || this.aiLevel(actor.side) !== 'easy')) {
+    if (actor.action === 'press' && this.ball.ownerId !== actor.player.id && (settled || this.tick % T.ai.pressLookTicks[this.aiLevel(actor.side)] === 0)) {
       // A carrier at a run is cut off, not chased: the further away the man still is, the further ahead he aims.
       const ahead = runner ? clamp(len2(this.ball.x - actor.x, this.ball.y - actor.y) / 14, .22, .9) : .22;
       actor.intentX = clamp(this.ball.x + this.ball.vx * ahead, 1, FIELD_LENGTH - 1);
@@ -1261,9 +1267,7 @@ export class ArcadeMatch {
     } else if (this.football.passTarget) {
       // Released before the ball is there: the man who will get it stays marked until it is played.
       const waiting = !!promised && !button && !this.football.pendingKick && this.football.passTarget.id === promised;
-      // A foot poked in this very tick often leaves the ball at his feet: he has it back before the next look.
-      const poked = !this.ball.ownerId && this.football.lastTackle?.tick === this.tick;
-      if (waiting || poked) this.football.passTarget.tick = this.tick;
+      if (waiting) this.football.passTarget.tick = this.tick;
       else this.football.passTarget = null;
     }
   }

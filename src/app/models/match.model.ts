@@ -552,8 +552,11 @@ export interface MatchCheckpoint {
       queuedAction: { kind: 'pass' | 'through' | 'lob' | 'shoot'; expiresTick: number; power: number; aimX: number; aimY: number; finesse: boolean; low: boolean; chip?: boolean; sharp?: boolean; feint?: boolean; curl?: number; receiverId?: string; targetId?: string; madeTick?: number; /** Who had touched the ball last when it was asked for. */ touchId?: string } | null;
       /** The team-mate a pass of the player would go to right now. Kept, so that the choice does not flicker between two of them. */
       passTarget?: PassTarget | null;
-      /** The man on the ball, where he got it and when: how long he has been getting nowhere, and who has been sent to him since. */
-      settled?: { id: string; x: number; y: number; sinceTick: number; sent?: string[] } | null;
+      /**
+       * The man on the ball: since when he has it, where and since when he has been staying in one place, how near to the goal he has come and when,
+       * and who has been sent to him because he gets nowhere.
+       */
+      settled?: { id: string; x: number; y: number; sinceTick: number; gotTick?: number; goal?: number; goalTick?: number; sent?: string[] } | null;
       /** A save, the woodwork or a block left the ball loose: the attackers hunt it until this tick. */
       rebound?: { side: Side; untilTick: number } | null;
       offsideCandidates: string[];
@@ -575,7 +578,7 @@ export interface MatchCheckpoint {
       recoveryUntil?: Record<string, number>;
       /** Per player: how far knocks have put him off balance (0 to 1); it wears off within a second. */
       sway?: Record<string, number>;
-      /** Per player: beaten by a trick until this tick; the ball that went past him is out of his reach. */
+      /** Per player: beaten by a trick or a foot until this tick; the ball that went past him is out of his reach. */
       beatenUntil?: Record<string, number>;
       /** Per defender: how often he has faced each trick in this match. He learns. */
       tricksSeen?: Record<string, Partial<Record<PlayerActionState, number>>>;
@@ -586,6 +589,8 @@ export interface MatchCheckpoint {
       /** Tackles whose foot has not arrived yet, and how the latest one ended. */
       pendingTackles?: PendingTackle[];
       lastTackle?: { tick: number; actorId: string; outcome: TackleOutcome };
+      /** Who took the ball off whom or poked it away, until somebody has it. */
+      tackled?: { actorId: string; carrierId: string } | null;
       /** The release of a shoot press that only served as the timing tap of a finish is not a shot of its own. */
       ignoreRelease?: boolean;
       /** A team-mate sent on a run in behind (the "request run" button). */

@@ -143,6 +143,61 @@ describe('A man who stands there with the ball', () => {
     }, 60_000);
 });
 
+/** Moves the man and his ball along a path, whatever happens to them, and returns after how many ticks somebody is sent, or null. */
+function lead(s: ReturnType<typeof start>, ticks: number, path: (tick: number) => [x: number, y: number]): number | null {
+  for (let i = 0; i < ticks; i++) {
+    const [x, y] = path(i), [nextX, nextY] = path(i + 1), vx = (nextX - x) * 60, vy = (nextY - y) * 60, pace = Math.hypot(vx, vy) || 1;
+    s.match.football.pendingTackles = [];
+    for (const other of s.match.actors) if (other.side === 'away') other.tackleCooldown = 1;
+    Object.assign(s.me, { x, y, vx, vy, facingX: vx / pace, facingY: vy / pace });
+    Object.assign(s.match.ball, { x: x + vx / pace * 0.5, y: y + vy / pace * 0.5, z: 0.11, vx, vy, vz: 0, ownerId: s.me.player.id, lastTouch: 'home', lastTouchPlayerId: s.me.player.id });
+    s.step(1);
+    if (s.match.football.settled?.sent) return i;
+  }
+  return null;
+}
+
+describe('A man who runs round in circles', () => {
+  it.each([4, 8, 14, 20])('is noticed on a circle of %s m', (radius) => {
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) {
+      const s = start({ difficulty, pressing: 'low' }), circle = (tick: number): [number, number] => [45 - Math.cos(tick * 0.12 / radius) * radius, 34 + Math.sin(tick * 0.12 / radius) * radius];
+      const once = 2 * Math.PI * radius / 0.12, sent = lead(s, 1500, circle);
+      expect(sent).not.toBeNull();
+      // The way to the far side of the circle still counts as getting nearer to the goal.
+      expect(sent!).toBeLessThan(once / 2 + T.settled.roaming[difficulty] + T.settled.rethinkTicks);
+    }
+  });
+
+  it('does not keep the ball much longer than one who stands', () => {
+    for (const [pace, sprint] of [[45, true], [70, true], [90, true], [60, false], [90, false]] as const) {
+      let sum = 0;
+      for (let seed = 1; seed <= 12; seed++) {
+        const s = start({ seed, x: 45 });
+        sum += s.step(40 * 60, {}, () => {
+          const angle = s.match.tick / pace;
+          s.match.step(MATCH_TICK, { ...EMPTY_MATCH_COMMAND, device: 'keyboard', moveX: Math.cos(angle), moveY: Math.sin(angle), sprint });
+          return s.match.ball.ownerId !== null && s.match.ball.ownerId !== s.me.player.id;
+        });
+      }
+      expect(sum / 12 / 60).toBeLessThan(8);
+    }
+  }, 60_000);
+
+  it('has one of the two overtake him and get before the ball', () => {
+    const s = start({ x: 45 }), circle = (tick: number): [number, number] => [45 - Math.cos(tick * 0.1 / 9) * 9, 34 + Math.sin(tick * 0.1 / 9) * 9];
+    let front = 0, watched = 0;
+    for (let i = 0; i < 1200; i++) {
+      lead(s, 1, (tick) => circle(i + tick));
+      const sent = sentTo(s.match, 'away');
+      if (!sent || i < 700) continue;
+      const first = s.man(sent[0]);
+      watched++;
+      if (distance(first, s.me) < 3 && (first.x - s.me.x) * s.me.vx + (first.y - s.me.y) * s.me.vy > 0) front++;
+    }
+    expect(front / watched).toBeGreaterThan(0.5);
+  });
+});
+
 describe('Nobody is sent', () => {
   it('to a man who gets away with the ball: the clock starts again', () => {
     const s = start({ pressing: 'low' });
@@ -152,6 +207,41 @@ describe('Nobody is sent', () => {
     expect(s.match.football.settled!.id).toBe(s.me.player.id);
     expect(s.match.football.settled!.sinceTick).toBeGreaterThan(since);
     expect(sentTo(s.match, 'away')).toBeUndefined();
+  });
+
+  it('to a man who only jogs, as long as he goes straight for the goal', () => {
+    for (const difficulty of ['normal', 'hard'] as const) {
+      expect(lead(start({ difficulty, pressing: 'low' }), 800, (tick) => [15 + tick * 4.5 / 60, 34])).toBeNull();
+      // Weaving across the pitch he comes no nearer than by a slow walk.
+      expect(lead(start({ difficulty, pressing: 'low' }), 800, (tick) => [15 + tick * 2 / 60, 34 + Math.sin(tick / 40) * 4])).not.toBeNull();
+    }
+  });
+
+  it('to a man who dribbles forward, even with turns, nor to one who keeps the ball by passing', () => {
+    const dribble = start({ difficulty: 'hard', pressing: 'low' });
+    expect(lead(dribble, 700, (tick) => [10 + tick * 0.12, 34 + Math.sin(tick / 25) * 4])).toBeNull();
+    const s = start({ difficulty: 'hard', pressing: 'low' }), mate = s.match.actors.find((actor) => actor.side === 'home' && actor !== s.me && actor.player.positionGroup === 'DEF')!;
+    for (let i = 0; i < 1200; i++) {
+      const [man, other] = i % 200 < 100 ? [s.me, mate] : [mate, s.me];
+      s.match.football.pendingTackles = [];
+      Object.assign(s.me, { x: 25, y: 30, vx: 0, vy: 0 });
+      Object.assign(mate, { x: 25, y: 40, vx: 0, vy: 0 });
+      Object.assign(s.match.ball, { x: man.x + 0.4, y: man.y, z: 0.11, vx: 0, vy: 0, vz: 0, ownerId: man.player.id, lastTouch: 'home', lastTouchPlayerId: man.player.id });
+      s.match.selectedPlayerId = other.player.id;
+      s.step(1);
+      expect(sentTo(s.match, 'away')).toBeUndefined();
+    }
+  });
+
+  it('by an old checkpoint that does not know how near he came to the goal, before the time is up again', () => {
+    const s = start();
+    s.hold(20);
+    const saved = structuredClone(s.match.checkpoint()), old = saved.runtime.football!.settled!;
+    delete old.goal; delete old.goalTick; delete old.gotTick;
+    s.match.restore(saved);
+    expect(lead(s, 1, () => [25, 34])).toBeNull();
+    expect(s.match.football.settled!.goalTick).toBe(s.match.tick);
+    expect(s.match.football.settled!.sinceTick).toBe(old.sinceTick);
   });
 
   it('to a keeper with the ball in his hands', () => {

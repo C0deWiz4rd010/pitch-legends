@@ -4,7 +4,7 @@ import type { PlayerPersonality } from '../../../models/player.model';
 import type { ArcadeMatch } from '../../services/arcade-match';
 import { shotLaneBlockers } from '../actions/shot';
 import { type Trick, trickScore } from '../actions/skill';
-import { MATCH_TUNING } from '../tuning';
+import { MATCH_TUNING as T } from '../tuning';
 
 /** How a player's character colours his attacking decisions. Neutral is 0 everywhere. */
 export interface AttackStyle {
@@ -63,10 +63,10 @@ export function planShot(m: ArcadeMatch, actor: ArcadeActor, goalDistance: numbe
   const nearHigh = high - Math.min(gapHigh, 2.2) * 0.42;
   const lowScore = gapLow - shotLaneBlockers(m, actor, goalX, nearLow) * 1.35;
   const highScore = gapHigh - shotLaneBlockers(m, actor, goalX, nearHigh) * 1.35;
-  const target = highScore >= lowScore ? nearHigh : nearLow;
-  const level = m.aiLevel(actor.side);
-  const noise = level === 'easy' ? 0.34 : level === 'hard' ? 0.12 : 0.2;
-  const aimY = clamp((target - centre) / (GOAL_WIDTH * 0.43) + m.rng.float(-noise, noise), -1, 1);
+  // Whoever does not look up goes for the wrong corner now and then; everybody hits the one he goes for equally well.
+  const seen = T.ai.seesCorner[m.aiLevel(actor.side)], looks = seen >= 1 || m.rng.bool(seen);
+  const target = highScore >= lowScore === looks ? nearHigh : nearLow;
+  const aimY = clamp((target - centre) / (GOAL_WIDTH * 0.43) + m.rng.float(-T.ai.aimNoise, T.ai.aimNoise), -1, 1);
   const style = attackStyle(actor);
   const blockersClose = m.closestOpponent(actor) < 3;
   if (keeperOut > 6 && goalDistance > keeperOut + 5 && goalDistance < 30 && shooting > 62 * (2 - style.flair) / 1.2) return { aimY: aimY * 0.6, power: 0.5, kind: 'chip' };
@@ -115,7 +115,7 @@ export function aiTakeOn(m: ArcadeMatch, actor: ArcadeActor, pressureDistance: n
     ];
     const best = options.map(([trick, stick]) => ({ stick, score: trickScore(m, trick, actor, opponent!), wish: m.rng.float(0, 0.14 * attackStyle(actor).flair) }))
       .sort((a, b) => b.score + b.wish - a.score - a.wish)[0];
-    return best.score >= MATCH_TUNING.trick.beats ? best.stick : null;
+    return best.score >= T.trick.beats ? best.stick : null;
   }
   // Quicker and with a run behind him: push it past. Square-on: a feint. Otherwise a roll to the open side.
   if (m.stat(actor, 'pace') > m.stat(opponent, 'pace') + 6) return { dx: actor.facingX, dy: actor.facingY };

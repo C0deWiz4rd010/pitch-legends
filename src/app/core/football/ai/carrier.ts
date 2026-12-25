@@ -41,7 +41,7 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
     const style = attackStyle(actor);
     // A driven striker pulls the trigger earlier, a team player waits for the better chance.
     const distanceCost = clamp((goalDistance / FIELD_LENGTH * 105 - 20) * 0.0028, 0, 0.042);
-    const shotThreshold = (level === 'easy' ? .16 : level === 'hard' ? .09 : .098) + style.shotBias + distanceCost;
+    const shotThreshold = (level === 'easy' ? .13 : level === 'hard' ? .09 : .098) + style.shotBias + distanceCost;
     const captain = team.tactics.captainId === actor.player.id;
     const patience = team.tactics.tempo === 'slow' ? .16 : team.tactics.tempo === 'fast' ? .40 : .26;
     if (actor.player.positionGroup === 'GK') {
@@ -213,6 +213,7 @@ export function bestPassOption(m: ArcadeMatch, actor: ArcadeActor, direction: 1 
   const here = expectedThreat(actor.x, actor.y, direction);
   const ownDepth = direction > 0 ? actor.x : FIELD_LENGTH - actor.x;
   const canRecycle = actor.player.positionGroup !== 'GK' && ownDepth < FIELD_LENGTH * 0.39 && m.closestOpponent(actor) < 4;
+  const sight = T.ai.sight[m.aiLevel(actor.side)];
   let best: { target: ArcadeActor; value: number } | null = null;
   let backPass: { target: ArcadeActor; value: number } | null = null;
   for (const mate of m.actors) {
@@ -221,19 +222,28 @@ export function bestPassOption(m: ArcadeMatch, actor: ArcadeActor, direction: 1 
     if (keeper && (!canRecycle || (actor.x - mate.x) * direction < 3)) continue;
     const gap = distance(actor, mate);
     if (gap < 4 || gap > 36) continue;
+    if (sight.lookSeconds > 0 && !hasSeen(m, actor, mate, sight.lookSeconds)) continue;
     const lane = m.passLanePressure(actor, mate);
-    if (lane >= 1) continue;
+    if (lane >= sight.laneLimit) continue;
     // The receiver is judged where he will be a moment later.
     const there = expectedThreat(clamp(mate.x + mate.vx * 0.6, 1, FIELD_LENGTH - 1), clamp(mate.y + mate.vy * 0.6, 1, FIELD_WIDTH - 1), direction);
     const receiverSpace = closestOpponentDistance(mate, m.actors);
-    const completion = passCompletion(lane, gap, receiverSpace);
+    const completion = passCompletion(lane * sight.laneWeight, gap, receiverSpace);
     // A target who looks offside is still found now and then (attackers hover on the line), at a price.
-    const value = actionValue(completion, there - here, here) - (m.isOffside(mate, actor) ? T.ai.offsidePassCost : 0);
+    const value = actionValue(completion, (there - here) * (there > here ? sight.hope : 1), here) - (m.isOffside(mate, actor) ? T.ai.offsidePassCost : 0);
     if (keeper) {
       if (receiverSpace >= 6) backPass = { target: mate, value };
     } else if (!best || value > best.value) best = { target: mate, value };
   }
   return !best || (backPass && backPass.value > best.value + 0.006) ? backPass : best;
+}
+
+/** He sees who stands before him at once and has to look round for the others: how long that takes from the moment the ball is his depends on how far he has to turn. */
+function hasSeen(m: ArcadeMatch, actor: ArcadeActor, mate: ArcadeActor, lookSeconds: number): boolean {
+  const settled = m.football.settled;
+  if (settled?.id !== actor.player.id) return true;
+  const ahead = ((mate.x - actor.x) * actor.facingX + (mate.y - actor.y) * actor.facingY) / (distance(mate, actor) || 1);
+  return (m.tick - (settled.gotTick ?? settled.sinceTick)) / 60 >= lookSeconds * clamp((0.7 - ahead) / 1.7, 0, 1);
 }
 
 /** A clearly better chance for a free team-mate turns a speculative shot into a cut-back. */
