@@ -1,4 +1,4 @@
-import { AssistPreset } from '../../../models/match.model';
+import { AssistPreset, PassTarget } from '../../../models/match.model';
 import { clamp, power as raise } from '../../util';
 import { isDown } from '../action-timing';
 import { BALL_PHYSICS, BALL_RADIUS } from '../ball-physics';
@@ -312,20 +312,36 @@ export function choosePass(m: ArcadeMatch, actor: ArcadeActor, button: PassButto
   return { cross: false, through, lob, sharp: flat, target: plan.target, plan };
 }
 
+/**
+ * The man of a moment ago, when a fresh look finds nobody at all: at the edge of reach he would vanish and be back a few ticks later. Only while
+ * the ball still gets to him, that is within a slightly wider cone and range, and never from the keeper's hands, where the throw has its limit.
+ */
+function graceTarget(m: ArcadeMatch, actor: ArcadeActor, last: PassTarget, power: number, aimX: number, aimY: number, sharp: boolean, chip: boolean): ArcadeActor | undefined {
+  if (m.tick - (last.lostTick ?? m.tick) >= T.pass.graceTicks || holdsBall(m, actor)) return undefined;
+  const mate = m.actors.find((candidate) => candidate.active && candidate.player.id === last.id);
+  if (!mate || isDown(mate, m.tick)) return undefined;
+  const cone = m.config.assist === 'assisted' ? Math.PI * 0.38 : Math.PI * 0.22, lob = last.kind === 'lob' || (last.kind === 'through' && chip);
+  const { dx, dy, length } = passPlan(m, actor, last.kind === 'through', lob, power, aimX, aimY, mate, sharp && !lob);
+  const near = Math.max(sameDirection(dx, dy, aimX, aimY), sameDirection(mate.x - actor.x, mate.y - actor.y, aimX, aimY));
+  return length < 50 + T.pass.keepRange + T.pass.graceRange && near >= Math.cos(cone + T.pass.keepAngle + T.pass.graceAngle) ? mate : undefined;
+}
+
 /** Keeps the receiver of the pass the player is charging, or would play with a tap. Runs once per tick with the ball at his feet. */
 export function updatePassTarget(m: ArcadeMatch, actor: ArcadeActor, button: PassButton | null, power: number, aimX: number, aimY: number, sharp: boolean, chip: boolean): void {
   const kind = button ?? 'pass';
   let { target } = choosePass(m, actor, kind, power, aimX, aimY, sharp, chip);
   const last = m.football.passTarget, running = !!last && last.kind === kind && m.tick - last.tick <= 1;
   // Never straight back to the man who was given up a moment ago, unless the stick has been turned to him.
-  if (running && target?.player.id === last.leftId && m.tick - (last.since ?? 0) < T.pass.returnTicks
+  if (running && target && target.player.id === last.leftId && m.tick - (last.since ?? 0) < T.pass.returnTicks
     && sameDirection(last.fromX ?? last.aimX, last.fromY ?? last.aimY, aimX, aimY) > Math.cos(T.pass.holdTurn)) {
     target = m.actors.find((mate) => mate.active && mate.player.id === last.id && !isDown(mate, m.tick)) ?? target;
   }
+  const lost = !target && running;
+  if (lost) target = graceTarget(m, actor, last, power, aimX, aimY, sharp, chip);
   const same = running && !!target && last.id === target.player.id;
   m.football.passTarget = target ? { id: target.player.id, kind, tick: m.tick, charging: button !== null, sharp, chip, aimX, aimY,
     since: same ? last.since ?? m.tick : m.tick, fromX: same ? last.fromX ?? aimX : aimX, fromY: same ? last.fromY ?? aimY : aimY,
-    ...(running && (same ? last.leftId && { leftId: last.leftId } : { leftId: last.id })) } : null;
+    ...(running && (same ? last.leftId && { leftId: last.leftId } : { leftId: last.id })), ...(lost && { lostTick: last.lostTick ?? m.tick }) } : null;
 }
 
 /** The man shown a tick ago gets the ball, as long as the button and the direction are still the ones he was shown for. */
