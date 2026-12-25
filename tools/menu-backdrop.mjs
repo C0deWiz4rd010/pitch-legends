@@ -1,8 +1,9 @@
 // Photographs the game's own stadium as the backdrop of the main menu: `node tools/menu-backdrop.mjs` with the dev server running.
 import { chromium } from '@playwright/test';
 import { mkdir, writeFile } from 'node:fs/promises';
+import { browserArgs } from './browser-args.mjs';
 
-const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: ['--mute-audio'] });
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: browserArgs });
 const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 // The practice ground plays by day in a small stadium; the menu wants floodlights and full stands.
 await page.route('**/*.js*', async (route) => {

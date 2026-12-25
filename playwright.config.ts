@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
+import { browserArgs } from './tools/browser-args.mjs';
 
 const executablePath = process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'];
 const production = process.env['PLAYWRIGHT_PRODUCTION'] === '1';
@@ -20,7 +21,7 @@ export default defineConfig({
     screenshot: 'only-on-failure',
   },
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { executablePath, args: ['--mute-audio', ...(process.env['PLAYWRIGHT_SOFTWARE_GL'] ? ['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'] : [])] } } },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], launchOptions: { executablePath, args: browserArgs } } },
     // Functional check in the other engines: only tests tagged @cross, which avoid Chromium-only measurements.
     ...(crossBrowser ? [
       // Headless Firefox on Linux CI has no GPU; software WebGL keeps the 3D pitch testable.

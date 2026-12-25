@@ -142,7 +142,8 @@ test('real match accepts the full keyboard flow and keeps smooth frame pacing', 
   // Shared GitHub runners swing between 60, 30 and 20 Hz with bursts of compositor long
   // tasks from run to run, so in CI the timing budget is reported as a warning instead of
   // blocking the release. Local runs and PLAYWRIGHT_STRICT_PERF=1 stay strict.
-  const strict = !process.env['CI'] || !!process.env['PLAYWRIGHT_STRICT_PERF'];
+  // Without a graphics card (tools/browser-args.mjs) the times say nothing about the game either.
+  const strict = (!process.env['CI'] && !process.env['PLAYWRIGHT_SOFTWARE_GL']) || !!process.env['PLAYWRIGHT_STRICT_PERF'];
   const overBudget = metrics.median > medianLimit || metrics.p95 > p95Limit || metrics.p99 > p99Limit
     || metrics.longTasks.length > 1 || Math.max(0, ...metrics.longTasks) >= 80;
   if (!strict) {

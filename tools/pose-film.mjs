@@ -29,6 +29,7 @@ import { dirname, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { build } from 'esbuild';
+import { browserArgs } from './browser-args.mjs';
 
 const began = performance.now(), clock = (what) => { if (process.env['FILM_TIMES']) console.error(`${((performance.now() - began) / 1000).toFixed(1)} s ${what}`); };
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -88,7 +89,7 @@ const server = createServer(async (request, response) => {
   } catch { response.writeHead(404).end(); }
 });
 await new Promise((done) => server.listen(0, '127.0.0.1', done));
-const browser = await chromium.launch({ executablePath: process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] ?? (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined), args: ['--mute-audio', ...(process.env['FILM_ARGS']?.split(' ') ?? [])] });
+const browser = await chromium.launch({ executablePath: process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] ?? (process.platform === 'win32' ? 'C:/Program Files/Google/Chrome/Application/chrome.exe' : undefined), args: [...browserArgs, ...(process.env['FILM_ARGS']?.split(' ') ?? [])] });
 clock('browser');
 try {
   const page = await browser.newPage();
