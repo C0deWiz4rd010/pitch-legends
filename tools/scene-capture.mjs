@@ -5,6 +5,7 @@
 // Pictures, a contact sheet and the render figures land in tmp/scenes/<label>/. Always muted.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
+import { browserArgs } from './browser-args.mjs';
 
 const [label = 'current', ...only] = process.argv.slice(2);
 const base = process.env['SCENE_URL'] ?? 'http://localhost:4200';
@@ -115,7 +116,7 @@ SCENES.full = { title: 'Ganzes Spiel', focus: ['home', 9], shots: [240, 420, 600
 const names = only.length ? only : Object.keys(SCENES);
 const out = `tmp/scenes/${label}`;
 await mkdir(out, { recursive: true });
-const browser = await chromium.launch({ executablePath, args: ['--mute-audio'] });
+const browser = await chromium.launch({ executablePath, args: browserArgs });
 const page = await browser.newPage({ viewport: { width: 1600, height: 900 }, deviceScaleFactor });
 page.on('pageerror', (error) => console.error('page error:', error.message));
 if (process.env['FIGURES'] === 'classic') await page.addInitScript(() => location.protocol.startsWith('http') && localStorage.setItem('pitch-legends:graphics:v1', JSON.stringify({ quality: 'auto', frameCap: 0, renderScale: 1, figures: 'classic' })));

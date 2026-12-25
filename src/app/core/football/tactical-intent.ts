@@ -6,6 +6,7 @@ import { clamp } from '../util';
 import { FIELD_LENGTH, FIELD_WIDTH, PITCH, len2 } from './match-types';
 import { coverSpot } from './pitch-analysis';
 import { MATCH_TUNING } from './tuning';
+import { standsStill } from './ai/settled';
 
 export interface TacticalIntent { x: number; y: number; action: PlayerActionState; }
 
@@ -18,6 +19,8 @@ export interface ShapeContext {
   lostTicks: number;
   /** Fewer outfield players than the opponents (a red card). */
   shortHanded: boolean;
+  /** The man on the ball has been getting nowhere for so long that this side sends these two to get it (see `ai/settled.ts`). */
+  sent?: readonly string[];
 }
 
 const NEUTRAL: ShapeContext = { scoreDiff: 0, minute: 0, lostTicks: 100000, shortHanded: false };
@@ -195,8 +198,11 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     if (chasing) count++;
     if (protecting || context.shortHanded) count = Math.max(1, count - 1);
     if (PITCH.id === 'small') count = Math.min(2, count);
+    // Two at once and wherever he is; as long as he stands the others keep the shape instead of getting in their way.
+    const sent = owner && context.sent;
+    if (sent?.includes(actor.player.id)) return { x: clamp(ball.x, 1, FIELD_LENGTH - 1), y: clamp(ball.y, 1, FIELD_WIDTH - 1), action: 'press' };
     const rank = frame.pressers.indexOf(actor);
-    if (rank < count && rank >= 0 && (t.pressing !== 'low' || ballDepth < 60 * sx || !owner)) {
+    if (!(sent && standsStill(owner)) && rank < count && rank >= 0 && (t.pressing !== 'low' || ballDepth < 60 * sx || !owner)) {
       const cover = rank === 0 ? 0 : -direction * (2.5 + rank) * sx;
       // Nobody covers passes while a man runs straight at the defence: the second one drops in behind the first.
       const running = !!owner && len2(owner.vx, owner.vy) > MATCH_TUNING.tackle.runnerPace && owner.vx * direction < -3;

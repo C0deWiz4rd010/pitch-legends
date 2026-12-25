@@ -4,6 +4,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { build } from 'esbuild';
+import { browserArgs } from './browser-args.mjs';
 
 const dir = 'tmp/pilot';
 // HEADS=<folder> looks at head parts that are not in the game yet.
@@ -18,7 +19,7 @@ await writeFile(`${dir}/index.html`, `<!DOCTYPE html><html lang="de"><meta chars
 
 if (process.argv.includes('--shots') || process.argv.includes('--gallery')) {
   const { chromium } = await import('@playwright/test');
-  const browser = await chromium.launch({ executablePath: process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: ['--mute-audio'] });
+  const browser = await chromium.launch({ executablePath: process.env['PLAYWRIGHT_CHROMIUM_EXECUTABLE'] ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: browserArgs });
   const page = await browser.newPage({ viewport: { width: 900, height: 800 } });
   page.on('pageerror', (error) => console.error('page error:', error.message));
   page.on('console', (message) => { if (message.type() === 'error') console.error(message.text()); });

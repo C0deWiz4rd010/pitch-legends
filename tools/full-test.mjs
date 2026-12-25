@@ -12,6 +12,7 @@
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { delimiter, join } from 'node:path';
+import { softwareGl } from './browser-args.mjs';
 
 const args = process.argv.slice(2);
 const has = (name) => args.includes(`--${name}`);
@@ -29,6 +30,7 @@ const pathKey = Object.keys(env).find((key) => key.toLowerCase() === 'path') ?? 
 const gitFolders = ['C:/Program Files/Git/cmd'].filter((folder) => existsSync(folder));
 env[pathKey] = [env[pathKey], ...gitFolders].join(delimiter);
 const chrome = 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+if (softwareGl) env.PLAYWRIGHT_SOFTWARE_GL = '1';
 if (!env.PLAYWRIGHT_CHROMIUM_EXECUTABLE && existsSync(chrome)) env.PLAYWRIGHT_CHROMIUM_EXECUTABLE = chrome;
 
 const results = [];
@@ -114,6 +116,7 @@ if (wants('gameplay')) {
 }
 if (wants('animation')) await run('motion-check', 'npm run motion:check');
 
+if (softwareGl) console.log('Drawn on the processor (tools/browser-args.mjs): the frame pacing is printed, not judged.');
 const failures = results.filter((result) => result.state === 'FAILED');
 const unstable = results.filter((result) => result.state === 'UNSTABLE');
 console.log(`\n${results.length} tasks, ${failures.length} failed, ${unstable.length} unstable. Logs: ${logs}`);

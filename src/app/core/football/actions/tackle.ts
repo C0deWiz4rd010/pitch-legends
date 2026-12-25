@@ -25,8 +25,10 @@ export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
     const press = pressing === 'gegenpress' ? 1.45 : pressing === 'high' ? 1.2 : 1;
     // With the carrier's body in between there are only his legs to hit.
     const behind = distance(defender, m.ball) > distance(defender, owner) + 0.1;
-    // At the heels of a man at full pace a leg or a shoulder is nearly always a foul: most run on beside him and wait.
-    const covered = !behind ? 1 : len2(owner.vx, owner.vy) > T.tackle.runnerPace && chasing(defender, owner) ? T.tackle.heelsCaution : T.tackle.behindCaution;
+    // At the heels of a man at full pace a leg or a shoulder is nearly always a foul: most run on beside him and wait. The same goes for the back
+    // of a man who stands: they go round him.
+    const pace = len2(owner.vx, owner.vy);
+    const covered = !behind ? 1 : pace > T.tackle.runnerPace && chasing(defender, owner) ? T.tackle.heelsCaution : pace < T.settled.pace ? T.settled.backCaution : T.tackle.behindCaution;
     if (m.rng.bool(dt * covered * m.hook(defender, HK.pressTackle, 0.22 + m.stat(defender,'defending') / 115) * press * (exposed ? T.tackle.exposed[m.aiLevel(defender.side)] : 1))) {
       if (runningAlongside(defender, owner)) { startShoulderDuel(m, defender, owner); continue; }
       const slideChance = pressing === 'gegenpress' ? 0.08 : pressing === 'high' ? 0.04 : pressing === 'medium' ? 0.01 : 0.004;

@@ -492,3 +492,127 @@ Nur Darstellung. Keine neuen Modelldateien; Simulation und Golden-Hashes sind un
 - **Offen**: Die Ursache des einmal fehlenden Namens ist nicht bewiesen. Bildzeit auf ruhigem Rechner und die nahe Stufe bei hoher Pixeldichte in V nachmessen.
   Vierte Stufe: Entscheidung in V. Klassische Figuren zeigen keine Tattoos und Narben. Die Ränder von Handgelenk-Tape und Schweißband sind aus der Nähe
   weiterhin unscharf. Nicht getestet: echtes Handy, echter hochauflösender Bildschirm, andere Grafikkarten.
+
+## T (erster Teil). Messwerkzeuge, stehender Ballführer, Passempfänger
+
+- **`solo-check`**: Das Kleinfeld wird jetzt wirklich auf dem kleinen Platz gemessen; frühere Kleinfeldwerte des Solisten galten dem großen. Neu sind die Spielweisen
+  `stand` (steht nur), `shield` (schirmt nur ab), dasselbe an der Seitenlinie (`line`, `lineShield`) und abschirmend in den Ecken (`corner`, `ownCorner`), ein weiter Kreis
+  (`wide`), der längste Ballbesitz und der Anteil über 12 s. An Linie und Ecke zählt die Zeit erst ab der Ankunft. Eine Zelle kann das Pressing der Gegner nennen (`normal:low`).
+  Grenzen auf normal, schwer und dem Kleinfeld: im Mittel 8 s; wer steht oder abschirmt, höchstens 1 % über 12 s und auf dem großen Platz nie über 30 s.
+- **`balance-check`** mit `--difficulty`, `--small`, `--gap` und `--styles` (kombinierbar, `tools/balance-styles.ts`): misst beide Seiten getrennt und dauert auf 16 Kernen
+  21 bis 41 s. Der normale Lauf über 500 Spiele behält Seeds und Ausgabe. Unbekannte Stufen, Stile und Werte brechen mit einer Meldung ab.
+
+**Ausgangswerte vor der Änderung** (Vergleichsbasis für den zweiten Teil; je Zelle gemessene Seite / Gegner):
+
+| Messung | leicht | normal | schwer | Klassenunterschied 20 | Kleinfeld |
+|---|---|---|---|---|---|
+| Spiele | 300 | 300 | 300 | 300 | 600 |
+| Tore je Spiel | 3,36 | 2,93 | 2,80 | 3,95 | 2,34 |
+| Tore je Seite | 0,87 / 2,49 | 1,58 / 1,35 | 1,52 / 1,28 | 3,35 / 0,60 | 1,17 / 1,17 |
+| Punkte | 0,37 / 2,47 | 1,49 / 1,23 | 1,50 / 1,23 | 2,72 / 0,17 | 1,33 / 1,34 |
+| Schüsse | 5,1 / 14,1 | 10,6 / 9,8 | 12,2 / 9,9 | 16,9 / 5,2 | 19,5 / 19,3 |
+| Passquote (%) | 63,8 / 68,7 | 68,5 / 68,9 | 70,5 / 67,7 | 69,9 / 68,1 | 69,0 / 68,9 |
+| Ballbesitz (%) | 50,9 / 49,1 | 49,0 / 51,0 | 49,7 / 50,3 | 58,7 / 41,3 | 50,4 / 49,6 |
+| Passlänge (m) | 18,6 / 18,0 | 17,7 / 17,6 | 17,5 / 17,8 | 17,3 / 18,1 | 11,5 / 11,5 |
+| Pässe je Ballbesitz | 3,3 / 2,9 | 3,5 / 3,6 | 3,6 / 3,6 | 3,7 / 3,2 | 4,3 / 4,2 |
+| Ball vorn links, Mitte, rechts (%) | 21, 56, 22 / 24, 50, 26 | 21, 57, 21 / 22, 58, 20 | 21, 58, 21 / 21, 58, 20 | 22, 56, 22 / 20, 59, 21 | 18, 65, 17 / 17, 65, 18 |
+| Angriffe über außen (%) | 17,0 / 21,2 | 17,1 / 17,7 | 16,1 / 17,2 | 16,6 / 13,4 | 42,0 / 41,8 |
+| Flanken | 2,1 / 1,6 | 1,5 / 1,8 | 1,6 / 1,9 | 3,1 / 0,3 | 2,3 / 2,1 |
+| Ballgewinne: Höhe (m) | 35,6 / 48,2 | 43,4 / 43,2 | 44,2 / 41,5 | 47,2 / 39,9 | 21,1 / 21,0 |
+| … in der gegnerischen Hälfte (%) | 25,2 / 47,0 | 38,4 / 38,0 | 39,6 / 35,9 | 45,4 / 31,0 | 44,9 / 44,1 |
+| Fouls | 0,43 / 0,69 | 0,38 / 0,35 | 0,33 / 0,29 | 0,47 / 0,42 | 0,91 / 0,88 |
+
+| Stil gegen „ausgewogen“, je 240 Spiele | ausgewogen | Ballbesitz | Gegenpressing | Konter | tiefer Block |
+|---|---|---|---|---|---|
+| Tore | 1,59 / 1,36 | 1,12 / 1,55 | 1,98 / 0,48 | 1,03 / 1,98 | 1,02 / 2,10 |
+| Punkte | 1,49 / 1,21 | 1,00 / 1,75 | 2,41 / 0,38 | 0,78 / 2,01 | 0,63 / 2,16 |
+| Ballbesitz (%) | 48,9 | 66,1 | 39,8 | 41,6 | 55,3 |
+| Passlänge (m) / Pässe je Ballbesitz | 17,7 / 3,5 | 15,6 / 4,3 | 16,1 / 3,5 | 19,8 / 3,3 | 18,0 / 4,1 |
+| Ball vorn links / Mitte / rechts (%) | 21 / 58 / 21 | 28 / 43 / 28 | 20 / 59 / 20 | 21 / 57 / 22 | 16 / 69 / 16 |
+| Angriffe über außen (%) / Flanken | 17,0 / 1,6 | 19,7 / 1,8 | 18,4 / 1,7 | 20,8 / 0,8 | 10,2 / 0,6 |
+| Ballgewinne: Höhe (m) / in der gegnerischen Hälfte (%) | 43,5 / 38 | 41,5 / 35 | 49,5 / 45 | 41,4 / 34 | 36,5 / 26 |
+
+Solist, je Zelle 12 Spiele: Tore · Ballbesitz im Mittel / längster (s) / Anteil über 12 s (%).
+
+| Spielweise | normal | schwer | leicht | Kleinfeld |
+|---|---|---|---|---|
+| `run` | 1,9 · 2,9 / 15 / 0,5 | 0,7 · 3,2 / 17 / 0,9 | 9,1 · 5,2 / 16 / 11,4 | 5,3 · 0,8 / 6 / 0,0 |
+| `far` | 1,5 · 2,7 / 16 / 0,7 | 1,4 · 2,8 / 16 / 1,2 | 5,2 · 4,6 / 24 / 7,6 | 4,4 · 0,9 / 130 / 0,2 |
+| `patient` | 2,7 · 0,3 / 1 / 0,0 | 2,5 · 0,3 / 1 / 0,0 | 4,4 · 0,3 / 1 / 0,0 | 2,1 · 0,3 / 2 / 0,0 |
+| `circle` | 0,1 · 5,5 / 140 / 7,8 | 0,0 · 4,8 / 96 / 7,5 | 0,1 · 44,1 / 186 / 54,3 | 0,8 · 2,0 / 171 / 0,6 |
+| `wide` | 0,0 · 4,4 / 160 / 4,3 | 0,0 · 4,2 / 95 / 3,9 | 0,0 · 63,2 / 186 / 68,2 | 0,3 · 2,1 / 115 / 1,0 |
+| `zigzag` | 0,4 · 5,8 / 39 / 16,4 | 0,5 · 6,3 / 47 / 17,8 | 0,9 · 5,7 / 50 / 13,0 | 0,7 · 1,2 / 14 / 0,1 |
+| `stand` | 0,0 · 12,1 / 180 / 21,6 | 0,1 · 15,5 / 182 / 23,5 | 0,0 · 9,3 / 175 / 13,3 | 0,1 · 4,4 / 168 / 7,1 |
+| `shield` | 2,4 · 2,6 / 14 / 0,4 | 1,9 · 2,7 / 14 / 0,3 | 5,1 · 2,7 / 19 / 0,4 | 4,2 · 1,9 / 70 / 0,6 |
+| `line` | 0,1 · 18,3 / 178 / 23,3 | 0,0 · 14,7 / 178 / 25,2 | 0,1 · 13,4 / 138 / 22,6 | 0,0 · 4,6 / 134 / 8,3 |
+| `lineShield` | 0,0 · 3,9 / 62 / 3,8 | 0,0 · 4,7 / 72 / 6,2 | 0,0 · 3,8 / 59 / 3,3 | 0,5 · 2,0 / 31 / 1,6 |
+| `corner` | 0,0 · 3,9 / 148 / 3,1 | 0,2 · 4,9 / 147 / 5,1 | 0,3 · 3,2 / 83 / 3,7 | 0,4 · 4,3 / 146 / 5,7 |
+| `ownCorner` | 0,0 · 4,9 / 167 / 6,1 | 0,0 · 3,9 / 82 / 3,2 | 0,0 · 4,4 / 131 / 4,4 | 0,1 · 2,9 / 134 / 2,3 |
+
+**Warum niemand den stehenden Mann angriff** (12 Spiele je Zelle, normal; schwer ist gleich): Bei tiefem Pressing ist in 96 % der Zeit kein Gegner näher als 3 m, weil in der
+Hälfte des Ballführers niemand herausrückt. Bei mittlerem und hohem Pressing steht fast immer jemand am Ball (93 bis 96 %) und versucht es 23- bis 27-mal je Minute, aber es ist
+ein Stürmer: 57 bis 60 % geblockt, 2 % gewonnen, und ein weggespitzelter Ball liegt danach oft noch vor denselben Füßen. Wer abschirmt, wird von hinten getreten: 93 bis 95 %
+dieser Zweikämpfe waren Fouls, rund 65 je Spiel.
+
+- **Neue Regel** (`ai/settled.ts`, Feld `football.settled`, wahlfrei): Kommt jemand mit dem Ball 1,8 s (schwer), 2,5 s (normal) oder 7 s (leicht) nicht weiter als 12 m von seinem
+  Platz weg, schickt der Gegner zwei Mann: einen guten Zweikämpfer, der um ihn herum vor den Ball geht, und den nächsten Mitspieler. Alle 1,5 s wird neu gewählt, ein guter
+  Verteidiger darf dann von immer weiter her kommen. Die übrigen halten die Ordnung, solange er steht. In den Rücken eines stehenden Mannes tritt die KI kaum noch.
+  Zweikampf, Reichweite und Tempo sind unverändert. Ausgenommen sind der Torwart mit dem Ball in der Hand und Standards; der vom Spieler gelenkte Mann wird nie geschickt.
+- **An der Linie und in der Ecke** passt niemand zwischen Mann und Linie. Dort kommen die zwei von beiden Seiten an der Linie entlang, in der Ecke geht einer hin und der zweite
+  hält Abstand. Hilft das nach 4,5 s nicht, grätscht einer; im eigenen Strafraum immer der, der näher am Ball ist. Alle Ziele liegen auf dem Teil des Platzes, den Spieler
+  erreichen: Auf der Stelle läuft dort niemand mehr (gestellt an acht Stellen: 0 bis 4 % der Zeit in Reichweite).
+- **Passempfänger** (`updatePassTarget`): Rutscht der gezeigte Mann knapp aus Winkel oder Reichweite und ist sonst niemand da, bleibt er 14 Ticks markiert und bekommt den Ball
+  auch. Wer weiter weg, am Boden oder nicht mehr auf dem Platz ist, verschwindet sofort; beim Abwurf des Torwarts gilt das nicht. Zwei Fehler behoben: Die Marke setzte einen
+  Tick aus, wenn der Ball angespitzelt wurde und am Fuß blieb, und ein neu gewählter Mann blieb bis zu 0,6 s stehen, egal wie weit er weg war.
+
+Solist nach der Änderung, gleiche Zellen und Seeds:
+
+| Spielweise | normal | schwer | leicht | Kleinfeld |
+|---|---|---|---|---|
+| `run` | 1,9 · 2,8 / 17 / 0,8 | 1,4 · 2,6 / 14 / 0,2 | 9,1 · 5,1 / 16 / 11,8 | 5,3 · 0,8 / 10 / 0,0 |
+| `far` | 1,4 · 2,9 / 17 / 0,7 | 1,0 · 2,6 / 12 / 0,0 | 4,7 · 4,7 / 16 / 7,1 | 4,2 · 0,8 / 7 / 0,0 |
+| `patient` | 2,7 · 0,3 / 2 / 0,0 | 2,9 · 0,3 / 1 / 0,0 | 3,8 · 0,3 / 1 / 0,0 | 3,1 · 0,3 / 3 / 0,0 |
+| `circle` | 0,0 · 3,2 / 15 / 1,2 | 0,1 · 3,0 / 26 / 2,2 | 0,1 · 9,4 / 111 / 20,3 | 0,8 · 1,7 / 58 / 0,2 |
+| `wide` | 0,0 · 4,5 / 59 / 5,2 | 0,0 · 3,6 / 49 / 2,7 | 0,0 · 59,5 / 186 / 65,7 | 0,5 · 2,0 / 115 / 1,2 |
+| `zigzag` | 0,5 · 2,9 / 16 / 0,4 | 0,1 · 2,7 / 17 / 0,3 | 0,6 · 5,7 / 52 / 14,1 | 0,3 · 1,1 / 14 / 0,2 |
+| `stand` | 0,0 · 2,3 / 12 / 0,0 | 0,0 · 2,3 / 11 / 0,0 | 0,0 · 3,3 / 17 / 3,5 | 0,0 · 1,7 / 10 / 0,0 |
+| `shield` | 0,3 · 3,7 / 12 / 0,2 | 0,2 · 3,2 / 12 / 0,0 | 1,0 · 6,2 / 19 / 4,9 | 0,4 · 3,2 / 14 / 0,1 |
+| `line` | 0,0 · 2,6 / 23 / 0,8 | 0,0 · 2,2 / 24 / 0,4 | 0,0 · 4,7 / 20 / 5,9 | 0,1 · 1,9 / 13 / 0,1 |
+| `lineShield` | 0,0 · 3,3 / 17 / 0,2 | 0,0 · 2,8 / 12 / 0,1 | 0,0 · 5,7 / 23 / 6,2 | 0,1 · 2,8 / 11 / 0,0 |
+| `corner` | 0,0 · 3,1 / 8 / 0,0 | 0,2 · 2,4 / 7 / 0,0 | 0,3 · 4,5 / 15 / 0,5 | 0,7 · 2,8 / 12 / 0,0 |
+| `ownCorner` | 0,0 · 3,9 / 15 / 0,2 | 0,0 · 3,4 / 13 / 0,2 | 0,0 · 6,4 / 24 / 10,2 | 0,0 · 3,5 / 16 / 0,3 |
+
+| Pressing der Gegner | `stand` vorher | `stand` nachher | `shield` vorher | `shield` nachher |
+|---|---|---|---|---|
+| normal, tief | 0,0 · 62,7 / 185 / 38,8 | 0,0 · 4,1 / 13 / 0,3 | 0,3 · 31,1 / 183 / 18,0 | 0,3 · 4,7 / 11 / 0,0 |
+| normal, hoch | 0,0 · 10,7 / 190 / 16,6 | 0,0 · 2,3 / 16 / 0,1 | 2,7 · 2,4 / 13 / 0,1 | 0,1 · 3,5 / 13 / 0,3 |
+| normal, Gegenpressing | 0,0 · 11,9 / 158 / 18,1 | 0,1 · 2,2 / 9 / 0,0 | 3,8 · 2,1 / 8 / 0,0 | 0,3 · 3,1 / 14 / 0,4 |
+| schwer, tief | 0,0 · 78,7 / 184 / 50,0 | 0,0 · 3,6 / 11 / 0,0 | 0,7 · 28,0 / 185 / 15,5 | 0,0 · 4,0 / 14 / 0,3 |
+| schwer, hoch | 0,0 · 15,8 / 178 / 23,3 | 0,0 · 2,1 / 13 / 0,2 | 2,8 · 2,4 / 12 / 0,0 | 0,1 · 3,2 / 10 / 0,0 |
+| leicht, tief | 0,2 · 44,5 / 187 / 35,1 | 0,0 · 6,5 / 18 / 11,6 | 0,8 · 34,0 / 187 / 19,7 | 0,5 · 8,1 / 19 / 15,0 |
+
+| Messung | vorher | nachher |
+|---|---|---|
+| Fouls am abschirmenden Solisten je Spiel, normal / schwer / Kleinfeld | 64,8 / 56,6 / 63,3 | 10,3 / 9,8 / 15,2 |
+| 500 KI-Spiele: Tore / Passquote / Fouls | 2,94 / 68,5 % / 0,70 | 2,90 / 68,5 % / 0,65 |
+| Aufs Tor / Paraden / gewonnene Zweikämpfe | 8,68 / 5,74 / 2,63 | 8,61 / 5,70 / 2,57 |
+| Unentschieden / Heimsiege | 26,8 / 46,0 % | 27,0 / 44,6 % |
+| Tore: leicht / schwer / Klassenunterschied / Kleinfeld | 3,36 / 2,80 / 3,95 / 2,34 | 3,44 / 2,90 / 3,94 / 2,33 |
+| Tore je Stil (Reihenfolge wie oben) | 2,95 / 2,66 / 2,45 / 3,01 / 3,12 | 2,89 / 2,76 / 2,53 / 2,90 / 3,14 |
+| Marke verschwindet und kommt binnen 0,5 s zurück (24 Seeds, drei Arten zu zielen) | 34 | 2 |
+
+- **Referenz-Hashes**: alle 15 erneuert. Zwölf Spiele verlaufen ab einem Zeitpunkt anders. `auto-606`, `auto-rain` und `auto-small` zeigen denselben Spielverlauf, dort ändert
+  nur das neue Feld den Hash. 36 Spielstände der alten Engine laden und spielen zweimal gleich zu Ende.
+- **Rechenzeit**: kein Unterschied erkennbar. Fünfmal alte und neue Engine gleichzeitig, Prozessorzeit je Tick: 29,7 bis 37,9 µs gegen 31,0 bis 36,9 µs. Die Grenze von 600 ms je
+  Spiel im `balance-check` wurde verfehlt (1688 ms) auf einem Rechner, der mit anderen Programmen belastet war; auch die alte Engine verfehlte sie hier.
+- **Offen**:
+  - „Keiner länger als 12 s“ ist knapp verfehlt. In einer zweiten Stichprobe (24 Spiele je Zelle, andere Seeds) dauern auf normal und schwer höchstens 0,4 % länger, einzelne aber bis
+    15 s (auf der Stelle), 27 s (Seitenlinie), 10 s (vordere Ecke) und 17 s (eigene Ecke). Auf dem Kleinfeld waren es bis 16 s.
+  - Ein **weiter Kreis** ist nicht gelöst: Wer mehr als 12 m weit herumkommt, setzt die Uhr zurück, und niemand wird geschickt. Im Sprint (`tick / 70`, 24 Spiele) dauern auf normal
+    5,0 % über 12 s, der längste 171 s; im Trab (`tick / 90`) 13,8 %, der längste 152 s. Auf leicht hält `wide` im Mittel 59 s. Auf dem Kleinfeld gelten 5 m statt 12 m, dort
+    rutscht auch der enge Kreis durch (längster 58 s). Teil 2.
+  - Leicht: Der enge Kreis hält im Mittel 9 s, bei tiefem Pressing dauern Stehen und Abschirmen zu 12 bis 15 % über 12 s, und der Solist bleibt mit 9 Toren zu stark (Teil 2).
+  - Wer sich ganz in die Ecke stellt und abschirmt, bekommt nach rund 7 s meist einen Freistoß. In der eigenen Ecke sind es auf normal 19 Fouls und 0,28 Platzverweise je Spiel (vorher 35 und 0,73; je 40 Spiele).
+    Fliegen auf dem Kleinfeld alle Feldspieler einer Seite vom Platz, kann ihr niemand mehr den Ball nehmen; deshalb gilt dort keine Grenze für den längsten Ballbesitz.
+  - Abschirmen bringt mehr Zeit als Stehen (3,7 gegen 2,3 s), aber keine Freistöße am laufenden Band mehr; dadurch erzielt so ein Solist 0,3 statt 2,4 Tore.
+  - Nicht geprüft: wie es sich von Hand anfühlt, echtes Handy, echtes Gamepad.

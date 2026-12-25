@@ -229,6 +229,8 @@ export interface PassTarget {
   fromY?: number;
   /** Who was given up for him. */
   leftId?: string;
+  /** Since when he has been just out of reach: he stays marked for a moment more. */
+  lostTick?: number;
 }
 
 /** A kick that has been released but whose ball contact (see ACTION_CONTACT_TICKS) has not happened yet. */
@@ -550,6 +552,8 @@ export interface MatchCheckpoint {
       queuedAction: { kind: 'pass' | 'through' | 'lob' | 'shoot'; expiresTick: number; power: number; aimX: number; aimY: number; finesse: boolean; low: boolean; chip?: boolean; sharp?: boolean; feint?: boolean; curl?: number; receiverId?: string; targetId?: string; madeTick?: number; /** Who had touched the ball last when it was asked for. */ touchId?: string } | null;
       /** The team-mate a pass of the player would go to right now. Kept, so that the choice does not flicker between two of them. */
       passTarget?: PassTarget | null;
+      /** The man on the ball, where he got it and when: how long he has been getting nowhere, and who has been sent to him since. */
+      settled?: { id: string; x: number; y: number; sinceTick: number; sent?: string[] } | null;
       /** A save, the woodwork or a block left the ball loose: the attackers hunt it until this tick. */
       rebound?: { side: Side; untilTick: number } | null;
       offsideCandidates: string[];

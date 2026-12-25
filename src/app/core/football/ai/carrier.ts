@@ -10,6 +10,7 @@ import { MATCH_TUNING as T } from '../tuning';
 import { chargeForPass, passKind } from '../actions/pass';
 import { reboundChasers } from '../actions/shot';
 import { attackStyle, planShot, wantsOneTwo } from './attack';
+import { sentTo } from './settled';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
 export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
@@ -203,6 +204,7 @@ function computeShapeContext(m: ArcadeMatch, side: Side): ShapeContext {
     minute: m.footballMinute,
     lostTicks: m.lastOwnerSide === other ? m.tick - m.possessionGainedTick[other] : 100000,
     shortHanded: own < theirs,
+    sent: sentTo(m, side),
   };
 }
 

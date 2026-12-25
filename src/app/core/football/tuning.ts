@@ -352,6 +352,34 @@ export const MATCH_TUNING = {
     /** The low stance gets a foot to passes this much further away (m). */
     lane: 0.06,
   },
+  /** A carrier who gets nowhere: he stands, only shields the ball or runs round in a narrow circle (see `ai/settled.ts`). */
+  settled: {
+    /** Within this distance (m, on the full pitch) of where he got the ball he has got nowhere; after so many ticks the opponents have seen enough. */
+    room: 12,
+    patience: { easy: 420, normal: 150, hard: 110 } as Record<Difficulty, number>,
+    /** So often they think again about who goes: every point of defending counts like so many metres, and more each time. */
+    rethinkTicks: 90,
+    perPoint: 0.5,
+    perPointMore: 0.25,
+    /** From this near (m) they go round him, on a circle this wide (m), until the first one is on the side of the ball (cosine). */
+    roundFrom: 3,
+    circle: 1.25,
+    ballSide: 0.6,
+    /** How far from him (m) they stand: the first one over the ball, the second one on the side he comes from. */
+    stand: 0.87,
+    /**
+     * At a line, that is this near (m) to where players can still stand, nobody fits in between: they take him from both sides along it, the
+     * first one so much further off than the second. In the corner the second one waits at the distance of a run-up (m). After so many
+     * rethinks one of them slides in.
+     */
+    edge: 0.5,
+    wait: 0.16,
+    runUp: 1.9,
+    slideAfter: 3,
+    /** A man slower than this (m/s) with his body before the ball: how readily the AI still puts a leg in from behind (see `behindCaution`). */
+    pace: 1.5,
+    backCaution: 0.15,
+  },
   /** The second defender the player sends. */
   second: {
     /** How far behind the first man he waits, and how far to the side (m); extra strength it costs per football minute, and below which he only jogs. */
@@ -468,6 +496,10 @@ export const MATCH_TUNING = {
     /** How far he may leave the cone of the assistance (radians) and its range (m) before he is dropped. */
     keepAngle: 0.09,
     keepRange: 3,
+    /** With nobody else to play to he stays marked for so many ticks when he slips out of that by no more than this much again (radians, m). */
+    graceTicks: 14,
+    graceAngle: 0.06,
+    graceRange: 2,
     /** An opponent beside the line of a human pass counts in and out over this many metres instead of all at once. */
     laneBlur: 0.7,
     /** Side spin a full curl input puts on a lofted and on a flat ball. */

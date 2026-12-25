@@ -77,7 +77,8 @@ PLAYWRIGHT_PRODUCTION=1 npm run test:e2e
 
 In PowerShell, set `$env:PLAYWRIGHT_PRODUCTION='1'` before running the tests.
 `PLAYWRIGHT_CHROMIUM_EXECUTABLE` can point to an installed Chrome executable;
-`PLAYWRIGHT_SOFTWARE_GL=1` additionally exercises the reduced software-rendering profile and
+`PLAYWRIGHT_SOFTWARE_GL=1` (or an empty file `tmp/software-gl` for this computer) draws on the processor, keeps Chrome away from
+the graphics driver and exercises the reduced software-rendering profile; frame pacing is then printed, not judged.
 `PLAYWRIGHT_CROSS_BROWSER=1` adds a functional run of the tests tagged `@cross` in Firefox and WebKit
 (`npx playwright install firefox webkit` first). The production QA server requires port 4200 to be free.
 Normal `npm run test:e2e` continues to use the development server.

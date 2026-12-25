@@ -1,6 +1,6 @@
 # Pitch Legends 4.0: Restplan und Übergabe
 
-Stand: 24.12.2026, nach Schritt O.
+Stand: 25.12.2026, nach dem ersten Teil von T.
 
 - Ursprünglicher Plan mit allen Unterpunkten: [PITCH_LEGENDS_4_0_PLAN.md](PITCH_LEGENDS_4_0_PLAN.md)
 - Was gebaut und gemessen wurde: [IMPLEMENTATION_4_0_LOG.md](IMPLEMENTATION_4_0_LOG.md)
@@ -14,7 +14,7 @@ Stand: 24.12.2026, nach Schritt O.
 | 2 Gameplay-Kern | C, D, E, F, G, H | |
 | 3 Charaktermodelle | I, J, K, L, M, N, O, P | Vierte Stufe (Entscheidung in V), weibliche Körperbasis |
 | 4 Animation | Q, R, S | |
-| 5 Spieltiefe | | T, U |
+| 5 Spieltiefe | T, erster Teil: Messwerkzeuge, stehender Ballführer, Passempfänger | Rest von T, U |
 | 6 Grafik | Bank, Trainer und Ersatzspieler aus W3 | V, Rest von W |
 | 7 UI und UX | Hauptmenü, Karriere-Seiten, Y | Rest von X |
 | 8 Abschluss | | Z |
@@ -31,14 +31,14 @@ Oberflächen, Hautlicht, Tape, Tattoos, Narben und das Umschalten nach echten Ge
 
 ## T. KI mit erkennbarem Stil
 
-Vorher lesen: `core/football/tactical-intent.ts`, `core/football/ai/`.
+Vorher lesen: `core/football/tactical-intent.ts`, `core/football/ai/`. Der erste Teil ist erledigt, seine Tabellen im Umsetzungslog sind die Vergleichsbasis.
 
 1. Teams mit Identität: Ballbesitz, Konter, Pressing, Flügelspiel, tiefer Block, jeweils mit typischen Laufwegen.
 2. Starspieler spielen nach ihren Stärken; ein Dribbler sucht das Eins-gegen-eins.
 3. Die KI reagiert auf wiederholte Angriffe über dieselbe Seite.
 4. Schwierigkeit nur über Entscheidungen, nie über bessere Werte.
-5. Aus früheren Schritten: Wer mit dem Ball steht, wird bis zu 45 s nicht angegriffen. Leichte Spiele haben mit 3,75 Toren zu viele, Kleinfeldspiele mit 1,78 zu wenige.
-   Leichte Spiele nach H neu messen, eine kleinere Messung ergab 3,29 Tore. Ein großer Klassenunterschied bringt jetzt 3,6 Tore statt 3,2.
+5. Aus früheren Schritten: Leichte Spiele haben mit 3,44 Toren zu viele, Kleinfeldspiele mit 2,33 zu wenige, ein großer Klassenunterschied bringt 3,94. Auf leicht erzielt der Solist
+   9 Tore, und ein enger Kreis hält den Ball im Mittel 9 s. Ein weiter Kreis hält ihn auf jeder Stufe bis zu Minuten.
 6. Aus H: Gewaltschüsse eines ganz freien Schützen aus 18 bis 20 m treffen nur zu 1 bis 4 %, weil der Torwart beim Ausholen fast 6 m herauskommt.
    Beim Elfmeter trifft die Mitte (72 %) öfter als die Ecke (60 %); Torhüter müssten öfter stehen bleiben.
    Schüsse aufs Tor (8,7) und Paraden (5,7) liegen unter dem Stand vor H (9,7 und 7,1).
@@ -99,7 +99,6 @@ Grenze: unter 250 Draw-Calls. In der Totale waren es zuletzt 132.
 | Einzelne WebKit-Tests sind unzuverlässig; der Job hält die Veröffentlichung nicht auf | Z |
 | Zeitlimit von 600 ms je simuliertem Spiel wird auf dem Entwicklungslaptop schon immer verfehlt | Z |
 | Einige Unit-Tests überschreiten unter Last 5 s und bestehen allein: `centre-back-development`, `match-flow`, `quirks-story`, `gameplay-actions-v3b`, `presentation-v2` | Z |
-| Passempfänger am Rand der Reichweite blinkt gelegentlich | T |
 | Langsames Wischen auf der Wechseltaste zählt manchmal als Tippen (2 von 9) | X |
 | Hinweisleiste kann bei vergrößerter Anzeige umbrechen | X |
 | Beim Abstoß gibt es keine Vorschau, bei Standards keine Marker | U3 |
@@ -130,7 +129,8 @@ ABLAUF JE SCHRITT
    tmp/gameplay-step.js (args: step, task, optional fixNote). Subagents immer ausdrücklich mit model "opus" und effort "high".
 2. Diff selbst ansehen, dann alles testen: node tools/full-test.mjs im Hintergrund, auf 16 Kernen rund fünf Minuten. Bei Gameplay mit --gameplay, bei Animation mit
    --animation. Ab Node 25 brauchen einzelne Unit-Tests NODE_OPTIONS=--no-experimental-webstorage; der Testlauf setzt das selbst.
-3. Direkt auf develop committen und pushen, ohne Branch und ohne Pull Request. Ein Push veröffentlicht auf GitHub Pages, also nur Getestetes.
+3. Auf einem Zweig feature/<thema> arbeiten, nach develop zusammenführen und pushen, ohne Pull Request. Ein Push veröffentlicht auf GitHub Pages, also nur Getestetes.
+   Keine Worktrees und keine zweiten Kopien des Projekts.
 4. Den Lauf beobachten. Der Job "quality" muss grün sein, bevor wieder gepusht wird, denn ein neuer Push bricht ihn ab; "cross-browser" ist nur ein Hinweis.
 5. Restplan aktualisieren, den nächsten Schritt sofort beginnen.
 
