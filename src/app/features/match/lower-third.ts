@@ -2,7 +2,7 @@ import type { MatchEvent, ShotRecord, Side } from '../../models/match.model';
 
 /** A broadcast caption at the bottom of the picture: what just happened and to whom. */
 export interface LowerThird {
-  kind: 'goal' | 'own-goal' | 'yellow' | 'red' | 'sub' | 'injury' | 'signature';
+  kind: 'goal' | 'own-goal' | 'yellow' | 'red' | 'sub' | 'injury' | 'signature' | 'notice';
   side: Side | null;
   /** Small line on top: what it is and the minute. */
   kicker: string;
@@ -50,6 +50,15 @@ export function lowerThirdFor(event: MatchEvent, c: LowerThirdContext): LowerThi
       return { kind: 'goal', side: event.side, kicker: `${c.pick('Tor', 'Goal')} · ${minute}`, title: event.playerName ?? param(event, 'player'), detail: parts.join(' · ') };
     }
     case 'commentary': {
+      if (event.messageKey?.startsWith('match.flankSeen.')) {
+        const right = event.messageKey.endsWith('.right');
+        return {
+          // The event is the player's, the caption is about the others.
+          kind: 'notice', side: event.side === 'home' ? 'away' : 'home', kicker: `${c.pick('Gegner stellt um', 'Opponent adapts')} · ${minute}`,
+          title: right ? c.pick('Rechts wird es eng', 'Right flank closing') : c.pick('Links wird es eng', 'Left flank closing'),
+          detail: c.pick(`${param(event, 'team')} hat dein Muster erkannt`, `${param(event, 'team')} have read your pattern`),
+        };
+      }
       const ultimate = event.messageKey === 'match.ultimate';
       if (!ultimate && event.messageKey !== 'match.signature') return null;
       const title = event.playerName ?? param(event, 'player');

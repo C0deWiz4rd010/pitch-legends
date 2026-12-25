@@ -582,6 +582,8 @@ export interface MatchCheckpoint {
       beatenUntil?: Record<string, number>;
       /** Per defender: how often he has faced each trick in this match. He learns. */
       tricksSeen?: Record<string, Partial<Record<PlayerActionState, number>>>;
+      /** Per attacking side: down which flank its attacks come, -1 (left) to 1 (right) in the direction of attack; missing means 0 (see `ai/flank.ts`). */
+      flankHeat?: Record<Side, number> & { /** The attack that has been counted last and whether as one down the wing. */ attack?: { side: Side; wide: boolean } | null; /** What the player has been told. */ told?: string[] };
       /** Two players shoulder to shoulder in a race for the ball; `push` runs to 1 (ball won) or -1 (bounced off). */
       shoulderDuel?: { actorId: string; carrierId: string; startTick: number; push: number } | null;
       /** The kick between release and ball contact (wind-up); at most one, as only one player owns the ball. */

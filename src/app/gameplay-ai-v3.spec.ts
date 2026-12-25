@@ -1,5 +1,5 @@
 import { ArcadeMatch, MATCH_TICK } from './core/services/arcade-match';
-import { ArcadeActor, FIELD_LENGTH } from './core/football/match-types';
+import { ArcadeActor, FIELD_LENGTH, FULL_PITCH, applyPitch } from './core/football/match-types';
 import { createPracticeTeams } from './core/football/practice';
 import { isOffsidePosition } from './core/football/pitch-analysis';
 import { tacticalIntent } from './core/football/tactical-intent';
@@ -33,6 +33,9 @@ function stage(specs: Spec[], extra: Partial<ConstructorParameters<typeof Arcade
 }
 
 describe('Phase 3 – expected threat', () => {
+  // No match is played here, and the spec before this one may have ended in the cage.
+  beforeEach(() => applyPitch(FULL_PITCH));
+
   it('rises towards the opponent\'s goal and favours the centre close to it', () => {
     expect(expectedThreat(10, 34, 1)).toBeLessThan(expectedThreat(60, 34, 1));
     expect(expectedThreat(60, 34, 1)).toBeLessThan(expectedThreat(98, 34, 1));

@@ -83,7 +83,8 @@ import { replayPlayback } from './replay-playback';
 import { SubstitutionPanelComponent, PitchEntry } from '../../shared/components/substitution-panel.component';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { HeatmapComponent } from '../../shared/components/heatmap.component';
-import { tacticLabel } from '../../shared/tactic-labels';
+import { STYLE_HINTS, tacticLabel } from '../../shared/tactic-labels';
+import { styleName } from '../../core/football/ai/style';
 import { CUP_ROUND_LABELS } from '../../core/career/cup';
 import { ExhibitionService } from '../../core/services/exhibition.service';
 import { MetaService } from '../../core/services/meta.service';
@@ -341,6 +342,15 @@ export class MatchPage implements OnDestroy {
   protected readonly opponent = computed(() => {
     const club = this.controlledTeam();
     return this.homeTeam()?.id === club?.id ? this.awayTeam() : this.homeTeam();
+  });
+  protected readonly opponentStyle = computed(() => {
+    const team = this.opponent();
+    return team ? styleName(team.tactics, team.formation) : null;
+  });
+  /** How to play against it, in one sentence. */
+  protected readonly opponentHint = computed(() => {
+    const style = this.opponentStyle();
+    return style ? this.i18n.pick(STYLE_HINTS[style].de, STYLE_HINTS[style].en) : '';
   });
   protected readonly isHome = computed(() => this.homeTeam()?.id === this.controlledTeam()?.id);
   /** Cup ties go to extra time and penalties when level. */
@@ -1185,7 +1195,7 @@ export class MatchPage implements OnDestroy {
   }
 
   /**
-   * Goals, cards, substitutions and injuries are queued as captions. Signature activations get a brief caption
+   * Goals, cards, substitutions, injuries and an opponent who adapts are queued as captions. Signature activations get a brief caption
    * when the picture is otherwise clear. The scorer's caption waits until the goal replay is over.
    */
   private queueLowerThirds(timestamp: number): void {

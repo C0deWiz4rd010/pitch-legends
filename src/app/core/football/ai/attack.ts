@@ -1,10 +1,11 @@
 import { clamp } from '../../util';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, distance } from '../match-types';
-import type { PlayerPersonality } from '../../../models/player.model';
+import type { Player, PlayerPersonality } from '../../../models/player.model';
 import type { ArcadeMatch } from '../../services/arcade-match';
 import { shotLaneBlockers } from '../actions/shot';
 import { type Trick, trickScore } from '../actions/skill';
 import { MATCH_TUNING as T } from '../tuning';
+import { NO_STRENGTHS, Strengths, strengthsOf } from './strengths';
 
 /** How a player's character colours his attacking decisions. Neutral is 0 everywhere. */
 export interface AttackStyle {
@@ -26,8 +27,20 @@ const STYLES: Record<PlayerPersonality, AttackStyle> = {
   volatile: { shotBias: -0.008, unselfish: 0.1, flair: 1.3, combine: 0.8 },
 };
 
-export function attackStyle(actor: ArcadeActor): AttackStyle {
-  return STYLES[actor.player.personality] ?? STYLES.professional;
+/** Character, and on top of it what he is good at: a finisher shoots sooner, a dribbler looks for his man. */
+export function attackStyle(actor: ArcadeActor, strengths: Strengths = NO_STRENGTHS): AttackStyle {
+  const style = STYLES[actor.player.personality] ?? STYLES.professional;
+  if (!strengths.finisher && !strengths.dribbler) return style;
+  return { ...style, shotBias: style.shotBias - strengths.finisher * T.star.shootsSooner, flair: style.flair * (1 + strengths.dribbler * T.star.flair) };
+}
+
+const PLAYER_STYLES = new WeakMap<Player, AttackStyle>();
+
+/** The same for a player in a match, worked out once. */
+export function styleOfPlayer(m: ArcadeMatch, actor: ArcadeActor): AttackStyle {
+  let style = PLAYER_STYLES.get(actor.player);
+  if (!style) PLAYER_STYLES.set(actor.player, style = attackStyle(actor, strengthsOf(actor.player, m.teamOf(actor.side))));
+  return style;
 }
 
 export interface ShotPlan {
@@ -67,7 +80,7 @@ export function planShot(m: ArcadeMatch, actor: ArcadeActor, goalDistance: numbe
   const seen = T.ai.seesCorner[m.aiLevel(actor.side)], looks = seen >= 1 || m.rng.bool(seen);
   const target = highScore >= lowScore === looks ? nearHigh : nearLow;
   const aimY = clamp((target - centre) / (GOAL_WIDTH * 0.43) + m.rng.float(-T.ai.aimNoise, T.ai.aimNoise), -1, 1);
-  const style = attackStyle(actor);
+  const style = styleOfPlayer(m, actor);
   const blockersClose = m.closestOpponent(actor) < 3;
   if (keeperOut > 6 && goalDistance > keeperOut + 5 && goalDistance < 30 && shooting > 62 * (2 - style.flair) / 1.2) return { aimY: aimY * 0.6, power: 0.5, kind: 'chip' };
   if (goalDistance < 15 && !blockersClose) return { aimY, power: m.rng.float(0.55, 0.72), kind: 'placed' };
@@ -91,18 +104,20 @@ export function aiTakeOn(m: ArcadeMatch, actor: ArcadeActor, pressureDistance: n
     if (!opponent || gap < distance(opponent, actor)) { if (opponent) second = Math.min(second, distance(opponent, actor)); opponent = other; }
     else second = Math.min(second, gap);
   }
-  if (!opponent || second < 4.2) return null;
+  // The room a duel needs shrinks with the pitch.
+  const scale = FIELD_LENGTH / 105;
+  if (!opponent || second < 4.2 * scale) return null;
   const ahead = (opponent.x - actor.x) * actor.facingX + (opponent.y - actor.y) * actor.facingY;
   if (ahead <= 0) return null;
   // Room behind him in the direction of play.
   const direction = m.attackDirection(actor.side);
-  const behindX = opponent.x + direction * 7, behindY = opponent.y;
+  const behindX = opponent.x + direction * 7 * scale, behindY = opponent.y;
   for (const other of m.actors) {
-    if (other.active && other !== opponent && other.side !== actor.side && distance(other, { x: behindX, y: behindY }) < 4.5) return null;
+    if (other.active && other !== opponent && other.side !== actor.side && distance(other, { x: behindX, y: behindY }) < 4.5 * scale) return null;
   }
   const level = m.aiLevel(actor.side);
   const edge = (dribbling - m.stat(opponent, 'defending')) / 100;
-  const chance = clamp((0.1 + edge * 0.6) * attackStyle(actor).flair * (level === 'hard' ? 1.5 : level === 'easy' ? 0.5 : 1), 0, 0.45);
+  const chance = clamp((0.1 + edge * 0.6) * styleOfPlayer(m, actor).flair * (level === 'hard' ? 1.5 : level === 'easy' ? 0.5 : 1), 0, 0.45);
   if (!m.rng.bool(chance)) return null;
   const lateral = actor.facingX * (opponent.y - actor.y) - actor.facingY * (opponent.x - actor.x);
   const away = lateral > 0 ? -1 : 1;
@@ -113,7 +128,7 @@ export function aiTakeOn(m: ArcadeMatch, actor: ArcadeActor, pressureDistance: n
       ['step-over', { dx: 0, dy: 0, special: true }], ['ball-roll', sideways], ['knock-on', { dx: actor.facingX, dy: actor.facingY }],
       ...(gap < 2.3 ? [['roulette', { ...sideways, special: true }], ['nutmeg', { dx: actor.facingX, dy: actor.facingY, special: true }]] as [Trick, { dx: number; dy: number; special: boolean }][] : []),
     ];
-    const best = options.map(([trick, stick]) => ({ stick, score: trickScore(m, trick, actor, opponent!), wish: m.rng.float(0, 0.14 * attackStyle(actor).flair) }))
+    const best = options.map(([trick, stick]) => ({ stick, score: trickScore(m, trick, actor, opponent!), wish: m.rng.float(0, 0.14 * styleOfPlayer(m, actor).flair) }))
       .sort((a, b) => b.score + b.wish - a.score - a.wish)[0];
     return best.score >= T.trick.beats ? best.stick : null;
   }
@@ -135,5 +150,5 @@ export function wantsOneTwo(m: ArcadeMatch, actor: ArcadeActor, receiver: Arcade
     if (other.active && other.side !== actor.side && distance(other, { x: spaceX, y: spaceY }) < 5) return false;
   }
   const level = m.aiLevel(actor.side);
-  return m.rng.bool(clamp(0.35 * attackStyle(actor).combine * (level === 'hard' ? 1.3 : level === 'easy' ? 0.5 : 1), 0, 0.7)) && distance(actor, receiver) < 22;
+  return m.rng.bool(clamp(0.35 * styleOfPlayer(m, actor).combine * (level === 'hard' ? 1.3 : level === 'easy' ? 0.5 : 1), 0, 0.7)) && distance(actor, receiver) < 22;
 }

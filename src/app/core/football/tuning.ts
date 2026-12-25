@@ -372,6 +372,85 @@ export const MATCH_TUNING = {
     /** The low stance gets a foot to passes this much further away (m). */
     lane: 0.06,
   },
+  /** What the style of a side (`ai/style.ts`) is worth in its decisions. Values of a pass are in expected threat: a good one is worth about 0.01. */
+  style: {
+    /** Short passing: what each metre beyond the free length costs. Direct passing: what each metre forward is worth. */
+    freeLength: 13,
+    perMetre: 0.0002,
+    perMetreForward: 0.0001,
+    /** Patience: a ball back or square to a man with room around him (m). */
+    recycle: 0.002,
+    recycleRoom: 5,
+    /** Short and patient only up to this depth (share of the length), a little less all the way there. */
+    calmTo: 0.72,
+    /** After winning the ball: for so many ticks, as long as at most so many opponents are behind it, forward balls gain per metre, and how often they go into the run. */
+    breakTicks: 240,
+    breakMen: 7,
+    breakPerMetre: 0.0004,
+    breakThrough: 0.6,
+    /** Wing play: what a wide man in the attacking half is worth, how much further from goal (m) a cross is played, and how often one is played although another ball is on. */
+    wingPass: 0.003,
+    wingCross: 4,
+    wingEarly: 0.15,
+    /** How firmly the winger holds the touchline, and how far from the middle (m) he comes in for the ball from the other side once it is this deep (m). */
+    wingHold: 0.25,
+    farPost: 9,
+    farFrom: 60,
+    /** A high line holds its place while the ball is far away and has dropped back to where everybody else's stands when it is this near to the own goal (m): from, to. */
+    holdFrom: 78,
+    holdTo: 50,
+    /** How many go for the ball in a gegenpress in the own half; further up the pitch and just after losing it they are three. */
+    pressBack: 2,
+    /** A deep back line stays this far (m) from its own goal as long as the ball is further away; that of a low block so much further, and the block is this much shorter (m). */
+    lineFloor: 13,
+    blockHigher: 3,
+    blockShorter: 8,
+    /** The man left up: so far (m) ahead of the ball, at most on the half-way line. */
+    outlet: 16,
+  },
+  /** Players with one strength (`ai/strengths.ts`): from so many points above his own and his team's average it counts, and here it counts in full. */
+  star: {
+    from: 5,
+    full: 16,
+    /** Overall points above the team from which the others look for him, up to full, and what that adds to a pass to him. */
+    standsOutFrom: 3,
+    standsOutBy: 10,
+    wanted: 0.0012,
+    /** Dribbler: more wish to take a man on, a lane towards one who stands alone is worth so many metres of room, and he rather keeps it. */
+    flair: 0.9,
+    duelLane: 5,
+    keepsIt: 0.0015,
+    /** Runner: so far (m) further ahead without the ball. */
+    runAhead: 4,
+    /** Playmaker: sees men so much further away (m) and lets go sooner. */
+    sees: 10,
+    letsGo: 0.0015,
+    /** Finisher: how much sooner he shoots. */
+    shootsSooner: 0.012,
+    /** Target man: how much he draws a cross. */
+    drawsCross: 0.45,
+  },
+  /** Which flank the attacks come down (`ai/flank.ts`). */
+  flank: {
+    /** An attack counts from this depth (share of the length) on, one through the middle that goes out wide also from here, and it is over when the ball is back here. */
+    third: 0.667,
+    box: 0.84,
+    over: 0.58,
+    /** It is wide this far from the middle (1 is the touchline). */
+    wide: 0.34,
+    /** How far one attack pulls the figure towards its own flank, how much of that one through the middle does, and in how many football minutes half of it is forgotten. */
+    weight: 0.22,
+    middle: 0.5,
+    minutes: 60,
+    /** From here on the defence reacts (after three attacks in a row on hard, four on normal), and here in full. */
+    notices: { easy: Infinity, normal: 0.53, hard: 0.45 } as Record<Difficulty, number>,
+    full: 0.8,
+    /** The whole side goes so far (m) further over, the far full-back half of it; one midfielder goes this share of the way to that flank and drops off (m). */
+    shift: 4,
+    farShare: 0.5,
+    tuckIn: 0.5,
+    tuckBack: 2.5,
+  },
   /** A carrier who gets nowhere: he stands, only shields the ball or runs round in circles (see `ai/settled.ts`). */
   settled: {
     /** Within this distance (m, on the full pitch) of where he got the ball he has got nowhere; after so many ticks the opponents have seen enough. */

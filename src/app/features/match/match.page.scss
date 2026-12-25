@@ -83,6 +83,7 @@
 .report-grid div { display: grid; gap: 6px; min-height: 64px; padding: 10px; background: var(--surface-2); border-left: 0; border-radius: var(--r-lg); }
 .report-grid span { color: var(--text-mute); font: 600 13px var(--font-body); }
 .report-grid strong { font-size: 16px; text-transform: capitalize; }
+.report-grid p { margin: 0; color: var(--text-dim); font: 500 14px/1.4 var(--font-body); }
 .form-inline { display: flex; gap: 4px; }
 .form-inline i { width: 20px; height: 20px; display: grid; place-items: center; background: var(--surface-3); font-style: normal; font-size: 13px; }
 .form-inline .w { background: var(--accent); color: #04150a; }
