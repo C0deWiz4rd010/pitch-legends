@@ -369,7 +369,7 @@ export function pass(m: ArcadeMatch, actor: ArcadeActor, through: boolean, lob: 
   const fatigue = actor.stamina < 30 ? (30 - actor.stamina) / 30 : 0;
   const manualFactor = humanPass
     ? m.config.assist === 'manual' ? 1.2 : m.config.assist === 'assisted' ? 0.55 : 0.82
-    : m.aiLevel(actor.side) === 'easy' ? 0.54 : m.aiLevel(actor.side) === 'hard' ? 0.24 : 0.30;
+    : T.ai.passError;
   // A sharp pass is hit harder and flatter; the shorter flight leaves less room for the receiver and the error is larger.
   const flat = sharp && !lob;
   // A duo partner at the other end: the bond makes the pass a little cleaner (managed club only).

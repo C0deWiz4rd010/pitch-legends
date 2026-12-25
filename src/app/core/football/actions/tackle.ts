@@ -5,13 +5,17 @@ import { canUse } from '../../rpg/stat-block';
 import { ARCADE_MATCH_TUNING, MATCH_TUNING as T } from '../tuning';
 import type { ArcadeMatch } from '../../services/arcade-match';
 import { PendingTackle, TackleOutcome } from '../../../models/match.model';
+import { sentTo, standsStill } from '../ai/settled';
 import { ACTION_CONTACT_TICKS, isDown } from '../action-timing';
+import { BALL_RADIUS } from '../ball-physics';
 import { chasing, runningAlongside, startShoulderDuel } from './duel';
 import { controlFoot } from './skill';
 
 export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
   const owner = m.owner();
   if (!owner) return;
+  // Whoever has been sent after a man who runs round in circles goes in at the first chance.
+  const hunted = standsStill(owner) ? undefined : sentTo(m, m.opposite(owner.side));
   for (const defender of m.actors) {
     if (!defender.active || defender.side === owner.side || defender.player.positionGroup === 'GK' || defender.tackleCooldown > 0) continue;
     // The human-controlled defender only tackles on input.
@@ -28,7 +32,7 @@ export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
     // At the heels of a man at full pace a leg or a shoulder is nearly always a foul: most run on beside him and wait. The same goes for the back
     // of a man who stands: they go round him.
     const pace = len2(owner.vx, owner.vy);
-    const covered = !behind ? 1 : pace > T.tackle.runnerPace && chasing(defender, owner) ? T.tackle.heelsCaution : pace < T.settled.pace ? T.settled.backCaution : T.tackle.behindCaution;
+    const covered = !behind ? hunted?.includes(defender.player.id) ? T.settled.eager : 1 : pace > T.tackle.runnerPace && chasing(defender, owner) ? T.tackle.heelsCaution : pace < T.settled.pace ? T.settled.backCaution : T.tackle.behindCaution;
     if (m.rng.bool(dt * covered * m.hook(defender, HK.pressTackle, 0.22 + m.stat(defender,'defending') / 115) * press * (exposed ? T.tackle.exposed[m.aiLevel(defender.side)] : 1))) {
       if (runningAlongside(defender, owner)) { startShoulderDuel(m, defender, owner); continue; }
       const slideChance = pressing === 'gegenpress' ? 0.08 : pressing === 'high' ? 0.04 : pressing === 'medium' ? 0.01 : 0.004;
@@ -121,8 +125,18 @@ function dropStandingTackle(m: ArcadeMatch, actor: ArcadeActor): void {
   }
 }
 
+/** A tackle counts as won once somebody else than the man who lost the ball has it: poked away, it may still come back to him. */
+function settleTackle(m: ArcadeMatch): void {
+  const tackled = m.football.tackled, owner = m.owner();
+  if (!tackled || !owner) return;
+  m.football.tackled = null;
+  const actor = m.actors.find((other) => other.player.id === tackled.actorId), carrier = m.actors.find((other) => other.player.id === tackled.carrierId);
+  if (actor && carrier && owner !== carrier) creditTackle(m, actor, carrier);
+}
+
 /** Tackles whose foot arrives this tick. */
 export function processTackles(m: ArcadeMatch): void {
+  settleTackle(m);
   const pending = m.football.pendingTackles;
   if (!pending?.length) return;
   for (const tackle of [...pending]) {
@@ -185,16 +199,19 @@ function resolveContact(m: ArcadeMatch, actor: ArcadeActor, owner: ArcadeActor |
       if (quality >= (sliding && !kaiser ? T.tackle.slideWon : T.tackle.won)) {
         touchBall(m, actor);
         ball.ownerId = actor.player.id;
-        creditTackle(m, actor, owner);
+        m.football.tackled = { actorId: actor.player.id, carrierId: owner.player.id };
         m.startRecovery(actor, 6);
         return 'won';
       }
       if (quality >= T.tackle.poked) {
-        // Past the carrier, on the side the ball already was.
-        const side = Math.sign(ballX * aimY - ballY * aimX) || 1;
-        const power = sliding ? 7 : 5;
-        knockBall(m, actor, aimX * power + aimY * side * power * 0.45, aimY * power - aimX * side * power * 0.45, sliding ? 1.2 : 0.4);
-        creditTackle(m, actor, owner);
+        // Past the carrier, on the side the ball already was. With his legs in the way it goes out beside them instead.
+        const past = Math.sign(ballX * aimY - ballY * aimX) || 1, power = sliding ? 7 : 5;
+        const manX = owner.x - ball.x, manY = owner.y - ball.y, beside = manX * aimY - manY * aimX;
+        const legs = manX * aimX + manY * aimY > 0 && Math.abs(beside) < T.tackle.legWidth + BALL_RADIUS;
+        const side = legs ? -Math.sign(beside) || past : past, on = legs ? 0.25 : 1, out = legs ? 1 : 0.45;
+        knockBall(m, actor, (aimX * on + aimY * side * out) * power, (aimY * on - aimX * side * out) * power, sliding ? 1.2 : 0.4);
+        outOfReach(m, owner);
+        m.football.tackled = { actorId: actor.player.id, carrierId: owner.player.id };
         m.startRecovery(owner, 8);
         if (!sliding) m.startRecovery(actor, 10);
         return 'poked';
@@ -202,6 +219,7 @@ function resolveContact(m: ArcadeMatch, actor: ArcadeActor, owner: ArcadeActor |
       // Both feet on the ball: it squirts out sideways, and neither has it.
       const side = Math.sign(owner.facingX * aimY - owner.facingY * aimX) || 1;
       knockBall(m, actor, -aimY * side * 3.2 + owner.vx * 0.3, aimX * side * 3.2 + owner.vy * 0.3, 1.4);
+      outOfReach(m, owner);
       m.startRecovery(owner, 12);
       if (!sliding) m.startRecovery(actor, 12);
       return 'blocked';
@@ -216,6 +234,11 @@ function resolveContact(m: ArcadeMatch, actor: ArcadeActor, owner: ArcadeActor |
     if (sliding || speed > (jockeyed ? T.jockey.foulSpeed : T.tackle.foulSpeed)) { m.callFoul(actor, owner, sliding, speed); return 'foul'; }
   }
   return 'missed';
+}
+
+/** The ball still lies right before the man it was kicked away from; without this he would have it back in the same tick. */
+function outOfReach(m: ArcadeMatch, carrier: ArcadeActor): void {
+  (m.football.beatenUntil ??= {})[carrier.player.id] = m.tick + T.tackle.lostTicks;
 }
 
 function touchBall(m: ArcadeMatch, actor: ArcadeActor): void {

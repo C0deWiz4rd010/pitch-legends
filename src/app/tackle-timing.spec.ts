@@ -2,6 +2,7 @@ import { ACTION_CONTACT_TICKS } from './core/football/action-timing';
 import { BALL_RADIUS } from './core/football/ball-physics';
 import { ArcadeActor } from './core/football/match-types';
 import { createPracticeTeams } from './core/football/practice';
+import { MATCH_TUNING as T } from './core/football/tuning';
 import { ArcadeMatch, MATCH_TICK } from './core/services/arcade-match';
 import { EMPTY_MATCH_COMMAND, MatchCommand, TackleOutcome } from './models/match.model';
 
@@ -78,6 +79,39 @@ describe('Tackle timing', () => {
       }
     }
     expect([...seen]).toEqual(expect.arrayContaining(['missed', 'blocked', 'poked']));
+  });
+
+  it('puts a poked or blocked ball out of the reach of the man who had it, and beside his legs', () => {
+    const seen = new Set<TackleOutcome>();
+    for (let defending = 5; defending <= 95; defending += 5) {
+      const { outcome, match, carrier } = go({ gap: 1.45, defending, dribbling: 78 });
+      if (outcome !== 'poked' && outcome !== 'blocked') continue;
+      seen.add(outcome);
+      expect(match.ball.x).toBeLessThan(carrier.x);
+      if (outcome === 'poked') expect(Math.abs(match.ball.vy)).toBeGreaterThan(Math.abs(match.ball.vx) * 2);
+      for (let i = 0; i < T.tackle.lostTicks - 1; i++) {
+        match.step(MATCH_TICK, EMPTY_MATCH_COMMAND);
+        expect(match.ball.ownerId).not.toBe(carrier.player.id);
+      }
+    }
+    expect([...seen].sort()).toEqual(['blocked', 'poked']);
+  });
+
+  it('counts as won only when somebody else gets the ball', () => {
+    const poke = () => {
+      let defending = 5;
+      while (go({ gap: 1.45, defending, dribbling: 78 }).outcome !== 'poked') defending++;
+      return go({ gap: 1.45, defending, dribbling: 78 });
+    };
+    for (const back of [true, false]) {
+      const { match, defender, carrier } = poke(), rating = match.ratings[carrier.player.id];
+      expect(match.homeStats.tacklesWon).toBe(0);
+      match.ball.ownerId = (back ? carrier : defender).player.id;
+      match.processTackles();
+      match.processTackles();
+      expect(match.homeStats.tacklesWon).toBe(back ? 0 : 1);
+      expect(match.ratings[carrier.player.id] === rating).toBe(back);
+    }
   });
 
   it('falls short when started too early, and costs the defender time', () => {

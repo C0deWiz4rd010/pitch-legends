@@ -7,12 +7,14 @@ import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, distance, len2 } from '../match
 import { MATCH_TUNING as T } from '../tuning';
 
 /**
- * A man who gets nowhere with the ball: he stands on it, only shields it or runs round in a narrow circle. After a while the defending side
- * does not wait for him any longer and sends two men. Only decisions change: who goes, to which side of him and when he goes to ground; the
- * tackle itself is the same as ever. A circle wider than `room` is not noticed: whoever runs that far counts as getting somewhere.
+ * A man who gets nowhere with the ball: he stands on it, only shields it or runs round in circles. After a while the defending side does not
+ * wait for him any longer and sends two men. Only decisions change: who goes, to which side of him and when he goes to ground; the tackle
+ * itself is the same as ever. Two things tell: he has not left the place where he got the ball, or, however far he runs, he has not come
+ * nearer to the goal than ever before for a good while longer. Whoever takes the ball straight forward, if only at a jog, or passes it on is
+ * not meant. Whoever dropped back first is, until he has made up for it: from outside that looks like half a circle.
  */
 
-/** Remembers where and when he got the ball; called once per tick. Whoever gets away from there starts again, a keeper holding the ball is left alone. */
+/** Remembers where and when he got the ball and how near he has brought it to the goal; called once per tick. A keeper holding the ball is left alone. */
 export function noteSettled(m: ArcadeMatch): void {
   const owner = m.owner();
   if (!owner) return;
@@ -21,25 +23,36 @@ export function noteSettled(m: ArcadeMatch): void {
     if (settled) m.football.settled = null;
     return;
   }
-  if (settled?.id !== owner.player.id || len2(owner.x - settled.x, owner.y - settled.y) >= T.settled.room * FIELD_LENGTH / 105) {
-    m.football.settled = { id: owner.player.id, x: owner.x, y: owner.y, sinceTick: m.tick };
+  const goal = len2((m.attackDirection(owner.side) > 0 ? FIELD_LENGTH : 0) - owner.x, FIELD_WIDTH / 2 - owner.y), scale = FIELD_LENGTH / 105;
+  if (settled?.id !== owner.player.id) {
+    m.football.settled = { id: owner.player.id, x: owner.x, y: owner.y, sinceTick: m.tick, gotTick: m.tick, goal, goalTick: m.tick };
     return;
   }
-  const over = m.tick - settled.sinceTick - T.settled.patience[m.aiLevel(m.opposite(owner.side))];
-  if (over < 0 || over % T.settled.rethinkTicks !== 0) return;
-  const turn = over / T.settled.rethinkTicks;
+  if (len2(owner.x - settled.x, owner.y - settled.y) >= T.settled.room * scale) Object.assign(settled, { x: owner.x, y: owner.y, sinceTick: m.tick });
+  const gained = (settled.goal ?? Infinity) - goal;
+  if (gained > T.settled.nearer * scale) {
+    // Going straight for the goal he does not stay in one place either, even if he only jogs. Whoever weaves about hardly gets on.
+    if (gained * 60 / (m.tick - settled.goalTick!) >= T.settled.forward) Object.assign(settled, { x: owner.x, y: owner.y, sinceTick: m.tick });
+    Object.assign(settled, { goal, goalTick: m.tick });
+  }
+  const level = m.aiLevel(m.opposite(owner.side));
+  const over = Math.max(m.tick - settled.sinceTick - T.settled.patience[level], m.tick - settled.goalTick! - T.settled.roaming[level]);
+  if (over < 0) { delete settled.sent; return; }
+  if (settled.sent && over % T.settled.rethinkTicks !== 0) return;
+  const turn = Math.floor(over / T.settled.rethinkTicks);
   settled.sent = pickPair(m, owner, turn, settled.sent?.[0]);
-  if (turn >= T.settled.slideAfter) slideAtEdge(m, owner, settled.sent, turn >= T.settled.slideAfter + 2);
+  if (turn >= T.settled.slideAfter) slideAtEdge(m, owner, settled.sent, turn >= T.settled.slideAfter + 2, turn >= T.settled.slideAfter * 2);
 }
 
 /**
  * With a line at his side he is hard to get at, and in the corner his body covers the ball from everybody. In the end one of the two goes to
  * ground: at a line the first one, who is beside the ball, in the corner, or when that did not help either, the second one, who has to go through
- * him. That is mostly a foul, so in their own penalty area it is always the one nearer to the ball.
+ * him. That is mostly a foul, so in their own penalty area it is always the one nearer to the ball. Much later it comes to that in the open as
+ * well: now and then somebody else is in the way, he turns away from both of them again and again, or runs just too fast to be overtaken.
  */
-function slideAtEdge(m: ArcadeMatch, carrier: ArcadeActor, sent: readonly string[], anyhow: boolean): void {
+function slideAtEdge(m: ArcadeMatch, carrier: ArcadeActor, sent: readonly string[], anyhow: boolean, late: boolean): void {
   const edgeX = edgeAt(carrier.x, FIELD_LENGTH), edgeY = edgeAt(carrier.y, FIELD_WIDTH);
-  if (!edgeX && !edgeY) return;
+  if (!edgeX && !edgeY && !late) return;
   const [first, second] = sent.map((id) => m.actors.find((other) => other.player.id === id)!);
   const through = first && second && (m.inOwnPenaltyArea(first) ? distance(second, m.ball) < distance(first, m.ball) : anyhow || (edgeX && edgeY));
   const actor = through ? second : first;
@@ -98,6 +111,16 @@ export function closeDown(m: ArcadeMatch, actor: ArcadeActor, carrier: ArcadeAct
   const leanX = first.x * 0.5 + (turns ? 0 : toBall.x), leanY = first.y * 0.5 + (turns ? 0 : toBall.y);
   const atOne = turns && roomAt(one) !== roomAt(two) ? roomAt(one) : (one.x - two.x) * leanX + (one.y - two.y) * leanY >= 0;
   return round(carrier, own, atOne === leads ? one : two, leads ? wait : T.settled.stand, { x: -edgeX, y: -edgeY });
+}
+
+/**
+ * He runs, but only in circles: beside him or at his heels nobody gets a foot to the ball. The first one overtakes him, on whichever side he is,
+ * and is then before the ball; the other one stays at his back. Returns the pace that takes him there.
+ */
+export function overtake(m: ArcadeMatch, actor: ArcadeActor, carrier: ArcadeActor): { vx: number; vy: number } | null {
+  if (actor.player.id !== m.football.settled!.sent![0] || distance(actor, carrier) > T.settled.roundFrom) return null;
+  const pace = len2(carrier.vx, carrier.vy) || 1, spot = round(carrier, direction(carrier, actor), { x: carrier.vx / pace, y: carrier.vy / pace }, T.settled.ahead);
+  return { vx: carrier.vx + (spot.x - actor.x) * T.settled.close, vy: carrier.vy + (spot.y - actor.y) * T.settled.close };
 }
 
 /** Which edge of the pitch he stands at, so near that nobody fits in between: -1, 1, or 0 in the open. */

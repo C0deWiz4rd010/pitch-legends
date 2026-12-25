@@ -1,6 +1,6 @@
 # Pitch Legends 4.0: Restplan und Übergabe
 
-Stand: 25.12.2026, nach dem ersten Teil von T.
+Stand: 25.12.2026, nach dem zweiten Teil von T.
 
 - Ursprünglicher Plan mit allen Unterpunkten: [PITCH_LEGENDS_4_0_PLAN.md](PITCH_LEGENDS_4_0_PLAN.md)
 - Was gebaut und gemessen wurde: [IMPLEMENTATION_4_0_LOG.md](IMPLEMENTATION_4_0_LOG.md)
@@ -14,7 +14,7 @@ Stand: 25.12.2026, nach dem ersten Teil von T.
 | 2 Gameplay-Kern | C, D, E, F, G, H | |
 | 3 Charaktermodelle | I, J, K, L, M, N, O, P | Vierte Stufe (Entscheidung in V), weibliche Körperbasis |
 | 4 Animation | Q, R, S | |
-| 5 Spieltiefe | T, erster Teil: Messwerkzeuge, stehender Ballführer, Passempfänger | Rest von T, U |
+| 5 Spieltiefe | T, erste zwei Teile: Messwerkzeuge, stehender und kreisender Ballführer, Passempfänger, Schwierigkeit | Rest von T, U |
 | 6 Grafik | Bank, Trainer und Ersatzspieler aus W3 | V, Rest von W |
 | 7 UI und UX | Hauptmenü, Karriere-Seiten, Y | Rest von X |
 | 8 Abschluss | | Z |
@@ -31,14 +31,13 @@ Oberflächen, Hautlicht, Tape, Tattoos, Narben und das Umschalten nach echten Ge
 
 ## T. KI mit erkennbarem Stil
 
-Vorher lesen: `core/football/tactical-intent.ts`, `core/football/ai/`. Der erste Teil ist erledigt, seine Tabellen im Umsetzungslog sind die Vergleichsbasis.
+Vorher lesen: `core/football/tactical-intent.ts`, `core/football/ai/`. Die ersten beiden Teile sind erledigt, ihre Tabellen im Umsetzungslog sind die Vergleichsbasis.
 
 1. Teams mit Identität: Ballbesitz, Konter, Pressing, Flügelspiel, tiefer Block, jeweils mit typischen Laufwegen.
 2. Starspieler spielen nach ihren Stärken; ein Dribbler sucht das Eins-gegen-eins.
 3. Die KI reagiert auf wiederholte Angriffe über dieselbe Seite.
-4. Schwierigkeit nur über Entscheidungen, nie über bessere Werte.
-5. Aus früheren Schritten: Leichte Spiele haben mit 3,44 Toren zu viele, Kleinfeldspiele mit 2,33 zu wenige, ein großer Klassenunterschied bringt 3,94. Auf leicht erzielt der Solist
-   9 Tore, und ein enger Kreis hält den Ball im Mittel 9 s. Ein weiter Kreis hält ihn auf jeder Stufe bis zu Minuten.
+4. Schwierigkeit nur über Entscheidungen, nie über bessere Werte: erledigt.
+5. Aus früheren Schritten: Kleinfeldspiele haben mit 2,47 Toren wenige, ein großer Klassenunterschied bringt 3,94. Leichte Spiele (2,97) und Kreise mit dem Ball sind erledigt.
 6. Aus H: Gewaltschüsse eines ganz freien Schützen aus 18 bis 20 m treffen nur zu 1 bis 4 %, weil der Torwart beim Ausholen fast 6 m herauskommt.
    Beim Elfmeter trifft die Mitte (72 %) öfter als die Ecke (60 %); Torhüter müssten öfter stehen bleiben.
    Schüsse aufs Tor (8,7) und Paraden (5,7) liegen unter dem Stand vor H (9,7 und 7,1).

@@ -143,7 +143,7 @@
         </div>
         <div class="odds-bar" aria-hidden="true"><i [style.width.%]="prediction().home"></i><i [style.width.%]="prediction().draw"></i><i [style.width.%]="prediction().away"></i></div>
         <div class="odds-labels"><span>{{ prediction().home }}% {{ i18n.pick('H', 'H') }}</span><span>{{ prediction().draw }}% X</span><span>{{ prediction().away }}% {{ i18n.pick('A', 'A') }}</span></div>
-        <small>{{ i18n.pick('Die Schwierigkeit verändert nur die gegnerische KI, niemals Attribute oder Ballphysik.', 'Difficulty only changes the opponent AI, never attributes or ball physics.') }}</small>
+        <small>{{ i18n.pick('Die Schwierigkeit bestimmt nur, was der Gegner sieht und wie schnell und klug er sich entscheidet. Attribute, Passgenauigkeit und Ballphysik bleiben immer gleich.', 'Difficulty only sets what the opponent sees and how quickly and cleverly it decides. Attributes, passing accuracy and ball physics always stay the same.') }}</small>
       </article>
     </section>
 

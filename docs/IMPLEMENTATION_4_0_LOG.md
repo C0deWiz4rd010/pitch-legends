@@ -616,3 +616,93 @@ Solist nach der Änderung, gleiche Zellen und Seeds:
     Fliegen auf dem Kleinfeld alle Feldspieler einer Seite vom Platz, kann ihr niemand mehr den Ball nehmen; deshalb gilt dort keine Grenze für den längsten Ballbesitz.
   - Abschirmen bringt mehr Zeit als Stehen (3,7 gegen 2,3 s), aber keine Freistöße am laufenden Band mehr; dadurch erzielt so ein Solist 0,3 statt 2,4 Tore.
   - Nicht geprüft: wie es sich von Hand anfühlt, echtes Handy, echtes Gamepad.
+
+## T (zweiter Teil). Schwierigkeit nur über Entscheidungen, faires „leicht“, Kreisläufer
+
+- **Eine Streuung für alle**: Pässe der KI streuen auf jeder Stufe gleich (Faktor 0,30; vorher 0,54 / 0,30 / 0,24), ebenso der gezielte Punkt beim Schuss (0,20; vorher 0,34 / 0,20 /
+  0,12). Gleicher Pass, gleicher Seed, gleiche Stelle: Das prüft jetzt `difficulty-decisions.spec.ts`.
+- **„Leicht“ sieht weniger** (`T.ai.sight`): Der Ballführer sieht Mitspieler hinter sich erst nach bis zu 0,5 s, spielt auch durch einen zugestellten Passweg und nimmt den nur zu 80 %
+  ernst, und er überschätzt Bälle nach vorn um ein Fünftel. Sieht er unter Druck niemanden, spielt er auf gut Glück nach vorn. In 35 % der Schüsse wählt er die falsche Ecke.
+- **„Leicht“ verteidigt mit Ordnung**: Der Block (zusammenrücken, Länge, Abstand der Mittelfeldreihe) gilt auf jeder Stufe. Herausrücken, Passwege zustellen, Gegenpressing und
+  Stellen fehlen weiter. Wer presst, läuft einem davonziehenden Mann jetzt nach wie auf den anderen Stufen, zielt aber nur alle 6 Ticks neu; der Torwart findet seinen Platz alle
+  12 Ticks. Dafür schießt „leicht“ etwas früher (Schwelle 0,13 statt 0,16).
+- **Wer nirgends hinkommt** (`ai/settled.ts`): Zusätzlich zur 12-m-Regel zählt, wie lange der Ballführer dem Tor nicht mehr um 3 m näher gekommen ist als je zuvor in diesem
+  Ballbesitz: nach 3,3 s (schwer), 4 s (normal) oder 7 s (leicht) kommen die zwei Mann, egal wie groß der Kreis ist. Ein Pass setzt beide Uhren zurück, ebenso wer mit mindestens
+  3,75 m/s aufs Tor zuläuft; dafür reicht gerader Trab. Im Lauf hingen die zwei nur an den Fersen; jetzt überholt ihn der erste und steht vor dem Ball, und beide gehen dort bei der
+  ersten Gelegenheit hinein. Hat er den Ball nach neun weiteren Sekunden immer noch, grätscht auch im freien Feld einer, ob er steht oder läuft.
+- **Ein weggespitzelter Ball ist weg** (`actions/tackle.ts`): Bisher hatte der Ballführer einen weggespitzelten oder geblockten Ball fast immer noch im selben Tick wieder am Fuß,
+  und der Zweikampf zählte trotzdem als gewonnen (8 Spiele im Trab-Kreis auf normal: 451 weggespitzelte Bälle blieben bei ihm, 6 nicht). Jetzt kommt er 8 Ticks lang nicht an ihn heran, und
+  wenn seine Beine im Weg sind, springt der Ball seitlich weg statt durch ihn hindurch. Gewonnen zählt ein Zweikampf erst, wenn ein anderer den Ball hat. Das gilt für alle, KI wie
+  Spieler, auf jeder Stufe; Reichweite, Zeitpunkt und Qualität des Zweikampfs sind unverändert.
+- **Text** in der Spielvorbereitung (deutsch und englisch) sagt jetzt, was die Stufe ändert: was der Gegner sieht und wie schnell und klug er entscheidet, nicht Attribute, Passgenauigkeit
+  oder Ballphysik. Das Handbuch und die übrigen Menüs nennen nur die Namen der Stufen.
+
+**Ursache der vielen Tore auf „leicht“** (300 Spiele, Stand nach dem ersten Teil): 2,56 der 3,44 Tore schießt die Seite auf „normal“, 0,88 die leichte. Der Block allein half nicht.
+An einem Zwischenstand einzeln auf „normal“ gestellt (je 160 Spiele, Ausgangspunkt 2,65 Gegentore) wirkten am stärksten der Entscheidungstakt (2,12), das Bild beim Passen (2,26), der gesetzte Torwart (2,29)
+und das Nachzielen beim Pressen (2,34). Beim Solisten `run` war es das Nachlaufen: 8,9 gegen 5,3 Tore.
+
+| Gemessene Seite / Gegner auf „normal“, je 300 Spiele | leicht vorher | leicht nachher | schwer vorher | schwer nachher |
+|---|---|---|---|---|
+| Tore je Spiel | 3,44 | 2,97 | 2,90 | 2,85 |
+| Tore je Seite | 0,88 / 2,56 | 0,74 / 2,23 | 1,57 / 1,33 | 1,63 / 1,22 |
+| Punkte | 0,42 / 2,40 | 0,52 / 2,31 | 1,53 / 1,18 | 1,69 / 1,08 |
+| Schüsse | 5,1 / 14,2 | 5,5 / 14,1 | 12,0 / 9,7 | 11,6 / 9,9 |
+| Passquote (%) | 63,8 / 68,5 | 66,8 / 69,0 | 70,0 / 67,9 | 70,9 / 68,5 |
+
+| Normal | vorher | nachher |
+|---|---|---|
+| 500 KI-Spiele: Tore / Passquote / Fouls | 2,90 / 68,5 % / 0,65 | 2,85 / 68,6 % / 0,59 |
+| Aufs Tor / Paraden / gewonnene Zweikämpfe | 8,61 / 5,70 / 2,57 | 8,56 / 5,70 / 1,70 |
+| Unentschieden / Heimsiege | 27,0 / 44,6 % | 28,2 / 46,0 % |
+| Kleinfeld, 600 Spiele: Tore | 2,33 | 2,47 |
+
+Die gewonnenen Zweikämpfe sinken, weil ein Ball, den der Ballführer gleich wiederhat, nicht mehr zählt.
+
+Solist nach der Änderung, je Zelle 12 Spiele, gleiche Seeds wie oben: Tore · Ballbesitz im Mittel / längster (s) / Anteil über 12 s (%). `jog` und `jogTight` sind neu: weite und engere Kreise im Trab, ohne Sprint.
+
+| Spielweise | normal | schwer | leicht | Kleinfeld |
+|---|---|---|---|---|
+| `run` | 2,1 · 2,6 / 14 / 0,5 | 0,8 · 2,7 / 16 / 1,3 | 5,3 · 2,9 / 16 / 1,0 | 4,1 · 0,8 / 6 / 0,0 |
+| `far` | 1,8 · 2,6 / 16 / 0,5 | 1,1 · 2,6 / 13 / 0,5 | 4,5 · 2,7 / 16 / 0,5 | 4,3 · 0,8 / 6 / 0,0 |
+| `patient` | 2,6 · 0,3 / 2 / 0,0 | 2,1 · 0,3 / 2 / 0,0 | 5,3 · 0,3 / 3 / 0,0 | 3,3 · 0,3 / 2 / 0,0 |
+| `circle` | 0,0 · 2,6 / 15 / 0,3 | 0,0 · 2,6 / 11 / 0,0 | 0,3 · 3,6 / 24 / 1,3 | 0,5 · 1,6 / 14 / 0,4 |
+| `wide` | 0,0 · 3,0 / 12 / 0,0 | 0,0 · 2,6 / 13 / 0,2 | 0,0 · 4,3 / 18 / 5,9 | 0,2 · 1,3 / 15 / 0,1 |
+| `jog` | 0,2 · 3,1 / 14 / 1,3 | 0,0 · 3,0 / 11 / 0,0 | 0,3 · 5,6 / 23 / 15,2 | 0,3 · 1,6 / 15 / 0,1 |
+| `jogTight` | 0,0 · 3,0 / 13 / 0,3 | 0,1 · 2,8 / 10 / 0,0 | 0,6 · 5,3 / 19 / 8,0 | 0,9 · 1,8 / 11 / 0,0 |
+| `zigzag` | 0,3 · 2,2 / 11 / 0,0 | 0,2 · 2,0 / 11 / 0,0 | 1,3 · 4,0 / 42 / 5,9 | 0,9 · 1,0 / 10 / 0,0 |
+| `stand` | 0,0 · 2,0 / 10 / 0,0 | 0,0 · 1,9 / 8 / 0,0 | 0,0 · 2,4 / 13 / 0,2 | 0,0 · 1,6 / 9 / 0,0 |
+| `shield` | 0,1 · 3,5 / 11 / 0,0 | 0,2 · 3,0 / 12 / 0,1 | 1,3 · 5,5 / 15 / 2,7 | 0,8 · 2,9 / 11 / 0,0 |
+| `line` | 0,0 · 1,9 / 7 / 0,0 | 0,0 · 1,8 / 8 / 0,0 | 0,0 · 3,1 / 12 / 0,0 | 0,3 · 1,5 / 9 / 0,0 |
+| `lineShield` | 0,0 · 2,8 / 13 / 0,2 | 0,0 · 2,5 / 10 / 0,0 | 0,1 · 4,3 / 12 / 0,0 | 0,3 · 2,5 / 8 / 0,0 |
+| `corner` | 0,0 · 2,7 / 7 / 0,0 | 0,0 · 2,5 / 7 / 0,0 | 0,1 · 3,9 / 12 / 0,0 | 0,0 · 2,4 / 8 / 0,0 |
+| `ownCorner` | 0,0 · 2,9 / 7 / 0,0 | 0,0 · 2,8 / 9 / 0,0 | 0,0 · 4,6 / 13 / 0,5 | 0,0 · 2,9 / 9 / 0,0 |
+
+Die Kreise in der größeren Stichprobe (40 Spiele je Zelle), Mittel / längster (s) / Anteil über 12 s (%); `run` erzielt dort auf leicht 4,8 Tore:
+
+| | normal | schwer | leicht | Kleinfeld |
+|---|---|---|---|---|
+| `circle` | 2,7 / 15 / 0,1 | 2,6 / 11 / 0,0 | 3,6 / 24 / 1,1 | 1,5 / 20 / 0,2 |
+| `wide` | 3,0 / 15 / 0,2 | 2,7 / 14 / 0,1 | 4,1 / 20 / 3,7 | 1,3 / 15 / 0,0 |
+| `jog` | 3,2 / 17 / 1,1 | 2,9 / 14 / 0,1 | 5,9 / 27 / 15,5 | 1,6 / 15 / 0,2 |
+| `jogTight` | 3,0 / 14 / 0,1 | 2,7 / 13 / 0,0 | 5,1 / 19 / 6,4 | 1,8 / 14 / 0,1 |
+
+Zweite Stichprobe mit anderen Seeds (40 Spiele je Zelle, normal / schwer), Anteil über 12 s: `wide` 0,3 / 0,2 %, `jog` 0,9 / 0,3 %, ein sehr weiter Kreis im Sprint (`tick / 100`) 0,7 / 0,8 %,
+im Trab (`tick / 120`) 2,6 / 0,7 %. Zählt man die Zeit weiter, bis wirklich ein anderer den Ball hat, sind es bei `wide` 0,6 / 0,5 %, bei `jog` 1,4 / 0,5 % und bei `tick / 120` 3,8 / 1,1 %.
+
+- **`solo-check`** prüft jetzt auch die Kreise, im Sprint und im Trab (höchstens 2 % über 12 s bei 12 Spielen, Ziel ist 1 %), und „leicht“ (im Mittel 8 s, höchstens 6 Tore), beides
+  ohne weitere Angaben. Alle Zellen bestehen.
+- **Referenz-Hashes**: alle 15 erneuert, und alle 15 Spiele verlaufen anders als vorher: `auto-easy` und `auto-hard` fast von Anfang an, wegen der Streuung und der Entscheidungen, die
+  übrigen ab dem ersten weggespitzelten oder geblockten Ball oder der ersten Stelle, an der die neue Regel greift (Tick 1917 bis 18026). 29 Spielstände von vorher, alle mitten in
+  einem Kreis gespeichert (13 von `develop`, 16 vom Zwischenstand dieses Teils), laden und spielen zweimal gleich zu Ende.
+- **Rechenzeit** (am Zwischenstand vor der Änderung am Zweikampf gemessen): in fünf Vergleichen, alte und neue Engine gleichzeitig, brauchte die neue 2 bis 7 % mehr
+  Prozessorzeit je Tick (25,7 gegen 26,4 bis 40,6 gegen 41,6 µs). Der Rechner war belastet; die Grenze von 600 ms je Spiel im `balance-check` wurde damals verfehlt (1633 ms), im
+  letzten Lauf mit 438 ms eingehalten.
+- **Offen**:
+  - Der weite Kreis im Trab verfehlt auf normal das Ziel von 1 % knapp (`jog` 0,9 bis 1,1 %), ein noch weiterer deutlicher (2,6 %). Einzelne Kreise dauern auf normal und schwer bis 31 s.
+  - Auf leicht hält ein Kreis im Trab in 15 % der Fälle länger als 12 s, im Mittel aber unter 6 s.
+  - Wer erst zurückgeht und dann angreift, bekommt auf normal und schwer Besuch von zwei Mann, bis er dem Tor näher ist als je zuvor in diesem Ballbesitz (gestellt: 0,7 bis 2,9 s lang, auch im
+    Sprint nach vorn). Von einem halben Kreis ist das nicht zu unterscheiden. Dasselbe gilt für langsames Dribbeln unter 3,75 m/s.
+  - Auf leicht hält `zigzag` noch in 6 bis 7 % der Fälle länger als 12 s; er kommt dabei dem Tor näher.
+  - „Schwer“ und „normal“ wählen beide immer die offenere Ecke. Der Unterschied liegt im Takt, in der Schussschwelle, den Finten und der Bereitschaft zum Zweikampf.
+  - Die Spielernoten und Statistiken in der Karriere sehen jetzt weniger gewonnene Zweikämpfe je Spiel (1,7 statt 2,6 für beide Seiten zusammen); Ziele oder Belohnungen wurden daran nicht angepasst.
+  - Nicht geprüft: wie sich „leicht“ von Hand für Anfänger anfühlt, und der längere Hinweistext in der Spielvorbereitung wurde nicht im Browser angesehen.

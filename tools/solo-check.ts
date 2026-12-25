@@ -11,8 +11,9 @@ import { Tactics } from '../src/app/models/tactics.model';
  * running alone at a full sprint and shooting with full power has to stay a gamble, and patient play has to be worth something.
  * Nor may anybody keep the ball by simply running round, standing still or only shielding it: the styles with `keep` never go for goal, and what
  * counts is how long they hold it, on average and at the longest. Those with `place` first take it to the touchline or into a corner, where he is
- * hardest to get at, and are timed from there on. `wide` runs in a circle too big for the opponents to take it for standing still: only its average has a limit.
- * node tmp/solo-check.mjs [matches per cell] [normal,hard,small,easy] [run,far,patient,circle,wide,zigzag,stand,shield,line,lineShield,corner,ownCorner]
+ * hardest to get at, and are timed from there on. `circle` and `wide` run round in circles, the second one in one that leads right across a side's half;
+ * `jog` and `jogTight` do the same without sprinting.
+ * node tmp/solo-check.mjs [matches per cell] [normal,hard,small,easy] [run,far,patient,circle,wide,jog,jogTight,zigzag,stand,shield,line,lineShield,corner,ownCorner]
  * A cell can name the pressing of the opponents: normal:low, hard:gegenpress. Without a list of styles it only plays the two that stand.
  */
 interface Style { shootAt: number; hold: number; sprint: boolean; passEvery?: number; keep?: (tick: number) => [x: number, y: number]; shield?: boolean;
@@ -24,6 +25,8 @@ const STYLES: Record<string, Style> = {
   patient: { shootAt: 15, hold: 20, sprint: false, passEvery: 45 },
   circle: { shootAt: 0, hold: 0, sprint: true, keep: (tick) => [Math.cos(tick / 45), Math.sin(tick / 45)] },
   wide: { shootAt: 0, hold: 0, sprint: true, keep: (tick) => [Math.cos(tick / 70), Math.sin(tick / 70)] },
+  jog: { shootAt: 0, hold: 0, sprint: false, keep: (tick) => [Math.cos(tick / 90), Math.sin(tick / 90)] },
+  jogTight: { shootAt: 0, hold: 0, sprint: false, keep: (tick) => [Math.cos(tick / 60), Math.sin(tick / 60)] },
   zigzag: { shootAt: 0, hold: 0, sprint: true, keep: (tick) => [0.5, tick % 80 < 40 ? 1 : -1] },
   stand: { shootAt: 0, hold: 0, sprint: false, keep: () => [0, 0] },
   shield: { shootAt: 0, hold: 0, sprint: false, keep: () => [0, 0], shield: true },
@@ -32,13 +35,15 @@ const STYLES: Record<string, Style> = {
   corner: { shootAt: 0, hold: 0, sprint: false, keep: () => [0, 0], shield: true, place: (_, y, length, width) => [length - 1.5, y > width / 2 ? width - 1.5 : 1.5] },
   ownCorner: { shootAt: 0, hold: 0, sprint: false, keep: () => [0, 0], shield: true, place: (_, y, __, width) => [1.5, y > width / 2 ? width - 1.5 : 1.5] },
 };
-const STANDING = ['stand', 'shield', 'line', 'lineShield', 'corner', 'ownCorner'], ANYWHERE = STANDING.slice(0, 2);
-/** Most goals a match the running styles may average before the check fails. */
-const LIMIT = 5;
+const CIRCLING = ['circle', 'wide', 'jog', 'jogTight'], STANDING = ['stand', 'shield', 'line', 'lineShield', 'corner', 'ownCorner'], ANYWHERE = STANDING.slice(0, 2);
+/** Most goals a match the running styles may average before the check fails: a beginner may win clearly, but not by running alone every time. */
+const LIMIT = 5, EASY_LIMIT = 6;
 /** Longest average spell on the ball (s) of a man who only wants to keep it. */
 const KEEP_LIMIT = 8;
 /** A man who only stands there with the ball is to lose it within this time (s): all but this share of the spells (%), and on the full pitch none beyond the last limit (s). */
 const STAND_LIMIT = 12, LATE_LIMIT = 1, LONGEST_LIMIT = 30;
+/** The same share for those who run round in circles. The aim is 1 % as well; a dozen matches are too few to tell 1 from 2. */
+const CIRCLE_LATE_LIMIT = 2;
 
 interface Result { scored: number; conceded: number; shots: number; onTarget: number; xG: number; runs: number; fouls: number; tackles: number; held: number; longest: number; late: number }
 
@@ -107,7 +112,7 @@ function play(style: string, cell: string, index: number): Result {
 
 if (!isMainThread) parentPort!.on('message', (job: [string, string, number]) => parentPort!.postMessage(play(...job)));
 else {
-  const count = Math.max(2, Number(process.argv[2]) || 12), cells = (process.argv[3] ?? 'normal,hard,small,normal:low,normal:high').split(',');
+  const count = Math.max(2, Number(process.argv[2]) || 12), cells = (process.argv[3] ?? 'normal,hard,small,easy,normal:low,normal:high').split(',');
   const stylesOf = (cell: string) => process.argv[4]?.split(',') ?? (cell.includes(':') ? ANYWHERE : Object.keys(STYLES));
   const jobs = cells.flatMap((cell) => stylesOf(cell).flatMap((style) => Array.from({ length: count }, (_, index): [string, string, number] => [style, cell, index])));
   const results = new Map<string, Result[]>();
@@ -127,12 +132,12 @@ else {
   for (const cell of cells) for (const style of stylesOf(cell)) {
     const rows = results.get(`${cell} ${style}`)!, mean = (key: keyof Result) => rows.reduce((sum, row) => sum + row[key], 0) / rows.length;
     const spread = Math.sqrt(rows.reduce((sum, row) => sum + (row.scored - mean('scored')) ** 2, 0) / (rows.length - 1) / rows.length);
-    const tooGood = STYLES[style].sprint && mean('scored') - spread > LIMIT;
+    const tooGood = STYLES[style].sprint && mean('scored') - spread > (/^easy/.test(cell) ? EASY_LIMIT : LIMIT);
     const spell = mean('held') / Math.max(1, mean('runs')), longest = Math.max(...rows.map((row) => row.longest)), late = mean('late') / Math.max(1, mean('runs')) * 100;
-    // An easy opponent may leave a beginner in peace for a while. In the cage a side can have everybody but the keeper sent off, and then nobody
+    // An easy opponent may leave a beginner in peace for a while: there only the average counts. In the cage a side can have everybody but the keeper sent off, and then nobody
     // is left to take the ball: there a single long spell says nothing.
-    const tooLong = !/^easy/.test(cell) && !!STYLES[style].keep
-      && (spell > KEEP_LIMIT || (STANDING.includes(style) && (late > LATE_LIMIT || (!/^small/.test(cell) && longest > LONGEST_LIMIT))));
+    const tooLong = !!STYLES[style].keep && (spell > KEEP_LIMIT || (!/^easy/.test(cell) && ((CIRCLING.includes(style) && late > CIRCLE_LATE_LIMIT)
+      || (STANDING.includes(style) && (late > LATE_LIMIT || (!/^small/.test(cell) && longest > LONGEST_LIMIT))))));
     failed ||= tooGood || tooLong;
     console.log(`${cell.padEnd(18)}${style.padEnd(11)}goals ${mean('scored').toFixed(2)}±${spread.toFixed(2)} : ${mean('conceded').toFixed(2)}  shots ${mean('shots').toFixed(1)}  on target ${mean('onTarget').toFixed(1)}`
       + `  xG ${mean('xG').toFixed(2)}  on the ball ${mean('runs').toFixed(1)}  tackled ${mean('tackles').toFixed(2)}  fouled ${mean('fouls').toFixed(2)}  spell ${spell.toFixed(2)} s, longest ${longest.toFixed(1)} s, ${late.toFixed(1)} % over ${STAND_LIMIT} s${tooGood ? '  TOO GOOD' : tooLong ? '  TOO LONG' : ''}`);
