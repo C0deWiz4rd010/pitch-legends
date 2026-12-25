@@ -9,21 +9,21 @@ import { smallSidedTeam } from './core/football/small-sided';
  * A deliberate gameplay change updates the table below in the same commit (the failure prints the new values).
  */
 const GOLDEN: Record<string, string> = {
-  'auto-101': 'bba7ab8c',
-  'auto-202': 'f0152404',
-  'auto-303': '80d400d4',
-  'auto-404': 'a106cfc5',
-  'auto-505': '15c7ccce',
-  'auto-606': '41488f19',
-  'auto-easy': '5ac47131',
-  'auto-hard': 'b1e25ca4',
-  'auto-no-effects': '8c092264',
-  'auto-rain': 'd2e6be8c',
-  'auto-small': 'fba0c4f8',
-  'auto-snow': 'f0ef2200',
-  'play-assisted': '8b3d3652',
-  'play-balanced': '18d448a0',
-  'play-manual': 'bc0c5580',
+  'auto-101': '19f0103b',
+  'auto-202': 'd75d164e',
+  'auto-303': '3acc5b41',
+  'auto-404': 'b0d38a42',
+  'auto-505': '8c2c2bec',
+  'auto-606': '782f4951',
+  'auto-easy': '980f6642',
+  'auto-hard': 'c33959ed',
+  'auto-no-effects': 'e09b25b8',
+  'auto-rain': '952f0348',
+  'auto-small': '1c339f81',
+  'auto-snow': '34ef04b7',
+  'play-assisted': '14cde6bf',
+  'play-balanced': '5d316781',
+  'play-manual': 'be9d62e1',
 };
 
 type Case = { name: string; config: Partial<MatchConfig>; scripted?: boolean; smallSided?: boolean; ticks?: number };

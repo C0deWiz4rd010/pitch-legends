@@ -54,6 +54,13 @@ describe('Lower thirds', () => {
     expect(lowerThirdFor(event({ type: 'commentary', messageKey: 'match.kickoff' }), context())).toBeNull();
   });
 
+  it('tells in one line that the opponent has seen which flank the attacks come down', () => {
+    const seen = (flank: string) => event({ type: 'commentary', side: 'away', playerId: null, messageKey: `match.flankSeen.${flank}`, params: { team: 'HAR' } });
+    // The event is that of the player's side, the colour that of the opponent.
+    expect(lowerThirdFor(seen('right'), context())).toEqual({ kind: 'notice', side: 'home', kicker: "Gegner stellt um · 34'", title: 'Rechts wird es eng', detail: 'HAR hat dein Muster erkannt' });
+    expect(lowerThirdFor(seen('left'), context([], 'en'))).toMatchObject({ kicker: "Opponent adapts · 34'", title: 'Left flank closing', detail: 'HAR have read your pattern' });
+  });
+
   it('shows nothing for the rest of the match events', () => {
     for (const type of ['kickoff', 'shot', 'save', 'foul', 'chance'] as const) expect(lowerThirdFor(event({ type }), context())).toBeNull();
   });

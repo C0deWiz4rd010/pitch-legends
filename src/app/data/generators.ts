@@ -21,6 +21,7 @@ import { Rng, uid, clamp } from '../core/util';
 import { computeOverall, groupForPosition, marketValueFor, weeklySalaryFor } from '../core/ratings';
 import { xpToNextForLevel } from '../core/progression';
 import { createFormation } from './formations';
+import { PHILOSOPHY_TACTICS } from './philosophies';
 import { ClubIdentity } from './names';
 import { TRAITS } from './traits';
 import { ARCHETYPES_BY_GROUP } from './talents';
@@ -375,6 +376,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   teams.push(generateTeam(rng, playerIdentity, startTier === 2 ? 58 : 66, true, opts.visuals, {
     id: teamIds[0], cityId: worldBlueprint.world.cities[0].id, managerId: ownManager.id, worldSeed: seed,
   }));
+  applyManagerPhilosophy(teams[0], ownManager.tacticalPhilosophy);
   worldBlueprint.clubIdentities.slice(1).forEach((identity, i) => {
     const strength = clamp(Math.round(58 + rng.gaussian(8, 9) + (i % 4) * 2), 50, 84);
     const manager = aiManagers[i];
@@ -509,8 +511,5 @@ export function generateManager(seed: number, index: number, clubId: string, exp
 }
 
 export function applyManagerPhilosophy(team: Team, philosophy: TacticalPhilosophy): void {
-  if (philosophy === 'possession') Object.assign(team.tactics, { mentality: 'balanced', pressing: 'medium', tempo: 'slow', buildUp: 'play-out-of-defence', passing: 'short', counterAttack: false });
-  if (philosophy === 'gegenpress') Object.assign(team.tactics, { mentality: 'attacking', pressing: 'gegenpress', tempo: 'fast', defensiveLine: 'high', counterAttack: true });
-  if (philosophy === 'counter') Object.assign(team.tactics, { mentality: 'defensive', pressing: 'medium', tempo: 'fast', defensiveLine: 'deep', buildUp: 'long-ball', passing: 'direct', counterAttack: true });
-  if (philosophy === 'low-block') Object.assign(team.tactics, { mentality: 'ultra-defensive', pressing: 'low', tempo: 'slow', defensiveLine: 'deep', width: 'narrow', counterAttack: false });
+  Object.assign(team.tactics, PHILOSOPHY_TACTICS[philosophy]);
 }

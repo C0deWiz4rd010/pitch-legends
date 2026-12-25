@@ -5,8 +5,10 @@ import type { PlayerActionState } from '../../models/match.model';
 import { clamp } from '../util';
 import { FIELD_LENGTH, FIELD_WIDTH, PITCH, len2 } from './match-types';
 import { coverSpot } from './pitch-analysis';
-import { MATCH_TUNING } from './tuning';
+import { MATCH_TUNING as T } from './tuning';
 import { standsStill } from './ai/settled';
+import { strengthsOf } from './ai/strengths';
+import { styleOf } from './ai/style';
 
 export interface TacticalIntent { x: number; y: number; action: PlayerActionState; }
 
@@ -21,6 +23,10 @@ export interface ShapeContext {
   shortHanded: boolean;
   /** The man on the ball has been getting nowhere for so long that this side sends these two to get it (see `ai/settled.ts`). */
   sent?: readonly string[];
+  /** This side has just won the ball, the opponents are still up the pitch, and it wants to break: 0 to 1. */
+  breaking?: number;
+  /** How far this side leans to the flank it is attacked on again and again: -1 to 1, 0 when it has not noticed (see `ai/flank.ts`). */
+  flank?: number;
 }
 
 const NEUTRAL: ShapeContext = { scoreDiff: 0, minute: 0, lostTicks: 100000, shortHanded: false };
@@ -41,6 +47,9 @@ interface TeamFrame {
   boxRuns: Map<string, { depth: number; y: number }>;
   deepest: number;
   secondDeepest: number;
+  /** The most advanced man, who waits for the long ball, and the midfielders furthest to either side (small y first). */
+  outlet: ArcadeActor | undefined;
+  wings: [ArcadeActor | undefined, ArcadeActor | undefined];
   /** Mean formation depth of the defenders: where the back line stands before the ball moves it. */
   defHome: number;
   /** Parallel scratch for the ordering of `pressers`. */
@@ -74,12 +83,19 @@ function fillFrame(frame: TeamFrame, actors: readonly ArcadeActor[], team: Team,
   frame.deepest = deepest; frame.secondDeepest = secondDeepest;
   let defSum = 0, defCount = 0;
   for (const mate of frame.teammates) if (mate.player.positionGroup === 'DEF') { defSum += direction > 0 ? mate.homeX : FIELD_LENGTH - mate.homeX; defCount++; }
+  frame.outlet = frame.wings[0] = frame.wings[1] = undefined;
+  for (const mate of frame.teammates) {
+    if (!frame.outlet || (mate.homeX - frame.outlet.homeX) * direction > 0) frame.outlet = mate;
+    if (mate.player.positionGroup !== 'MID') continue;
+    if (!frame.wings[0] || mate.homeY < frame.wings[0].homeY) frame.wings[0] = mate;
+    if (!frame.wings[1] || mate.homeY > frame.wings[1].homeY) frame.wings[1] = mate;
+  }
   frame.defHome = defCount ? defSum / defCount : 22 * FIELD_LENGTH / 105;
   assignBoxRuns(frame, ball, team, direction);
   // Nearest to the ball first, minus his pressing instruction; a small insertion sort on parallel arrays.
   const scores = frame.scores;
   // A carrier at full pace is met by whoever stands in front of him, not by the man he has just left behind.
-  const lead = ball.ownerId && len2(ball.vx, ball.vy) > MATCH_TUNING.tackle.runnerPace ? MATCH_TUNING.tackle.runnerLead : 0;
+  const lead = ball.ownerId && len2(ball.vx, ball.vy) > T.tackle.runnerPace ? T.tackle.runnerLead : 0;
   let anyMarker = false;
   for (const mate of frame.teammates) {
     const slot = team.formation.slots.find(candidate => candidate.playerId === mate.player.id);
@@ -108,7 +124,7 @@ function fillFrame(frame: TeamFrame, actors: readonly ArcadeActor[], team: Team,
 
 /** The frame of this tick; a call without a tick (tests, tools) never leaves a frame behind to be reused. */
 function frameFor(actors: readonly ArcadeActor[], team: Team, ball: ArcadeBall, side: string, direction: 1 | -1, tick: number): TeamFrame {
-  const frame = FRAMES[side] ??= { actors, tick: -1, side, opponents: [], teammates: [], pressers: [], marks: new Map(), boxRuns: new Map(), deepest: 0, secondDeepest: 0, defHome: 0, scores: [] };
+  const frame = FRAMES[side] ??= { actors, tick: -1, side, opponents: [], teammates: [], pressers: [], marks: new Map(), boxRuns: new Map(), outlet: undefined, wings: [undefined, undefined], deepest: 0, secondDeepest: 0, defHome: 0, scores: [] };
   if (tick > 0 && frame.tick === tick && frame.actors === actors) return frame;
   fillFrame(frame, actors, team, ball, side, direction, tick);
   if (tick <= 0) frame.tick = -1;
@@ -118,12 +134,15 @@ function frameFor(actors: readonly ArcadeActor[], team: Team, ball: ArcadeBall, 
 function assignBoxRuns(frame: TeamFrame, ball: ArcadeBall, team: Team, direction: 1 | -1): void {
   const depth = direction > 0 ? ball.x : FIELD_LENGTH - ball.x;
   const flank = ball.y - FIELD_WIDTH / 2;
-  if (!ball.ownerId || ball.lastTouch !== frame.side || depth < FIELD_LENGTH * 0.79 || Math.abs(flank) < FIELD_WIDTH * 0.26) return;
+  // Where crosses come early the others are on their way sooner.
+  if (!ball.ownerId || ball.lastTouch !== frame.side || depth < FIELD_LENGTH * (0.79 - styleOf(team).wing * 0.08) || Math.abs(flank) < FIELD_WIDTH * 0.26) return;
   const flankSide = Math.sign(flank);
+  const fourth = styleOf(team).wing ? [{ depth: FIELD_LENGTH * 0.87, y: FIELD_WIDTH * (0.5 - 0.02 * flankSide) }] : [];
   const stations = [
     { depth: FIELD_LENGTH * 0.925, y: FIELD_WIDTH * (0.5 + 0.063 * flankSide) },
     { depth: FIELD_LENGTH * 0.91, y: FIELD_WIDTH * (0.5 - 0.078 * flankSide) },
     { depth: FIELD_LENGTH * 0.825, y: FIELD_WIDTH / 2 },
+    ...fourth,
   ];
   for (const station of stations) {
     const x = direction > 0 ? station.depth : FIELD_LENGTH - station.depth;
@@ -146,6 +165,7 @@ function assignBoxRuns(frame: TeamFrame, ball: ArcadeBall, team: Team, direction
 export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefined, ball: ArcadeBall,
   actors: readonly ArcadeActor[], team: Team, direction: 1 | -1, tick = 0, level: Difficulty = 'normal', context: ShapeContext = NEUTRAL): TacticalIntent {
   const t = team.tactics;
+  const style = styleOf(team);
   // Distances below were tuned on 105 × 68 m; on the five-a-side cage they shrink with the pitch.
   // On the full pitch both factors are exactly 1, so the result is unchanged there.
   const sx = FIELD_LENGTH / 105;
@@ -156,9 +176,12 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
   const ownBall = owner ? owner.side === actor.side : ball.lastTouch === actor.side && len2(ball.vx,ball.vy) > 2;
   const carrier = owner ?? ball;
   const width = t.width === 'wide' ? 1.18 : t.width === 'narrow' ? .72 : 1;
-  const mentality = { 'ultra-defensive':-7, defensive:-4, balanced:0, attacking:5, 'ultra-attacking':9 }[t.mentality] * sx;
-  const line = (t.defensiveLine === 'high' ? 7 : t.defensiveLine === 'deep' ? -7 : 0) * sx;
   const ballDepth = direction > 0 ? ball.x : FIELD_LENGTH - ball.x;
+  // A side that stands high holds that place only while the ball is far away. In the cage there are no lines to keep.
+  const hold = ownBall || PITCH.id === 'small' ? 1 : clamp((ballDepth / sx - T.style.holdTo) / (T.style.holdFrom - T.style.holdTo), 0, 1);
+  const forward = { 'ultra-defensive':-7, defensive:-4, balanced:0, attacking:5, 'ultra-attacking':9 }[t.mentality] * sx;
+  const mentality = forward > 0 && actor.player.positionGroup === 'DEF' ? forward * hold : forward;
+  const line = (t.defensiveLine === 'high' ? 7 * hold : t.defensiveLine === 'deep' ? -7 : 0) * sx;
   const homeDepth = direction > 0 ? actor.homeX : FIELD_LENGTH - actor.homeX;
   const duty = (instruction.duty === 'attack' ? 5 : instruction.duty === 'defend' ? -4 : 0) * sx;
   let depth = homeDepth + mentality + (actor.player.positionGroup === 'DEF' ? line : line * .3);
@@ -190,7 +213,7 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
   const protecting = reads && context.scoreDiff > 0 && context.minute >= 75;
   const chasing = reads && context.scoreDiff < 0 && context.minute >= 80;
   if (!ownBall) {
-    let count = t.pressing === 'low' ? 1 : t.pressing === 'gegenpress' ? 3 : 2;
+    let count = t.pressing === 'low' ? 1 : t.pressing === 'gegenpress' ? ballDepth > FIELD_LENGTH / 2 || context.lostTicks < COUNTER_PRESS_TICKS ? 3 : T.style.pressBack : 2;
     // Pressing triggers: a carrier on the touchline or one who has just lost control of the ball is pounced on by one more player.
     if (reads && owner && count < 4 && (Math.abs(owner.y - FIELD_WIDTH / 2) > FIELD_WIDTH / 2 - 6 * sy || owner.action === 'heavy-touch')) count++;
     // Counter-press: just after losing the ball high up the pitch, one more player hunts it before the team drops off.
@@ -205,9 +228,9 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     if (!(sent && standsStill(owner)) && rank < count && rank >= 0 && (t.pressing !== 'low' || ballDepth < 60 * sx || !owner)) {
       const cover = rank === 0 ? 0 : -direction * (2.5 + rank) * sx;
       // Nobody covers passes while a man runs straight at the defence: the second one drops in behind the first.
-      const running = !!owner && len2(owner.vx, owner.vy) > MATCH_TUNING.tackle.runnerPace && owner.vx * direction < -3;
+      const running = !!owner && len2(owner.vx, owner.vy) > T.tackle.runnerPace && owner.vx * direction < -3;
       // The first man contains the carrier in the own half: the second one closes the space behind him.
-      if (owner && reads && rank === 1 && ballDepth < MATCH_TUNING.second.aiDepth * sx && frame.pressers[0].action === 'jockey') {
+      if (owner && reads && rank === 1 && ballDepth < T.second.aiDepth * sx && frame.pressers[0].action === 'jockey') {
         return { ...coverSpot(owner, frame.pressers[0], direction), action: 'support-press' };
       }
       if (owner && reads && rank === 1 && !running) {
@@ -232,10 +255,13 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     const turned = !!owner && owner.facingX * direction > 0.5;
     const backPass = !owner && ball.lastTouch !== actor.side && ball.vx * direction > 4;
     const stepUp = !reads ? 0 : owner?.action === 'heavy-touch' || turned || backPass ? 5 * sx : 0;
-    const defLine = Math.min(frame.defHome + mentality + line + clamp((ballDepth - FIELD_LENGTH / 2) * .35, -13 * sx, 9 * sx), Math.max(12 * sx, ballDepth - 5 * sx))
+    // A deep line waits at the edge of the area and not on the goal line.
+    const floor = t.defensiveLine === 'deep' && PITCH.id !== 'small' ? Math.min((T.style.lineFloor + style.block * T.style.blockHigher) * sx, ballDepth - 2 * sx) : -Infinity;
+    const defLine = Math.max(floor, Math.min(frame.defHome + mentality + line + clamp((ballDepth - FIELD_LENGTH / 2) * .35, -13 * sx, 9 * sx), Math.max(12 * sx, ballDepth - 5 * sx)))
       + stepUp - (protecting ? 3 * sx : 0);
-    const blockLength = ((t.pressing === 'gegenpress' ? 30 : t.pressing === 'low' ? 34 : 32) - (protecting || context.shortHanded ? 4 : 0)) * sx;
+    const blockLength = ((t.pressing === 'gegenpress' ? 30 : t.pressing === 'low' ? 34 : 32) - (protecting || context.shortHanded ? 4 : 0) - style.block * T.style.blockShorter) * sx;
     if (actor.player.positionGroup === 'DEF') {
+      depth = Math.max(depth, floor);
       lineShift = stepUp - (protecting ? 3 * sx : 0);
       // The defender who leaves the line to press is covered: his neighbours tuck in towards the gap he left.
       const first = frame.pressers[0];
@@ -246,6 +272,8 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     } else {
       depth = Math.min(depth, defLine + blockLength);
       if (actor.player.positionGroup === 'MID') depth = Math.max(depth, defLine + 7 * sx);
+      // One man stays up for the long ball out of the block.
+      if ((style.block || style.counter) && actor === frame.outlet) depth = Math.max(depth, Math.min(ballDepth + T.style.outlet * sx, FIELD_LENGTH / 2));
     }
     // Recovery run: whoever was ahead of the ball when it was lost races back behind it (the long way home makes him sprint).
     if (reads && owner && actor.player.positionGroup !== 'GK' && homeDepth < ballDepth + 6 * sx && (direction > 0 ? actor.x : FIELD_LENGTH - actor.x) > ballDepth + 4 * sx) {
@@ -272,6 +300,17 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
         const coverDepth = carrierDepth + (dangerPos - carrierDepth) * 0.45;
         depth += (clamp(coverDepth, homeDepth - 12 * sx, homeDepth + 14 * sx) - depth) * 0.6;
         y += (owner.y + (danger.y - owner.y) * 0.45 - y) * 0.6;
+      }
+    }
+    // Attacked down the same flank again and again the side leans over to it, less when the ball is on the other side: that must not become an open door.
+    // It comes after the covering of passing lanes, which would take most of it back; who marks a man stays with him.
+    const lean = context.flank && !threat ? context.flank * clamp(1 + (ball.y - FIELD_WIDTH / 2) / FIELD_WIDTH * 4 * Math.sign(context.flank), 0, 1) : 0;
+    if (lean) {
+      const farBack = actor.player.positionGroup === 'DEF' && (actor.homeY - FIELD_WIDTH / 2) * lean < -16 * sy * Math.abs(lean);
+      y += lean * T.flank.shift * sy * (farBack ? T.flank.farShare : 1);
+      if (frame.wings[lean < 0 ? 0 : 1] === actor) {
+        y += (FIELD_WIDTH / 2 + Math.sign(lean) * (FIELD_WIDTH / 2 - 10 * sy) - y) * Math.abs(lean) * T.flank.tuckIn;
+        depth -= Math.abs(lean) * T.flank.tuckBack * sx;
       }
     }
     // The line moves as one, whatever each defender's own job: never past the ball, never into the six-yard box.
@@ -312,18 +351,32 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
       if (reads && owner && owner !== actor && actor.player.positionGroup === 'DEF') {
         const flank = Math.sign(actor.homeY - FIELD_WIDTH / 2);
         const wide = Math.abs(actor.homeY - FIELD_WIDTH / 2) > 16 * sy;
-        if (wide && role === 'fb' && instruction.forwardRuns !== 'rarely' && Math.sign(owner.y - FIELD_WIDTH / 2) === flank && Math.abs(owner.y - FIELD_WIDTH / 2) > 15 * sy && ballDepth > 45 * sx) {
+        if (wide && (role === 'fb' || (style.wing && role === 'wb')) && instruction.forwardRuns !== 'rarely' && Math.sign(owner.y - FIELD_WIDTH / 2) === flank && Math.abs(owner.y - FIELD_WIDTH / 2) > (15 - style.wing * 5) * sy && ballDepth > (45 - style.wing * 7) * sx) {
           // Overlap: the full-back runs past a winger who has the ball on his flank.
           depth = ballDepth + 6 * sx;
           y = FIELD_WIDTH / 2 + flank * (FIELD_WIDTH / 2 - 6 * sy);
-        } else if (ballDepth < 38 * sx && !wide && frame.pressers.indexOf(actor) < 3) {
+        } else if (ballDepth < (38 + style.patience * 24) * sx && !wide && frame.pressers.indexOf(actor) < 3) {
           // Build-up from the back: the nearest centre-backs offer angled outlets behind and beside the carrier.
           depth = ballDepth - 9 * sx;
           y = clamp(owner.y + (actor.homeY < owner.y ? -1 : 1) * 11 * sy, 5 * sy, FIELD_WIDTH - 5 * sy);
         }
       }
     }
-    if (t.counterAttack && actor.player.positionGroup === 'ATT') depth+=8*sx;
+    if (style.wing && actor.player.positionGroup !== 'DEF' && Math.abs(actor.homeY - FIELD_WIDTH / 2) > 16 * sy && !instruction.stayInPosition) {
+      // The winger holds the touchline until the ball is on the other side of the pitch.
+      const flank = Math.sign(actor.homeY - FIELD_WIDTH / 2);
+      // From there he comes in at the far post.
+      const away = (carrier.y - FIELD_WIDTH / 2) * flank < -14 * sy;
+      if (away && ballDepth > T.style.farFrom * sx) y = FIELD_WIDTH / 2 + flank * T.style.farPost * sy;
+      else y += (FIELD_WIDTH / 2 + flank * (FIELD_WIDTH / 2 - 7 * sy) - y) * style.wing * T.style.wingHold;
+    }
+    if (actor.player.positionGroup === 'ATT') depth += style.push * sx;
+    if (actor.player.positionGroup !== 'DEF' && !instruction.stayInPosition && ballDepth > 25 * sx) depth += strengthsOf(actor.player, team).runner * T.star.runAhead * sx;
+    if (context.breaking && actor.player.positionGroup === 'ATT' && !instruction.stayInPosition) {
+      // Straight away in behind, each in his own lane; how deep the line of the opponents allows is worked out below.
+      depth += (FIELD_LENGTH - depth) * context.breaking;
+      y += (FIELD_WIDTH / 2 + (actor.homeY - FIELD_WIDTH / 2) * .8 - y) * context.breaking;
+    }
     // Chasing the game late on: midfielders and forwards push up, the full-backs join in; the centre-backs stay as cover.
     if (chasing && actor.player.positionGroup !== 'DEF') depth += 5 * sx;
     if (chasing && actor.player.positionGroup === 'DEF' && Math.abs(actor.homeY - FIELD_WIDTH / 2) > 16 * sy) depth += 4 * sx;

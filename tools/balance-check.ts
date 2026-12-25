@@ -7,18 +7,19 @@ import { MATCH_TICK } from '../src/app/core/football/match-types';
 import { Team } from '../src/app/models/team.model';
 import { applyManagerPhilosophy } from '../src/app/data/generators';
 import { smallSidedTeam } from '../src/app/core/football/small-sided';
-import { Difficulty, TacticalPhilosophy } from '../src/app/models/game.model';
+import type { StyleName } from '../src/app/core/football/ai/style';
+import { Difficulty } from '../src/app/models/game.model';
 import { StyleSums, measureStyle, styleReport } from './balance-styles';
 
 /**
  * node tmp/balance-check.mjs [matches] [--effects off]   the balance check: mirrored teams on the full pitch, with its limits.
  *
- * With one of these it only measures, for both sides apart, and has no limits. The side in question plays home and away in turn:
+ * With one of these it only measures, for both sides apart, and has no limits but those of a full --styles run. The side in question plays home and away in turn:
  *   --difficulty easy|normal|hard   that level against a side that plays at the normal one, as in a match of the player's club
  *   --small                         five a side in the cage
  *   --gap [points]                  every attribute of one squad raised and of the other lowered by half of it (20)
- *   --styles [possession,counter]   each tactical philosophy (all five) against its balanced double
- * They can be combined. Matches: 300, with styles 80 for each of them.
+ *   --styles [possession,counter]   each way of playing (all six) against its balanced double; with all of them the differences have limits
+ * They can be combined. Matches: 300, with styles 240 for each of them.
  */
 const option = (name: string): string | undefined => {
   const at = process.argv.findIndex((arg) => arg === `--${name}` || arg.startsWith(`--${name}=`));
@@ -26,19 +27,19 @@ const option = (name: string): string | undefined => {
   const inline = process.argv[at].split('=')[1], next = process.argv[at + 1];
   return inline ?? (next && !next.startsWith('--') && (name === 'gap' || !/^\d+$/.test(next)) ? next : '');
 };
-const LEVELS: Difficulty[] = ['easy', 'normal', 'hard'], PHILOSOPHIES: TacticalPhilosophy[] = ['balanced', 'possession', 'gegenpress', 'counter', 'low-block'];
+const LEVELS: Difficulty[] = ['easy', 'normal', 'hard'], STYLES: StyleName[] = ['balanced', 'possession', 'gegenpress', 'counter', 'low-block', 'wing-play'];
 /** A typo must not print plausible figures under the wrong name. */
 const wrong = [
   option('difficulty') !== undefined && !LEVELS.includes(option('difficulty') as Difficulty) && `--difficulty needs one of ${LEVELS.join(', ')}`,
   option('gap') && !/^\d+$/.test(option('gap')!) && '--gap needs a whole number of points',
-  option('styles') && option('styles')!.split(',').some((style) => !PHILOSOPHIES.includes(style as TacticalPhilosophy)) && `--styles knows ${PHILOSOPHIES.join(', ')}`,
+  option('styles') && option('styles')!.split(',').some((style) => !STYLES.includes(style as StyleName)) && `--styles knows ${STYLES.join(', ')}`,
 ].filter(Boolean);
 if (wrong.length) { console.error(wrong.join('\n')); process.exit(2); }
 const numbers = process.argv.slice(2).filter((arg, index, all) => /^\d+$/.test(arg) && all[index - 1] !== '--gap').map(Number);
 const measuring = ['difficulty', 'small', 'gap', 'styles'].some((name) => option(name) !== undefined);
 // The npm script always passes 500 first; a number after that is meant.
 const asked = numbers.length > 1 || numbers[0] !== 500 ? numbers.at(-1) : undefined;
-const count = Math.max(1, measuring ? asked ?? (option('styles') === undefined ? 300 : 80) : numbers[0] || 500);
+const count = Math.max(1, measuring ? asked ?? (option('styles') === undefined ? 300 : 240) : numbers[0] || 500);
 // Plain attributes, to compare with the effect pipeline.
 const effects = option('effects') !== 'off';
 const source = createNewGame({ managerName: 'Balance', clubName: 'Balance FC', seed: 20_260_809 });
@@ -49,7 +50,7 @@ const started = performance.now();
 interface ShotGroup { attempts: number; goals: number; xG: number }
 /** Sums over a block of matches; blocks add up to the same figures whichever thread played them. */
 interface Totals { sums: Record<string, number>; shotBreakdown: Record<string, ShotGroup> }
-type Job = { kind: 'matches'; from: number; to: number } | { kind: 'telemetry'; variant: Variant } | { kind: 'sides'; style: TacticalPhilosophy; from: number; to: number };
+type Job = { kind: 'matches'; from: number; to: number } | { kind: 'telemetry'; variant: Variant } | { kind: 'sides'; style: StyleName; from: number; to: number };
 type Variant = 'low' | 'high' | 'narrow' | 'wide';
 
 function playMatches(from: number, to: number): Totals {
@@ -144,11 +145,14 @@ const VARIANTS: Record<Variant, (team: Team) => void> = {
 
 /** The two sides of a measuring run: the one with the level, the better squad or the style, and the other. */
 type Sides = [StyleSums, StyleSums];
-function playSides(style: TacticalPhilosophy, from: number, to: number): Sides {
+function playSides(style: StyleName, from: number, to: number): Sides {
   const difficulty = (option('difficulty') ?? 'normal') as Difficulty, gap = option('gap') === undefined ? 0 : Number(option('gap') || 20), smallSided = option('small') !== undefined;
-  const squad = (team: Team, points: number, philosophy: TacticalPhilosophy): Team => {
+  const squad = (team: Team, points: number, way: StyleName): Team => {
     const side = smallSided ? smallSidedTeam(team) : structuredClone(team);
-    applyManagerPhilosophy(side, philosophy);
+    if (way === 'wing-play') {
+      side.tactics.width = 'wide';
+      for (const slot of side.formation.slots) if (['LW', 'RW'].includes(slot.position)) slot.roleId = 'w';
+    } else applyManagerPhilosophy(side, way);
     if (points) for (const { attributes } of side.players) for (const key of Object.keys(attributes) as (keyof typeof attributes)[]) attributes[key] = Math.min(99, Math.max(1, attributes[key] + points));
     return side;
   };
@@ -198,7 +202,7 @@ async function runJobs(jobs: Job[]): Promise<Outcome[]> {
 
 async function sidesMain(): Promise<void> {
   const chosen = option('styles');
-  const styles = chosen === undefined ? PHILOSOPHIES.slice(0, 1) : chosen ? chosen.split(',') as TacticalPhilosophy[] : PHILOSOPHIES, block = 5, jobs: (Job & { kind: 'sides' })[] = [];
+  const styles = chosen === undefined ? STYLES.slice(0, 1) : chosen ? chosen.split(',') as StyleName[] : STYLES, block = 5, jobs: (Job & { kind: 'sides' })[] = [];
   for (const style of styles) for (let from = 0; from < count; from += block) jobs.push({ kind: 'sides', style, from, to: Math.min(count, from + block) });
   const results = await runJobs(jobs) as Sides[];
   const report: Record<string, unknown> = {};
@@ -212,6 +216,29 @@ async function sidesMain(): Promise<void> {
   const cell = (style: string, row: typeof rows[number]) => { const { side, other } = report[style] as { side: Record<string, unknown>; other: Record<string, unknown> }; return `${[side[row]].flat().join(' ')} | ${[other[row]].flat().join(' ')}`; };
   console.log(['average goals'.padEnd(20), ...styles.map((style) => `${style} ${(report[style] as { averageGoals: number }).averageGoals}`.padEnd(38))].join(''));
   for (const row of rows) console.log([row.padEnd(20), ...styles.map((style) => cell(style, row).padEnd(38))].join(''));
+  // With another level, unequal squads or in the cage the styles do not have to look like this.
+  if (chosen === '' && ['difficulty', 'gap', 'small'].every((name) => option(name) === undefined)) complain(styleFailures((style) => (report[style] as { side: ReturnType<typeof styleReport>; averageGoals: number })));
+}
+
+/** How the ways of playing have to differ from each other; no way of playing may be hopeless or unbeatable with equal squads. */
+function styleFailures(of: (style: StyleName) => { side: ReturnType<typeof styleReport>; averageGoals: number }): string[] {
+  const [balanced, possession, gegenpress, counter, block, wing] = STYLES.map((style) => of(style).side);
+  return [
+    possession.possession >= counter.possession + 5 ? '' : 'possession must have at least 5 points more of the ball than counter',
+    possession.passMetres <= counter.passMetres - 2 ? '' : 'possession must play passes at least 2 m shorter than counter',
+    wing.wideAttacks >= balanced.wideAttacks + 10 ? '' : 'wing-play must attack down the wings at least 10 points more often than balanced',
+    wing.crosses >= balanced.crosses * 1.3 ? '' : 'wing-play must cross at least 1.3 times as often as balanced',
+    gegenpress.ballWinDepth >= block.ballWinDepth + 3 ? '' : 'gegenpress must win the ball at least 3 m further up the pitch than low-block',
+    // Around the aims of 0.9 to 1.9 points and 2.2 to 3.4 goals: with 240 matches both are only good to about 0.1.
+    ...STYLES.map((style) => inRange(of(style).side.points, 0.8, 2) ? '' : `${style} must get 0.8-2.0 points against its balanced double`),
+    ...STYLES.map((style) => inRange(of(style).averageGoals, 2.1, 3.5) ? '' : `averageGoals with ${style} must be 2.1-3.5`),
+  ].filter(Boolean);
+}
+
+function complain(failures: string[]): void {
+  if (!failures.length) return;
+  console.error(`Balance check failed:\n- ${failures.join('\n- ')}`);
+  process.exitCode = 1;
 }
 
 async function main(): Promise<void> {
@@ -272,10 +299,7 @@ async function main(): Promise<void> {
     inRange(report.homeWinPercent, 42, 52) ? '' : 'homeWinPercent must be 42-52',
     report.averageMatchMs <= 600 ? '' : 'averageMatchMs must be at most 600',
   ].filter(Boolean);
-  if (failures.length) {
-    console.error(`Balance check failed:\n- ${failures.join('\n- ')}`);
-    process.exitCode = 1;
-  }
+  complain(failures);
 }
 
 function cloneAsOpponent(team: Team): Team {

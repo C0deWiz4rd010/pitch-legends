@@ -8,6 +8,8 @@ import { HK } from '../../rpg/effects';
 import { partnerBonus } from '../../rpg/partners';
 import { canUse } from '../../rpg/stat-block';
 import { MATCH_TUNING as T } from '../tuning';
+import { strengthsOf } from '../ai/strengths';
+import { styleOf } from '../ai/style';
 import { type ReleasePlan, holdsBall, planRelease } from './release';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
@@ -65,11 +67,13 @@ export function crossRunner(m: ArcadeMatch, actor: ArcadeActor, aimX: number, ai
   const widthScale = FIELD_WIDTH / 68;
   const kept = human ? keptTarget(m, driven ? 'through' : 'lob', aimX, aimY) : undefined;
   const room = (candidate: ArcadeActor) => candidate.player.id === kept?.id ? T.pass.keepRange : 0;
+  // A side that plays down the wings also crosses from further out, to men who are still on their way into the area.
+  const far = (18 + (human ? 0 : styleOf(m.teamOf(actor.side)).wing * T.style.wingCross)) * depthScale;
   return m.actors
     .filter(candidate => candidate.active && candidate.side === actor.side && candidate.player.id !== actor.player.id
       && candidate.player.positionGroup !== 'GK' && Math.abs(candidate.y - FIELD_WIDTH / 2) < 17 * widthScale + room(candidate)
       && (cutBack ? Math.abs(goalX - candidate.x) > 9 * depthScale - room(candidate) && Math.abs(goalX - candidate.x) < 30 * depthScale + room(candidate)
-        : Math.abs(goalX - candidate.x) < 18 * depthScale + room(candidate)))
+        : Math.abs(goalX - candidate.x) < far + room(candidate)))
     .map(candidate => {
       const launch = human ? crossLaunch(m.ball, candidate, driven, power) : undefined;
       const dx = launch?.dx ?? candidate.x - actor.x, dy = launch?.dy ?? candidate.y - actor.y;
@@ -79,7 +83,8 @@ export function crossRunner(m: ArcadeMatch, actor: ArcadeActor, aimX: number, ai
         { x: m.ball.x + dx, y: m.ball.y + dy }, m.actors, T.pass.laneBlur) : m.passLanePressure(actor, candidate);
       return { candidate, score: lane * (human && !driven ? 0.55 : 1.4) + Math.abs(candidate.y - FIELD_WIDTH / 2) * 0.05
         + (human ? Math.abs(gap - (12 + power * 27)) * 0.04 : 0)
-        + Math.abs(goalX - candidate.x) * 0.04 - Math.max(0, candidate.vx * direction) * 0.08 - (candidate.player.id === kept?.id ? kept.stick : 0) + (m.isOffside(candidate, actor) ? T.ai.offsideRiskPenalty : 0) - alignment * 1.6 };
+        + Math.abs(goalX - candidate.x) * 0.04 - Math.max(0, candidate.vx * direction) * 0.08 - (candidate.player.id === kept?.id ? kept.stick : 0) + (m.isOffside(candidate, actor) ? T.ai.offsideRiskPenalty : 0) - alignment * 1.6
+        - (human ? 0 : strengthsOf(candidate.player, m.teamOf(actor.side)).target * T.star.drawsCross) };
     })
     .sort((a, b) => a.score - b.score)[0]?.candidate;
 }

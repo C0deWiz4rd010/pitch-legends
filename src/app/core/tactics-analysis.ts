@@ -3,6 +3,7 @@ import { groupForPosition } from './ratings';
 import { Player } from '../models/player.model';
 import { Team } from '../models/team.model';
 import { Tactics } from '../models/tactics.model';
+import { PHILOSOPHY_TACTICS } from '../data/philosophies';
 
 export type TacticPresetId =
   | 'balanced'
@@ -42,62 +43,25 @@ export type TacticPresetValues = Pick<
   | 'counterAttack'
 >;
 
+const BALANCED: TacticPresetValues = {
+  mentality: 'balanced',
+  pressing: 'medium',
+  tempo: 'balanced',
+  width: 'balanced',
+  defensiveLine: 'medium',
+  buildUp: 'balanced',
+  passing: 'mixed',
+  offsideTrap: false,
+  counterAttack: true,
+};
+
+/** The same ways of playing as those of the other clubs. */
 export const TACTIC_PRESETS: Record<Exclude<TacticPresetId, 'custom'>, TacticPresetValues> = {
-  balanced: {
-    mentality: 'balanced',
-    pressing: 'medium',
-    tempo: 'balanced',
-    width: 'balanced',
-    defensiveLine: 'medium',
-    buildUp: 'balanced',
-    passing: 'mixed',
-    offsideTrap: false,
-    counterAttack: true,
-  },
-  possession: {
-    mentality: 'balanced',
-    pressing: 'medium',
-    tempo: 'slow',
-    width: 'wide',
-    defensiveLine: 'medium',
-    buildUp: 'play-out-of-defence',
-    passing: 'short',
-    offsideTrap: false,
-    counterAttack: false,
-  },
-  gegenpress: {
-    mentality: 'attacking',
-    pressing: 'gegenpress',
-    tempo: 'fast',
-    width: 'balanced',
-    defensiveLine: 'high',
-    buildUp: 'play-out-of-defence',
-    passing: 'short',
-    offsideTrap: true,
-    counterAttack: true,
-  },
-  counter: {
-    mentality: 'defensive',
-    pressing: 'low',
-    tempo: 'fast',
-    width: 'balanced',
-    defensiveLine: 'deep',
-    buildUp: 'long-ball',
-    passing: 'direct',
-    offsideTrap: false,
-    counterAttack: true,
-  },
-  'low-block': {
-    mentality: 'ultra-defensive',
-    pressing: 'low',
-    tempo: 'slow',
-    width: 'narrow',
-    defensiveLine: 'deep',
-    buildUp: 'long-ball',
-    passing: 'mixed',
-    offsideTrap: false,
-    counterAttack: true,
-  },
+  balanced: BALANCED,
+  possession: { ...BALANCED, ...PHILOSOPHY_TACTICS.possession },
+  gegenpress: { ...BALANCED, ...PHILOSOPHY_TACTICS.gegenpress },
+  counter: { ...BALANCED, ...PHILOSOPHY_TACTICS.counter },
+  'low-block': { ...BALANCED, ...PHILOSOPHY_TACTICS['low-block'] },
 };
 
 const PRESET_KEYS = Object.keys(TACTIC_PRESETS.balanced) as (keyof TacticPresetValues)[];

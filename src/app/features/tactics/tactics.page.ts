@@ -11,6 +11,7 @@ import {
   SetPieceType,
   TacticPresetId,
 } from '../../core/tactics-analysis';
+import { TACTIC_LABELS } from '../../shared/tactic-labels';
 import { groupForPosition, playerName } from '../../core/ratings';
 import { matchRoleRating } from '../../core/rpg/stat-block';
 import { FORMATION_TEMPLATES, createFormation } from '../../data/formations';
@@ -306,15 +307,9 @@ export class TacticsPage {
   }
 
   protected presetLabel(id: TacticPresetId): string {
-    const labels: Record<TacticPresetId, [string, string]> = {
-      balanced: ['Ausgewogen', 'Balanced'],
-      possession: ['Ballbesitz', 'Possession'],
-      gegenpress: ['Gegenpress', 'Gegenpress'],
-      counter: ['Konter', 'Counter'],
-      'low-block': ['Tiefblock', 'Low block'],
-      custom: ['Individuell', 'Custom'],
-    };
-    return this.text(...labels[id]);
+    if (id === 'custom') return this.text('Individuell', 'Custom');
+    const label = TACTIC_LABELS[id];
+    return this.text(label.de, label.en);
   }
 
   protected analysisLabel(key: typeof this.analysisKeys[number]): string {

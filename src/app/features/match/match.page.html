@@ -130,7 +130,7 @@
           <div><span>{{ i18n.pick('Form', 'Form') }}</span><strong class="form-inline">@for (entry of form(opponent()?.id); track $index) { <i [class.w]="entry === 'W'" [class.d]="entry === 'D'" [class.l]="entry === 'L'">{{ formLetter(entry) }}</i> } @empty { — }</strong></div>
           <div><span>{{ i18n.pick('Schlüsselspieler', 'Key player') }}</span><strong>{{ keyPlayer() ? playerName(keyPlayer()!) : '—' }} · {{ keyPlayer()?.overall }}</strong></div>
           <div><span>{{ i18n.pick('Vermutete Schwäche', 'Likely weakness') }}</span><strong>{{ scoutingDetail() ? weakness(opponent()) : i18n.pick('Mehr Scouting nötig', 'More scouting needed') }}</strong></div>
-          <div><span>{{ i18n.pick('Spielweise', 'Style') }}</span><strong>{{ tacticLabel(opponent()?.tactics?.pressing) }} · {{ opponent()?.tactics?.passing }}</strong></div>
+          <div><span>{{ i18n.pick('Spielweise', 'Style') }}</span><strong>{{ tacticLabel(opponentStyle()) }}</strong><p>{{ opponentHint() }}</p></div>
           <div><span>{{ i18n.pick('Wetter', 'Weather') }}</span><strong>{{ tacticLabel(expectedWeather()) }} · {{ i18n.pick('Ballkontrolle angepasst', 'ball control adjusted') }}</strong></div>
         </div>
       </article>

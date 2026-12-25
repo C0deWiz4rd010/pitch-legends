@@ -1,6 +1,6 @@
 # Pitch Legends 4.0: Restplan und Übergabe
 
-Stand: 25.12.2026, nach dem zweiten Teil von T.
+Stand: 25.12.2026, nach dem dritten Teil von T.
 
 - Ursprünglicher Plan mit allen Unterpunkten: [PITCH_LEGENDS_4_0_PLAN.md](PITCH_LEGENDS_4_0_PLAN.md)
 - Was gebaut und gemessen wurde: [IMPLEMENTATION_4_0_LOG.md](IMPLEMENTATION_4_0_LOG.md)
@@ -14,7 +14,7 @@ Stand: 25.12.2026, nach dem zweiten Teil von T.
 | 2 Gameplay-Kern | C, D, E, F, G, H | |
 | 3 Charaktermodelle | I, J, K, L, M, N, O, P | Vierte Stufe (Entscheidung in V), weibliche Körperbasis |
 | 4 Animation | Q, R, S | |
-| 5 Spieltiefe | T, erste zwei Teile: Messwerkzeuge, stehender und kreisender Ballführer, Passempfänger, Schwierigkeit | Rest von T, U |
+| 5 Spieltiefe | T, erste drei Teile: Messwerkzeuge, stehender und kreisender Ballführer, Passempfänger, Schwierigkeit, Teamstile, Stars, Seitengedächtnis | Rest von T, U |
 | 6 Grafik | Bank, Trainer und Ersatzspieler aus W3 | V, Rest von W |
 | 7 UI und UX | Hauptmenü, Karriere-Seiten, Y | Rest von X |
 | 8 Abschluss | | Z |
@@ -31,13 +31,14 @@ Oberflächen, Hautlicht, Tape, Tattoos, Narben und das Umschalten nach echten Ge
 
 ## T. KI mit erkennbarem Stil
 
-Vorher lesen: `core/football/tactical-intent.ts`, `core/football/ai/`. Die ersten beiden Teile sind erledigt, ihre Tabellen im Umsetzungslog sind die Vergleichsbasis.
+Vorher lesen: `core/football/tactical-intent.ts`, `core/football/ai/`. Die ersten drei Teile (Punkte 1 bis 4) sind erledigt, ihre Tabellen im Umsetzungslog sind die Vergleichsbasis.
 
 1. Teams mit Identität: Ballbesitz, Konter, Pressing, Flügelspiel, tiefer Block, jeweils mit typischen Laufwegen.
 2. Starspieler spielen nach ihren Stärken; ein Dribbler sucht das Eins-gegen-eins.
 3. Die KI reagiert auf wiederholte Angriffe über dieselbe Seite.
 4. Schwierigkeit nur über Entscheidungen, nie über bessere Werte: erledigt.
 5. Aus früheren Schritten: Kleinfeldspiele haben mit 2,47 Toren wenige, ein großer Klassenunterschied bringt 3,94. Leichte Spiele (2,97) und Kreise mit dem Ball sind erledigt.
+   Auf dem Kleinfeld trifft ein Solist, der nur aus der Ferne schießt, 5,2-mal je Spiel; die Grenze von `solo:check` ist 5.
 6. Aus H: Gewaltschüsse eines ganz freien Schützen aus 18 bis 20 m treffen nur zu 1 bis 4 %, weil der Torwart beim Ausholen fast 6 m herauskommt.
    Beim Elfmeter trifft die Mitte (72 %) öfter als die Ecke (60 %); Torhüter müssten öfter stehen bleiben.
    Schüsse aufs Tor (8,7) und Paraden (5,7) liegen unter dem Stand vor H (9,7 und 7,1).
@@ -100,6 +101,8 @@ Grenze: unter 250 Draw-Calls. In der Totale waren es zuletzt 132.
 | Einige Unit-Tests überschreiten unter Last 5 s und bestehen allein: `centre-back-development`, `match-flow`, `quirks-story`, `gameplay-actions-v3b`, `presentation-v2` | Z |
 | Langsames Wischen auf der Wechseltaste zählt manchmal als Tippen (2 von 9) | X |
 | Hinweisleiste kann bei vergrößerter Anzeige umbrechen | X |
+| Der Gegnerbericht schreibt jedes Wort groß („Mehr Scouting Nötig“) | X |
+| Die Abseitsfalle allein ist stärker als jeder Teamstil; enge Breite ist gegen jeden Stil etwas besser als normale | T, vierter Teil |
 | Beim Abstoß gibt es keine Vorschau, bei Standards keine Marker | U3 |
 | Fuß rutscht seitwärts (4,6 cm) und beim Drehen auf der Stelle (5,8 cm) über das Ziel von 3 cm | V |
 | Einmal fehlten Name und Nummer auf einem Trikot, Ursache unbekannt; seit O meldet die Konsole ein fehlendes Druckfeld | Z |

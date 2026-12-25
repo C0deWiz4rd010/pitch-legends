@@ -9,8 +9,11 @@ import { actionValue, dribbleSuccess, expectedThreat, passCompletion } from '../
 import { MATCH_TUNING as T } from '../tuning';
 import { chargeForPass, passKind } from '../actions/pass';
 import { reboundChasers } from '../actions/shot';
-import { attackStyle, planShot, wantsOneTwo } from './attack';
+import { planShot, styleOfPlayer, wantsOneTwo } from './attack';
+import { flankLean } from './flank';
 import { sentTo } from './settled';
+import { strengthsOf } from './strengths';
+import { styleOf } from './style';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
 export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
@@ -27,10 +30,14 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
     const pressured = pressureDistance < 4;
     // Shooting range and lane were tuned on 105 × 68 m and shrink with the five-a-side cage (factor 1 on the full pitch).
     const shootingLane = Math.abs(actor.y - FIELD_WIDTH / 2) < 18 * FIELD_WIDTH / 68;
+    const strengths = strengthsOf(actor.player, team), plan = styleOf(team), breaking = shapeContext(m, actor.side).breaking ?? 0;
+    const duel = strengths.dribbler ? loneDefender(m, actor, direction) : undefined;
     const openLane = [-0.65, 0, 0.65].map(lateral => {
       const target = { x: clamp(actor.x + direction * 8,1,FIELD_LENGTH - 1), y:clamp(actor.y + lateral * 8,2,FIELD_WIDTH - 2) };
       const clearance = Math.min(...m.actors.filter(other=>other.active && other.side!==actor.side).map(other=>distance(other,target)));
-      return { ...target, score: clearance - Math.abs(target.y-FIELD_WIDTH/2)*0.09 };
+      // A dribbler does not go where nobody is, he goes at the man who has no help.
+      const towards = duel ? ((target.x - actor.x) * (duel.x - actor.x) + (target.y - actor.y) * (duel.y - actor.y)) / (distance(target, actor) * distance(duel, actor) || 1) : 0;
+      return { ...target, score: clearance - Math.abs(target.y-FIELD_WIDTH/2)*0.09 + (towards > 0.9 ? strengths.dribbler * T.star.duelLane : 0) };
     }).sort((a,b)=>b.score-a.score)[0];
     actor.intentX = openLane.x;
     actor.intentY = openLane.y;
@@ -38,19 +45,18 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
     const shotValue = goalDistance < shotRange && shootingLane ? m.shotValue(actor) : 0;
     const level = m.aiLevel(actor.side);
     // Phase H balance: a little more willing to shoot (about 11 shots per team instead of 9), see the wider shot dispersion.
-    const style = attackStyle(actor);
+    const style = styleOfPlayer(m, actor);
     // A driven striker pulls the trigger earlier, a team player waits for the better chance.
     const distanceCost = clamp((goalDistance / FIELD_LENGTH * 105 - 20) * 0.0028, 0, 0.042);
     const shotThreshold = (level === 'easy' ? .13 : level === 'hard' ? .09 : .098) + style.shotBias + distanceCost;
     const captain = team.tactics.captainId === actor.player.id;
-    const patience = team.tactics.tempo === 'slow' ? .16 : team.tactics.tempo === 'fast' ? .40 : .26;
     if (actor.player.positionGroup === 'GK') {
       if (m.football.keeperHold?.id === actor.player.id) keeperDistribute(m, actor, direction, pressureDistance);
       else keeperPlayAtFeet(m, actor, direction);
     } else if (goalDistance < shotRange && shootingLane && shotValue >= shotThreshold && !m.betterPlacedTeammate(actor, shotValue, style.unselfish)) {
-      const plan = planShot(m, actor, goalDistance);
-      const finesse = plan.kind === 'finesse', low = plan.kind === 'placed', chip = plan.kind === 'chip', driven = plan.kind === 'power' && m.stat(actor, 'shooting') > 66;
-      m.scheduleKick(actor, { type: 'shoot', power: plan.power, aimX: direction, aimY: plan.aimY, finesse, low, chip, driven },
+      const shot = planShot(m, actor, goalDistance);
+      const finesse = shot.kind === 'finesse', low = shot.kind === 'placed', chip = shot.kind === 'chip', driven = shot.kind === 'power' && m.stat(actor, 'shooting') > 66;
+      m.scheduleKick(actor, { type: 'shoot', power: shot.power, aimX: direction, aimY: shot.aimY, finesse, low, chip, driven },
         chip ? 'chip-shot' : finesse ? 'finesse-shot' : low ? 'low-shot' : 'shot');
     } else if (m.tryAiSkill(actor, pressureDistance)) {
       // Took the defender on.
@@ -59,13 +65,17 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
       const option = m.bestPassOption(actor, direction);
       const here = expectedThreat(actor.x, actor.y, direction);
       const dribble = actionValue(dribbleSuccess(m.stat(actor,'dribbling'), pressureDistance), expectedThreat(openLane.x, openLane.y, direction) - here, here);
-      // Patient teams pass later, fast ones earlier; a captain keeps the ball moving.
-      const bias = .003 + (team.tactics.tempo === 'slow' ? .003 : team.tactics.tempo === 'fast' ? -.003 : 0) - (captain ? .001 : 0);
+      // Patient teams pass later, fast ones earlier; a captain and a playmaker keep the ball moving, a dribbler rather keeps it.
+      const bias = .003 + (team.tactics.tempo === 'slow' ? .003 : team.tactics.tempo === 'fast' ? -.003 : 0) - (captain ? .001 : 0)
+        - strengths.playmaker * T.star.letsGo + strengths.dribbler * T.star.keepsIt;
       const passes = !!option && option.value > dribble + bias;
-      if (pressured || passes || (shotValue >= shotThreshold && goalDistance < shotRange)) {
+      const crossFrom = (26 + plan.wing * T.style.wingCross) * FIELD_LENGTH / 105, wide = Math.abs(actor.y-FIELD_WIDTH/2) > Math.min(16, FIELD_WIDTH/4);
+      const shoots = shotValue >= shotThreshold && goalDistance < shotRange;
+      const early = plan.wing > 0 && wide && goalDistance < crossFrom && m.rng.bool(plan.wing * T.style.wingEarly);
+      if (pressured || passes || early || shoots) {
         const cutback = option && goalDistance < 16 * FIELD_LENGTH / 105
           && (actor.x - option.target.x) * direction > 1 && Math.abs(option.target.y - FIELD_WIDTH / 2) < FIELD_WIDTH * 0.19;
-        const cross = !cutback && goalDistance < 26 * FIELD_LENGTH / 105 && Math.abs(actor.y-FIELD_WIDTH/2) > Math.min(16, FIELD_WIDTH/4);
+        const cross = !cutback && goalDistance < crossFrom && wide;
         if (cross) {
           const driven = m.rng.bool(.3);
           if (m.crossRunner(actor, 0, 0)) {
@@ -73,12 +83,15 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
             return;
           }
         }
+        // Early only for the cross: nobody to find in the area, so he goes on with the ball.
+        if (!pressured && !passes && !shoots) return;
         if (option) {
           const target = option.target;
           const gap = distance(actor, target);
           const forward = (target.x - actor.x) * direction;
           // A ball behind the line for a runner is a through ball; far targets are played long.
-          const through = (forward > 16 && len2(target.vx, target.vy) > 4) || (team.tactics.counterAttack && forward > 8 && m.rng.bool(.25));
+          const intoRun = (team.tactics.counterAttack ? .25 * (1 - plan.counter) : 0) + breaking * T.style.breakThrough;
+          const through = (forward > 16 && len2(target.vx, target.vy) > 4) || (intoRun > 0 && forward > 8 && m.rng.bool(intoRun));
           const long = gap > 30 || (team.tactics.buildUp === 'long-ball' && forward > 15);
           m.scheduleKick(actor, { type: 'pass', through, lob: long, power: chargeForPass(passKind(through, long, false), gap), aimX: target.x - actor.x, aimY: target.y - actor.y, forcedId: target.player.id },
             long && !through ? 'lob' : through ? 'through-pass' : 'pass');
@@ -182,6 +195,20 @@ function followUp(m: ArcadeMatch, actor: ArcadeActor, direction: 1 | -1): { x: n
   return { x: goalX - direction * 7 * scale, y: clamp(actor.y, FIELD_WIDTH / 2 - 7 * scale, FIELD_WIDTH / 2 + 7 * scale) };
 }
 
+/** The one opponent a dribbler goes at: ahead of him, near enough to get there, and nobody close enough to help him. */
+function loneDefender(m: ArcadeMatch, actor: ArcadeActor, direction: 1 | -1): ArcadeActor | undefined {
+  const scale = FIELD_LENGTH / 105;
+  let nearest: ArcadeActor | undefined, gap = 14 * scale;
+  for (const other of m.actors) {
+    if (!other.active || other.side === actor.side || other.player.positionGroup === 'GK' || (other.x - actor.x) * direction <= 0) continue;
+    const away = distance(other, actor);
+    if (away < gap) { gap = away; nearest = other; }
+  }
+  if (!nearest) return undefined;
+  for (const other of m.actors) if (other.active && other !== nearest && other.side !== actor.side && other.player.positionGroup !== 'GK' && distance(other, nearest) < 7 * scale) return undefined;
+  return nearest;
+}
+
 /** The match situation a side's shape depends on: score, time, a recent loss of the ball, a man down. */
 const SHAPE_CACHE = new WeakMap<ArcadeMatch, { tick: number; home: ShapeContext | null; away: ShapeContext | null }>();
 
@@ -193,18 +220,22 @@ function shapeContext(m: ArcadeMatch, side: Side): ShapeContext {
 }
 
 function computeShapeContext(m: ArcadeMatch, side: Side): ShapeContext {
-  const other: Side = side === 'home' ? 'away' : 'home';
-  let own = 0, theirs = 0;
+  const other: Side = side === 'home' ? 'away' : 'home', forward = m.attackDirection(side);
+  let own = 0, theirs = 0, back = 0;
   for (const actor of m.actors) {
     if (!actor.active || actor.player.positionGroup === 'GK') continue;
-    if (actor.side === side) own++; else theirs++;
+    if (actor.side === side) own++; else { theirs++; if ((actor.x - m.ball.x) * forward > 0) back++; }
   }
+  const { counter } = styleOf(m.teamOf(side));
   return {
     scoreDiff: side === 'home' ? m.homeScore - m.awayScore : m.awayScore - m.homeScore,
     minute: m.footballMinute,
     lostTicks: m.lastOwnerSide === other ? m.tick - m.possessionGainedTick[other] : 100000,
     shortHanded: own < theirs,
     sent: sentTo(m, side),
+    // A goal kick is no counter-attack: there have to be opponents who are still up the pitch.
+    breaking: counter && m.lastOwnerSide === side && m.tick - m.possessionGainedTick[side] < T.style.breakTicks && back <= T.style.breakMen ? counter : 0,
+    flank: flankLean(m, side),
   };
 }
 
@@ -214,6 +245,10 @@ export function bestPassOption(m: ArcadeMatch, actor: ArcadeActor, direction: 1 
   const ownDepth = direction > 0 ? actor.x : FIELD_LENGTH - actor.x;
   const canRecycle = actor.player.positionGroup !== 'GK' && ownDepth < FIELD_LENGTH * 0.39 && m.closestOpponent(actor) < 4;
   const sight = T.ai.sight[m.aiLevel(actor.side)];
+  const team = m.teamOf(actor.side), plan = styleOf(team), far = 36 + strengthsOf(actor.player, team).playmaker * T.star.sees;
+  const breaking = plan.counter ? shapeContext(m, actor.side).breaking ?? 0 : 0;
+  // In front of goal a side that keeps the ball looks for the chance like everybody else.
+  const calm = clamp((FIELD_LENGTH * T.style.calmTo - ownDepth) / (FIELD_LENGTH * 0.15), 0, 1);
   let best: { target: ArcadeActor; value: number } | null = null;
   let backPass: { target: ArcadeActor; value: number } | null = null;
   for (const mate of m.actors) {
@@ -221,7 +256,7 @@ export function bestPassOption(m: ArcadeMatch, actor: ArcadeActor, direction: 1 
     const keeper = mate.player.positionGroup === 'GK';
     if (keeper && (!canRecycle || (actor.x - mate.x) * direction < 3)) continue;
     const gap = distance(actor, mate);
-    if (gap < 4 || gap > 36) continue;
+    if (gap < 4 || gap > far) continue;
     if (sight.lookSeconds > 0 && !hasSeen(m, actor, mate, sight.lookSeconds)) continue;
     const lane = m.passLanePressure(actor, mate);
     if (lane >= sight.laneLimit) continue;
@@ -230,7 +265,15 @@ export function bestPassOption(m: ArcadeMatch, actor: ArcadeActor, direction: 1 
     const receiverSpace = closestOpponentDistance(mate, m.actors);
     const completion = passCompletion(lane * sight.laneWeight, gap, receiverSpace);
     // A target who looks offside is still found now and then (attackers hover on the line), at a price.
-    const value = actionValue(completion, (there - here) * (there > here ? sight.hope : 1), here) - (m.isOffside(mate, actor) ? T.ai.offsidePassCost : 0);
+    let value = actionValue(completion, (there - here) * (there > here ? sight.hope : 1), here) - (m.isOffside(mate, actor) ? T.ai.offsidePassCost : 0);
+    // What this side likes to play, and the man they all look for. Nothing of it applies to two balanced sides but the last.
+    const forward = (mate.x - actor.x) * direction;
+    if (plan.length < 0) value += plan.length * calm * Math.max(0, gap - T.style.freeLength) * T.style.perMetre;
+    else if (plan.length > 0) value += plan.length * clamp(forward, 0, 30) * T.style.perMetreForward;
+    if (plan.patience && forward < 2 && receiverSpace > T.style.recycleRoom) value += plan.patience * calm * T.style.recycle;
+    if (breaking) value += breaking * clamp(forward, 0, 30) * T.style.breakPerMetre;
+    if (plan.wing && Math.abs(mate.y - FIELD_WIDTH / 2) > FIELD_WIDTH * 0.27 && ownDepth + forward > FIELD_LENGTH * 0.5) value += plan.wing * T.style.wingPass;
+    value += strengthsOf(mate.player, team).star * T.star.wanted;
     if (keeper) {
       if (receiverSpace >= 6) backPass = { target: mate, value };
     } else if (!best || value > best.value) best = { target: mate, value };

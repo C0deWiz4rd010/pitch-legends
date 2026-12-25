@@ -69,6 +69,7 @@ import { performSkill, tryAiSkill, dribbleFoot } from '../football/actions/skill
 import { directDribbleTouch, gatherVelocity, shieldFrom, shieldOffset, stepAfterBall } from '../football/actions/dribble';
 import { tryHeader, headAtGoal, predictBall, tryAerialStrike, strikeAerial, defensiveHeader } from '../football/actions/aerial';
 import { chooseAiIntent, bestPassOption, betterPlacedTeammate } from '../football/ai/carrier';
+import { noteFlank } from '../football/ai/flank';
 import { closeDown, noteSettled, overtake, sentTo, standsStill } from '../football/ai/settled';
 import { handlePostsAndKeeper, holdControlled, keeperActsAlone, keeperPlace, keeperGuessesPenalty } from '../football/ai/keeper';
 import { heldInDive, keepsByHand, resetKeepers, stepKeeper } from '../football/ai/keeper-body';
@@ -435,6 +436,7 @@ export class ArcadeMatch {
     this.updateBall(safeDt, input);
     this.updatePossessionStats(safeDt);
     noteSettled(this);
+    noteFlank(this);
     this.updateAdvantage(safeDt);
     this.recordTelemetry();
     this.validateState();
@@ -557,7 +559,7 @@ export class ArcadeMatch {
     this.football.rebound = null;
     this.football.pendingTackles = undefined;
     this.football.shoulderDuel = null;
-    this.football.sway = undefined;
+    this.football.sway = this.football.flankHeat = undefined;
     for (const actor of this.actors) actor.lean = 0;
     resetKeepers(this);
     this.football.keeperHold = this.football.keeperRelease = this.football.goalCall = null;
