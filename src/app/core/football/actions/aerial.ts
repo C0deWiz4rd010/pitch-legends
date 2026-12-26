@@ -157,7 +157,7 @@ function firstTimeShot(m: ArcadeMatch, actor: ArcadeActor, at: Point, queued: Qu
     const direction = m.attackDirection(actor.side);
     const setup = strikeSetup({ ...actor, x: footX, y: footY }, { x: at.x, y: at.y, z: at.z, vz: 0 }, direction > 0 ? FIELD_LENGTH : 0, FIELD_WIDTH / 2);
     const error = firstTimeError(len2(ball.vx, ball.vy), m.stat(actor, 'shooting'));
-    if (m.shotValue(actor) * stanceValue(setup.total * error) < T.ai.firstTimeValue) return false;
+    if (m.shotValue(actor) * stanceValue(setup.total * error) < T.ai.firstTimeValue + (m.config.smallSided ? T.cage.firstTime : 0)) return false;
     const plan = planShot(m, actor, goalDistance);
     ask = { power: plan.power, aimX: direction, aimY: plan.aimY, finesse: false, low: plan.kind === 'placed', chip: false };
   }
@@ -191,11 +191,11 @@ export function tryAerialStrike(m: ArcadeMatch): boolean {
     const human = m.isHumanControlled(actor);
     const served = !!passer && !passer.received && passer.side === actor.side && passer.id !== actor.player.id;
     const follows = rebound?.side === actor.side;
-    if (human ? !queued || queued.kind !== 'shoot' || queued.feint || queued.expiresTick < m.tick : m.config.smallSided || (!served && !follows)) continue;
+    if (human ? !queued || queued.kind !== 'shoot' || queued.feint || queued.expiresTick < m.tick : !served && !follows) continue;
     const direction = m.attackDirection(actor.side);
     const goalX = direction > 0 ? FIELD_LENGTH : 0;
     const goalDistance = Math.abs(goalX - actor.x);
-    if (goalDistance > (human ? 34 : 24) || Math.abs(actor.y - FIELD_WIDTH / 2) > 18) continue;
+    if (goalDistance > (human ? 34 : 24 * FIELD_LENGTH / 105) || Math.abs(actor.y - FIELD_WIDTH / 2) > 18) continue;
     const skill = (m.stat(actor, 'shooting') - 60) / 8;
     const roll = (kind: string, share: number) => human || hash32(`${served ? passer!.at : rebound!.untilTick}|${actor.player.id}|${kind}`) % 100 < share + skill;
     if (!plan) { const [t4, t5, t6, t10, t12] = m.predictBall([4, 5, 6, 10, 12]); plan = { t4, t5, t6, t10, t12 }; }

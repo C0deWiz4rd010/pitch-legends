@@ -2,7 +2,7 @@ import { isDown } from '../action-timing';
 import { ShapeContext, tacticalIntent } from '../tactical-intent';
 import type { Side } from '../../../models/match.model';
 import { clamp } from '../../util';
-import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, distance, len2 } from '../match-types';
+import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, PITCH, distance, len2 } from '../match-types';
 import { closestOpponentDistance, passLanePressure } from '../pitch-analysis';
 import { keeperClaimTarget, keeperDistribute, keeperPlace, keeperPlayAtFeet } from './keeper';
 import { actionValue, dribbleSuccess, expectedThreat, passCompletion } from '../xt';
@@ -41,14 +41,14 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
     }).sort((a,b)=>b.score-a.score)[0];
     actor.intentX = openLane.x;
     actor.intentY = openLane.y;
-    const shotRange = 39 * FIELD_LENGTH / 105;
+    const shotRange = 39 * FIELD_LENGTH / 105, scale = FIELD_LENGTH / 105;
     const shotValue = goalDistance < shotRange && shootingLane ? m.shotValue(actor) : 0;
     const level = m.aiLevel(actor.side);
     // Phase H balance: a little more willing to shoot (about 11 shots per team instead of 9), see the wider shot dispersion.
     const style = styleOfPlayer(m, actor);
     // A driven striker pulls the trigger earlier, a team player waits for the better chance.
     const distanceCost = clamp((goalDistance / FIELD_LENGTH * 105 - 20) * 0.0028, 0, 0.042);
-    const shotThreshold = (level === 'easy' ? .13 : level === 'hard' ? .09 : .098) + style.shotBias + distanceCost;
+    const shotThreshold = (level === 'easy' ? .13 : level === 'hard' ? .09 : .098) + style.shotBias + distanceCost + (PITCH.id === 'small' ? T.cage.waits : 0);
     const captain = team.tactics.captainId === actor.player.id;
     if (actor.player.positionGroup === 'GK') {
       if (m.football.keeperHold?.id === actor.player.id) keeperDistribute(m, actor, direction, pressureDistance);
@@ -91,12 +91,12 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
           const forward = (target.x - actor.x) * direction;
           // A ball behind the line for a runner is a through ball; far targets are played long.
           const intoRun = (team.tactics.counterAttack ? .25 * (1 - plan.counter) : 0) + breaking * T.style.breakThrough;
-          const through = (forward > 16 && len2(target.vx, target.vy) > 4) || (intoRun > 0 && forward > 8 && m.rng.bool(intoRun));
+          const through = (forward > 16 * scale && len2(target.vx, target.vy) > 4) || (intoRun > 0 && forward > 8 * scale && m.rng.bool(intoRun));
           const long = gap > 30 || (team.tactics.buildUp === 'long-ball' && forward > 15);
           m.scheduleKick(actor, { type: 'pass', through, lob: long, power: chargeForPass(passKind(through, long, false), gap), aimX: target.x - actor.x, aimY: target.y - actor.y, forcedId: target.player.id },
             long && !through ? 'lob' : through ? 'through-pass' : 'pass');
           // Give-and-go: a short forward pass to a marked team-mate in the opposition half, with room ahead to run into.
-          if (!through && !long && forward > 2 && gap < 22 && goalDistance < FIELD_LENGTH * 0.62 && (!m.football.oneTwoReturn || m.football.oneTwoReturn.untilTick < m.tick) && wantsOneTwo(m, actor, target, closestOpponentDistance(target, m.actors))) {
+          if (!through && !long && forward > 2 * scale && gap < 22 * scale && goalDistance < FIELD_LENGTH * 0.62 && (!m.football.oneTwoReturn || m.football.oneTwoReturn.untilTick < m.tick) && wantsOneTwo(m, actor, target, closestOpponentDistance(target, m.actors))) {
             m.football.oneTwoRunnerId = actor.player.id;
             m.football.oneTwoUntilTick = m.tick + 150;
             m.football.oneTwoReturn = { receiverId: target.player.id, runnerId: actor.player.id, untilTick: m.tick + 150 };
@@ -236,13 +236,35 @@ function computeShapeContext(m: ArcadeMatch, side: Side): ShapeContext {
     // A goal kick is no counter-attack: there have to be opponents who are still up the pitch.
     breaking: counter && m.lastOwnerSide === side && m.tick - m.possessionGainedTick[side] < T.style.breakTicks && back <= T.style.breakMen ? counter : 0,
     flank: flankLean(m, side),
+    appeals: m.teamOf(side).tactics.offsideTrap && !m.ball.ownerId && m.lastPasser?.side === other && m.elapsed - m.lastPasser.at < T.trap.appeal && m.ball.vx * forward < -6
+      && !withoutOffside(m) && behindLine(m, side),
   };
+}
+
+/** Nobody can be offside straight from a goal kick, a throw-in or a corner. */
+function withoutOffside(m: ArcadeMatch): boolean {
+  const phase = m.football.restartRelease?.phase;
+  return phase === 'goalKick' || phase === 'throwIn' || phase === 'corner';
+}
+
+/** The ball is on its way to a man on the back line of this side or just short of it, and there is room behind it. */
+function behindLine(m: ArcadeMatch, side: Side): boolean {
+  const target = m.actors.find((actor) => actor.player.id === m.intendedReceiverId);
+  if (!target || target.side === side || target.player.positionGroup === 'DEF') return false;
+  const direction = m.attackDirection(target.side);
+  let first = -Infinity, second = -Infinity;
+  for (const other of m.actors) {
+    if (!other.active || other.side === target.side) continue;
+    const depth = direction > 0 ? other.x : FIELD_LENGTH - other.x;
+    if (depth > first) { second = first; first = depth; } else if (depth > second) second = depth;
+  }
+  return second - (direction > 0 ? target.x : FIELD_LENGTH - target.x) < T.trap.near && second < FIELD_LENGTH - T.trap.space;
 }
 
 /** The team-mate whose pass gains most threat once the chance of losing the ball is counted, or null when nobody is a sound option. */
 export function bestPassOption(m: ArcadeMatch, actor: ArcadeActor, direction: 1 | -1): { target: ArcadeActor; value: number } | null {
   const here = expectedThreat(actor.x, actor.y, direction);
-  const ownDepth = direction > 0 ? actor.x : FIELD_LENGTH - actor.x;
+  const ownDepth = direction > 0 ? actor.x : FIELD_LENGTH - actor.x, scale = FIELD_LENGTH / 105;
   const canRecycle = actor.player.positionGroup !== 'GK' && ownDepth < FIELD_LENGTH * 0.39 && m.closestOpponent(actor) < 4;
   const sight = T.ai.sight[m.aiLevel(actor.side)];
   const team = m.teamOf(actor.side), plan = styleOf(team), far = 36 + strengthsOf(actor.player, team).playmaker * T.star.sees;
@@ -256,7 +278,7 @@ export function bestPassOption(m: ArcadeMatch, actor: ArcadeActor, direction: 1 
     const keeper = mate.player.positionGroup === 'GK';
     if (keeper && (!canRecycle || (actor.x - mate.x) * direction < 3)) continue;
     const gap = distance(actor, mate);
-    if (gap < 4 || gap > far) continue;
+    if (gap < 4 * scale || gap > far) continue;
     if (sight.lookSeconds > 0 && !hasSeen(m, actor, mate, sight.lookSeconds)) continue;
     const lane = m.passLanePressure(actor, mate);
     if (lane >= sight.laneLimit) continue;

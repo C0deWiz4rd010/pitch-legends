@@ -118,8 +118,10 @@ export function analyzeTactics(team: Team): TacticAnalysis {
   if ((tactics.pressing === 'gegenpress' || tactics.pressing === 'high') && stamina < 65) {
     warnings.push({ id: 'press-stamina', severity: 'warning', de: 'Das intensive Pressing überlastet diesen Kader früh.', en: 'Intense pressing will overload this squad early.' });
   }
-  if (tactics.offsideTrap && tactics.defensiveLine !== 'high') {
-    warnings.push({ id: 'offside-line', severity: 'warning', de: 'Die Abseitsfalle ist ohne hohe Linie schlecht abgestimmt.', en: 'The offside trap is poorly coordinated without a high line.' });
+  if (tactics.offsideTrap && tactics.pressing === 'low') {
+    warnings.push({ id: 'offside-line', severity: 'warning', de: 'Die Abseitsfalle braucht Druck auf den Ball. Mit niedrigem Pressing bringt sie nichts.', en: 'The offside trap needs pressure on the ball. With low pressing it gains nothing.' });
+  } else if (tactics.offsideTrap) {
+    warnings.push({ id: 'offside-line', severity: 'info', de: 'Abseitsfalle: Die Abwehr rückt auf, solange der Ballführende gestört wird. Kommt der Pass zu einem Stürmer, der rechtzeitig startet, steht sie einen Moment still.', en: 'Offside trap: the defence steps up while the man on the ball is under pressure. When the pass finds a striker who starts in time, it is caught standing for a moment.' });
   }
   if (tactics.buildUp === 'play-out-of-defence' && tactics.passing === 'direct') {
     warnings.push({ id: 'build-up', severity: 'info', de: 'Kurzer Aufbau und direkte Pässe erzeugen wechselnde Abstände.', en: 'Short build-up and direct passing create uneven spacing.' });

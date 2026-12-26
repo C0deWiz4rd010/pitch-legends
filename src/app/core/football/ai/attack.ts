@@ -57,14 +57,14 @@ export interface ShotPlan {
  */
 export function planShot(m: ArcadeMatch, actor: ArcadeActor, goalDistance: number): ShotPlan {
   const direction = m.attackDirection(actor.side);
-  const goalX = direction > 0 ? FIELD_LENGTH : 0;
+  const goalX = direction > 0 ? FIELD_LENGTH : 0, scale = FIELD_LENGTH / 105;
   const centre = FIELD_WIDTH / 2, half = GOAL_WIDTH / 2;
   const shooting = m.stat(actor, 'shooting');
   const keeper = m.actors.find((other) => other.active && other.side !== actor.side && other.player.positionGroup === 'GK');
   // The keeper as the shooter sees him: projected onto the goal line from the ball.
   let seenY = centre, keeperOut = 0;
   if (keeper) {
-    keeperOut = Math.abs(goalX - keeper.x);
+    keeperOut = Math.abs(goalX - keeper.x) / scale;
     const along = (keeper.x - actor.x) * direction;
     seenY = along > 0.5 ? actor.y + (keeper.y - actor.y) * (goalX - actor.x) / (keeper.x - actor.x) : keeper.y;
   }
@@ -82,6 +82,8 @@ export function planShot(m: ArcadeMatch, actor: ArcadeActor, goalDistance: numbe
   const aimY = clamp((target - centre) / (GOAL_WIDTH * 0.43) + m.rng.float(-T.ai.aimNoise, T.ai.aimNoise), -1, 1);
   const style = styleOfPlayer(m, actor);
   const blockersClose = m.closestOpponent(actor) < 3;
+  // In metres of a full pitch, so that a strike fits its distance in the cage too.
+  goalDistance /= scale;
   if (keeperOut > 6 && goalDistance > keeperOut + 5 && goalDistance < 30 && shooting > 62 * (2 - style.flair) / 1.2) return { aimY: aimY * 0.6, power: 0.5, kind: 'chip' };
   if (goalDistance < 15 && !blockersClose) return { aimY, power: m.rng.float(0.55, 0.72), kind: 'placed' };
   if (goalDistance > 16 && goalDistance < 28 && shooting > 70) return { aimY, power: m.rng.float(0.58, 0.76), kind: 'finesse' };
@@ -145,10 +147,11 @@ export function aiTakeOn(m: ArcadeMatch, actor: ArcadeActor, pressureDistance: n
 export function wantsOneTwo(m: ArcadeMatch, actor: ArcadeActor, receiver: ArcadeActor, receiverPressure: number): boolean {
   if (actor.stamina < 40 || receiverPressure > 3.6) return false;
   const direction = m.attackDirection(actor.side);
-  const spaceX = actor.x + direction * 10, spaceY = actor.y;
+  // The room it needs shrinks with the pitch.
+  const scale = FIELD_LENGTH / 105, spaceX = actor.x + direction * 10 * scale, spaceY = actor.y;
   for (const other of m.actors) {
-    if (other.active && other.side !== actor.side && distance(other, { x: spaceX, y: spaceY }) < 5) return false;
+    if (other.active && other.side !== actor.side && distance(other, { x: spaceX, y: spaceY }) < 5 * scale) return false;
   }
   const level = m.aiLevel(actor.side);
-  return m.rng.bool(clamp(0.35 * styleOfPlayer(m, actor).combine * (level === 'hard' ? 1.3 : level === 'easy' ? 0.5 : 1), 0, 0.7)) && distance(actor, receiver) < 22;
+  return m.rng.bool(clamp(0.35 * styleOfPlayer(m, actor).combine * (level === 'hard' ? 1.3 : level === 'easy' ? 0.5 : 1), 0, 0.7)) && distance(actor, receiver) < 22 * scale;
 }

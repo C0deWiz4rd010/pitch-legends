@@ -86,7 +86,8 @@ describe('Phase H: balance and QA fixes', () => {
 
   it('plays five-a-side with cage-sized distances: fewer pot shots, no players parked on the goal lines', () => {
     let shots = 0, passes = 0, completed = 0, edge = 0, samples = 0;
-    for (const seed of [11, 12, 13]) {
+    const matches = 12;
+    for (let seed = 11; seed < 11 + matches; seed++) {
       const { home, away } = createPracticeTeams(seed * 31);
       const config: MatchConfig = {
         mode: 'instant', controllerMode: 'auto', controlledTeamId: home.id, halfMinutes: 3, seed, difficulty: 'normal', assist: 'balanced',
@@ -110,12 +111,12 @@ describe('Phase H: balance and QA fixes', () => {
       completed += result.homeStats.passesCompleted + result.awayStats.passesCompleted;
     }
     // With full-pitch distances the whole cage counted as shooting range: over 100 shots a match, 61 % passing.
-    // About 86 with the talents generated players start with (3 matches, so it moves a little); the unfixed engine had over 100.
-    expect(shots / 3).toBeLessThan(92);
-    expect(completed / passes).toBeGreaterThan(0.65);
+    // Since a small goal counts as a small one and shots wait for a better chance there are about 20; before, these teams had about 40.
+    expect(shots / matches).toBeLessThan(30);
+    // About 66 % on average. Three matches swing by 2 points either way, a dozen by one.
+    expect(completed / passes).toBeGreaterThan(0.63);
     // Keepers throw the ball out to a defender near them, who collects it close to his own line: about 2.5 % of the samples
-    // over twelve matches (2.3-2.6 %), and these three alone swing by a point either way. The parked players this guards
-    // against stood there for a quarter of the match.
+    // over twelve matches (2.3-2.6 %). The parked players this guards against stood there for a quarter of the match.
     expect(edge / samples).toBeLessThan(0.04);
   }, 60_000);
 

@@ -37,10 +37,10 @@ export const TACTIC_LABELS: Record<Mentality | PressingIntensity | Width | Style
 export const STYLE_HINTS: Record<StyleName, Label> = {
   balanced: { de: 'Ohne klares Muster. Achte auf den Schlüsselspieler.', en: 'No clear pattern. Watch the key player.' },
   possession: { de: 'Lässt den Ball laufen. Steh eng, damit er nicht durch die Mitte kommt, und spiel nach Ballgewinn mit hohem Tempo.', en: 'Keeps the ball moving. Stay narrow to block the middle and play at a high tempo once you win it.' },
-  gegenpress: { de: 'Jagt den Ball schon weit vorn. Spiel schnell ab: Zögern und lange Bälle nützen ihm.', en: 'Hunts the ball high up the pitch. Pass quickly: dwelling on it and long balls play into their hands.' },
-  counter: { de: 'Wartet tief und sprintet nach Ballgewinn los. Halte dein Team eng zusammen, dann findet er weniger Platz.', en: 'Waits deep and sprints off after winning the ball. Keep your team narrow to leave less space.' },
-  'low-block': { de: 'Steht tief und eng. Außen herum bringt wenig: Bleib eng und spiel mit kurzen Wegen durch die Mitte.', en: 'Sits deep and narrow. Going round the outside gains little: stay narrow and combine through the middle.' },
-  'wing-play': { de: 'Kommt über außen und flankt früh. Bleib in der Mitte eng, dort kommen die Flanken an.', en: 'Comes down the wings and crosses early. Stay narrow in the middle, that is where the crosses land.' },
+  gegenpress: { de: 'Jagt den Ball schon weit vorn. Spiel mit hohem Tempo und rück mit hoher Linie nach, dann findet er weniger Platz.', en: 'Hunts the ball high up the pitch. Play at a high tempo and push up with a high line to leave less space.' },
+  counter: { de: 'Wartet tief und sprintet nach Ballgewinn los. Spiel nicht zu breit, sonst fehlen dir Leute, wenn er losläuft.', en: 'Waits deep and sprints off after winning the ball. Do not play too wide, or you are short of men when they break.' },
+  'low-block': { de: 'Steht tief und eng. Schieb mit hoher Linie nach, bleib eng und spiel durch die Mitte.', en: 'Sits deep and narrow. Push up with a high line, stay narrow and play through the middle.' },
+  'wing-play': { de: 'Kommt über außen und flankt früh. Bleib in der Mitte eng, dort kommen die Flanken an, und spiel mit hohem Tempo.', en: 'Comes down the wings and crosses early. Stay narrow in the middle, that is where the crosses land, and play at a high tempo.' },
 };
 
 export function tacticLabel(value: string | undefined | null, locale: 'de' | 'en'): string {

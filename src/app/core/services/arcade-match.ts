@@ -35,7 +35,7 @@ import type { PenaltyShootout, ShotRecord, SignatureReport } from '../../models/
 import { playerName, groupForPosition } from '../ratings';
 import { tacticalIntent } from '../football/tactical-intent';
 import { ReplayRing } from '../football/replay-ring';
-import { clamp, Rng, round } from '../util';
+import { clamp, Rng, round, square } from '../util';
 import { createInjury, isPlayerAvailable } from '../injury-engine';
 import { accelerateTowards, steerPlayerVelocity, turnFacing, turnTowards } from '../football/movement';
 import { ACTION_CONTACT_TICKS, ACTION_DURATION_TICKS, actionIsPlaying, isDown, isLocomotionAction } from '../football/action-timing';
@@ -1165,9 +1165,9 @@ export class ArcadeMatch {
     const dy = actor.intentY - actor.y;
     // A carrier in open space sprints; before, the 8 m target ahead never reached the 14 m sprint threshold.
     const carrying = this.ball.ownerId === actor.player.id && actor.player.positionGroup !== 'GK';
-    const openSpace = carrying && this.closestOpponent(actor) > 5.5;
+    const openSpace = carrying && this.closestOpponent(actor) > 5.5 * FIELD_LENGTH / 105;
     const hunting = actor.action === 'press' && !this.ball.ownerId && this.tick <= (this.football.rebound?.untilTick ?? 0);
-    const sprint = ((hunting || runner || settled || dx * dx + dy * dy > 14 * 14) && actor.stamina > 25) || (openSpace && actor.stamina > 35);
+    const sprint = ((hunting || runner || settled || dx * dx + dy * dy > square(14 * FIELD_LENGTH / 105)) && actor.stamina > 25) || (openSpace && actor.stamina > 35);
     this.moveActor(actor, dx, dy, sprint, dt);
     if(actor.player.positionGroup==='GK' && actor.action==='keeper-ready') {
       const facing=turnTowards(actor.facingX,actor.facingY,this.ball.x-actor.x,this.ball.y-actor.y,10*dt);
