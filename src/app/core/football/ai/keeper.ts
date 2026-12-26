@@ -159,7 +159,7 @@ export function keeperGuessesPenalty(m: ArcadeMatch, shootingSide: Side): void {
   if (Math.abs(stick) >= 0.35) side = Math.sign(stick);
   else {
     const roll = m.rng.next();
-    if (roll >= 0.2) side = roll < 0.6 ? -1 : 1;
+    if (roll >= T.keeper.penaltyStay) side = roll < (1 + T.keeper.penaltyStay) / 2 ? -1 : 1;
   }
   if (!side && m.activeShot) waitsAtPenalty(m, keeper, m.activeShot);
   // Going with the strike instead of reading it, he does not always get his whole weight behind it.
@@ -198,7 +198,7 @@ export function keeperClaimTarget(m: ArcadeMatch, keeper: ArcadeActor, direction
 /** Where he belongs for the ball as it is now. */
 export function keeperPlace(m: ArcadeMatch, keeper: ArcadeActor): KeeperIntent {
   const direction = m.attackDirection(keeper.side), owner = m.owner();
-  return keeperPositionIntent(keeper, m.ball, !!owner, direction, keeperIsAlone(m, keeper, owner, direction), m.config.weather !== 'clear');
+  return keeperPositionIntent(keeper, m.ball, !!owner, direction, keeperIsAlone(m, keeper, owner, direction), m.config.weather !== 'clear', owner ? -owner.vx * direction : 0);
 }
 
 /** Alone against the carrier: nobody of his own between the ball and the goal. */

@@ -22,7 +22,7 @@ export const CHALLENGES: ChallengeDefinition[] = [
   { id: 'passing', de: 'Passkombination', en: 'Passing combination', descriptionDe: '60 Sekunden: Spiele so viele Pässe wie möglich, ohne dass die zwei Verteidiger den Ball erobern.', descriptionEn: '60 seconds: complete as many passes as you can while two defenders hunt the ball.', medals: [6, 10, 15], lowerIsBetter: false, unit: { de: 'Pässe', en: 'passes' }, seed: 70102 },
   { id: 'finishing', de: 'Abschluss', en: 'Finishing', descriptionDe: '8 Versuche aus rund 24 Metern gegen den Torwart.', descriptionEn: '8 attempts from about 24 metres against the keeper.', medals: [3, 5, 7], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, seed: 70103 },
   { id: 'freekick', de: 'Freistöße', en: 'Free kicks', descriptionDe: '5 direkte Freistöße über die Mauer.', descriptionEn: '5 direct free kicks over the wall.', medals: [1, 2, 3], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, seed: 70104 },
-  { id: 'penalty', de: 'Elfmeter', en: 'Penalties', descriptionDe: '5 Elfmeter. Der Torwart wählt eine Ecke.', descriptionEn: '5 penalties. The keeper picks a corner.', medals: [3, 4, 5], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, seed: 70115 },
+  { id: 'penalty', de: 'Elfmeter', en: 'Penalties', descriptionDe: '5 Elfmeter. Der Torwart springt in eine Ecke oder bleibt in der Mitte.', descriptionEn: '5 penalties. The keeper dives to one side or stays in the middle.', medals: [3, 4, 5], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, seed: 70115 },
 ];
 
 export function medalFor(definition: ChallengeDefinition, score: number): Medal | null {

@@ -13,7 +13,7 @@ import { Tactics } from '../src/app/models/tactics.model';
  * counts is how long they hold it, on average and at the longest. Those with `place` first take it to the touchline or into a corner, where he is
  * hardest to get at, and are timed from there on. `circle` and `wide` run round in circles, the second one in one that leads right across a side's half;
  * `jog` and `jogTight` do the same without sprinting.
- * node tmp/solo-check.mjs [matches per cell] [normal,hard,small,easy] [run,far,patient,circle,wide,jog,jogTight,zigzag,stand,shield,line,lineShield,corner,ownCorner]
+ * node tmp/solo-check.mjs [matches per cell, more for the runners in the cage] [normal,hard,small,easy] [run,far,patient,circle,wide,jog,jogTight,zigzag,stand,shield,line,lineShield,corner,ownCorner]
  * A cell can name the pressing of the opponents: normal:low, hard:gegenpress. Without a list of styles it only plays the two that stand.
  */
 interface Style { shootAt: number; hold: number; sprint: boolean; passEvery?: number; keep?: (tick: number) => [x: number, y: number]; shield?: boolean;
@@ -38,6 +38,8 @@ const STYLES: Record<string, Style> = {
 const CIRCLING = ['circle', 'wide', 'jog', 'jogTight'], STANDING = ['stand', 'shield', 'line', 'lineShield', 'corner', 'ownCorner'], ANYWHERE = STANDING.slice(0, 2);
 /** Most goals a match the running styles may average before the check fails: a beginner may win clearly, but not by running alone every time. */
 const LIMIT = 5, EASY_LIMIT = 6;
+/** Matches for the running styles in the cage at least: they score most there, and a dozen matches swing by more than a goal either way. */
+const CAGE_MATCHES = 100;
 /** Longest average spell on the ball (s) of a man who only wants to keep it. */
 const KEEP_LIMIT = 8;
 /** A man who only stands there with the ball is to lose it within this time (s): all but this share of the spells (%), and on the full pitch none beyond the last limit (s). */
@@ -114,7 +116,8 @@ if (!isMainThread) parentPort!.on('message', (job: [string, string, number]) => 
 else {
   const count = Math.max(2, Number(process.argv[2]) || 12), cells = (process.argv[3] ?? 'normal,hard,small,easy,normal:low,normal:high').split(',');
   const stylesOf = (cell: string) => process.argv[4]?.split(',') ?? (cell.includes(':') ? ANYWHERE : Object.keys(STYLES));
-  const jobs = cells.flatMap((cell) => stylesOf(cell).flatMap((style) => Array.from({ length: count }, (_, index): [string, string, number] => [style, cell, index])));
+  const matchesOf = (cell: string, style: string) => /^small/.test(cell) && STYLES[style].sprint && STYLES[style].shootAt ? Math.max(count, CAGE_MATCHES) : count;
+  const jobs = cells.flatMap((cell) => stylesOf(cell).flatMap((style) => Array.from({ length: matchesOf(cell, style) }, (_, index): [string, string, number] => [style, cell, index])));
   const results = new Map<string, Result[]>();
   let next = 0, failed = false;
   await Promise.all(Array.from({ length: Math.min(jobs.length, availableParallelism(), 12) }, () => new Promise<void>((resolve, reject) => {

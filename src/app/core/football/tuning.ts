@@ -222,9 +222,20 @@ export const MATCH_TUNING = {
     slip: 0.05,
     /** Share of the ball's distance from goal the keeper comes out when he is alone against the carrier. */
     oneOnOneDepth: 0.42,
+    /**
+     * That goes for a man within `meetFrom` (m) and for one who comes at goal with `runPace` (m/s). Against one who stands or strolls (`strollPace`)
+     * from `waitFrom` on he only comes out so far (m), with a gradual change in between.
+     */
+    meetFrom: 14,
+    waitFrom: 17,
+    strollPace: 3,
+    runPace: 5.5,
+    waitDepth: 2.5,
     /** Where he throws himself at a penalty (m from the middle of a full goal), and the least share of his pace when he goes on a guess. */
     penaltyCorner: 2.9,
     penaltyPush: 0.55,
+    /** How often he stays in the middle at a penalty instead of choosing a side, in the match and in a shoot-out: rare enough for the corners, often enough that straight down the middle is no safe goal. */
+    penaltyStay: 0.33,
     /** Whoever stays in the middle to see where it goes leaves this much later than for a shot out of play (ticks). */
     penaltyWaits: 16,
     /** Kept by hand at a penalty: the shortest wait before the strike and how much longer it can be (s), the run-up (s and m). */
@@ -430,6 +441,19 @@ export const MATCH_TUNING = {
     /** Target man: how much he draws a cross. */
     drawsCross: 0.45,
   },
+  /** Goals ahead from which a side takes its foot off the gas long before the end: it presses with one man less and holds its shape. */
+  easesOff: 3,
+  /**
+   * A narrow side keeps its men this close together with the ball, but less so without it: every block closes up anyway, and whoever pulls his
+   * wide men in completely leaves the wings to the opponents.
+   */
+  narrow: { ball: 0.72, block: 0.9 },
+  /**
+   * The offside trap. The back line steps up this share of the way to `behind` metres behind the ball, but only while the man on the ball is under
+   * pressure: with an opponent at `tight` metres in full, at `free` metres not at all. Whoever starts in time beats it: once the ball is played to a man
+   * within `near` metres of the line, with `space` metres or more behind it, the defenders stand and appeal for so many seconds before they turn.
+   */
+  trap: { step: 0.25, behind: 8, tight: 2, free: 6, appeal: 0.6, near: 5, space: 28 },
   /** Which flank the attacks come down (`ai/flank.ts`). */
   flank: {
     /** An attack counts from this depth (share of the length) on, one through the middle that goes out wide also from here, and it is over when the ball is back here. */
@@ -572,6 +596,12 @@ export const MATCH_TUNING = {
     /** A deflected ball faster than this (m/s) that still goes for the goal stays a shot. */
     liveSpeed: 8,
   },
+  /**
+   * Five a side. Somebody is always near and every place is in range, so a shot at his feet waits for a little more (waits) and a touch
+   * out of the run needs less (firstTime). corridor: how close to the line of a pass a man has to stand to be in its way.
+   * meet: share of the way a keeper comes out against a lone man, and at least so far: his goal is small and a step covers much of it.
+   */
+  cage: { waits: 0.02, firstTime: -0.03, corridor: 1.2, meet: 0.6, meetLeast: 1.1 },
   /** After a save, the woodwork or a block: how long the attackers hunt the loose ball. */
   rebound: { ticks: 96, chasers: 2, /** How far (m) they stay away from a keeper who holds the ball. */ keeperRoom: 3.2 },
   pass: {

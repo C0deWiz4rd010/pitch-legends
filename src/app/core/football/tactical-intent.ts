@@ -25,6 +25,8 @@ export interface ShapeContext {
   sent?: readonly string[];
   /** This side has just won the ball, the opponents are still up the pitch, and it wants to break: 0 to 1. */
   breaking?: number;
+  /** This side plays one, and the ball has just been played past its back line: they stand and appeal. */
+  appeals?: boolean;
   /** How far this side leans to the flank it is attacked on again and again: -1 to 1, 0 when it has not noticed (see `ai/flank.ts`). */
   flank?: number;
 }
@@ -175,7 +177,7 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
   const role = slot.roleId;
   const ownBall = owner ? owner.side === actor.side : ball.lastTouch === actor.side && len2(ball.vx,ball.vy) > 2;
   const carrier = owner ?? ball;
-  const width = t.width === 'wide' ? 1.18 : t.width === 'narrow' ? .72 : 1;
+  const width = t.width === 'wide' ? 1.18 : t.width === 'narrow' ? ownBall ? T.narrow.ball : T.narrow.block : 1;
   const ballDepth = direction > 0 ? ball.x : FIELD_LENGTH - ball.x;
   // A side that stands high holds that place only while the ball is far away. In the cage there are no lines to keep.
   const hold = ownBall || PITCH.id === 'small' ? 1 : clamp((ballDepth / sx - T.style.holdTo) / (T.style.holdFrom - T.style.holdTo), 0, 1);
@@ -191,6 +193,7 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
   const { opponents, teammates } = frame;
   // Easy opponents keep their shape but do not read the game: no lane cover, no pressing triggers, no overlapping runs, no stepping up.
   const reads = level !== 'easy';
+  if (context.appeals && actor.player.positionGroup === 'DEF') return { x: actor.x, y: actor.y, action: 'formation' };
   if (!owner) {
     let meetX = ball.x, meetY = ball.y;
     if (PITCH.id === 'small') {
@@ -209,8 +212,8 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
       return {x:clamp(ball.x+ball.vx*horizon,1,FIELD_LENGTH-1),y:clamp(ball.y+ball.vy*horizon,1,FIELD_WIDTH-1),action:'press'};
     }
   }
-  // The match situation: protecting a late lead, chasing a late deficit, a man down.
-  const protecting = reads && context.scoreDiff > 0 && context.minute >= 75;
+  // The match situation: protecting a late lead or a clear one, chasing a late deficit, a man down.
+  const protecting = reads && context.scoreDiff > 0 && (context.minute >= 75 || context.scoreDiff >= T.easesOff);
   const chasing = reads && context.scoreDiff < 0 && context.minute >= 80;
   if (!ownBall) {
     let count = t.pressing === 'low' ? 1 : t.pressing === 'gegenpress' ? ballDepth > FIELD_LENGTH / 2 || context.lostTicks < COUNTER_PRESS_TICKS ? 3 : T.style.pressBack : 2;
@@ -315,7 +318,11 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     }
     // The line moves as one, whatever each defender's own job: never past the ball, never into the six-yard box.
     if (lineShift) depth = Math.min(depth + lineShift, Math.max(10 * sx, ballDepth - 3 * sx));
-    if (t.offsideTrap && actor.player.positionGroup === 'DEF' && ballDepth > FIELD_WIDTH/2) depth = clamp(ballDepth-8*sx+line,20*sx,FIELD_LENGTH/2+.5);
+    if (t.offsideTrap && actor.player.positionGroup === 'DEF' && ballDepth > FIELD_WIDTH/2) {
+      // Together, but only while the man on the ball cannot pick out a runner: with time on the ball the line has to hold back.
+      const first = frame.pressers[0], tight = owner && first ? clamp((T.trap.free - len2(first.x - owner.x, first.y - owner.y)) / (T.trap.free - T.trap.tight), 0, 1) : 1;
+      depth += (clamp(ballDepth-T.trap.behind*sx+line,20*sx,FIELD_LENGTH/2+.5) - depth) * T.trap.step * tight;
+    }
   } else {
     action = 'formation';
     depth += duty + clamp((ballDepth-FIELD_LENGTH/2)*.38,-10*sx,15*sx);

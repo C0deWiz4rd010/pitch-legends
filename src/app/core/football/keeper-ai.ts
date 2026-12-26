@@ -1,19 +1,30 @@
 import type { PlayerActionState } from '../../models/match.model';
 import { clamp } from '../util';
 import { MATCH_TUNING as T } from './tuning';
-import { ArcadeActor, ArcadeBall, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, distance } from './match-types';
+import { ArcadeActor, ArcadeBall, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, PITCH, distance } from './match-types';
 import { ballAtX } from './ball-physics';
 
 export interface KeeperIntent { action: PlayerActionState; x: number; y: number; }
 
-/** Angle play between the posts, or sweeping a loose ball close to goal. */
-export function keeperPositionIntent(keeper: ArcadeActor, ball: ArcadeBall, ballOwned: boolean, direction: 1 | -1, oneOnOne = false, wet = false): KeeperIntent {
+/**
+ * How far he comes out to a man who is through (m). Whoever runs at goal or is near is met far out, the ball will be there in a moment. A man who
+ * stands or strolls further away can shoot at any time: against him he stays where he sees the ball long enough. `closing` is the pace of the
+ * carrier towards goal (m/s).
+ */
+export function oneOnOneDepth(ballDepth: number, closing: number): number {
+  const k = T.keeper, away = ballDepth / (FIELD_LENGTH / 105), full = PITCH.id === 'small' ? clamp(ballDepth * T.cage.meet, T.cage.meetLeast, 9) : clamp(ballDepth * k.oneOnOneDepth, 2.5, 9);
+  const near = clamp((k.waitFrom - away) / (k.waitFrom - k.meetFrom), 0, 1), running = clamp((closing - k.strollPace) / (k.runPace - k.strollPace), 0, 1);
+  return full + (Math.min(full, k.waitDepth) - full) * (1 - near) * (1 - running);
+}
+
+/** Angle play between the posts, or sweeping a loose ball close to goal. `closing`: the pace towards goal of a carrier he is alone against. */
+export function keeperPositionIntent(keeper: ArcadeActor, ball: ArcadeBall, ballOwned: boolean, direction: 1 | -1, oneOnOne = false, wet = false, closing = Infinity): KeeperIntent {
   const goalX = direction > 0 ? 0 : FIELD_LENGTH;
   const ballDepth = Math.abs(ball.x - goalX);
   const sweeper = !ballOwned && ballDepth < 15 && distance(keeper, ball) < 9 && ball.z < 1.3;
   if (sweeper) return { action: 'keeper-rush', x: ball.x + ball.vx * 0.15, y: ball.y + ball.vy * 0.15 };
   // Alone against the carrier he comes well off his line to narrow the angle, but never past the ball.
-  const depth = oneOnOne ? clamp(ballDepth * T.keeper.oneOnOneDepth, 2.5, 9) : clamp(ballDepth * 0.11, 1.1, 5);
+  const depth = oneOnOne ? oneOnOneDepth(ballDepth, closing) : clamp(ballDepth * 0.11, 1.1, 5);
   const x = goalX + direction * depth;
   // A carrier who runs at the goal is no shot: for him the angle counts, not where his next touches go.
   const incoming = !ballOwned && ball.vx * direction < -3;

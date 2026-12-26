@@ -1,5 +1,5 @@
 import { clamp } from '../util';
-import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, distance, len2 } from './match-types';
+import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, PITCH, distance, len2 } from './match-types';
 import { MATCH_TUNING as T } from './tuning';
 
 /** Distance to the nearest active opponent; 99 when nobody is on the pitch. */
@@ -32,7 +32,7 @@ export function isOffsidePosition(target: ArcadeActor, passer: ArcadeActor, acto
 export function passLanePressure(from: Pick<ArcadeActor, 'x' | 'y' | 'side'>, to: { x: number; y: number }, actors: readonly ArcadeActor[], blur = 0): number {
   const dx = to.x - from.x;
   const dy = to.y - from.y;
-  const length2 = dx * dx + dy * dy || 1;
+  const length2 = dx * dx + dy * dy || 1, half = PITCH.id === 'small' ? T.cage.corridor : 2.2;
   let pressure = 0;
   for (const opponent of actors) {
     if (!opponent.active || opponent.side === from.side) continue;
@@ -40,8 +40,8 @@ export function passLanePressure(from: Pick<ArcadeActor, 'x' | 'y' | 'side'>, to
     const px = from.x + dx * t;
     const py = from.y + dy * t;
     const gap = len2(opponent.x - px, opponent.y - py);
-    if (blur > 0) pressure += clamp((2.2 + blur - gap) / (2 * blur), 0, 1);
-    else if (gap < 2.2) pressure++;
+    if (blur > 0) pressure += clamp((half + blur - gap) / (2 * blur), 0, 1);
+    else if (gap < half) pressure++;
   }
   return pressure;
 }

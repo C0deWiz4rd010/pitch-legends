@@ -1,6 +1,6 @@
 # Pitch Legends 4.0: Restplan und Übergabe
 
-Stand: 25.12.2026, nach dem dritten Teil von T.
+Stand: 26.12.2026, T ist abgeschlossen.
 
 - Ursprünglicher Plan mit allen Unterpunkten: [PITCH_LEGENDS_4_0_PLAN.md](PITCH_LEGENDS_4_0_PLAN.md)
 - Was gebaut und gemessen wurde: [IMPLEMENTATION_4_0_LOG.md](IMPLEMENTATION_4_0_LOG.md)
@@ -14,12 +14,12 @@ Stand: 25.12.2026, nach dem dritten Teil von T.
 | 2 Gameplay-Kern | C, D, E, F, G, H | |
 | 3 Charaktermodelle | I, J, K, L, M, N, O, P | Vierte Stufe (Entscheidung in V), weibliche Körperbasis |
 | 4 Animation | Q, R, S | |
-| 5 Spieltiefe | T, erste drei Teile: Messwerkzeuge, stehender und kreisender Ballführer, Passempfänger, Schwierigkeit, Teamstile, Stars, Seitengedächtnis | Rest von T, U |
+| 5 Spieltiefe | T | U |
 | 6 Grafik | Bank, Trainer und Ersatzspieler aus W3 | V, Rest von W |
 | 7 UI und UX | Hauptmenü, Karriere-Seiten, Y | Rest von X |
 | 8 Abschluss | | Z |
 
-**Reihenfolge:** T, U, V, W, Rest von X, Z. Jeder Schritt ist einzeln auslieferbar.
+**Reihenfolge:** U, V, W, Rest von X, Z. Jeder Schritt ist einzeln auslieferbar.
 
 ## O. Materialien und Detailstufen (erledigt)
 
@@ -29,21 +29,14 @@ Oberflächen, Hautlicht, Tape, Tattoos, Narben und das Umschalten nach echten Ge
 2. Weibliche Körperbasis: zurückgestellt. Sie braucht eine Regel, wer sie bekommt, und als eigenes Modell mehr Platz als die freien 0,4 MB.
 3. Bildzeit der nahen Stufe bei hoher Pixeldichte in V messen.
 
-## T. KI mit erkennbarem Stil
+## T. KI mit erkennbarem Stil (erledigt)
 
-Vorher lesen: `core/football/tactical-intent.ts`, `core/football/ai/`. Die ersten drei Teile (Punkte 1 bis 4) sind erledigt, ihre Tabellen im Umsetzungslog sind die Vergleichsbasis.
+Teamstile, Stars, Seitengedächtnis, Schwierigkeit über Entscheidungen, stehender Ballführer, Torwarttiefe, Elfmeter, Kleinfeld und Abseitsfalle sind drin.
+Die Tabellen im Umsetzungslog (vier Abschnitte) sind die Vergleichsbasis für alles Weitere. Übrig:
 
-1. Teams mit Identität: Ballbesitz, Konter, Pressing, Flügelspiel, tiefer Block, jeweils mit typischen Laufwegen.
-2. Starspieler spielen nach ihren Stärken; ein Dribbler sucht das Eins-gegen-eins.
-3. Die KI reagiert auf wiederholte Angriffe über dieselbe Seite.
-4. Schwierigkeit nur über Entscheidungen, nie über bessere Werte: erledigt.
-5. Aus früheren Schritten: Kleinfeldspiele haben mit 2,47 Toren wenige, ein großer Klassenunterschied bringt 3,94. Leichte Spiele (2,97) und Kreise mit dem Ball sind erledigt.
-   Auf dem Kleinfeld trifft ein Solist, der nur aus der Ferne schießt, 5,2-mal je Spiel; die Grenze von `solo:check` ist 5.
-6. Aus H: Gewaltschüsse eines ganz freien Schützen aus 18 bis 20 m treffen nur zu 1 bis 4 %, weil der Torwart beim Ausholen fast 6 m herauskommt.
-   Beim Elfmeter trifft die Mitte (72 %) öfter als die Ecke (60 %); Torhüter müssten öfter stehen bleiben.
-   Schüsse aufs Tor (8,7) und Paraden (5,7) liegen unter dem Stand vor H (9,7 und 7,1).
-
-**Fertig, wenn** sich die Stile in Messwerten unterscheiden (Ballbesitz, Passlänge, Seitenverteilung, Ballgewinne nach Feldhöhe) und beim Spielen erkennbar sind.
+1. Beim Spielen von Hand prüfen, ob man die Stile erkennt.
+2. Knapp am Rand des Ziels: Tiefer Block und Ballbesitz mit 0,9 Punkten, Passquote auf dem Kleinfeld mit 66 %.
+3. Abseitsfalle und Gegenpressing zusammen bringen rund 0,25 Punkte über ausgewogen. Nur angehen, wenn es beim Spielen stört.
 
 ## U. Lernen und neue Modi
 
@@ -102,7 +95,7 @@ Grenze: unter 250 Draw-Calls. In der Totale waren es zuletzt 132.
 | Langsames Wischen auf der Wechseltaste zählt manchmal als Tippen (2 von 9) | X |
 | Hinweisleiste kann bei vergrößerter Anzeige umbrechen | X |
 | Der Gegnerbericht schreibt jedes Wort groß („Mehr Scouting Nötig“) | X |
-| Die Abseitsfalle allein ist stärker als jeder Teamstil; enge Breite ist gegen jeden Stil etwas besser als normale | T, vierter Teil |
+| Herausforderungen „Abschluss“ und „Freistöße“: Medaillen sind mit einfachen Eingaben kaum zu holen (Torhüter 94 und 90) | U |
 | Beim Abstoß gibt es keine Vorschau, bei Standards keine Marker | U3 |
 | Fuß rutscht seitwärts (4,6 cm) und beim Drehen auf der Stelle (5,8 cm) über das Ziel von 3 cm | V |
 | Einmal fehlten Name und Nummer auf einem Trikot, Ursache unbekannt; seit O meldet die Konsole ein fehlendes Druckfeld | Z |
@@ -122,7 +115,7 @@ ZUERST LESEN
 Prüfe dann git status, git log und ob der letzte Lauf der Veröffentlichung grün ist (gh run list oder die öffentliche GitHub-API).
 
 AUFGABE
-Arbeite die offenen Schritte T, U, V, W, den Rest von X und Z der Reihe nach ab, ohne Pause und ohne Rückfrage zwischen den Schritten.
+Arbeite die offenen Schritte U, V, W, den Rest von X und Z der Reihe nach ab, ohne Pause und ohne Rückfrage zwischen den Schritten.
 Halte nur an für: Downloads (Name, Quelle, Größe nennen), den Release in Z und echte Entscheidungen.
 Schwerpunkt sind Gameplay und Charaktermodelle. PC zuerst mit 60 FPS, Handy mit reduzierten Details. Look: stilisiert, hochwertig, moderner Broadcast-Stil.
 

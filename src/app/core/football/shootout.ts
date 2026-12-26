@@ -2,6 +2,7 @@ import type { MatchEvent, PenaltyShootout, Side } from '../../models/match.model
 import { Rng, clamp } from '../util';
 import type { ArcadeActor } from './match-types';
 import { shootoutConversionChance } from './penalty';
+import { MATCH_TUNING as T } from './tuning';
 
 /** Left, centre or right from the shooter's point of view (the keeper dives to the same side labels). */
 export type Aim = -1 | 0 | 1;
@@ -62,10 +63,11 @@ export function aiShooterChoice(rng: Rng): KickChoice {
   return { aim: roll < 0.4 ? -1 : roll < 0.8 ? 1 : 0, power: rng.bool(0.25) };
 }
 
-/** What an AI keeper does: a guess between the corners and the middle. */
+/** What an AI keeper does: a guess between the corners and the middle, as often as in the match. */
 export function aiKeeperDive(rng: Rng): Aim {
-  const roll = rng.next();
-  return roll < 0.4 ? -1 : roll < 0.8 ? 1 : 0;
+  const roll = rng.next(),
+    side = (1 - T.keeper.penaltyStay) / 2;
+  return roll < side ? -1 : roll < side * 2 ? 1 : 0;
 }
 
 /**
