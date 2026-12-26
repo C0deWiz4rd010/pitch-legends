@@ -14,6 +14,9 @@ export const RESERVED_KEYS = new Set(['Escape', 'KeyQ', 'Tab', 'Enter', 'NumpadE
 /** Arrow keys always move in their own direction, whatever else is bound, so they cannot be rebound. */
 const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
+/** Up on the directional pad: places a try of a lesson or of free training again. */
+export const REPEAT_BUTTON = 12;
+
 export interface TouchLayout {
   /** Size of stick and buttons, 0.8–1.5. */
   scale: number;

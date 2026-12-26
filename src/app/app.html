@@ -13,7 +13,7 @@
       <nav [attr.aria-label]="i18n.pick('Bereiche', 'Areas')">
         @for (item of areas; track item.id) {
           <a [routerLink]="'/' + item.path" [class.active]="area().id === item.id" [attr.aria-current]="area().id === item.id ? 'true' : null" (click)="menuOpen.set(false)">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path [attr.d]="item.icon" /></svg>
+            <app-icon [name]="item.icon" />
             <span>{{ label(item) }}</span>
           </a>
           @if (menuOpen()) {

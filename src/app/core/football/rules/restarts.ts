@@ -50,7 +50,7 @@ export function updateRestart(m: ArcadeMatch, dt: number, input: MatchCommand): 
   const taker = chooseRestartTaker(m.rule, team, m.actors.filter(actor => actor.active && actor.side === side), m.ball);
   if (!taker) return;
   if (m.rule.elapsed === 0) {
-    m.autoSubstitutions();
+    if (!m.scenarioActive) m.autoSubstitutions();
     if (taker.keeper?.dive) resetKeepers(m);
     m.arrangeRestart(taker);
     m.actionHeld = {pass:0,through:0,lob:0,shoot:0};

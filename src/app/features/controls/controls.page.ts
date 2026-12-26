@@ -6,6 +6,7 @@ import { ControlPrefsService } from '../../core/services/control-prefs.service';
 import {
   BINDABLE_ACTIONS, BUTTON_ACTIONS, BindableAction, ButtonAction, TouchLayout, bindButton, bindKey, buttonFor, buttonLabel, keyLabel, primaryKey,
 } from '../../core/controls/control-prefs';
+import { connectedGamepad } from '../../core/controls/connected-gamepad';
 import { swipeSide } from '../../core/controls/touch-gestures';
 import { CONTROL_BINDINGS, TOUCH_PADS, TOUCH_SWIPES } from '../../data/control-bindings';
 import { ControlHelpService } from '../../core/services/control-help.service';
@@ -128,7 +129,7 @@ export class ControlsPage {
   }
 
   private pressedButtons(): number[] {
-    const pad = navigator.getGamepads?.().find((candidate) => !!candidate);
+    const pad = connectedGamepad();
     return pad ? pad.buttons.flatMap((button, index) => (button.pressed ? [index] : [])) : [];
   }
 

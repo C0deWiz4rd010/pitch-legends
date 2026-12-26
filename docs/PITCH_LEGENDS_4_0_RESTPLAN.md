@@ -40,8 +40,8 @@ Die Tabellen im Umsetzungslog (vier Abschnitte) sind die Vergleichsbasis für al
 
 ## U. Lernen und neue Modi
 
-1. Spielbares Tutorial mit sechs kurzen Lektionen. Heute gibt es nur das Handbuch.
-2. Freies Training mit einstellbaren Gegnern und Wiederholung per Knopfdruck.
+1. Spielbares Tutorial mit sechs kurzen Lektionen. Gebaut, siehe Log, Abschnitt U1.
+2. Freies Training mit einstellbaren Gegnern und Wiederholung per Knopfdruck. Gebaut, siehe Log, Abschnitt U1.
 3. Standards: Laufwege und einstudierte Varianten im Taktikbereich wählen.
 4. Lokales Spiel zu zweit mit zwei Gamepads, gegeneinander oder zusammen.
 5. Weitere Ideen, zuerst kürzbar: Turniermodus, tägliche Herausforderung mit festem Seed, Fotomodus, Replay-Editor mit Videoexport.
@@ -95,7 +95,7 @@ Grenze: unter 250 Draw-Calls. In der Totale waren es zuletzt 132.
 | Langsames Wischen auf der Wechseltaste zählt manchmal als Tippen (2 von 9) | X |
 | Hinweisleiste kann bei vergrößerter Anzeige umbrechen | X |
 | Der Gegnerbericht schreibt jedes Wort groß („Mehr Scouting Nötig“) | X |
-| Herausforderungen „Abschluss“ und „Freistöße“: Medaillen sind mit einfachen Eingaben kaum zu holen (Torhüter 94 und 90) | U |
+| Dribbel-Parcours gibt Gold fürs Geradeauslaufen, Passkombination meist schon für überlegtes Spiel | Z |
 | Beim Abstoß gibt es keine Vorschau, bei Standards keine Marker | U3 |
 | Fuß rutscht seitwärts (4,6 cm) und beim Drehen auf der Stelle (5,8 cm) über das Ziel von 3 cm | V |
 | Einmal fehlten Name und Nummer auf einem Trikot, Ursache unbekannt; seit O meldet die Konsole ein fehlendes Druckfeld | Z |

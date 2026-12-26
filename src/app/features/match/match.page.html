@@ -28,6 +28,7 @@
   }
 
   @if (homeTeam() && awayTeam()) {
+    @if (tutorialOffer()) { <app-tutorial-offer (open)="openTutorial()" (dismiss)="dismissTutorial()" /> }
     <section class="card preview fade-up">
       <div class="pv-teams">
         <div class="pv-team">
@@ -196,29 +197,33 @@
           </div>
         }
         <div class="rotate-notice"><strong>{{ i18n.pick('Gerät drehen', 'Rotate device') }}</strong><span>{{ i18n.pick('Touch-Spiele benötigen das Querformat.', 'Touch matches need landscape.') }}</span></div>
-        @if (flash(); as scorer) { @if (!challengeHud()) { <div class="goal-flash" role="status"><strong>{{ i18n.pick('Tor!', 'Goal!') }}</strong><span>{{ scorer }}</span></div> } }
-        @if (challengeHud(); as hud) {
+        @if (flash(); as scorer) { @if (!drillHud()) { <div class="goal-flash" role="status"><strong>{{ i18n.pick('Tor!', 'Goal!') }}</strong><span>{{ scorer }}</span></div> } }
+        @if (drillHud(); as hud) { @if (hud.lesson) {
+          @if (livePlay()) { <app-lesson-panel [hud]="hud" [device]="lessonDevice()" [repeatButton]="repeatButton()" (repeat)="repeatDrill()" /> }
+        } @else if (hud.training) {
+          @if (livePlay()) { <app-training-panel [hud]="hud" [device]="lessonDevice()" [repeatButton]="repeatButton()" (repeat)="repeatDrill()" /> }
+        } @else {
           <div class="challenge-hud" role="status">
             @if (hud.attempts > 1) { <span>{{ i18n.pick('Versuch', 'Attempt') }} <b>{{ hud.attempt }}/{{ hud.attempts }}</b></span><span>{{ i18n.pick('Tore', 'Goals') }} <b>{{ hud.score }}</b></span> }
             @else if (hud.seconds || hud.score) { <span><b>{{ hud.seconds }}</b> s</span>@if (exhibition?.challengeId === 'passing') { <span>{{ i18n.pick('Pässe', 'Passes') }} <b>{{ hud.score }}</b></span> } }
             @if (hud.flash) { <strong>{{ i18n.pick(hud.flash.de, hud.flash.en) }}</strong> }
           </div>
-        }
+        } }
         @if (matchPhase() === 'goalReplay') { <button class="replay-skip" (click)="skipReplay()">{{ i18n.pick('Replay überspringen', 'Skip replay') }}</button> }
         @if (substitutionShown()) { <button class="replay-skip" (click)="skipSubstitution()">{{ i18n.pick('Wechsel überspringen', 'Skip substitution') }}</button> }
         @if (phase() === 'match' && (playing() || pausedForHelp())) {
           <app-match-score [home]="homeTeam()" [away]="awayTeam()" [homeScore]="homeScore()" [awayScore]="awayScore()" [minute]="minuteLabel()" [period]="periodLabel()"
             [homeReds]="redCards('home')" [awayReds]="redCards('away')" [stoppage]="matchView().stoppage" [restartSeconds]="matchPhase() === 'goalReplay' ? 0 : matchView().restartSeconds" [colors]="chartColors()" />
           <nav class="mobile-match-nav" [attr.aria-label]="i18n.pick('Spielmenü', 'Match menu')">
-            @if (matchPhase() !== 'goalReplay' && !substitutionShown()) { <button type="button" [attr.aria-label]="i18n.pick('Match pausieren', 'Pause match')" (click)="togglePlay()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg></button> }
+            @if (matchPhase() !== 'goalReplay' && !substitutionShown()) { <button type="button" [attr.aria-label]="i18n.pick('Match pausieren', 'Pause match')" (click)="togglePlay()"><app-icon name="pause" /></button> }
             <button type="button" class="fullscreen-chip" [attr.aria-pressed]="fullscreenActive()"
-              [attr.aria-label]="i18n.pick('Vollbild umschalten', 'Toggle fullscreen')" (click)="toggleImmersive()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10V5h5M14 5h5v5M19 14v5h-5M10 19H5v-5" /></svg></button>
+              [attr.aria-label]="i18n.pick('Vollbild umschalten', 'Toggle fullscreen')" (click)="toggleImmersive()"><app-icon name="fullscreen" /></button>
           </nav>
         }
         @if (livePlay()) {
           <div class="live-corner" [class.live-corner--left]="hud.prefs().minimap === 'top-right'" [class.live-corner--covered]="showTactics()">
             @if (autoEnabled()) { <button type="button" class="auto-chip" (click)="toggleAuto()">{{ i18n.pick('KI spielt · übernehmen', 'AI plays · take over') }}</button> }
-            <button type="button" class="menu-button" [attr.aria-label]="i18n.pick('Match pausieren', 'Pause match')" [title]="i18n.pick('Pause (Esc)', 'Pause (Esc)')" (click)="togglePlay()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14" /></svg></button>
+            <button type="button" class="menu-button" [attr.aria-label]="i18n.pick('Match pausieren', 'Pause match')" [title]="i18n.pick('Pause (Esc)', 'Pause (Esc)')" (click)="togglePlay()"><app-icon name="menu" /></button>
           </div>
           @if (hints().length) { <app-match-hints [entries]="hints()" /> }
           @if (selectedMode() === 'coach' && autoEnabled() && !showTactics()) {
@@ -243,11 +248,11 @@
         }
         @if (!playing() && phase() === 'match' && !pausedForHelp() && !shootoutPrompt()) {
           <app-match-pause-menu [homeName]="homeTeam()?.shortName ?? ''" [awayName]="awayTeam()?.shortName ?? ''" [homeScore]="homeScore()" [awayScore]="awayScore()"
-            [minute]="minuteLabel() + ' · ' + periodLabel()" [message]="performanceMessage()" [start]="pauseSection()" [auto]="autoEnabled()"
+            [minute]="minuteLabel() + ' · ' + periodLabel()" [message]="performanceMessage()" [start]="pauseSection()" [auto]="autoEnabled()" [drill]="!!drillHud()" [repeatable]="repeatable()"
             [mentality]="currentMentality()" [pressing]="currentPressing()" [width]="currentWidth()" [counter]="currentCounter()"
             [onPitch]="onPitchEntries()" [bench]="benchPlayers()" [subsRemaining]="subsRemaining()" [camera]="cameraView()" [switchPolicy]="switchPolicy()"
             [rows]="liveRows()" [events]="revealed()" [colors]="chartColors()" [focus]="matchView().hasUltimate ? matchView().focus : null" [leaveUrl]="leaveUrl" [leaveLabel]="leaveLabel()"
-            (resume)="togglePlay()" (controls)="openControls($event)" (autoToggle)="toggleAuto()" (simulate)="askConfirm('simulate')" (forfeit)="askConfirm('forfeit')"
+            (resume)="togglePlay()" (repeat)="repeatFromMenu()" (controls)="openControls($event)" (autoToggle)="toggleAuto()" (simulate)="askConfirm('simulate')" (forfeit)="askConfirm('forfeit')"
             (preset)="applyTacticPreset($event)" (mentalityChange)="setMentality($event)" (pressingChange)="setPressing($event)" (widthChange)="setWidth($event)" (counterToggle)="toggleCounter()"
             (substitute)="doSubstitute($event)" (cameraChange)="setCamera($event)" (switchPolicyChange)="setSwitchPolicy($event)" />
         }
@@ -275,7 +280,9 @@
 }
 
 @if (phase() === 'result') {
-  @if (challengeResult(); as challengeEnd) {
+  @if (lessonResult(); as lessonEnd) {
+    <app-lesson-result [lesson]="lessonEnd.lesson" [progress]="lessonEnd.progress" [leaveUrl]="leaveUrl" [leaveLabel]="leaveLabel()" (play)="playLesson($event)" (again)="retryDrill()" />
+  } @else if (challengeResult(); as challengeEnd) {
     <section class="card challenge-result fade-up">
       <p class="eyebrow">{{ i18n.pick('Herausforderung', 'Challenge') }}</p>
       <h1>{{ i18n.pick(challengeEnd.de, challengeEnd.en) }}</h1>
@@ -284,7 +291,7 @@
       <p class="muted">{{ challengeEnd.newBest ? i18n.pick('Neue Bestleistung!', 'New personal best!') : i18n.pick('Bestleistung: ', 'Personal best: ') + challengeEnd.best }}</p>
       <div class="report-actions">
         <a [routerLink]="exhibition?.returnUrl ?? '/'" class="btn btn--ghost">{{ i18n.pick('Alle Herausforderungen', 'All challenges') }}</a>
-        <button type="button" class="btn btn--primary big" (click)="retryChallenge()">{{ i18n.pick('Nochmal →', 'Try again →') }}</button>
+        <button type="button" class="btn btn--primary big" (click)="retryDrill()">{{ i18n.pick('Nochmal →', 'Try again →') }}</button>
       </div>
     </section>
   } @else if (result(); as report) {

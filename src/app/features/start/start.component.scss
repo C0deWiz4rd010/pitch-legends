@@ -29,7 +29,7 @@ h1, h2 { font-family: var(--display); font-stretch: condensed; letter-spacing: 0
 .back, .guide-link, .language { min-height: 42px; border-radius: 4px; background: rgb(7 20 27 / 74%); }
 .back, .guide-link { display: inline-flex; align-items: center; gap: 6px; padding: 0 14px; border: 1px solid var(--line); color: var(--chalk); font: 600 15px var(--copy); cursor: pointer; }
 .back { margin-right: auto; padding-left: 8px; }
-.back svg { width: 22px; height: 22px; fill: none; stroke: currentcolor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.back app-icon { --icon-size: 22px; --icon-stroke: 2.2; }
 .back:hover, .guide-link:hover { border-color: var(--lime); }
 .language { display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); }
 .language button { min-width: 40px; border: 0; border-radius: 2px; background: transparent; color: var(--mist); font: 600 14px var(--copy); cursor: pointer; }

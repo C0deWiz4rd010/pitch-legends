@@ -35,6 +35,7 @@ import type { PenaltyShootout, ShotRecord, SignatureReport } from '../../models/
 import { playerName, groupForPosition } from '../ratings';
 import { tacticalIntent } from '../football/tactical-intent';
 import { ReplayRing } from '../football/replay-ring';
+import { ScenarioSetup, freshFootball, setupScenario } from '../football/scenario';
 import { clamp, Rng, round, square } from '../util';
 import { createInjury, isPlayerAvailable } from '../injury-engine';
 import { accelerateTowards, steerPlayerVelocity, turnFacing, turnTowards } from '../football/movement';
@@ -72,7 +73,7 @@ import { chooseAiIntent, bestPassOption, betterPlacedTeammate } from '../footbal
 import { noteFlank } from '../football/ai/flank';
 import { closeDown, noteSettled, overtake, sentTo, standsStill } from '../football/ai/settled';
 import { handlePostsAndKeeper, holdControlled, keeperActsAlone, keeperPlace, keeperGuessesPenalty } from '../football/ai/keeper';
-import { heldInDive, keepsByHand, resetKeepers, stepKeeper } from '../football/ai/keeper-body';
+import { heldInDive, keepsByHand, stepKeeper } from '../football/ai/keeper-body';
 import { callFoul, jumpWall, applyPendingCards } from '../football/rules/fouls';
 import { updateAdvantage } from '../football/rules/advantage';
 import { handsInput } from '../football/actions/release';
@@ -87,12 +88,7 @@ export { ARCADE_MATCH_TUNING } from '../football/tuning';
 
 export { FIELD_LENGTH, FIELD_WIDTH, GOAL_HEIGHT, GOAL_WIDTH, MATCH_TICK, PITCH, applyPitch } from '../football/match-types';
 
-export interface ScenarioSetup {
-  home: Array<{ index: number; x: number; y: number }>;
-  away: Array<{ index: number; x: number; y: number }>;
-  ball: { x: number; y: number; owner?: { side: Side; index: number } };
-  restart?: { phase: 'penalty' | 'freeKick'; side: Side };
-}
+export type { ScenarioSetup } from '../football/scenario';
 export type { ArcadeActor, ArcadeBall } from '../football/match-types';
 
 export function arcadeSprintSpeed(pace: number): number {
@@ -146,7 +142,7 @@ export class ArcadeMatch {
   readonly actors: ArcadeActor[] = [];
   /** Render-only: bumped when players or the ball are placed instead of moved, so frames are not interpolated across it. */
   teleportEpoch = 0;
-  /** Training scenarios never take a restart on the player's behalf. */
+  /** A drill (see `football/scenario.ts`): nobody blows for half-time or full time, no restart is taken on the player's behalf, nobody is substituted, and the score changes nothing. */
   scenarioActive = false;
   ownerCache: ArcadeActor | undefined;
   readonly ball: ArcadeBall = {
@@ -204,10 +200,7 @@ export class ArcadeMatch {
   passOriginX: number | undefined;
   pendingOffsideTargetId: string | null = null;
   intendedReceiverId: string | null = null;
-  football: NonNullable<MatchCheckpoint['runtime']['football']> = {
-    selectionUntilTick: 0, queuedAction: null, offsideCandidates: [],
-    oneTwoRunnerId: null, oneTwoUntilTick: 0,
-  };
+  football = freshFootball();
   activeShot: ActiveShot | null = null;
   shootout: PenaltyShootout | null = null;
   /** Temporary error multiplier while a penalty is being struck. */
@@ -301,7 +294,7 @@ export class ArcadeMatch {
 
   /** Minutes played beyond 45/90 in the current half; 0 during regular time. */
   get stoppageMinute(): number {
-    if (this.football.extra) return 0;
+    if (this.football.extra || this.scenarioActive) return 0;
     const half = this.totalSeconds / 2;
     const regularEnd = this.halftimeReached ? this.totalSeconds + (this.football.stoppage?.overrun ?? 0) : half;
     return this.elapsed <= regularEnd ? 0 : Math.floor((this.elapsed - regularEnd) / this.totalSeconds * 90) + 1;
@@ -353,6 +346,12 @@ export class ArcadeMatch {
 
   get currentAttackDirection(): 1 | -1 {
     return this.attackDirection(this.controlledSide);
+  }
+
+  /** Goals this side is ahead. In a drill they only count the successful attempts, so nobody plays for a lead. */
+  lead(side: Side): number {
+    if (this.scenarioActive) return 0;
+    return side === 'home' ? this.homeScore - this.awayScore : this.awayScore - this.homeScore;
   }
 
   attackDirection(side: Side): 1 | -1 {
@@ -442,7 +441,8 @@ export class ArcadeMatch {
     this.validateState();
 
     const extra = this.football.extra;
-    if (!this.halftimeReached && this.periodOver(this.totalSeconds / 2)) this.enterHalftime();
+    if (this.scenarioActive) { /* A drill ends when it is over, not by the clock. */ }
+    else if (!this.halftimeReached && this.periodOver(this.totalSeconds / 2)) this.enterHalftime();
     else if (this.halftimeReached && !extra && !this.finished && this.periodOver(this.totalSeconds + (this.football.stoppage?.overrun ?? 0))) {
       if (this.config.knockout && this.homeScore === this.awayScore) this.startExtraTime();
       else this.finish();
@@ -513,64 +513,8 @@ export class ArcadeMatch {
     this.paused = false;
   }
 
-  /**
-   * Training challenges: places the listed players (index in formation order per side), takes all
-   * others off the pitch and starts open play, or a penalty / free kick for the given side.
-   */
-  setupScenario(setup: ScenarioSetup): void {
-    this.teleportEpoch++;
-    this.scenarioActive = true;
-    applyPitch(this.pitch);
-    const listed = new Map<ArcadeActor, { x: number; y: number }>();
-    for (const side of ['home', 'away'] as const) {
-      const team = this.actors.filter((actor) => actor.side === side);
-      for (const spot of setup[side]) if (team[spot.index]) listed.set(team[spot.index], spot);
-    }
-    for (const actor of this.actors) {
-      const spot = listed.get(actor);
-      actor.active = !!spot;
-      actor.card = 'none';
-      actor.vx = actor.vy = 0;
-      actor.stamina = 100;
-      actor.decisionCooldown = 0.3;
-      if (!spot) { actor.x = actor.homeX = -20; actor.y = actor.homeY = -20; continue; }
-      actor.x = actor.homeX = actor.intentX = spot.x;
-      actor.y = actor.homeY = actor.intentY = spot.y;
-      actor.facingX = this.attackDirection(actor.side);
-      actor.facingY = 0;
-      this.setAction(actor, 'formation');
-    }
-    const owner = setup.ball.owner ? this.actors.filter((actor) => actor.side === setup.ball.owner!.side)[setup.ball.owner.index] : undefined;
-    Object.assign(this.ball, { x: setup.ball.x, y: setup.ball.y, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, topspin: 0, ownerId: owner?.player.id ?? null, lastTouch: owner?.side ?? 'home', lastTouchPlayerId: owner?.player.id ?? null, controlledTouch: 0 });
-    if (owner && owner.side === this.controlledSide) this.selectedPlayerId = owner.player.id;
-    else {
-      const first = this.actors.find((actor) => actor.active && actor.side === this.controlledSide && actor.player.positionGroup !== 'GK') ?? this.actors.find((actor) => actor.active && actor.side === this.controlledSide);
-      if (first) this.selectedPlayerId = first.player.id;
-    }
-    this.activeShot = null;
-    this.lastPasser = null;
-    this.intendedReceiverId = null;
-    this.pendingOffsideTargetId = null;
-    this.football.queuedAction = null;
-    this.football.pendingKick = null;
-    this.football.passTarget = this.football.settled = null;
-    this.football.switchMarks = this.football.manualTick = this.football.autoSwitch = null;
-    this.football.switchCandidate = this.football.switchCycle = this.football.secondDefender = this.football.secondEffort = null;
-    this.football.rebound = null;
-    this.football.pendingTackles = undefined;
-    this.football.shoulderDuel = null;
-    this.football.sway = this.football.flankHeat = undefined;
-    for (const actor of this.actors) actor.lean = 0;
-    resetKeepers(this);
-    this.football.keeperHold = this.football.keeperRelease = this.football.goalCall = null;
-    this.football.runRequest = null;
-    this.football.oneTwoReturn = null;
-    this.football.restartRelease = null;
-    this.paused = false;
-    this.phase = this.halftimeReached ? 'secondHalf' : 'firstHalf';
-    this.rule = this.newRule('playing', null, this.ball.x, this.ball.y);
-    if (setup.restart) this.setRestart(setup.restart.phase, setup.restart.side, setup.ball.x, setup.ball.y);
-  }
+  /** Drills: places the listed players for open play or a restart and forgets what was before (see `football/scenario.ts`). */
+  setupScenario(setup: ScenarioSetup): void { return setupScenario(this, setup); }
 
   replaySnapshots(): readonly MatchSnapshot[] {
     return this.frozenReplay;
@@ -2270,9 +2214,8 @@ export class ArcadeMatch {
     result[1] = this.sharedFlags | Cond.away;
     for (let index = 0; index < 2; index++) {
       const side: Side = index === 0 ? 'home' : 'away';
-      const own = index === 0 ? this.homeScore : this.awayScore;
-      const other = index === 0 ? this.awayScore : this.homeScore;
-      let flags = own < other ? Cond.losing : own > other ? Cond.winning : Cond.level;
+      const lead = this.lead(side);
+      let flags = lead < 0 ? Cond.losing : lead > 0 ? Cond.winning : Cond.level;
       if (owner && owner.side !== side) flags |= Cond.outOfPossession;
       if (owner?.side === side && this.tick - this.possessionGainedTick[side] <= 240) flags |= Cond.counter;
       result[index] |= flags;

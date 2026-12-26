@@ -895,3 +895,118 @@ Ratschläge im Gegnerbericht, Punkte mit ausgewogener Taktik und wie geraten (48
   - Die Passquote auf dem Kleinfeld liegt mit 66 % nah an der unteren Grenze von 65 %. Einzelne Spiele liegen oft darunter.
   - Das Ziel gilt für eine einzelne Einstellung. Mehrere zusammen bringen mehr: Falle und Gegenpressing rund 0,25 Punkte über ausgewogen.
   - Nicht geprüft: wie sich all das mit Controller, Tastatur oder Touch anfühlt; das Aussehen der neuen Hinweise auf der Taktikseite; echte Bildzeiten.
+
+## U1. Übungen: gemeinsame Grundlage, Tutorial und freies Training
+
+### Grundlage
+
+- **Szenarien** (`core/football/scenario.ts`): `setupScenario` räumt alles weg, was Spieler, Schuss oder Zweikampf hinterlassen haben (gehaltene Tasten, Erholung, ausgespielte Gegner,
+  Abklingzeiten, Kontakt, Karten, Ausdauer, laufende Schüsse, Wiederholung). Derselbe Aufbau beginnt dadurch immer gleich. Spielstand, Statistik, Uhr und Zufall laufen weiter.
+  Ecke, Einwurf und Abstoß sind als Beginn möglich; den genauen Punkt bestimmt die Regel, nicht der Aufbau.
+- **Ohne Spielablauf**: Ein Szenario erreicht weder Halbzeit noch Abpfiff, zeigt keine Nachspielzeit und wechselt nicht aus. Der Spielstand zählt nicht als Führung oder Rückstand
+  (`lead()`), also spielt nach vielen Toren niemand anders.
+- **`DrillController`** (`core/football/drill.ts`): das gemeinsame Gerüst für Herausforderungen, Tutorial und Training. Medaillen und Bestwerte gibt es nur für echte Herausforderungen.
+- **Controller**: Das Spiel nimmt den angeschlossenen Controller, egal an welcher Stelle der Browser ihn führt (bisher nur die erste). Menü und Steuerungsseite benutzen dieselbe Regel.
+- **Laden der Grafik**: Wird ein Spiel beim Laden durch ein anderes ersetzt, bekommt das neue danach seine Grafik. Bisher blieb es ohne Bild.
+- **„Abschluss“ und „Freistöße“**: Schütze und Torwart haben feste Stärken (82 und 56, 92 und 50), denn unter 300 Startwerten hatte kein Torwart weniger als 80. Bei den Freistößen
+  lag es nicht nur am Torwart: 60 bis 70 % der Schüsse trafen die Mauer aus vier Mann, und darüber geht aus dieser Entfernung kein Ball. Sie hat jetzt zwei. Die Texte sagen, worauf es ankommt.
+- Alle Herausforderungen laufen auf „normal“, unabhängig von der Karriere. Schwellen und Startwerte sind unverändert, gespeicherte Bestwerte gelten weiter.
+
+Je 200 gespielte Durchgänge (`npm run challenge:check -- 200`): „blind“ drückt ohne Zielen, „überlegt“ zielt mit einfachen Mitteln, „gut“ nutzt Technik und Genauigkeit. Mittelwert und
+Anteil mit mindestens Bronze / Silber / Gold in Prozent.
+
+| Aufgabe | Können | vorher | nachher |
+|---|---|---|---|
+| Dribbel-Parcours (s) | blind | 10,0; 100 / 100 / 100 | 10,0; 100 / 100 / 100 |
+| | überlegt | 15,1; 100 / 100 / 0 | 15,1; 100 / 100 / 0 |
+| | gut | 9,4; 100 / 100 / 100 | 9,4; 100 / 100 / 100 |
+| Passkombination | blind | 7,1; 81 / 11 / 0 | 7,1; 86 / 8 / 0 |
+| | überlegt | 17,8; 100 / 100 / 88 | 17,6; 100 / 100 / 85 |
+| | gut | 22,0; 100 / 100 / 99 | 22,3; 100 / 100 / 99 |
+| Abschluss | blind | 0,00; 0 / 0 / 0 | 0,37; 1 / 0 / 0 |
+| | überlegt | 0,08; 0 / 0 / 0 | 2,90; 61 / 12 / 1 |
+| | gut | 0,23; 0 / 0 / 0 | 4,83; 98 / 56 / 12 |
+| Freistöße | blind | 0,00; 0 / 0 / 0 | 0,17; 14 / 3 / 0 |
+| | überlegt | 0,01; 2 / 0 / 0 | 1,01; 68 / 28 / 6 |
+| | gut | 0,20; 20 / 0 / 0 | 1,28; 73 / 43 / 13 |
+| Elfmeter | blind | 2,73; 66 / 13 / 0 | 2,75; 66 / 14 / 0 |
+| | überlegt | 3,31; 77 / 44 / 13 | 3,31; 77 / 44 / 13 |
+| | gut | 3,41; 85 / 44 / 14 | 3,42; 86 / 44 / 14 |
+
+- **Referenz-Hashes** unverändert. Ausgewachsene Spiele benutzen keinen der neuen Zweige.
+- Tests: `scenario.spec.ts` (17: zehn Minuten ohne Halbzeit, alle Standards für beide Seiten, 100 Wiederholungen ohne Rest, gleiche Eingaben gleicher Hash), `connected-gamepad.spec.ts`,
+  dazu Ergänzungen in `game-modes.spec.ts` und `match.page.spec.ts`. Der e2e-Test für den Controller führt ihn jetzt an zweiter Stelle.
+- **Offen**:
+  - Der Dribbel-Parcours gibt Gold fürs Geradeauslaufen durch die Mitte, sie zählt bei jedem Hütchen als richtige Seite. Passkombination gibt überlegtem Spiel meist Gold. Beides war
+    vorher so und blieb, damit die Bestwerte vergleichbar sind.
+  - Bei der Passkombination steht ein Mitspieler von Anfang an im Abseits. Ein Pass zu ihm beendet den Versuch.
+  - Die fünf Freistöße sind verschieden schwer: Vom zweiten und dritten Punkt trifft überlegtes Spiel in 5 bis 9 % der Fälle, von den Seiten in 35 %.
+  - Nicht geprüft: echter Controller, echte Menschen auf den drei Stufen, echte Bildzeiten.
+
+### Tutorial
+
+- **Sechs Lektionen** (`core/football/tutorial.ts`, Seite `/tutorial`, Reiter unter „Modi“): Laufen und anhalten, Pass und Steilpass, Schuss, Dribbling und Trick, Verteidigen, Standard und
+  Kopfball. Je zwei oder drei Schritte. Ein misslungener Versuch wird sofort neu aufgebaut, verlieren kann man nicht. Gegner immer auf „leicht“. Der Fortschritt liegt unter
+  `pitch-legends:tutorial:v1`, getrennt von der Karriere.
+- **Ein Satz je Schritt mit den eigenen Tasten** (`core/controls/action-names.ts`): `{Press:pass}` wird zu „Drücke J“, zum Knopf des Controllers oder zu „Tippe auf Pass“, bei Gesten zu
+  „Wische auf Pass nach oben“. Umbelegte Tasten, Linkshänder und alle Knöpfe einzeln sind berücksichtigt. Wechselt das Eingabegerät, wechselt der Satz mit.
+- **Im Spiel**: Das Feld unten in der Mitte (`live/lesson-panel.component.ts`) zeigt Schritt, Satz und Fortschritt. Von vorn geht es mit der Rücktaste, Steuerkreuz hoch oder dem Knopf im Feld.
+  Das Pausenmenü bietet in Übungen weder Taktik und Wechsel noch „Rest simulieren“ und „Aufgeben“ an.
+- **Markierungen** (`drill-markers.ts`): Hütchen, Kreis, Mann und Torecke statt nur Hütchen. Von mehreren Kreisen leuchtet der nächste.
+- **Symbole** (`shared/icons.ts`, `app-icon`): eine Datei mit eigenen Pfaden. Navigation, Startseite und die Knöpfe im Spiel laufen schon darüber.
+- Ein Szenario kann mit einem Ball in der Luft beginnen (`ball.flight`). Ein KI-Spieler ohne einen einzigen Mitspieler schießt den Ball nicht mehr ins Leere, sondern behält ihn. Beides kommt im
+  normalen Spiel nicht vor.
+- Die Anzeige der Herausforderungen steht jetzt unter dem Schild „Freistoß“ oder „Elfmeter“ und verdeckt es nicht mehr.
+
+Je 60 geskriptete Anfänger, die ungenau tun, was der Satz sagt (`npm run lesson:check -- 60`). Reine Spielzeit in Sekunden, Median und längste. Alle 60 schaffen jede Lektion in jeder
+Einstellung. Wer nichts drückt, hat in keiner Lektion einen Erfolg. Vorher gab es nur das Handbuch, also keinen Vergleichswert.
+
+| Lektion | Wechsel ruhig, Hilfe mittel | Wechsel ruhig, viel Hilfe | Wechsel von Hand, Hilfe mittel | Wechsel automatisch, ohne Hilfe |
+|---|---|---|---|---|
+| Laufen und anhalten | 22; 23 | 22; 23 | 22; 23 | 22; 23 |
+| Pass und Steilpass | 15; 18 | 15; 18 | 17; 22 | 18; 23 |
+| Schuss | 14; 28 | 14; 23 | 14; 28 | 24; 34 |
+| Dribbling und Trick | 20; 36 | 20; 36 | 20; 36 | 20; 36 |
+| Verteidigen | 19; 42 | 19; 42 | 14; 74 | 19; 42 |
+| Standard und Kopfball | 11; 29 | 11; 29 | 11; 29 | 27; 71 |
+
+- **Referenz-Hashes** unverändert. Die Werte der Herausforderungen oben kommen mit 200 Durchgängen genauso wieder heraus.
+- Tests: `tutorial.spec.ts` (jede Lektion in vier Einstellungen lösbar, Nichtstun reicht nie, gleiche Eingaben gleicher Hash, Fortschritt auch bei kaputtem Eintrag), `action-names.spec.ts`,
+  `icon.component.spec.ts`, Ergänzungen in `match.page.spec.ts`. `e2e/tutorial.spec.ts` spielt die erste Lektion mit Tastatur und mit einem Controller an zweiter Stelle durch.
+- **Offen**:
+  - Ein bis zwei Minuten je Lektion sind für Menschen eine Schätzung: Die geskripteten Anfänger lesen nicht und brauchen 11 bis 27 Sekunden. Noch hat kein Mensch die Lektionen gespielt.
+  - Ohne Zielhilfe trifft man die Torecke mit der Tastatur nur, wenn man sich vor die Ecke stellt, denn schräg heißt dort immer 45 Grad.
+  - Auf kleinen Bildschirmen scheint die Rückennummer eines Mitspielers außerhalb des Bildes schwach durch das Feld mit dem Satz.
+  - Im Hochformat steht wie überall „Gerät drehen“ vor dem Spiel.
+  - Nicht geprüft: echter Controller, echtes Telefon, echte Bildzeiten.
+
+### Freies Training und Einstiege
+
+- **Freies Training** (`core/football/training.ts`, Seite `/free-training`, Reiter unter „Modi“): sieben Situationen (offenes Spiel, eins gegen eins, Abschluss, Flanke, Ecke, Freistoß,
+  Elfmeter), 1 bis 10 eigene Feldspieler, 0 bis 10 Gegner, deren Stärke, mit oder ohne Torwart. Flanke und Ecke brauchen zwei eigene. Jede Situation merkt sich ihre Zahlen, alles liegt unter
+  `pitch-legends:free-training:v1`. Die Zeichnung auf der Seite kommt aus demselben Aufbau wie das Spiel.
+- **Nächster Versuch**: von selbst nach Tor, Parade, Ballverlust oder Aus, oder erst auf Knopfdruck. Im offenen Spiel beendet ein Ballverlust den Versuch nicht. Nach einem Tor geht es immer
+  sofort weiter, ohne Jubel. Von Versuch zu Versuch wechselt die Seite oder die Stelle; ein abgebrochener Versuch beginnt genau wie zuvor.
+- **Von vorn** mit Rücktaste, Steuerkreuz hoch (wenn nicht anders belegt), Knopf im Feld oder Pausenmenü. Spiel und Grafik bleiben dabei dieselben. Das Pausenmenü kann es jetzt auch im Tutorial.
+- **Einstiege**: Kacheln auf der Modi-Seite, „Tutorial“ oben auf der Startseite neben „Steuerung“ (die Einträge des Hauptmenüs sind unverändert), ein Link in den ersten Schritten des Handbuchs
+  (nicht während eines Spiels). Vor dem ersten Karrierespiel bietet eine Karte das Tutorial einmal an und führt danach zum Spiel zurück (`pitch-legends:tutorial-offer:v1`).
+- Übungen rechnen immer mit den Maßen des großen Feldes. Sonst galten nach einem Spiel auf dem Kleinfeld dessen Maße: Die Zeichnung der Trainingsseite wäre falsch gewesen, und die Tests des
+  Tutorials scheiterten je nach Reihenfolge.
+- Nebenbei: Eine neue Seite beginnt oben statt so weit unten, wie die vorige gescrollt war. „Sofort spielen“ bringt nach einer Übung wieder ein Spiel statt der letzten Übung.
+
+Tore je Versuch in Prozent, rund 240 bis 400 Versuche je Feld mit den geskripteten Spielern der Herausforderungen („überlegt“ / „gut“). Vorher gab es kein freies Training.
+
+| Situation | leicht | normal | schwer |
+|---|---|---|---|
+| Abschluss, 1 gegen Torwart | 64 / 86 | 30 / 65 | 12 / 26 |
+| Freistoß, Mauer aus zwei | 20 / 24 | 14 / 16 | 10 / 15 |
+| Elfmeter | 81 / 84 | 77 / 81 | 75 / 81 |
+
+- **Referenz-Hashes** unverändert, das Training greift nicht in die Engine ein.
+- Tests: `training.spec.ts` (32: genaue Spielerzahl, Abstände, kein Abseits am Anfang, 100 Wiederholungen ohne Rest, zehn Minuten ohne Halbzeit, gleiche Eingaben gleicher Hash, nie eine
+  Unterbrechung ab zehn Sekunden), Ergänzungen in `match.page.spec.ts`, `e2e/free-training.spec.ts` (5, einer mit Controller an zweiter Stelle).
+- **Offen**:
+  - Beim Elfmeter macht die Stärke kaum einen Unterschied, beim Freistoß wenig.
+  - Bei Ecke, Freistoß und Elfmeter steht der Name kurz doppelt da: auf dem Schild der Regel und im Feld darunter.
+  - Offenes Spiel, eins gegen eins, Flanke und Ecke sind nur auf Hänger geprüft, nicht auf ihre Schwierigkeit.
+  - Nicht geprüft: echte Menschen, echter Controller, echtes Telefon, echte Bildzeiten.

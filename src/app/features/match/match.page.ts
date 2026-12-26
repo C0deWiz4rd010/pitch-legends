@@ -62,12 +62,13 @@ import { AudioService } from '../../core/services/audio.service';
 import { GraphicsPrefsService } from '../../core/services/graphics-prefs.service';
 import { ControlHelpService } from '../../core/services/control-help.service';
 import { PortraitService } from '../../core/services/portrait.service';
-import { BINDABLE_ACTIONS, BUTTON_ACTIONS, ButtonAction, buttonFor, keysFor } from '../../core/controls/control-prefs';
+import { BINDABLE_ACTIONS, BUTTON_ACTIONS, ButtonAction, REPEAT_BUTTON, buttonFor, keysFor } from '../../core/controls/control-prefs';
 import { ControlPrefsService } from '../../core/services/control-prefs.service';
 import { PICK_KEYS, TouchAction, TouchRole } from '../../data/control-bindings';
 import { TouchControlsComponent } from '../../shared/components/touch-controls.component';
 import { weatherFor } from '../../core/football/weather';
 import { ClubCrestComponent } from '../../shared/components/club-crest.component';
+import { IconComponent } from '../../shared/components/icon.component';
 import { MiniKitComponent } from '../../shared/components/mini-kit.component';
 import { ManagerPortraitComponent } from '../../shared/components/manager-portrait.component';
 import { TravelService } from '../../core/services/travel.service';
@@ -89,7 +90,11 @@ import { CUP_ROUND_LABELS } from '../../core/career/cup';
 import { ExhibitionService } from '../../core/services/exhibition.service';
 import { MetaService } from '../../core/services/meta.service';
 import { PersistentStore } from '../../core/storage/persistent-store';
-import { CHALLENGES, ChallengeController, ChallengeHud, ChallengeOutcome, loadChallengeRecords, saveChallengeResult } from '../../core/football/challenges';
+import { CHALLENGES, ChallengeController, ChallengeOutcome, loadChallengeRecords, saveChallengeResult } from '../../core/football/challenges';
+import { DrillController, DrillHud } from '../../core/football/drill';
+import { LESSONS, Lesson, TutorialController, TutorialProgress, answerTutorialOffer, completeLesson, lessonById, lessonRequest, tutorialWanted } from '../../core/football/tutorial';
+import { TrainingController } from '../../core/football/training';
+import { connectedGamepad } from '../../core/controls/connected-gamepad';
 import type { ThreePitchRenderer } from './three-pitch.renderer';
 import { SAFE_TEAM_COLORS } from '../../core/hud-prefs';
 import { HudPrefsService } from '../../core/services/hud-prefs.service';
@@ -99,6 +104,10 @@ import { keyScenes } from './broadcast/key-scenes';
 import { hudLayout } from './hud-layout';
 import { ComparisonRow, MatchComparisonComponent } from './live/match-comparison.component';
 import { HintSituation, SteadyValue, actsOnBall, hintSituation, hintsFor, keeperCanRush } from './live/match-hints';
+import { LessonPanelComponent } from './live/lesson-panel.component';
+import { LessonResultComponent } from './live/lesson-result.component';
+import { TrainingPanelComponent } from './live/training-panel.component';
+import { TutorialOfferComponent } from './tutorial-offer.component';
 import { MatchHintsComponent } from './live/match-hints.component';
 import { CameraView, MatchPauseMenuComponent, PauseSection, SwitchPolicy } from './live/match-pause-menu.component';
 import { MatchScoreComponent } from './live/match-score.component';
@@ -132,7 +141,7 @@ const EMPTY_MATCH_VIEW: MatchViewState = {
 @Component({
   selector: 'app-match',
   host: { '[class.practice-mode]': 'practice', '[class.live-match]': "phase() === 'match' || phase() === 'intro'", '[class.high-contrast]': 'hud.prefs().highContrast', '[style.--hud-scale]': 'hud.prefs().scale' },
-  imports: [RouterLink, DecimalPipe, ClubCrestComponent, MiniKitComponent, ManagerPortraitComponent, SubstitutionPanelComponent, ConfirmDialogComponent, HeatmapComponent, ShootoutBoardComponent, ShootoutPanelComponent, ShotMapComponent, XgTimelineComponent, TouchControlsComponent, MatchBroadcastComponent, MatchComparisonComponent, MatchHintsComponent, MatchPauseMenuComponent, MatchScoreComponent, MatchTacticsComponent],
+  imports: [RouterLink, DecimalPipe, ClubCrestComponent, IconComponent, MiniKitComponent, ManagerPortraitComponent, SubstitutionPanelComponent, ConfirmDialogComponent, HeatmapComponent, ShootoutBoardComponent, ShootoutPanelComponent, ShotMapComponent, XgTimelineComponent, TouchControlsComponent, MatchBroadcastComponent, MatchComparisonComponent, LessonPanelComponent, LessonResultComponent, TrainingPanelComponent, TutorialOfferComponent, MatchHintsComponent, MatchPauseMenuComponent, MatchScoreComponent, MatchTacticsComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './match.page.html',
   styleUrls: ['./match.page.scss', './live-match.scss', './mobile-match.scss', './match-development.scss'],
@@ -278,7 +287,7 @@ export class MatchPage implements OnDestroy {
   private raf = 0;
   private lastTs = 0;
   private fixedAccumulator = 0;
-  private lastChallengeHudAt = 0;
+  private lastDrillHudAt = 0;
   private readonly replayScratch: RenderInterpolationScratch = { players: [], owned: [] };
   private celebrationCache: { frame: MatchSnapshot; scorerId: string; mates: Set<string>; out: MatchSnapshot } | null = null;
   private previousRenderState: MatchRenderState | null = null;
@@ -359,9 +368,21 @@ export class MatchPage implements OnDestroy {
     return !this.practice && !!fixture && 'competition' in fixture && fixture.competition === 'cup';
   });
   private readonly knockout = computed(() => this.isCupTie() || !!this.exhibition?.knockout);
-  /** Training challenge running on top of this match, if any. */
-  private challenge: ChallengeController | null = null;
-  protected readonly challengeHud = signal<ChallengeHud | null>(null);
+  /** What is played on top of this match, if anything: a challenge, a lesson of the tutorial or free training. */
+  private drill: DrillController | null = null;
+  protected readonly drillHud = signal<DrillHud | null>(null);
+  protected readonly repeatable = computed(() => !!(this.drillHud()?.lesson || this.drillHud()?.training));
+  protected readonly lessonResult = signal<{ lesson: Lesson; progress: TutorialProgress } | null>(null);
+  /** The names a lesson uses for the buttons. A touch screen that has not been touched yet still says `keyboard`. */
+  protected readonly lessonDevice = computed(() => {
+    const device = this.inputDevice();
+    return device === 'gamepad' || device === 'touch' ? device : this.coarsePointer ? 'touch' : 'keyboard';
+  });
+  /** Up on the directional pad starts a try again, unless the player has bound it to something else. */
+  protected readonly repeatButton = computed(() => BUTTON_ACTIONS.some((action) => buttonFor(this.controlPrefs.prefs(), action) === REPEAT_BUTTON) ? null : REPEAT_BUTTON);
+  private repeatHeld = false;
+  /** Before the very first match of a career the lessons are offered, once. */
+  protected readonly tutorialOffer = signal(false);
   protected readonly challengeResult = signal<{ outcome: ChallengeOutcome; best: number; newBest: boolean; de: string; en: string; unitDe: string; unitEn: string } | null>(null);
   protected readonly cupRoundName = computed(() => {
     const fixture = this.matchFixture();
@@ -392,7 +413,7 @@ export class MatchPage implements OnDestroy {
     && !this.graphicsError() && !this.shootoutPrompt() && this.matchPhase() !== 'goalReplay');
   protected readonly hints = computed(() => {
     const device = this.inputDevice(), { situation, keeper, ultimate, locked } = this.hintState();
-    if (!this.livePlay() || !this.hud.prefs().hints || this.showTactics() || this.autoEnabled() || this.challengeHud() || (device !== 'keyboard' && device !== 'gamepad')
+    if (!this.livePlay() || !this.hud.prefs().hints || this.showTactics() || this.autoEnabled() || (this.drillHud() && !this.drillHud()!.training) || (device !== 'keyboard' && device !== 'gamepad')
       || (device === 'keyboard' && this.coarsePointer)) return [];
     return hintsFor(situation, { prefs: this.controlPrefs.prefs(), device, pick: (de, en) => this.i18n.pick(de, en), keeper, ultimate, locked });
   });
@@ -450,7 +471,12 @@ export class MatchPage implements OnDestroy {
       this.togglePlay();
       return;
     }
-    if (event.code === 'KeyQ' && this.livePlay() && !event.repeat) this.showTactics.update((value) => !value);
+    if (event.code === 'Backspace' && this.drill?.repeat) {
+      event.preventDefault();
+      if (!event.repeat) this.repeatDrill();
+      return;
+    }
+    if (event.code === 'KeyQ' && this.livePlay() && !event.repeat && !this.drillHud()?.lesson) this.showTactics.update((value) => !value);
     if (!event.repeat) this.edgeKeys.add(event.code);
     this.keys.add(event.code);
     this.captureKeyboard(event.code, true);
@@ -476,6 +502,7 @@ export class MatchPage implements OnDestroy {
     this.assist.set(settings?.assistPreset ?? 'balanced');
     if (this.instantStartRequested) this.selectedMode.set('instant');
     else if (this.autoStartRequested) this.selectedMode.set('play');
+    this.tutorialOffer.set(this.firstCareerMatch() && !this.autoStartRequested && !this.instantStartRequested && tutorialWanted(this.store));
     window.addEventListener('keydown', this.keyDown);
     window.addEventListener('keyup', this.keyUp);
     window.addEventListener('blur', this.blur);
@@ -495,7 +522,7 @@ export class MatchPage implements OnDestroy {
     effect(() => {
       const canvas = this.canvasRef();
       // The stadium is built during the walk-on already, so the match starts without a loading pause.
-      if ((this.phase() === 'match' || this.phase() === 'intro') && canvas && !this.renderer && this.arcade) this.startAnimation(canvas.nativeElement);
+      if ((this.phase() === 'match' || this.phase() === 'intro') && canvas && !this.renderer && this.arcade) void this.startAnimation(canvas.nativeElement);
     });
     effect(() => {
       const helpVisible = this.controlHelp.visible();
@@ -529,6 +556,24 @@ export class MatchPage implements OnDestroy {
     });
     const practiceAutoStart = this.practice && (!this.exhibition || this.exhibition.autoStart);
     if (this.autoStartRequested || this.instantStartRequested || practiceAutoStart) queueMicrotask(() => { this.kickOff(); if (this.practice) this.skipIntro(); });
+  }
+
+  private firstCareerMatch(): boolean {
+    const game = this.gs.game(), club = this.gs.playerTeam()?.id;
+    return !this.practice && !!game && this.gs.season() === 1 && !game.league.fixtures.some((fixture) => fixture.played && (fixture.homeTeamId === club || fixture.awayTeamId === club));
+  }
+
+  protected dismissTutorial(): void {
+    if (!this.tutorialOffer()) return;
+    this.tutorialOffer.set(false);
+    answerTutorialOffer(this.store);
+  }
+
+  /** The lessons lead back here, where the match still waits. */
+  protected async openTutorial(): Promise<void> {
+    this.dismissTutorial();
+    this.exhibitions.start(lessonRequest(LESSONS[0], { returnUrl: '/match', returnLabel: { de: 'Zum ersten Spiel', en: 'To the first match' } }));
+    await this.router.navigateByUrl('/play');
   }
 
   protected teamRating(team: Team | null): number {
@@ -706,6 +751,7 @@ export class MatchPage implements OnDestroy {
     const fixture = this.matchFixture();
     const settings = this.gs.game()?.settings;
     if (!home || !away || !fixture || this.lineupErrors().length) return;
+    this.dismissTutorial();
     if (!this.practice) this.travel.resolveSafeForFixture(fixture.id);
     if (this.selectedMode() === 'instant') {
       this.phase.set('simulating');
@@ -725,7 +771,7 @@ export class MatchPage implements OnDestroy {
       controlledTeamId: this.controlledTeam()?.id ?? home.id,
       halfMinutes: this.exhibition?.halfMinutes ?? settings?.matchDuration ?? 3,
       seed: this.exhibition?.seed ?? this.stableSeed(fixture.id),
-      difficulty: settings?.difficulty ?? 'normal',
+      difficulty: this.exhibition?.difficulty ?? settings?.difficulty ?? 'normal',
       teammateAi: settings?.teammateAi ?? 'normal',
       assist: this.assist(),
       autoSwitch: this.switchPolicy(),
@@ -741,9 +787,10 @@ export class MatchPage implements OnDestroy {
       bigMatch: this.knockout(),
     }, this.managerPerk(this.controlledTeam()?.id ?? home.id)?.tacticsRank);
     this.autoEnabled.set(this.arcade.controllerMode === 'auto');
-    const definition = CHALLENGES.find((candidate) => candidate.id === this.exhibition?.challengeId);
-    this.challenge = definition ? new ChallengeController(definition, this.arcade) : null;
-    this.challenge?.start();
+    this.drill = this.createDrill(this.arcade);
+    this.drill?.start();
+    this.drillHud.set(this.drill?.hud() ?? null);
+    this.lessonResult.set(null);
     this.lastDirectPassTick = null;
     this.challengeResult.set(null);
     this.prevHome = this.arcade.homeScore;
@@ -758,6 +805,14 @@ export class MatchPage implements OnDestroy {
     // The walk-on ends itself once it has been shown (see loop); this is only the way out when the 3D view never starts.
     this.introElapsed = 0;
     this.introTimer = setTimeout(() => this.skipIntro(), 30_000);
+  }
+
+  private createDrill(match: ArcadeMatch): DrillController | null {
+    if (this.exhibition?.training) return new TrainingController(this.exhibition.training, match);
+    const lesson = lessonById(this.exhibition?.lessonId);
+    if (lesson) return new TutorialController(lesson, match);
+    const definition = CHALLENGES.find((candidate) => candidate.id === this.exhibition?.challengeId);
+    return definition ? new ChallengeController(definition, match) : null;
   }
 
   protected resumeMatch(): void {
@@ -826,32 +881,40 @@ export class MatchPage implements OnDestroy {
     if (!this.arcade || this.startingRenderer || this.disposed) return;
     this.startingRenderer = true;
     const match = this.arcade;
-    {
-      this.graphicsLoading.set(true);
-      try {
-        await this.portraits.releaseGraphics();
-        const { ThreePitchRenderer } = await import('./three-pitch.renderer');
-        if (this.disposed || this.arcade !== match || !canvas.isConnected) return;
-        const renderer = this.zone.runOutsideAngular(() => new ThreePitchRenderer(canvas, this.graphicsPrefs.prefs()));
-        this.renderer = renderer;
-        canvas.addEventListener('webglcontextlost', () => this.pauseFor(this.i18n.pick('Grafik unterbrochen. Nach der Wiederherstellung kannst du weiterspielen.', 'Graphics interrupted. You can continue once they are restored.')), { once: true });
-        renderer.setCosmetics(this.meta.worn());
-        this.applyHud();
-        await this.zone.runOutsideAngular(() => renderer.prepare(match, this.phase() === 'intro'));
-        if (this.disposed || this.arcade !== match || this.renderer !== renderer) return;
-      } catch {
-        this.graphicsError.set(this.i18n.locale() === 'de' ? 'Die 3D-Grafik konnte nicht gestartet werden. Aktiviere Hardwarebeschleunigung und versuche es erneut.' : 'Could not start 3D graphics. Enable hardware acceleration and try again.');
-        this.renderer?.destroy(); this.renderer = null;
-        this.startingRenderer = false; this.graphicsLoading.set(false);
-        return;
-      }
+    this.graphicsLoading.set(true);
+    try {
+      await this.portraits.releaseGraphics();
+      const { ThreePitchRenderer } = await import('./three-pitch.renderer');
+      if (this.disposed || this.arcade !== match || !canvas.isConnected) return;
+      const renderer = this.zone.runOutsideAngular(() => new ThreePitchRenderer(canvas, this.graphicsPrefs.prefs()));
+      this.renderer = renderer;
+      canvas.addEventListener('webglcontextlost', () => this.pauseFor(this.i18n.pick('Grafik unterbrochen. Nach der Wiederherstellung kannst du weiterspielen.', 'Graphics interrupted. You can continue once they are restored.')), { once: true });
+      renderer.setCosmetics(this.meta.worn());
+      this.applyHud();
+      await this.zone.runOutsideAngular(() => renderer.prepare(match, this.phase() === 'intro'));
+      if (this.disposed || this.arcade !== match || this.renderer !== renderer) return;
+    } catch {
+      // A match that is no longer there has nothing to report.
+      if (this.disposed || this.arcade !== match) return;
+      this.graphicsError.set(this.i18n.locale() === 'de' ? 'Die 3D-Grafik konnte nicht gestartet werden. Aktiviere Hardwarebeschleunigung und versuche es erneut.' : 'Could not start 3D graphics. Enable hardware acceleration and try again.');
+      this.renderer?.destroy(); this.renderer = null;
+      return;
+    } finally {
+      this.startingRenderer = false;
       this.graphicsLoading.set(false);
+      this.startWaitingMatch(match, canvas);
     }
-    this.startingRenderer = false;
     this.lastTs = 0;
     this.fixedAccumulator = 0;
     if (!this.currentRenderState) this.initializeMatchProjection();
     this.zone.runOutsideAngular(() => { this.raf = requestAnimationFrame((time) => this.loop(time)); });
+  }
+
+  /** A match that took the place of another one while its graphics were loading was turned away then; now it is its turn. */
+  private startWaitingMatch(served: ArcadeMatch, canvas: HTMLCanvasElement): void {
+    const current = this.canvasRef()?.nativeElement;
+    if (this.disposed || this.renderer || !current || (this.arcade === served && current === canvas)) return;
+    if (this.phase() === 'match' || this.phase() === 'intro') void this.startAnimation(current);
   }
 
   private loop(timestamp: number): void {
@@ -902,7 +965,7 @@ export class MatchPage implements OnDestroy {
     }
     if (this.substitutionShown()) {
       // Play is stopped and stays so for these seconds: only the picture goes on.
-      const state = this.currentRenderState ?? this.arcade.renderState(), gamepad = navigator.getGamepads?.()[0];
+      const state = this.currentRenderState ?? this.arcade.renderState(), gamepad = connectedGamepad();
       this.padGate.poll(gamepad?.buttons);
       if (!this.playing() || gamepad?.buttons[0]?.pressed && this.padGate.open(0)) this.skipSubstitution();
       this.resetInputs();
@@ -918,7 +981,7 @@ export class MatchPage implements OnDestroy {
       const tacticalTimeScale = this.showTactics() ? 0.15 : 1;
       const simulationSpeed = this.selectedMode() === 'coach' && this.autoEnabled() ? this.speed() : 1;
       // A big moment freezes and slows the picture for the player; never in coach fast-forward, drills or with reduced motion.
-      const impactScale = simulationSpeed === 1 && !this.challenge && !this.arcade.config.camera.reducedMotion ? impactTimeScale((timestamp - this.impactAt) / 1000) : 1;
+      const impactScale = simulationSpeed === 1 && !this.drill && !this.arcade.config.camera.reducedMotion ? impactTimeScale((timestamp - this.impactAt) / 1000) : 1;
       this.fixedAccumulator += Math.min(rawDelta, 0.5) * simulationSpeed * tacticalTimeScale * impactScale;
       const input = this.arcade.controllerMode === 'human' ? this.readInput() : EMPTY_MATCH_COMMAND;
       while (this.fixedAccumulator >= MATCH_TICK && steps < ARCADE_MATCH_TUNING.maxCatchUpSteps) {
@@ -943,7 +1006,7 @@ export class MatchPage implements OnDestroy {
           this.impacts.set(this.arcade.events[index], impact);
           this.renderer?.impact(impact);
         }
-        this.challenge?.afterStep();
+        this.drill?.afterStep();
         this.currentRenderState = this.arcade.renderState(spare);
         const ball = this.arcade.ball;
         let lastContact: FootballContact | undefined;
@@ -967,7 +1030,7 @@ export class MatchPage implements OnDestroy {
         }
         this.fixedAccumulator -= MATCH_TICK;
         steps++;
-        if (this.challenge?.done) break;
+        if (this.drill?.done) break;
       }
       this.watchImpacts(timestamp);
       if (this.fixedAccumulator > 0.25) {
@@ -978,18 +1041,18 @@ export class MatchPage implements OnDestroy {
         this.fixedAccumulator = remainder;
         this.renderer?.stepDownQuality();
       }
-      if (steps && simulationSpeed === 1 && !this.challenge && !this.showTactics() && !this.arcade.config.camera.reducedMotion && this.renderer?.startSubstitution?.()) {
+      if (steps && simulationSpeed === 1 && !this.drill && !this.showTactics() && !this.arcade.config.camera.reducedMotion && this.renderer?.startSubstitution?.()) {
         this.substitutionShown.set(true);
         this.padGate.close();
         this.fixedAccumulator = 0;
       }
       this.syncMatch(timestamp);
       this.lastSimulationCost = performance.now() - simulationStarted;
-      if (this.challenge) {
+      if (this.drill) {
         // hud() builds a new object; setting it every frame would run change detection at 60 Hz.
-        if (timestamp - this.lastChallengeHudAt >= 100 || this.challenge.done) { this.lastChallengeHudAt = timestamp; this.challengeHud.set(this.challenge.hud()); }
-        this.renderer?.setMarkers(this.challenge.markers());
-        if (this.challenge.done) { this.finishChallenge(); return; }
+        if (timestamp - this.lastDrillHudAt >= 100 || this.drill.done) { this.lastDrillHudAt = timestamp; this.drillHud.set(this.drill.hud()); }
+        this.renderer?.setMarkers(this.drill.markers());
+        if (this.drill.done) { this.finishDrill(); return; }
       }
     }
     if((this.arcade.phase as MatchPhase)==='goalReplay') {
@@ -1167,7 +1230,7 @@ export class MatchPage implements OnDestroy {
       controlledFitness: selected?.stamina ?? 100,
       controllerMode: this.arcade.controllerMode,
       eventRevision: this.arcade.events.length,
-      stoppage: this.arcade.stoppageMinute > 0 || this.arcade.footballMinute >= (this.arcade.half === 1 ? 45 : 90) ? this.arcade.announcedStoppage : 0,
+      stoppage: this.arcade.scenarioActive ? 0 : this.arcade.stoppageMinute > 0 || this.arcade.footballMinute >= (this.arcade.half === 1 ? 45 : 90) ? this.arcade.announcedStoppage : 0,
       stoppageMinute: this.arcade.stoppageMinute,
       extraTime: this.arcade.inExtraTime,
       focus: Math.round(this.arcade.focus[this.arcade.controlledSide]),
@@ -1200,7 +1263,7 @@ export class MatchPage implements OnDestroy {
    */
   private queueLowerThirds(timestamp: number): void {
     const match = this.arcade;
-    if (!match || this.challenge) return;
+    if (!match || this.drill) return;
     for (let index = this.lowerThirdEvent; index < match.events.length; index++) {
       const banner = lowerThirdFor(match.events[index], {
         pick: (de, en) => this.i18n.pick(de, en),
@@ -1418,23 +1481,50 @@ export class MatchPage implements OnDestroy {
     this.audio.whistle();
   }
 
-  private finishChallenge(): void {
-    const challenge = this.challenge;
-    if (!challenge) return;
+  private finishDrill(): void {
+    const drill = this.drill;
+    if (drill instanceof ChallengeController) this.finishChallenge(drill);
+    else if (drill instanceof TutorialController) this.lessonResult.set({ lesson: drill.lesson, progress: completeLesson(this.store, drill.lesson.id) });
+    else return;
     cancelAnimationFrame(this.raf);
-    const outcome = challenge.outcome();
-    const newBest = saveChallengeResult(this.store, outcome);
-    this.meta.record({ type: 'challenge', id: outcome.id, medal: outcome.medal });
-    const definition = challenge.definition;
-    this.challengeResult.set({ outcome, newBest, best: loadChallengeRecords(this.store)[outcome.id]?.best ?? outcome.score, de: definition.de, en: definition.en, unitDe: definition.unit.de, unitEn: definition.unit.en });
-    this.challenge = null;
-    this.challengeHud.set(null);
+    this.drill = null;
+    this.drillHud.set(null);
     this.phase.set('result');
     this.destroyRenderer();
     this.audio.whistle();
   }
 
-  protected retryChallenge(): void {
+  /** Medals and records are a matter of the challenges alone. */
+  private finishChallenge(challenge: ChallengeController): void {
+    const outcome = challenge.outcome();
+    const newBest = saveChallengeResult(this.store, outcome);
+    this.meta.record({ type: 'challenge', id: outcome.id, medal: outcome.medal });
+    const definition = challenge.definition;
+    this.challengeResult.set({ outcome, newBest, best: loadChallengeRecords(this.store)[outcome.id]?.best ?? outcome.score, de: definition.de, en: definition.en, unitDe: definition.unit.de, unitEn: definition.unit.en });
+  }
+
+  /** Another lesson is another match: the page is opened afresh for it. */
+  protected async playLesson(lesson: Lesson): Promise<void> {
+    const { returnUrl = '/tutorial', returnLabel = { de: 'Alle Lektionen', en: 'All lessons' } } = this.exhibition ?? {};
+    this.exhibitions.start(lessonRequest(lesson, { returnUrl, returnLabel }));
+    await this.router.navigateByUrl('/tutorial', { skipLocationChange: true });
+    await this.router.navigateByUrl('/play');
+  }
+
+  /** Places the running try again at once, where the drill knows such a thing. */
+  protected repeatDrill(): void {
+    if (!this.drill?.repeat || !this.livePlay()) return;
+    this.resetInputs();
+    this.drill.repeat();
+  }
+
+  /** The same from the pause menu: play goes on with it. */
+  protected repeatFromMenu(): void {
+    this.togglePlay();
+    this.repeatDrill();
+  }
+
+  protected retryDrill(): void {
     this.challengeResult.set(null);
     this.reset();
     this.kickOff();
@@ -1542,9 +1632,12 @@ export class MatchPage implements OnDestroy {
   }
 
   private readInput(): MatchCommand {
-    const gamepad = typeof navigator !== 'undefined' ? navigator.getGamepads?.()[0] : null;
+    const gamepad = connectedGamepad();
     this.padGate.poll(gamepad?.buttons);
     const down = (button: number) => !!gamepad?.buttons[button]?.pressed && this.padGate.open(button);
+    const again = this.repeatButton() !== null && down(REPEAT_BUTTON);
+    if (again && !this.repeatHeld) this.repeatDrill();
+    this.repeatHeld = again;
     const [axisX, axisY] = radialAxes(gamepad?.axes[0] ?? 0, gamepad?.axes[1] ?? 0);
     const [pickX, pickY] = radialAxes(gamepad?.axes[2] ?? 0, gamepad?.axes[3] ?? 0);
     // Keyboard: T/G/V/B pick the team-mate up/down/left/right, the same as a flick of the right stick.
@@ -1754,6 +1847,8 @@ export class MatchPage implements OnDestroy {
     this.checkpoints.flush();
     window.removeEventListener('pagehide', this.flushCheckpoint);
     this.disposed = true;
+    // Otherwise "Play now" in the main menu would bring this lesson or challenge back instead of a match.
+    if (this.exhibition && this.exhibitions.current() === this.exhibition) this.exhibitions.clear();
     if (this.introTimer) clearTimeout(this.introTimer);
     cancelAnimationFrame(this.raf);
     this.destroyRenderer();

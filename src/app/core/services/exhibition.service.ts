@@ -1,7 +1,9 @@
 import { Injectable, signal } from '@angular/core';
 import type { UrlTree } from '@angular/router';
+import { Difficulty } from '../../models/game.model';
 import { MatchResult, MatchWeather } from '../../models/match.model';
 import { Team } from '../../models/team.model';
+import type { TrainingSettings } from '../football/training';
 
 /** Settings of a match outside the career: Legends Team, quick match, challenges, small-sided. */
 export interface ExhibitionRequest {
@@ -17,12 +19,18 @@ export interface ExhibitionRequest {
   knockout?: boolean;
   weather?: MatchWeather;
   halfMinutes?: 3 | 5 | 8;
+  /** Level of the opponents when it is part of the task; otherwise the player's own setting counts. */
+  difficulty?: Difficulty;
   /** Skip the preview and kick off immediately. */
   autoStart?: boolean;
   /** Offer "rematch" instead of reporting a result. */
   rematch?: boolean;
   smallSided?: boolean;
   challengeId?: string;
+  /** A lesson of the tutorial is played on top of this match. */
+  lessonId?: string;
+  /** Free training on top of this match. */
+  training?: TrainingSettings;
   onResult?: (result: MatchResult) => void;
 }
 

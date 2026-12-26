@@ -32,10 +32,10 @@
   font: 600 19px/1.1 var(--font-display);
   font-stretch: condensed;
 }
-.sidebar nav svg { width: 22px; height: 22px; flex: none; fill: none; stroke: currentcolor; stroke-width: 1.8; stroke-linejoin: round; stroke-linecap: round; }
+.sidebar nav app-icon { --icon-size: 22px; --icon-stroke: 1.8; }
 .sidebar nav a:hover { color: var(--text); background: var(--surface); }
 .sidebar nav a.active { color: var(--text); background: var(--surface-2); box-shadow: inset 4px 0 0 var(--accent); }
-.sidebar nav a.active svg { color: var(--accent); }
+.sidebar nav a.active app-icon { color: var(--accent); }
 .sidebar nav a:focus-visible { outline-offset: -2px; }
 .sidebar nav a.sub { min-height: 42px; padding-left: 55px; font: 500 15px/1.2 var(--font-body); }
 .sidebar nav a.sub.current { color: var(--accent); }

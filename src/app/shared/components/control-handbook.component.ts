@@ -1,6 +1,7 @@
 import { BUTTON_ACTIONS, ButtonAction, MOVE_ACTIONS, buttonFor, buttonLabel, keyLabel, primaryKey } from '../../core/controls/control-prefs';
 import { swipeSide } from '../../core/controls/touch-gestures';
 import { ControlPrefsService } from '../../core/services/control-prefs.service';
+import { Router, RouterLink } from '@angular/router';
 import { ChangeDetectionStrategy, Component, ElementRef, computed, effect, inject, viewChild } from '@angular/core';
 import { CONTROL_BINDINGS, CONTROL_CHAPTERS, ControlBinding, ControlGlyph, HumanInputDevice, KEEPER_LABELS, TOUCH_BUTTONS, TOUCH_PADS, TOUCH_SWIPES } from '../../data/control-bindings';
 import { I18nService } from '../../core/services/i18n.service';
@@ -10,7 +11,7 @@ import { TouchControlsComponent } from './touch-controls.component';
 @Component({
   selector: 'app-control-handbook',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [TouchControlsComponent],
+  imports: [RouterLink, TouchControlsComponent],
   templateUrl: './control-handbook.component.html',
   styleUrl: './control-handbook.component.scss',
 })
@@ -18,7 +19,10 @@ export class ControlHandbookComponent {
   protected readonly help = inject(ControlHelpService);
   protected readonly i18n = inject(I18nService);
   private readonly controls = inject(ControlPrefsService);
+  private readonly router = inject(Router);
   protected readonly chapters = CONTROL_CHAPTERS;
+  /** A link out of a running match would cost the match. */
+  protected readonly offMatch = computed(() => this.help.visible() && !/^\/(?:match|play)(?:[/?#]|$)/.test(this.router.url));
   protected readonly devices: readonly HumanInputDevice[] = ['keyboard', 'gamepad', 'touch'];
   protected readonly layout = computed(() => this.controls.prefs().touch);
   private readonly bookBody = viewChild<ElementRef<HTMLElement>>('bookBody');

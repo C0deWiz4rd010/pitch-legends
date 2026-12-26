@@ -7,6 +7,7 @@ import { StartComponent } from './features/start/start.component';
 import { formatCoins } from './shared/rating-color';
 import { I18nPipe } from './shared/i18n.pipe';
 import { ClubCrestComponent } from './shared/components/club-crest.component';
+import { IconComponent } from './shared/components/icon.component';
 import { ControlHandbookComponent } from './shared/components/control-handbook.component';
 import { SystemNoticesComponent } from './shared/components/system-notices.component';
 import { MetaToastsComponent } from './shared/components/meta-toasts.component';
@@ -20,7 +21,7 @@ import { TextScaleService } from './core/services/text-scale.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, StartComponent, I18nPipe, ClubCrestComponent, ControlHandbookComponent, SystemNoticesComponent, MetaToastsComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, StartComponent, I18nPipe, ClubCrestComponent, IconComponent, ControlHandbookComponent, SystemNoticesComponent, MetaToastsComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
 })
@@ -61,7 +62,10 @@ export class App {
     inject(GamepadMenuService).start();
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (!(event instanceof NavigationEnd)) return;
-      this.standalonePage.set(/^\/(?:play|players|legends|quick|challenges|modes|controls|meta)(?:[/?#]|$)/.test(event.urlAfterRedirects));
+      this.standalonePage.set(/^\/(?:play|players|legends|quick|challenges|tutorial|free-training|modes|controls|meta)(?:[/?#]|$)/.test(event.urlAfterRedirects));
+      // The frame around the pages stays: without this a page begins as far down as the one before was scrolled.
+      const path = (url: string) => url.split(/[?#]/)[0], frame = this.document.querySelector('.standalone-play, .content');
+      if (frame && path(this.url()) !== path(event.urlAfterRedirects)) frame.scrollTop = 0;
       this.url.set(event.urlAfterRedirects);
       this.menuOpen.set(false);
       this.mainMenu.set(/^\/menu(?:[/?#]|$)/.test(event.urlAfterRedirects));

@@ -1,0 +1,62 @@
+<section class="free-training fade-up">
+  @if (!gs.hasGame()) { <a routerLink="/" class="back"><app-icon name="back" />{{ i18n.pick('Hauptmenü', 'Main menu') }}</a> }
+  <header>
+    <h1>{{ i18n.pick('Freies Training', 'Free training') }}</h1>
+    <p>{{ i18n.pick('Eine Situation, so oft du willst. Neu bei Pitch Legends?', 'One situation, as often as you like. New to Pitch Legends?') }} <a routerLink="/tutorial">{{ i18n.pick('Zum Tutorial', 'Go to the tutorial') }}</a></p>
+  </header>
+
+  <div class="body">
+    <div class="situations" role="group" [attr.aria-label]="i18n.pick('Situation', 'Situation')">
+      @for (entry of situations; track entry.id) {
+        <button type="button" [attr.data-situation]="entry.id" [attr.aria-pressed]="settings().situation === entry.id" (click)="update({ situation: entry.id })">
+          <app-icon [name]="entry.icon" /><span>{{ i18n.pick(entry.title.de, entry.title.en) }}</span>
+        </button>
+      }
+    </div>
+
+    <aside>
+      <app-training-board [setup]="setup()" [label]="line()" />
+      <p class="summary">{{ i18n.pick(situation().summary.de, situation().summary.en) }}</p>
+      <div class="go">
+        <strong>{{ line() }}</strong>
+        <button type="button" class="btn btn--primary" (click)="start()">{{ i18n.pick('Auf den Platz', 'Onto the pitch') }}</button>
+      </div>
+    </aside>
+
+    <div class="options">
+      @for (counter of counters; track counter.key) {
+        <div class="option" role="group" [attr.data-count]="counter.key" [attr.aria-label]="i18n.pick(counter.de, counter.en)">
+          <span class="name">{{ i18n.pick(counter.de, counter.en) }}</span>
+          <div class="counter">
+            <button type="button" [disabled]="!possible(counter.key, -1)" (click)="count(counter.key, -1)" [attr.aria-label]="i18n.pick(counter.lessDe, counter.lessEn)"><app-icon name="minus" /></button>
+            <output aria-live="polite">{{ players()[counter.key] }}</output>
+            <button type="button" [disabled]="!possible(counter.key, 1)" (click)="count(counter.key, 1)" [attr.aria-label]="i18n.pick(counter.moreDe, counter.moreEn)"><app-icon name="plus" /></button>
+          </div>
+        </div>
+      }
+      <div class="option" role="group" [attr.aria-label]="i18n.pick('Stärke der Gegner', 'Level of the opponents')">
+        <span class="name">{{ i18n.pick('Stärke der Gegner', 'Level of the opponents') }}</span>
+        <div class="choice">
+          @for (level of levels; track level.key) { <button type="button" [attr.aria-pressed]="settings().level === level.key" (click)="update({ level: level.key })">{{ i18n.pick(level.de, level.en) }}</button> }
+        </div>
+      </div>
+      <div class="option" role="group" [attr.aria-label]="i18n.pick('Torwart', 'Goalkeeper')">
+        <span class="name">{{ i18n.pick('Torwart', 'Goalkeeper') }}</span>
+        <div class="choice">
+          <button type="button" [attr.aria-pressed]="settings().keeper" (click)="update({ keeper: true })">{{ i18n.pick('Mit', 'With') }}</button>
+          <button type="button" [attr.aria-pressed]="!settings().keeper" (click)="update({ keeper: false })">{{ i18n.pick('Ohne', 'Without') }}</button>
+        </div>
+      </div>
+      <div class="option wide" role="group" [attr.aria-label]="i18n.pick('Nächster Versuch', 'Next try')">
+        <span class="name">{{ i18n.pick('Nächster Versuch', 'Next try') }}</span>
+        <div class="choice">
+          <button type="button" [attr.aria-pressed]="settings().autoRepeat" (click)="update({ autoRepeat: true })">{{ i18n.pick('Von selbst', 'By itself') }}</button>
+          <button type="button" [attr.aria-pressed]="!settings().autoRepeat" (click)="update({ autoRepeat: false })">{{ i18n.pick('Auf Knopfdruck', 'When you ask') }}</button>
+        </div>
+        <p>{{ settings().autoRepeat ? i18n.pick('Nach Tor, Parade, Ballverlust oder Aus geht es gleich weiter.', 'After a goal, a save, a lost ball or a ball out of play it goes straight on.')
+          : i18n.pick('Das Spiel läuft weiter, bis du neu aufstellst. Nur nach einem Tor geht es von vorn los.', 'Play goes on until you ask for a new try. Only a goal starts it again.') }}
+          {{ i18n.pick('Jederzeit von vorn: Rücktaste, Steuerkreuz', 'Start again at any time: Backspace, D-pad') }} {{ padButton }} {{ i18n.pick('oder der Knopf im Spiel.', 'or the button on screen.') }}</p>
+      </div>
+    </div>
+  </div>
+</section>

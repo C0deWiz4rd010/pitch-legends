@@ -8,16 +8,19 @@
 
     <div class="rail">
       <button #resumeButton type="button" class="btn btn--primary" (click)="resume.emit()">{{ i18n.pick('Weiterspielen', 'Resume') }}</button>
+      @if (repeatable()) { <button type="button" class="btn btn--ghost" (click)="repeat.emit()">{{ i18n.pick('Noch mal von vorn', 'Start this try again') }}</button> }
       <div class="tabs-list" role="tablist" aria-orientation="vertical" [attr.aria-label]="i18n.pick('Bereiche', 'Sections')">
-        @for (entry of sections; track entry.key) {
+        @for (entry of sections(); track entry.key) {
           <button type="button" role="tab" [id]="'pause-tab-' + entry.key" [attr.aria-selected]="section() === entry.key" aria-controls="pause-section" (click)="section.set(entry.key)" (keydown)="tabKey($event, entry.key)">{{ i18n.pick(entry.de, entry.en) }}@if (entry.key === 'subs') { · {{ subsRemaining() }} }</button>
         }
       </div>
       <div class="more">
         <button type="button" (click)="controls.emit($event)">{{ i18n.pick('Steuerung', 'Controls') }}</button>
+        @if (!drill()) {
         <button type="button" [attr.aria-pressed]="auto()" (click)="autoToggle.emit()">{{ i18n.pick('KI spielen lassen', 'Let the AI play') }}<span class="state" aria-hidden="true">{{ auto() ? i18n.pick('An', 'On') : i18n.pick('Aus', 'Off') }}</span></button>
         <button type="button" (click)="simulate.emit()">{{ i18n.pick('Rest simulieren', 'Simulate the rest') }}</button>
         <button type="button" class="danger" (click)="forfeit.emit()">{{ i18n.pick('Aufgeben', 'Forfeit') }}</button>
+        }
         <a [routerLink]="leaveUrl()">{{ leaveLabel() }}</a>
       </div>
     </div>

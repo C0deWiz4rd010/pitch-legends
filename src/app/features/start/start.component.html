@@ -5,8 +5,9 @@
 
   <header class="top">
     @if (view() === 'career') {
-      <button type="button" class="back" (click)="closeCareer()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>{{ i18n.pick('Hauptmenü', 'Main menu') }}</button>
+      <button type="button" class="back" (click)="closeCareer()"><app-icon name="back" />{{ i18n.pick('Hauptmenü', 'Main menu') }}</button>
     }
+    @if (view() === 'menu') { <a class="guide-link" routerLink="/tutorial">{{ i18n.pick('Tutorial', 'Tutorial') }}</a> }
     <a class="guide-link" routerLink="/controls">{{ i18n.pick('Steuerung', 'Controls') }}</a>
     <div class="language" role="group" [attr.aria-label]="i18n.pick('Sprache', 'Language')">
       <button type="button" [attr.aria-pressed]="i18n.locale() === 'de'" (click)="i18n.setLocale('de')">DE</button>

@@ -16,6 +16,15 @@ export type PauseSection = 'tactics' | 'subs' | 'camera' | 'display' | 'sound' |
 export type CameraView = 'ARCADE' | 'TV' | 'TAKTIK' | 'SPIELER';
 export type SwitchPolicy = NonNullable<MatchConfig['autoSwitch']>;
 
+const SECTIONS: readonly { key: PauseSection; de: string; en: string }[] = [
+  { key: 'tactics', de: 'Taktik', en: 'Tactics' },
+  { key: 'subs', de: 'Wechsel', en: 'Subs' },
+  { key: 'camera', de: 'Kamera', en: 'Camera' },
+  { key: 'display', de: 'Anzeige', en: 'Display' },
+  { key: 'sound', de: 'Ton', en: 'Sound' },
+  { key: 'stats', de: 'Statistik', en: 'Stats' },
+];
+
 /** Everything that is not needed while the ball rolls: a rail with the next steps and sections, and one open section. */
 @Component({
   selector: 'app-match-pause-menu',
@@ -38,6 +47,10 @@ export class MatchPauseMenuComponent implements OnInit {
   /** Section that is open when the menu appears. */
   readonly start = input<PauseSection>('tactics');
   readonly auto = input(false);
+  /** A challenge or a lesson: nothing to simulate, to substitute or to give up, the way out is to leave. */
+  readonly drill = input(false);
+  /** A lesson or free training: the try can be placed again. */
+  readonly repeatable = input(false);
   readonly mentality = input<Mentality>();
   readonly pressing = input<PressingIntensity>();
   readonly width = input<Width>();
@@ -56,6 +69,7 @@ export class MatchPauseMenuComponent implements OnInit {
   readonly leaveLabel = input('');
 
   readonly resume = output<void>();
+  readonly repeat = output<void>();
   readonly controls = output<MouseEvent>();
   readonly autoToggle = output<void>();
   readonly simulate = output<void>();
@@ -72,14 +86,7 @@ export class MatchPauseMenuComponent implements OnInit {
   protected readonly section = signal<PauseSection>('tactics');
   private readonly resumeButton = viewChild.required<ElementRef<HTMLButtonElement>>('resumeButton');
   protected readonly latest = computed(() => [...this.events()].reverse().slice(0, 12));
-  protected readonly sections: readonly { key: PauseSection; de: string; en: string }[] = [
-    { key: 'tactics', de: 'Taktik', en: 'Tactics' },
-    { key: 'subs', de: 'Wechsel', en: 'Subs' },
-    { key: 'camera', de: 'Kamera', en: 'Camera' },
-    { key: 'display', de: 'Anzeige', en: 'Display' },
-    { key: 'sound', de: 'Ton', en: 'Sound' },
-    { key: 'stats', de: 'Statistik', en: 'Stats' },
-  ];
+  protected readonly sections = computed(() => SECTIONS.filter((entry) => !this.drill() || (entry.key !== 'tactics' && entry.key !== 'subs')));
   protected readonly cameras: readonly { key: CameraView; de: string; en: string; hintDe: string; hintEn: string }[] = [
     { key: 'ARCADE', de: 'Arcade', en: 'Arcade', hintDe: 'Nah am Ball, der Standard', hintEn: 'Close to the ball, the default' },
     { key: 'TV', de: 'TV', en: 'TV', hintDe: 'Mehr Abstand, wie im Fernsehen', hintEn: 'Further away, as on television' },
@@ -103,21 +110,21 @@ export class MatchPauseMenuComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.section.set(this.start());
+    this.show(this.start());
   }
 
   /** Opens a section from outside (the tactics key) and moves the focus to its tab. */
   show(section: PauseSection): void {
-    this.section.set(section);
-    this.host.nativeElement.querySelector<HTMLElement>(`#pause-tab-${section}`)?.focus();
+    this.section.set(this.sections().some((entry) => entry.key === section) ? section : this.sections()[0].key);
+    this.host.nativeElement.querySelector<HTMLElement>(`#pause-tab-${this.section()}`)?.focus();
   }
 
   protected tabKey(event: KeyboardEvent, from: PauseSection): void {
     const step = event.key === 'ArrowDown' ? 1 : event.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
     event.preventDefault();
-    const index = this.sections.findIndex((entry) => entry.key === from);
-    this.show(this.sections[(index + step + this.sections.length) % this.sections.length].key);
+    const sections = this.sections(), index = sections.findIndex((entry) => entry.key === from);
+    this.show(sections[(index + step + sections.length) % sections.length].key);
   }
 
   protected percent(value: number): string { return `${Math.round(value * 100)} %`; }

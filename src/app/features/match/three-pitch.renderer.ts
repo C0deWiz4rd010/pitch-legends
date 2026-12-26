@@ -36,6 +36,8 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { DrillMarkers } from './drill-markers';
+import type { DrillMarker } from '../../core/football/drill';
 import { MatchCameraPreset } from '../../models/match.model';
 import { SCUFF_HEIGHT, SCUFF_WIDTH, WEAR_HEIGHT, WEAR_WIDTH, stampScuff, stampWear } from './pitch-wear';
 import { PitchSurface, createPitchSurface, snowCover } from './pitch-surface';
@@ -2119,25 +2121,12 @@ export class ThreePitchRenderer {
     ctx.textAlign = 'left';
   }
 
-  private markerMeshes: THREE.Mesh[] = [];
+  private drillMarkers: DrillMarkers | null = null;
 
-  /** Training cones of a challenge; passed cones turn green. */
-  setMarkers(markers: ReadonlyArray<{ x: number; y: number; done: boolean }>): void {
-    while (this.markerMeshes.length < markers.length) {
-      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.28, 0.75, 12), new THREE.MeshStandardMaterial({ color: '#ff8a1f', roughness: 0.6 }));
-      cone.position.y = 0.375;
-      cone.castShadow = true;
-      this.scene.add(cone);
-      this.markerMeshes.push(cone);
-    }
-    this.markerMeshes.forEach((mesh, index) => {
-      const marker = markers[index];
-      mesh.visible = !!marker;
-      if (!marker) return;
-      mesh.position.x = (marker.x - FIELD_LENGTH / 2) * this.lastDirection;
-      mesh.position.z = marker.y - FIELD_WIDTH / 2;
-      (mesh.material as THREE.MeshStandardMaterial).color.set(marker.done ? '#3ad27a' : '#ff8a1f');
-    });
+  /** What a challenge or a lesson marks on the pitch. */
+  setMarkers(markers: readonly DrillMarker[]): void {
+    if (!markers.length && !this.drillMarkers) return;
+    (this.drillMarkers ??= new DrillMarkers(this.scene)).update(markers, this.lastDirection);
   }
 
   /** Size, colours and minimap corner of the HUD; `quiet` clears it while a menu lies over the match. */

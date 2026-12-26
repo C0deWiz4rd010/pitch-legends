@@ -10,7 +10,7 @@
 .live-corner--left { right: auto; left: 16px; flex-direction: row-reverse; }
 .menu-button, .auto-chip, .replay-skip, .coach-strip button { border: 1px solid var(--hud-line); background: var(--hud-panel); color: var(--text); font: 600 14px/1.2 var(--font-body); cursor: pointer; }
 .menu-button { display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border-radius: 50%; opacity: .8; }
-.menu-button svg, .mobile-match-nav svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.menu-button app-icon, .mobile-match-nav app-icon { --icon-size: 22px; --icon-stroke: 2.4; }
 .menu-button:hover, .menu-button:focus-visible { opacity: 1; }
 .auto-chip { min-height: 38px; padding: 6px 14px; border-radius: 999px; }
 .replay-skip { position: absolute; z-index: 7; top: 12px; right: 16px; min-height: 42px; padding: 6px 16px; border-radius: 999px; }

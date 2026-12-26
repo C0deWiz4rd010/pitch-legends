@@ -1,0 +1,116 @@
+import { expect, Page, test } from '@playwright/test';
+import { collectErrors } from './console';
+import { readStore, resetStorage, seedStore, storeKeys } from './storage';
+
+const PROGRESS = 'pitch-legends:tutorial:v1';
+type Device = 'keyboard' | 'gamepad';
+
+/** Hands that steer the first lesson from inside the page, where a slow picture does not make them late: by keys, or by a controller in the second place of the list. */
+async function installHands(page: Page, device: Device): Promise<void> {
+  await page.addInitScript((device) => {
+    const axes = [0, 0, 0, 0], buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
+    if (device === 'gamepad') Object.defineProperty(navigator, 'getGamepads', { value: () => [null, { id: 'Match QA', index: 1, mapping: 'standard', connected: true, axes, buttons }] });
+    const held = new Set<string>();
+    const key = (code: string, down: boolean) => {
+      if (held.has(code) === down) return;
+      if (down) held.add(code); else held.delete(code);
+      document.body.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: code, bubbles: true }));
+    };
+    const button = (index: number, down: boolean) => Object.assign(buttons[index], { pressed: down, value: down ? 1 : 0 });
+    const push = (x: number, y: number, sprint: boolean) => {
+      if (device === 'gamepad') { axes[0] = x; axes[1] = y; button(7, sprint); return; }
+      const near = 0.38;
+      key('KeyD', x > near); key('KeyA', x < -near); key('KeyS', y > near); key('KeyW', y < -near); key('ShiftLeft', sprint);
+    };
+    let stage = 0;
+    const hands = { playing: false, press: (index: number, down: boolean) => { button(index, down); } };
+    Object.assign(window, { hands });
+    window.setInterval(() => {
+      const state = JSON.parse(document.querySelector<HTMLElement>('canvas[aria-label="Live football pitch"]')?.dataset['matchState'] ?? 'null');
+      const panel = document.querySelector('app-lesson-panel .panel');
+      if (!hands.playing || !state || !panel) { push(0, 0, false); return; }
+      const step = Number(/\d/.exec(panel.querySelector('.step')!.textContent!)![0]), at = panel.querySelectorAll('.count .done').length;
+      let target: number[] | undefined;
+      if (step === 1) target = [[50, 26], [60, 41], [70, 34]][at];
+      else if (step === 2) target = [68, 34];
+      // Lets go when the way he still needs to stop ends in the circle.
+      else if (state.x + state.vx * 0.35 < 56) { target = [58, 34]; stage = 0; } else stage = 1;
+      if (!target || stage && step === 3) { push(0, 0, false); return; }
+      const x = target[0] - state.x, y = target[1] - state.y, gap = Math.hypot(x, y) || 1;
+      push(x / gap, y / gap, step > 1);
+    }, 16);
+  }, device);
+}
+
+const hands = (page: Page, playing: boolean) => page.evaluate((value) => { (window as unknown as { hands: { playing: boolean } }).hands.playing = value; }, playing);
+
+async function openLesson(page: Page, id: string): Promise<void> {
+  await page.goto('/tutorial');
+  await page.locator(`li[data-lesson="${id}"]`).getByRole('button').click();
+  await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('app-lesson-panel .panel')).toBeVisible({ timeout: 20_000 });
+}
+
+for (const device of ['keyboard', 'gamepad'] as const) {
+  test(`the first lesson can be played by ${device}, repeated and left, and never touches the career`, async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = collectErrors(page);
+    await installHands(page, device);
+    await page.goto('/');
+    await resetStorage(page);
+    await openLesson(page, 'move');
+    const panel = page.locator('app-lesson-panel'), done = panel.locator('.count .done');
+    await expect(panel).toContainText('Schritt 1/3');
+
+    await hands(page, true);
+    await expect(done).toHaveCount(1, { timeout: 40_000 });
+    await expect(panel.locator('p kbd')).toHaveCount(device === 'keyboard' ? 1 : 0);
+    // The same try from the start: the circle has to be reached again.
+    await hands(page, false);
+    if (device === 'keyboard') await page.keyboard.press('Backspace');
+    else await page.evaluate(() => (window as unknown as { hands: { press(index: number, down: boolean): void } }).hands.press(12, true));
+    await expect(done).toHaveCount(0);
+    if (device === 'gamepad') await page.evaluate(() => (window as unknown as { hands: { press(index: number, down: boolean): void } }).hands.press(12, false));
+    expect(await readStore(page, PROGRESS)).toBeNull();
+
+    await hands(page, true);
+    await expect(panel).toContainText('Schritt 2/3', { timeout: 60_000 });
+    const result = page.locator('app-lesson-result');
+    await expect(result).toBeVisible({ timeout: 90_000 });
+    await expect(result).toContainText('1 von 6');
+    expect(await readStore(page, PROGRESS)).toEqual({ move: true });
+    expect((await storeKeys(page)).filter((key) => /:(save|match-checkpoint|legends):/.test(key))).toEqual([]);
+
+    // On to the next one, out again half-way, and the list knows what has been played.
+    await hands(page, false);
+    await result.getByRole('button', { name: /^weiter/i }).click();
+    await expect(panel).toContainText('Schritt 1/2', { timeout: 40_000 });
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('button', { name: 'Aufgeben' })).toHaveCount(0);
+    await page.getByRole('link', { name: 'Alle Lektionen' }).click();
+    await expect(page.locator('li[data-lesson="move"]')).toContainText('Gespielt');
+    await expect(page.locator('li.next')).toHaveAttribute('data-lesson', 'pass');
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const [hand, touch] of Object.entries({ right: { scale: 1, leftHanded: false }, 'left, with large buttons': { scale: 1.3, leftHanded: true } })) test(`a phone gets the names of its own buttons, and the panel leaves the controls free (${hand})`, async ({ browser, baseURL }) => {
+  test.setTimeout(90_000);
+  const context = await browser.newContext({ baseURL, viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto('/');
+  await seedStore(page, 'pitch-legends:controls:v1', { version: 1, keyboard: {}, gamepad: {}, touch });
+  await openLesson(page, 'pass');
+  await expect(page.locator('app-lesson-panel p kbd')).toHaveText('Pass');
+  const box = async (selector: string) => (await page.locator(selector).first().boundingBox())!;
+  const panel = await box('app-lesson-panel .panel');
+  const buttons = await page.locator('app-touch-controls button').all();
+  expect(buttons.length).toBeGreaterThan(4);
+  for (const button of buttons) {
+    const other = await button.boundingBox();
+    if (!other) continue;
+    const apart = other.x >= panel.x + panel.width || other.x + other.width <= panel.x || other.y >= panel.y + panel.height || other.y + other.height <= panel.y;
+    expect(apart, `${await button.getAttribute('aria-label') ?? await button.textContent()}`).toBe(true);
+  }
+  await context.close();
+});

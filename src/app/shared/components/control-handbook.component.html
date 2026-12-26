@@ -27,6 +27,7 @@
           <div>
             <h3>{{ text('Dein erster Spielzug', 'Your first play') }}</h3>
             <p>{{ text('Lauf dich frei, pass zu einem Mitspieler und schließ vor dem Tor ab. Halte Pass oder Schuss länger, wenn du mehr Kraft brauchst.', 'Move into space, pass to a teammate, then finish in front of goal. Hold Pass or Shoot longer for more power.') }}</p>
+            @if (offMatch()) { <a class="tutorial-link" routerLink="/tutorial" (click)="close()">{{ text('Im Tutorial auf dem Platz lernen', 'Learn it on the pitch in the tutorial') }}</a> }
           </div>
           @if (help.device() === 'touch') {
             <div class="touch-diagram" role="img" [attr.aria-label]="text('Vorschau des Touch-Layouts mit Stick und Aktionstasten', 'Touch layout preview with stick and action buttons')">

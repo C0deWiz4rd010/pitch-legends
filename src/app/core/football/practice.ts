@@ -1,4 +1,5 @@
 import { generateTeam } from '../../data/generators';
+import { AttributeKey } from '../../models/enums';
 import { Rng } from '../util';
 import { Team } from '../../models/team.model';
 
@@ -14,4 +15,16 @@ export function createPracticeTeams(seed = 20260905): { home: Team; away: Team }
     player.injuryWeeks = 0;
   }
   return { home, away };
+}
+
+/**
+ * Makes the man in one place of the formation exactly this good at one thing. Traits, talents, form and signatures would lift the same 77 to
+ * anything between 80 and 99, so he gives them up; name, looks and rarity stay. For freshly made practice teams only.
+ */
+export function fixStrength(team: Team, slot: number, attribute: AttributeKey, value: number): void {
+  const player = team.players.find((candidate) => candidate.id === team.formation.slots[slot]?.playerId);
+  if (!player) return;
+  Object.assign(player, { traitIds: [], talentRanks: {}, training: undefined, equipment: undefined, morale: 65, form: 0 });
+  if (player.dna) player.dna = { ...player.dna, signatures: [], quirks: [] };
+  player.attributes = { ...player.attributes, [attribute]: value };
 }

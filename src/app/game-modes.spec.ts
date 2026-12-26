@@ -1,11 +1,12 @@
 import { ArcadeMatch } from './core/services/arcade-match';
-import { CHALLENGES, ChallengeController, medalFor } from './core/football/challenges';
+import { CHALLENGES, ChallengeController, ChallengeId, challengeTeams, medalFor } from './core/football/challenges';
 import { FIELD_LENGTH, FIELD_WIDTH, MATCH_TICK, PITCH, SMALL_PITCH } from './core/football/match-types';
 import { createPracticeTeams } from './core/football/practice';
 import { quickClubs, quickTeam, DEFAULT_QUICK_SETTINGS } from './core/football/quick-match';
 import { smallSidedTeam } from './core/football/small-sided';
 import { createLegendsState, ownTeam, rivalsOpponent } from './core/legends/legends-engine';
 import { MatchConfig } from './models/match.model';
+import { Skill, challengePlayer } from '../../tools/challenge-players';
 
 function config(controlledTeamId: string, extra: Partial<MatchConfig> = {}): MatchConfig {
   return {
@@ -57,7 +58,7 @@ describe('Game modes: five-a-side, challenges, quick match', () => {
   for (const id of ['finishing', 'passing', 'slalom', 'penalty', 'freekick'] as const) {
     it(`runs the ${id} challenge to an end on its fixed seed`, () => {
       const definition = CHALLENGES.find((challenge) => challenge.id === id)!;
-      const { home, away } = createPracticeTeams(definition.seed);
+      const { home, away } = challengeTeams(definition);
       const match = new ArcadeMatch(home, away, config(home.id, { mode: 'play', controllerMode: id === 'penalty' || id === 'freekick' ? 'auto' : 'human', halfMinutes: 8, seed: definition.seed }));
       const controller = new ChallengeController(definition, match);
       controller.start();
@@ -72,6 +73,35 @@ describe('Game modes: five-a-side, challenges, quick match', () => {
       expect(Number.isFinite(outcome.score)).toBe(true);
     }, 30_000);
   }
+
+  /** The scores of some people of one level; the thresholds below are far from the measured shares (tools/challenge-check.ts). */
+  const scores = (id: ChallengeId, skill: Skill, people = 30) => Array.from({ length: people }, (_, index) => {
+    const definition = CHALLENGES.find((challenge) => challenge.id === id)!, { home, away } = challengeTeams(definition);
+    const match = new ArcadeMatch(home, away, config(home.id, { mode: 'play', controllerMode: 'human', halfMinutes: 8, seed: definition.seed }));
+    const controller = new ChallengeController(definition, match), act = challengePlayer(id, skill, index + 1);
+    controller.start();
+    for (let tick = 0; tick < 60 * 200 && !controller.done; tick++) { match.step(MATCH_TICK, act(match)); controller.afterStep(); }
+    expect(controller.done).toBe(true);
+    return controller.outcome();
+  });
+  for (const id of ['finishing', 'freekick'] as const) {
+    it(`gives a beginner who aims a fair chance of bronze at ${id} and makes gold hard`, () => {
+      const share = (skill: Skill, medals: (string | null)[]) => scores(id, skill).filter((outcome) => medals.includes(outcome.medal)).length / 30;
+      expect(share('sensible', ['bronze', 'silver', 'gold'])).toBeGreaterThan(0.4);
+      expect(share('blind', ['bronze', 'silver', 'gold'])).toBeLessThan(0.35);
+      expect(share('good', ['gold'])).toBeLessThan(0.35);
+    }, 60_000);
+  }
+
+  it('fixes how good shooter and keeper are, whatever the seed makes of them', () => {
+    for (const definition of CHALLENGES.filter((challenge) => challenge.strength)) {
+      const { home, away } = challengeTeams(definition), match = new ArcadeMatch(home, away, config(home.id));
+      const [shooter, keeper] = [match.actors.filter((actor) => actor.side === 'home')[9], match.actors.find((actor) => actor.side === 'away')!];
+      expect(keeper.player.positionGroup).toBe('GK');
+      expect(match.stat(shooter, 'shooting')).toBeCloseTo(definition.strength!.shooter, 5);
+      expect(match.stat(keeper, 'goalkeeping')).toBeCloseTo(definition.strength!.keeper, 5);
+    }
+  });
 
   it('builds quick-match clubs that can meet themselves', () => {
     expect(quickClubs()).toHaveLength(12);

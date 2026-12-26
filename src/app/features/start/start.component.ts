@@ -10,6 +10,7 @@ import { Difficulty, ManagerProfile, TacticalPhilosophy } from '../../models/gam
 import { I18nPipe } from '../../shared/i18n.pipe';
 import { I18nService } from '../../core/services/i18n.service';
 import { ClubCrestComponent } from '../../shared/components/club-crest.component';
+import { IconComponent } from '../../shared/components/icon.component';
 import { MiniKitComponent } from '../../shared/components/mini-kit.component';
 import {
   createClubVisualIdentity,
@@ -46,7 +47,7 @@ const CREST_WORDS: Record<string, string> = {
 
 @Component({
   selector: 'app-start',
-  imports: [FormsModule, RouterLink, I18nPipe, ClubCrestComponent, MiniKitComponent, ManagerPortraitComponent],
+  imports: [FormsModule, RouterLink, I18nPipe, ClubCrestComponent, IconComponent, MiniKitComponent, ManagerPortraitComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './start.component.html',
   styleUrl: './start.component.scss',

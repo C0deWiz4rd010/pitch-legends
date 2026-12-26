@@ -20,6 +20,8 @@ export const routes: Routes = [
   { path: 'modes', loadComponent: () => import('./features/modes/modes.page').then((m) => m.ModesPage) },
   { path: 'quick', loadComponent: () => import('./features/quick/quick.page').then((m) => m.QuickPage) },
   { path: 'challenges', loadComponent: () => import('./features/challenges/challenges.page').then((m) => m.ChallengesPage) },
+  { path: 'tutorial', loadComponent: () => import('./features/tutorial/tutorial.page').then((m) => m.TutorialPage) },
+  { path: 'free-training', loadComponent: () => import('./features/free-training/free-training.page').then((m) => m.FreeTrainingPage) },
   { path: 'legends', loadComponent: () => import('./features/legends/legends.page').then((m) => m.LegendsPage) },
   { path: 'academy', loadComponent: () => import('./features/academy/academy.page').then((m) => m.AcademyPage) },
   { path: 'office', loadComponent: () => import('./features/office/office.page').then((m) => m.OfficePage) },

@@ -101,7 +101,7 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
             m.football.oneTwoUntilTick = m.tick + 150;
             m.football.oneTwoReturn = { receiverId: target.player.id, runnerId: actor.player.id, untilTick: m.tick + 150 };
           }
-        } else {
+        } else if (!onHisOwn(m, actor)) {
           const through = team.tactics.counterAttack && m.rng.bool(.25);
           const long = team.tactics.buildUp === 'long-ball' && m.rng.bool(.3);
           const aimY = m.rng.float(-.4,.4);
@@ -228,7 +228,7 @@ function computeShapeContext(m: ArcadeMatch, side: Side): ShapeContext {
   }
   const { counter } = styleOf(m.teamOf(side));
   return {
-    scoreDiff: side === 'home' ? m.homeScore - m.awayScore : m.awayScore - m.homeScore,
+    scoreDiff: m.lead(side),
     minute: m.footballMinute,
     lostTicks: m.lastOwnerSide === other ? m.tick - m.possessionGainedTick[other] : 100000,
     shortHanded: own < theirs,
@@ -259,6 +259,11 @@ function behindLine(m: ArcadeMatch, side: Side): boolean {
     if (depth > first) { second = first; first = depth; } else if (depth > second) second = depth;
   }
   return second - (direction > 0 ? target.x : FIELD_LENGTH - target.x) < T.trap.near && second < FIELD_LENGTH - T.trap.space;
+}
+
+/** The only one of his side out on the pitch, as in a drill: a ball kicked ahead would go to nobody, so he keeps it. */
+function onHisOwn(m: ArcadeMatch, actor: ArcadeActor): boolean {
+  return !m.actors.some((mate) => mate.active && mate.side === actor.side && mate !== actor && mate.player.positionGroup !== 'GK');
 }
 
 /** The team-mate whose pass gains most threat once the chance of losing the ball is counted, or null when nobody is a sound option. */

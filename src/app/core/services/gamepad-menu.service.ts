@@ -1,5 +1,6 @@
 import { Injectable, NgZone, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
+import { connectedGamepad } from '../controls/connected-gamepad';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -71,7 +72,7 @@ export class GamepadMenuService {
   }
 
   private poll(time: number): void {
-    const pad = [...(navigator.getGamepads?.() ?? [])].find(Boolean);
+    const pad = connectedGamepad();
     if (!pad) return;
     const pressed = pad.buttons.map(button => button.pressed);
     const edge = (index: number) => pressed[index] && !this.previous[index];

@@ -44,10 +44,11 @@ test('accelerates, cuts, reverses and settles on the live 3D pitch', { tag: '@cr
 
 test('steers and sprints through the browser gamepad input', async ({ page }) => {
   test.setTimeout(85_000);
+  // In the second place of the list, where it ends up after reconnecting.
   await page.addInitScript(() => {
     const axes = [0, 0, 0, 0];
     const buttons = Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 }));
-    Object.defineProperty(navigator, 'getGamepads', { value: () => [{ id: 'Match QA', index: 0, mapping: 'standard', connected: true, axes, buttons }] });
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [null, { id: 'Match QA', index: 1, mapping: 'standard', connected: true, axes, buttons }] });
   });
   await page.goto('/challenges');
   await page.locator('article').filter({ hasText: 'Dribbel-Parcours' }).getByRole('button', { name: /starten/i }).click();
@@ -55,15 +56,15 @@ test('steers and sprints through the browser gamepad input', async ({ page }) =>
   await expect(pitch).toHaveAttribute('data-match-state', /"rule":"playing"/, { timeout: 30_000 });
   const state = async () => JSON.parse((await pitch.getAttribute('data-match-state'))!);
   await page.evaluate(() => {
-    const pad = navigator.getGamepads()[0]!;
+    const pad = navigator.getGamepads()[1]!;
     (pad.axes as number[])[0] = 1;
     Object.assign(pad.buttons[7], { pressed: true, value: 1 });
   });
   await expect.poll(async () => { const player = await state(); return player.vx * player.attackDirection; }).toBeGreaterThan(3);
-  await page.evaluate(() => (navigator.getGamepads()[0]!.axes as number[]).splice(0, 2, 0, -1));
+  await page.evaluate(() => (navigator.getGamepads()[1]!.axes as number[]).splice(0, 2, 0, -1));
   await expect.poll(async () => (await state()).vy).toBeLessThan(-3);
   await page.evaluate(() => {
-    const pad = navigator.getGamepads()[0]!;
+    const pad = navigator.getGamepads()[1]!;
     (pad.axes as number[])[1] = 0;
     Object.assign(pad.buttons[7], { pressed: false, value: 0 });
   });
