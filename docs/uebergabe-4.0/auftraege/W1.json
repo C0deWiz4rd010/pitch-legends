@@ -1,0 +1,19 @@
+{
+ "step": "W1",
+ "scout": "W",
+ "task": "Step W, part 1: the ground, what is seen. Line numbers in tmp/scout-W.md are older than steps O to V, search by name; tmp/scout-critique.md wins. W only draws and sounds: all golden hashes stay unchanged (an acceptance test), nothing is ever written back to the match and m.rng is never used. Budget: under 250 draw calls in every view, also at night in a level 5 ground with bloom and shadows, no new long task above 80 ms, everything steps down with the quality levels. Real frame times cannot be measured here (software rendering): say so and report draw calls, triangles and CPU time. No downloads: every texture and sound is made in code.\n1. Tools and room first: scene-capture gets the level of the ground (time of day and weather exist since step V); baseline of draw calls and triangles for level 1 day, level 3 day, level 5 night and level 5 storm in wide shot, corner, behind goal, celebration. Then free draw calls: one mesh per goal frame, instanced lamp glows and flares.\n2. Fixes: the pitch wears by match ticks, never while paused, during substitutions or in replays, and the same at 60 and 144 Hz; an away goal flashes in the away colours on the boards; mast shadows come from the lamps the ground really has.\n3. Blades of grass only near the camera (close shots, player camera), faded out by distance, fewer on balanced, none on low, software and in the cage; never over pass ring, shot cone, ball or feet in a way that hides them. Finer lines with a little grass and wear in them, the outer edge stays on the edge of the field. Footprints in wet grass and snow from the planted feet, fading, mirrored correctly after half-time.\n4. Crowd in three levels (100 %, about 55 %, about 20 % still on low), also when quality changes while playing; scarves at kick-off and after goals, small flags; they rise when their side shoots from a good place, hands on heads when it misses, clap after a save; wave, hop and gasp off with reduced motion. Seen from the closer camera of step V no repeated pattern catches the eye.\n5. Stewards, ball boys and photographers with a camera, of proper height, in places where nobody warms up or is filmed through; cards are enough unless close pictures show them badly.\n6. The five levels can be told apart at a glance from village pitch to arena (clubhouse and fence, scoreboard, facade, video wall that shows the score). The career page of the ground shows the present and the next level as a drawing made from the same plan as the ground, with club colours; costs and income stay untouched; old saves load.\n7. Unit tests, contact sheets of all levels by day and night and of the weather before and after, draw calls of every scene.",
+ "parts": [
+  {
+   "name": "pitch",
+   "points": "points 1, 2 and 3 with their tests and pictures."
+  },
+  {
+   "name": "stands",
+   "points": "points 4 and 5 with their tests and pictures."
+  },
+  {
+   "name": "levels",
+   "points": "point 6 with its tests, then point 7 for the whole step."
+  }
+ ]
+}

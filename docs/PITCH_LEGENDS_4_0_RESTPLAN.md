@@ -1,10 +1,28 @@
 # Pitch Legends 4.0: Restplan und Übergabe
 
-Stand: 26.12.2026, T ist abgeschlossen.
+Stand: 27.12.2026. O und T sind veröffentlicht, U1 ist gebaut, aber nicht fertig. Die Arbeit ruht, der Rechner wird gewechselt.
 
 - Ursprünglicher Plan mit allen Unterpunkten: [PITCH_LEGENDS_4_0_PLAN.md](PITCH_LEGENDS_4_0_PLAN.md)
 - Was gebaut und gemessen wurde: [IMPLEMENTATION_4_0_LOG.md](IMPLEMENTATION_4_0_LOG.md)
+- Aufträge, Voruntersuchungen und Werkzeuge für die nächste Sitzung: [uebergabe-4.0/LIESMICH.md](uebergabe-4.0/LIESMICH.md)
 - Dieses Dokument: was fehlt, in welcher Reihenfolge, und am Ende der Prompt für eine neue Sitzung
+
+## Aktueller Stand
+
+| Zweig | Inhalt |
+|---|---|
+| `develop` | O und T vollständig, alle 38 Prüfungen bestanden (26.12.2026), auf GitHub Pages online |
+| `feature/4.0-training` | U1 als WIP: Tutorial, freies Training, Symbole, erreichbare Medaillen. **Nicht veröffentlichen**, bevor die Liste in [U1_BEFUNDE.md](uebergabe-4.0/U1_BEFUNDE.md) abgearbeitet ist, darin ein Absturz |
+| `master` | Letztes Release v1.11.0; release-please schlägt 2.0.0 vor |
+| `sicherung/2026-12-27` | Notizen, Messskripte und Rohdaten aus `tmp/`, nur zum Nachschlagen |
+
+**Als Nächstes:**
+
+1. U1 abschließen: die zwei abgebrochenen Prüfungen wiederholen, Befunde beheben, voll testen, veröffentlichen.
+2. U2 (einstudierte Ecken und Freistöße mit Vorschau), dann U3 (zu zweit an einem Rechner).
+3. V1, V2, W1, W2 nach den fertigen Aufträgen, dann der Rest von X, dann Z.
+
+**Entscheidet der Nutzer:** Freigabe und Nummer des Releases (2.0.0 oder 4.0.0), Downloads. Für echtes Handy, Gamepads und Klang braucht es seine Hilfe.
 
 ## Fortschritt
 
@@ -14,12 +32,12 @@ Stand: 26.12.2026, T ist abgeschlossen.
 | 2 Gameplay-Kern | C, D, E, F, G, H | |
 | 3 Charaktermodelle | I, J, K, L, M, N, O, P | Vierte Stufe (Entscheidung in V), weibliche Körperbasis |
 | 4 Animation | Q, R, S | |
-| 5 Spieltiefe | T | U |
+| 5 Spieltiefe | T | U (Teil 1 gebaut, nicht veröffentlicht) |
 | 6 Grafik | Bank, Trainer und Ersatzspieler aus W3 | V, Rest von W |
 | 7 UI und UX | Hauptmenü, Karriere-Seiten, Y | Rest von X |
 | 8 Abschluss | | Z |
 
-**Reihenfolge:** U, V, W, Rest von X, Z. Jeder Schritt ist einzeln auslieferbar.
+**Reihenfolge:** Rest von U1, U2, U3, V, W, Rest von X, Z. Jeder Schritt ist einzeln auslieferbar.
 
 ## O. Materialien und Detailstufen (erledigt)
 
@@ -111,17 +129,20 @@ Setze den Plan "Pitch Legends 4.0" fort. Antworte auf Deutsch. Ultracode ist gew
 ZUERST LESEN
 - docs/PITCH_LEGENDS_4_0_RESTPLAN.md (was fehlt, Reihenfolge, offene Punkte)
 - docs/IMPLEMENTATION_4_0_LOG.md (was gebaut und gemessen wurde; die letzten Werte sind die Vergleichsbasis)
+- docs/uebergabe-4.0/LIESMICH.md (fertige Aufträge, Voruntersuchungen, Werkzeuge) und docs/uebergabe-4.0/U1_BEFUNDE.md
 - docs/PITCH_LEGENDS_4_0_PLAN.md (ursprünglicher Plan)
+Richte danach ein, was im LIESMICH unter "Einrichten" steht.
 Prüfe dann git status, git log und ob der letzte Lauf der Veröffentlichung grün ist (gh run list oder die öffentliche GitHub-API).
 
 AUFGABE
-Arbeite die offenen Schritte U, V, W, den Rest von X und Z der Reihe nach ab, ohne Pause und ohne Rückfrage zwischen den Schritten.
+Beginne mit U1: git switch feature/4.0-training, git merge develop, dann den Workflow tmp/step-parts.js mit dem Auftrag tmp/tasks/U1-rest.json (prüfen und reparieren).
+Danach U2, U3, V1, V2, W1, W2 mit den fertigen Aufträgen, dann der Rest von X und Z. Der Reihe nach, ohne Pause und ohne Rückfrage zwischen den Schritten.
 Halte nur an für: Downloads (Name, Quelle, Größe nennen), den Release in Z und echte Entscheidungen.
 Schwerpunkt sind Gameplay und Charaktermodelle. PC zuerst mit 60 FPS, Handy mit reduzierten Details. Look: stilisiert, hochwertig, moderner Broadcast-Stil.
 
 ABLAUF JE SCHRITT
-1. Workflow: bauen, zwei unabhängige Prüfer (Spiel und Balance; Technik und Aussehen), reparieren, Abschnitt im Umsetzungslog. Eine Vorlage liegt lokal in
-   tmp/gameplay-step.js (args: step, task, optional fixNote). Subagents immer ausdrücklich mit model "opus" und effort "high".
+1. Workflow tmp/step-parts.js: bauen, drei unabhängige Prüfer (Spiel und Balance; Technik und Aussehen; Blick eines neuen Spielers), reparieren, Abschnitt im
+   Umsetzungslog. args ist der Inhalt der Auftragsdatei. Subagents immer ausdrücklich mit model "opus" und effort "high".
 2. Diff selbst ansehen, dann alles testen: node tools/full-test.mjs im Hintergrund, auf 16 Kernen rund fünf Minuten. Bei Gameplay mit --gameplay, bei Animation mit
    --animation. Ab Node 25 brauchen einzelne Unit-Tests NODE_OPTIONS=--no-experimental-webstorage; der Testlauf setzt das selbst.
 3. Auf einem Zweig feature/<thema> arbeiten, nach develop zusammenführen und pushen, ohne Pull Request. Ein Push veröffentlicht auf GitHub Pages, also nur Getestetes.
