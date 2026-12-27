@@ -1,0 +1,15 @@
+easy 2 m/s attack dir 1 share of time two men sent 0 %
+easy 3 m/s attack dir 1 share of time two men sent 0 %
+easy 4 m/s attack dir 1 share of time two men sent 0 %
+easy 5 m/s attack dir 1 share of time two men sent 0 %
+easy 6 m/s attack dir 1 share of time two men sent 0 %
+normal 2 m/s attack dir 1 share of time two men sent 31 %
+normal 3 m/s attack dir 1 share of time two men sent 24 %
+normal 4 m/s attack dir 1 share of time two men sent 17 %
+normal 5 m/s attack dir 1 share of time two men sent 0 %
+normal 6 m/s attack dir 1 share of time two men sent 0 %
+hard 2 m/s attack dir 1 share of time two men sent 5 %
+hard 3 m/s attack dir 1 share of time two men sent 9 %
+hard 4 m/s attack dir 1 share of time two men sent 7 %
+hard 5 m/s attack dir 1 share of time two men sent 20 %
+hard 6 m/s attack dir 1 share of time two men sent 6 %

@@ -1,0 +1,22 @@
+Using Vitest configuration file: C:\Meine Projekte\pitch-legends\vitest-base.config.ts
+❯ Building...
+✔ Building...
+Application bundle generation complete. [6.643 seconds] - 2026-12-26T00:55:47.517Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.10 [39m[90mC:/Meine Projekte/pitch-legends[39m
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+[2m Test Files [22m [1m[32m122 passed[39m[22m[90m (122)[39m
+[2m      Tests [22m [1m[32m1332 passed[39m[22m[90m (1332)[39m
+[2m   Start at [22m 01:55:47
+[2m   Duration [22m 44.65s[2m (transform 8.08s, setup 18.30s, import 24.75s, tests 402.70s, environment 351.55s)[22m
+

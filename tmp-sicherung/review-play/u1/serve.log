@@ -1,0 +1,50 @@
+❯ Building...
+✔ Building...
+Initial chunk files | Names                |  Raw size
+main.js             | main                 | 223.35 kB | 
+chunk-5Z42SWLD.js   | -                    | 122.33 kB | 
+chunk-N47KWQ3D.js   | -                    |  97.09 kB | 
+chunk-KF6MGVN4.js   | -                    |  85.96 kB | 
+chunk-RO375XP3.js   | -                    |  58.75 kB | 
+chunk-VE7DMY5R.js   | -                    |  49.62 kB | 
+chunk-SFFRAT2J.js   | -                    |  31.13 kB | 
+chunk-74U3GATT.js   | -                    |  14.36 kB | 
+styles.css          | styles               |  10.53 kB | 
+chunk-IGHOZ7XM.js   | -                    |  10.15 kB | 
+chunk-Z2WQMXU5.js   | -                    |   7.82 kB | 
+chunk-XGZ253BW.js   | -                    |   5.53 kB | 
+chunk-6SIBKE3T.js   | -                    |   3.91 kB | 
+chunk-3A54Y22I.js   | -                    |   2.86 kB | 
+chunk-B4TD6YVH.js   | -                    |   1.78 kB | 
+chunk-PDUXRJ7K.js   | -                    |   1.65 kB | 
+chunk-V7WP7NJW.js   | -                    |   1.58 kB | 
+chunk-OEPZ6FJJ.js   | -                    |   1.03 kB | 
+chunk-C3FPHMY7.js   | -                    | 851 bytes | 
+chunk-HINQCMGF.js   | -                    | 752 bytes | 
+chunk-JAINZ5D4.js   | -                    | 174 bytes | 
+polyfills.js        | polyfills            | 144 bytes | 
+
+                    | Initial total        | 731.35 kB
+
+Lazy chunk files    | Names                |  Raw size
+chunk-WK5CAHPS.js   | match-page           | 669.15 kB | 
+worker-A34TI7UD.js  | match-worker         | 505.25 kB | 
+chunk-AOULLRBD.js   | -                    | 420.93 kB | 
+chunk-U5RTDWGV.js   | -                    | 418.25 kB | 
+chunk-VWUSKRF4.js   | three-pitch-renderer | 272.41 kB | 
+chunk-6CBI7JIA.js   | transfer-page        | 237.49 kB | 
+chunk-N7MKTRWA.js   | -                    | 219.31 kB | 
+chunk-474VKC3I.js   | legends-page         | 179.73 kB | 
+chunk-DWUGMX7Z.js   | training-page        | 167.31 kB | 
+chunk-YDVQMUSL.js   | tactics-page         | 154.25 kB | 
+chunk-5X5SDQSM.js   | player-lab-page      | 141.79 kB | 
+chunk-FRE5RE77.js   | league-page          | 131.27 kB | 
+chunk-P4A2ALHV.js   | dashboard-page       | 102.17 kB | 
+chunk-HLNGBJYC.js   | office-page          |  87.69 kB | 
+chunk-IYNV75ZA.js   | squad-page           |  62.07 kB | 
+...and 55 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [16.064 seconds] - 2026-12-26T02:43:50.097Z
+
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+  [32m➜[39m  [1mLocal[22m:   [36mhttp://127.0.0.1:[1m4231[22m/[39m

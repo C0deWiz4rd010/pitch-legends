@@ -1,0 +1,1 @@
+{"count":60,"small":0,"trap":0,"goals":2.933333333333333,"shots":22.166666666666668,"aloneS":1.1,"targetMps":13.3,"keeperMps":1.87,"jumpsPerMatch":2.566666666666667,"flipsPerS":1.09,"stamina":68.9,"lowShare":0,"sprintShare":0.235,"appeals":0,"front":0,"near":0,"kinds":{}}

@@ -1,0 +1,20 @@
+160 each, 26 s 
+variant               goals  conc   points total  poss   pass%  metres pp     cross  LCR                wide%  wins   winH   high%  shots  fouls  
+counter               1.09   1.36   1.09   2.45   36.94  51.43  21.53  2.94   0.82   26 48 26           22.91  19.94  41.22  32.66  7.93   0.22   
+low-block             1.06   1.63   0.92   2.69   54.73  71.78  19.07  3.71   0.38   17 68 15           13.05  17.63  37.23  22.84  8.55   0.35   
+160 each, 28 s style.lineFloor=15
+variant               goals  conc   points total  poss   pass%  metres pp     cross  LCR                wide%  wins   winH   high%  shots  fouls  
+counter               0.93   1.08   1.26   2.01   36.82  52.59  21.5   2.98   0.77   25 48 27           21.93  20.09  41.94  34.63  7.97   0.28   
+low-block             0.95   1.48   0.94   2.43   54.34  71.64  18.91  3.79   0.18   15 70 15           12.46  17.77  36.8   23.03  8.31   0.32   
+160 each, 28 s style.lineFloor=11
+variant               goals  conc   points total  poss   pass%  metres pp     cross  LCR                wide%  wins   winH   high%  shots  fouls  
+counter               0.99   1.42   1.07   2.41   37.34  52.84  21.51  2.99   0.76   27 48 25           20.28  19.56  41.29  33.65  7.64   0.26   
+low-block             0.98   1.7    0.84   2.68   54.58  71.69  18.9   3.69   0.29   16 69 16           11.66  17.83  36.31  21.77  8.42   0.3    
+160 each, 34 s style.blockShorter=5
+variant               goals  conc   points total  poss   pass%  metres pp     cross  LCR                wide%  wins   winH   high%  shots  fouls  
+counter               1.09   1.36   1.09   2.45   36.94  51.43  21.53  2.94   0.82   26 48 26           22.91  19.94  41.22  32.66  7.93   0.22   
+low-block             0.95   1.72   0.81   2.67   54.45  71.29  18.99  3.68   0.31   15 69 16           11.19  18.02  36.7   23.86  8.53   0.25   
+160 each, 43 s style.outlet=22
+variant               goals  conc   points total  poss   pass%  metres pp     cross  LCR                wide%  wins   winH   high%  shots  fouls  
+counter               0.91   1.24   1.17   2.15   37.35  52.24  21.97  2.99   0.7    25 48 27           22.03  19.31  41.16  33.41  8.39   0.26   
+low-block             0.91   1.58   0.86   2.49   54.84  71.11  19.17  3.66   0.22   15 70 15           10.22  17.85  36.13  22.02  8.51   0.41   

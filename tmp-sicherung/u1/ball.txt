@@ -1,0 +1,70 @@
+
+> pitch-legends@1.11.0 ball:check
+> esbuild tools/ball-check.ts --bundle --platform=node --format=esm --outfile=tmp/ball-check.mjs && node tmp/ball-check.mjs
+
+
+  tmp\ball-check.mjs  2.5mb
+
+Done in 116ms
+jog {
+  contacts: 11,
+  cutPeakGap: 0.761,
+  steadyGap: 0.641,
+  maxStep: 0.131,
+  lostAt: null
+}
+sprint {
+  contacts: 8,
+  cutPeakGap: 1.587,
+  steadyGap: 1.065,
+  maxStep: 0.211,
+  lostAt: null
+}
+close {
+  contacts: 15,
+  cutPeakGap: 0.39,
+  steadyGap: 0.348,
+  maxStep: 0.09,
+  lostAt: null
+}
+steered touch {
+  receiveTick: 4,
+  onwardTick: null,
+  receiveToPassMs: null,
+  touchVy: -2.659,
+  peakGapAfterTouch: 0.893
+}
+rain touch {
+  receiveTick: 4,
+  onwardTick: null,
+  receiveToPassMs: null,
+  touchVy: -2.663,
+  peakGapAfterTouch: 0.891
+}
+direct pass, late {
+  receiveTick: 19,
+  onwardTick: 19,
+  receiveToPassMs: 0,
+  touchVy: -3.101,
+  peakGapAfterTouch: null
+}
+direct pass, early {
+  receiveTick: 19,
+  onwardTick: 19,
+  receiveToPassMs: 0,
+  touchVy: -3.085,
+  peakGapAfterTouch: null
+}
+high reception {
+  receiveTick: 6,
+  onwardTick: null,
+  receiveToPassMs: null,
+  touchVy: -3.263,
+  peakGapAfterTouch: 0.619
+}
+moving target {
+  intended: true,
+  receivedAt: 82,
+  closest: 0.363,
+  missAtReceiverX: 0.599
+}

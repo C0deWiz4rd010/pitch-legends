@@ -1,0 +1,38 @@
+@@ src/app/core/football/tuning.ts
+<<<<
+  /** A carrier who gets nowhere: he stands, only shields the ball or runs round in circles (see `ai/settled.ts`). */
+  /** What the style of a side
+====
+  /** What the style of a side
+>>>>
+<<<<
+  settled: {
+====
+  /** A carrier who gets nowhere: he stands, only shields the ball or runs round in circles (see `ai/settled.ts`). */
+  settled: {
+>>>>
+<<<<
+    /** A wide man in the attacking half, how much further from goal a cross is played, and how often he crosses although another ball is on. */
+    wingPass: 0.003,
+    wingCross: 8,
+    wingEarly: 0.3,
+    farPost: 5,
+    farFrom: 60,
+    wingHold: 0.5,
+
+====
+    /** Wing play: what a wide man in the attacking half is worth, how much further from goal (m) a cross is played, and how often one is played although another ball is on. */
+    wingPass: 0.003,
+    wingCross: 4,
+    wingEarly: 0.15,
+    /** How firmly the winger holds the touchline, and how far from the middle (m) he comes in for the ball from the other side once it is this deep (m). */
+    wingHold: 0.25,
+    farPost: 9,
+    farFrom: 60,
+>>>>
+<<<<
+    pressBack: 2,
+
+====
+    pressBack: 2,
+>>>>

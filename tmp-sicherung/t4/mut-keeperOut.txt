@@ -1,0 +1,33 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (20 tests | 1 failed) 1130ms
+     × sees a keeper who is off his line for the size of the cage 9ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > Five a side > sees a keeper who is off his line for the size of the cage
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/app/balance-v5.spec.ts:163:57
+    161|       const { match, actor, keeper, direction, goalX } = attacking(sma…
+    162|       keeper.x = goalX - direction * 4;
+    163|       expect(planShot(match, actor, 8).kind === 'chip').toBe(small);
+       |                                                         ^
+    164|     }
+    165|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  01:25:57
+   Duration  2.73s (transform 927ms, setup 0ms, import 1.42s, tests 1.13s, environment 0ms)
+

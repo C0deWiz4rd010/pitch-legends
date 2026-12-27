@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\match-signatures.spec.ts:8:5 › shows a real signature activation on the live pitch with reduced motion (10.1s)
+
+  1 passed (11.6s)

@@ -1,0 +1,3 @@
+normal shield | pieces: n 621 mean 3.68 p95 7.4 max 19.6 over12 0.6% | until really lost: n 607 mean 3.77 p95 7.4 max 19.6 over12 0.7% | thinks on time 961, missed 6, on the ball with nobody sent though due 0 s, sent 1108 s, first man down 0 s
+hard shield | pieces: n 673 mean 3.26 p95 7.0 max 15.5 over12 0.1% | until really lost: n 657 mean 3.35 p95 7.1 max 15.5 over12 0.2% | thinks on time 1088, missed 21, on the ball with nobody sent though due 0 s, sent 1267 s, first man down 0 s
+normal:low shield | pieces: n 569 mean 4.60 p95 8.1 max 11.5 over12 0.0% | until really lost: n 553 mean 4.74 p95 8.2 max 11.5 over12 0.0% | thinks on time 1218, missed 9, on the ball with nobody sent though due 0 s, sent 1497 s, first man down 0 s

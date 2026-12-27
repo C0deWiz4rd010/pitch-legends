@@ -1,0 +1,15 @@
+[WebServer] (node:32332) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 6 tests using 1 worker
+
+(node:15348) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\presentation.spec.ts:14:5 › command centre stays responsive and keeps the primary match action visible @cross (2.5s)
+  ok 2 [chromium] › e2e\presentation.spec.ts:23:5 › mobile career objectives clamp progress without horizontal overflow @cross (1.6s)
+  ok 3 [chromium] › e2e\presentation.spec.ts:41:5 › PWA manifest exposes branded regular and maskable install icons @cross (907ms)
+  ok 4 [chromium] › e2e\presentation.spec.ts:63:5 › handbook exposes the real pass binding and keeps focus inside its native dialog @cross (1.5s)
+  ok 5 [chromium] › e2e\presentation.spec.ts:79:5 › the main menu takes players to career setup, the studio and the current controls guide @cross (1.6s)
+  ok 6 [chromium] › e2e\presentation.spec.ts:111:5 › player identity loads offline and live AUTO remains reversible @cross (6.6s)
+
+  6 passed (16.4s)

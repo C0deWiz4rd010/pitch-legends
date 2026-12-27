@@ -1,0 +1,129 @@
+﻿keyboard-de move Schritt 1/3 Â«Laufe mit W A S D durch die drei Kreise.Â»
+keyboard-de move Schritt 1/3 flash Gut so!
+keyboard-de move Schritt 1/3 flash Gut so!
+keyboard-de move Schritt 1/3 flash Geschafft!
+keyboard-de move Schritt 2/3 Â«Halte SHIFT und lauf in den Kreis, bevor die Zeit um ist.Â»
+keyboard-de move Schritt 2/3 flash Geschafft!
+keyboard-de move Schritt 3/3 Â«Sprinte los, lass vor dem Kreis alles los und bleib darin stehen.Â»
+keyboard-de move Schritt 3/3 flash Geschafft!
+keyboard-de move DONE real 20 s, game 20 s, tries in last step 0
+keyboard-de move focus on result: body. "Lektion geschafftLaufen und anhalten1 von 6 Lektionen gespie"
+keyboard-de pass Schritt 1/2 Â«Lenke mit W A S D zum markierten Mitspieler und drücke J.Â»
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass Schritt 1/2 flash Das war der andere Mann
+keyboard-de pass NOT DONE real 150 s, game 150 s, tries in last step 17
+keyboard-de shoot Schritt 1/3 Â«Halte L, bis der Ring etwa halb voll ist, und lass los.Â»
+keyboard-de shoot Schritt 2/3 Â«Lenke beim Schießen mit W A S D in die markierte Ecke.Â»
+keyboard-de shoot Schritt 2/3 flash Geschafft!
+node : node:internal/modules/run_main:111
+In Zeile:1 Zeichen:127
++ ... g]::UTF8; $x=$a.Split(' '); node tmp/review-newcomer/play.mjs @x 2>&1
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:111:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+keyboard.down: Unknown key: "Keyundefined"
+    at key (C:\Meine Projekte\pitch-legends\tmp\review-newcomer\play.mjs:14:146)
+    at act (C:\Meine Projekte\pitch-legends\tmp\review-newcomer\play.mjs:28:37)
+    at down_ (C:\Meine Projekte\pitch-legends\tmp\review-newcomer\play.mjs:46:75)
+    at charge (C:\Meine Projekte\pitch-legends\tmp\review-newcomer\play.mjs:59:90)
+    at C:\Meine Projekte\pitch-legends\tmp\review-newcomer\play.mjs:69:103 {
+  log: [],
+  name: 'Error'
+}
+
+Node.js v26.15.1
+gamepad-en move Step 1/3 Â«Run with W A S D through the three circles.Â»
+gamepad-en move Step 1/3 Â«Run with the left stick through the three circles.Â»
+gamepad-en move Step 1/3 flash Good!
+gamepad-en move Step 1/3 flash Good!
+gamepad-en move Step 1/3 flash Done!
+gamepad-en move Step 2/3 Â«Hold RT and run into the circle before time is up.Â»
+gamepad-en move Step 2/3 flash Done!
+gamepad-en move Step 3/3 Â«Sprint, let go of everything before the circle and stop inside it.Â»
+gamepad-en move Step 3/3 flash Done!
+gamepad-en move DONE real 20 s, game 20 s, tries in last step 0
+gamepad-en move focus on result: body. "Lesson completeRun and stop1 of 6 lessons playedNext: Pass a"
+gamepad-en pass Step 1/2 Â«Steer with W A S D towards the marked team-mate and press J.Â»
+node : file:///C:/Meine%20Projekte/pitch-legends/tmp/review-newcomer/play.mjs:29
+In Zeile:1 Zeichen:127
++ ... g]::UTF8; $x=$a.Split(' '); node tmp/review-newcomer/play.mjs @x 2>&1
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (file:///C:/Mein...mer/play.mjs:29:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  if (device === 'gamepad') { const i = PAD.indexOf(label); if (i < 0) throw new Error('no such pad button ' + label); 
+return page.evaluate(([i, d]) => window.pad.set(i, d), [i, down]); }
+                                                                             ^
+
+Error: no such pad button J
+    at act (file:///C:/Meine%20Projekte/pitch-legends/tmp/review-newcomer/play.mjs:29:78)
+    at down_ (file:///C:/Meine%20Projekte/pitch-legends/tmp/review-newcomer/play.mjs:46:75)
+    at charge (file:///C:/Meine%20Projekte/pitch-legends/tmp/review-newcomer/play.mjs:59:90)
+    at file:///C:/Meine%20Projekte/pitch-legends/tmp/review-newcomer/play.mjs:65:111
+
+Node.js v26.15.1
+touch-de move Schritt 1/3 Â«Laufe mit dem Stick durch die drei Kreise.Â»
+touch-de move Schritt 1/3 flash Gut so!
+touch-de move Schritt 1/3 flash Gut so!
+touch-de move Schritt 1/3 flash Geschafft!
+touch-de move Schritt 2/3 Â«Halte Sprint und lauf in den Kreis, bevor die Zeit um ist.Â»
+touch-de move Schritt 2/3 flash Geschafft!
+touch-de move Schritt 3/3 Â«Sprinte los, lass vor dem Kreis alles los und bleib darin stehen.Â»
+touch-de move Schritt 3/3 flash Geschafft!
+touch-de move DONE real 20 s, game 20 s, tries in last step 0
+touch-de move focus on result: body. "Lektion geschafftLaufen und anhalten1 von 6 Lektionen gespie"
+touch-de pass Schritt 1/2 Â«Lenke mit dem Stick zum markierten Mitspieler und tippe auf Pass.Â»
+touch-de pass Schritt 1/2 flash Gut so!
+touch-de pass Schritt 1/2 flash Gut so!
+touch-de pass Schritt 1/2 flash Geschafft!
+touch-de pass Schritt 2/2 Â«Spiel in seinen Lauf, in den Kreis: Lenke zu ihm und wische auf Pass nach oben.Â»
+touch-de pass Schritt 2/2 flash Gut so!
+touch-de pass Schritt 2/2 flash Geschafft!
+touch-de pass DONE real 27 s, game 27 s, tries in last step 1
+touch-de pass focus on result: body. "Lektion geschafftPass und Steilpass2 von 6 Lektionen gespiel"
+touch-de shoot Schritt 1/3 Â«Halte Schuss, bis der Ring etwa halb voll ist, und lass los.Â»
+touch-de shoot Schritt 2/3 Â«Lenke beim Schießen mit dem Stick in die markierte Ecke.Â»
+touch-de shoot Schritt 2/3 flash Geschafft!
+node : node:internal/modules/run_main:111
+In Zeile:1 Zeichen:127
++ ... g]::UTF8; $x=$a.Split(' '); node tmp/review-newcomer/play.mjs @x 2>&1
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (node:internal/modules/run_main:111:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+    triggerUncaughtException(
+    ^
+
+locator.boundingBox: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('app-touch-controls button').filter({ hasText: /^\s*undefined\s*$/ }).first()[22m
+
+    at act (C:\Meine Projekte\pitch-legends\tmp\review-newcomer\play.mjs:31:123)
+    at down_ (C:\Meine Projekte\pitch-legends\tmp\review-newcomer\play.mjs:46:75)
+    at charge (C:\Meine Projekte\pitch-legends\tmp\review-newcomer\play.mjs:59:90)
+    at C:\Meine Projekte\pitch-legends\tmp\review-newcomer\play.mjs:69:103 {
+  log: [
+    "  - waiting for locator('app-touch-controls button').filter({ hasText: /^\\s*undefined\\s*$/ }).first()"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v26.15.1

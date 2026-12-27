@@ -1,0 +1,31 @@
+﻿> Building...
+ÔêÜ Building...
+Initial chunk files   | Names                |  Raw size | Estimated transfer size
+main-KZG6GWXS.js      | main                 | 289.52 kB |                70.90 kB
+polyfills-RV3JTMEC.js | polyfills            |  35.78 kB |                11.63 kB
+styles-OBCHLMWG.css   | styles               |   8.74 kB |                 2.43 kB
+
+                      | Initial total        | 334.05 kB |                84.96 kB
+
+Lazy chunk files      | Names                |  Raw size | Estimated transfer size
+chunk-DhaJ_YZD.js     | -                    | 999.87 kB |               317.02 kB
+chunk-sF8fe8mK.js     | -                    | 851.14 kB |               192.82 kB
+worker-X3ZLE66I.js    | match-worker         | 260.53 kB |                74.22 kB
+chunk-Bhvx8NEy.js     | -                    | 231.53 kB |                67.20 kB
+chunk-BmnxwiXk.js     | match-page           | 223.96 kB |                51.13 kB
+chunk-B6LkdFIx.js     | three-pitch-renderer | 171.44 kB |                51.11 kB
+chunk-Dz0kxky9.js     | transfer-page        |  84.23 kB |                17.62 kB
+chunk-CznQGXoN.js     | -                    |  77.41 kB |                22.70 kB
+chunk-Cocjn8222.js    | -                    |  74.22 kB |                18.95 kB
+chunk-MuRnnRmh2.js    | training-page        |  64.77 kB |                14.85 kB
+chunk-CLECLjOr2.js    | tactics-page         |  58.45 kB |                13.73 kB
+chunk-DVtuzf1d2.js    | legends-page         |  57.41 kB |                14.60 kB
+chunk-CFsOAEJV.js     | player-lab-page      |  56.01 kB |                16.01 kB
+chunk-o3UWFr2p.js     | -                    |  55.48 kB |                16.69 kB
+chunk-Pqcxia-m2.js    | league-page          |  46.48 kB |                10.52 kB
+...and 55 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [63.947 seconds] - 2026-12-25T13:48:32.748Z
+
+Output location: C:\Meine Projekte\pitch-legends\tmp\review-tech\t2\dist
+

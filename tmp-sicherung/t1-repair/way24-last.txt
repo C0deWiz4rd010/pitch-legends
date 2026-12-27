@@ -1,0 +1,16 @@
+﻿normal      stand          RAW n 1690 mean   2.4 p95   6.5 max  15.4 >12s  0.1% sum 171 | STAY n 1690 mean   2.4 p95   6.5 max  15.4 >12s  0.1% sum 171 | tackled 69.0 fouled 2.1 goals 0.0:4.0
+normal      shield         RAW n 1296 mean   3.6 p95   7.3 max  14.1 >12s  0.1% sum 196 | STAY n 1296 mean   3.6 p95   7.3 max  14.1 >12s  0.1% sum 196 | tackled 39.5 fouled 10.9 goals 0.1:2.4
+normal      touchlineStand RAW n 1576 mean   3.2 p95   9.7 max  22.4 >12s  1.0% sum 208 | STAY n 1576 mean   2.5 p95   7.1 max  22.4 >12s  0.3% sum 166 | tackled 60.0 fouled 8.7 goals 0.0:1.5
+normal      touchline      RAW n 1448 mean   3.8 p95   9.2 max  26.6 >12s  0.6% sum 228 | STAY n 1448 mean   3.3 p95   7.1 max  26.6 >12s  0.3% sum 198 | tackled 51.0 fouled 12.6 goals 0.0:1.0
+normal      corner         RAW n 1361 mean   3.4 p95   9.6 max  17.9 >12s  2.4% sum 192 | STAY n 1361 mean   2.4 p95   6.9 max  10.1 >12s  0.0% sum 137 | tackled 48.0 fouled 10.9 goals 0.0:1.2
+normal      ownCorner      RAW n 1308 mean   4.4 p95  12.2 max  23.4 >12s  5.4% sum 240 | STAY n 1308 mean   3.5 p95   7.1 max  14.6 >12s  0.3% sum 189 | tackled 41.9 fouled 18.8 goals 0.0:1.3
+normal      circle70       RAW n  958 mean   4.5 p95  12.0 max 170.6 >12s  5.0% sum 179 | STAY n  958 mean   1.9 p95   2.8 max   9.8 >12s  0.0% sum  74 | tackled 36.4 fouled 9.3 goals 0.0:3.0
+normal      circleJog      RAW n  761 mean   7.1 p95  22.2 max 151.5 >12s 13.8% sum 226 | STAY n  761 mean   2.8 p95   6.0 max  13.5 >12s  0.3% sum  88 | tackled 29.6 fouled 24.2 goals 0.1:2.0
+hard        stand          RAW n 1797 mean   2.3 p95   5.8 max  13.3 >12s  0.1% sum 170 | STAY n 1797 mean   2.3 p95   5.8 max  13.3 >12s  0.1% sum 170 | tackled 73.5 fouled 1.8 goals 0.0:4.1
+hard        shield         RAW n 1451 mean   3.3 p95   6.8 max  11.8 >12s  0.0% sum 201 | STAY n 1451 mean   3.3 p95   6.8 max  11.8 >12s  0.0% sum 201 | tackled 44.8 fouled 10.7 goals 0.0:2.8
+hard        touchlineStand RAW n 1707 mean   2.8 p95   8.8 max  23.0 >12s  0.7% sum 198 | STAY n 1707 mean   2.2 p95   6.4 max  23.0 >12s  0.4% sum 157 | tackled 66.0 fouled 10.0 goals 0.0:1.6
+hard        touchline      RAW n 1514 mean   3.5 p95   8.7 max  22.9 >12s  0.7% sum 219 | STAY n 1514 mean   2.9 p95   6.5 max  22.9 >12s  0.3% sum 184 | tackled 54.3 fouled 12.1 goals 0.0:1.1
+hard        corner         RAW n 1352 mean   2.9 p95   8.4 max  20.6 >12s  1.3% sum 164 | STAY n 1352 mean   2.0 p95   6.2 max   8.6 >12s  0.0% sum 113 | tackled 50.5 fouled 7.5 goals 0.0:1.8
+hard        ownCorner      RAW n 1445 mean   4.1 p95  11.7 max  21.9 >12s  4.4% sum 249 | STAY n 1445 mean   3.2 p95   6.5 max  17.1 >12s  0.3% sum 191 | tackled 45.8 fouled 21.6 goals 0.0:1.0
+hard        circle70       RAW n 1038 mean   3.7 p95   9.6 max  65.8 >12s  2.6% sum 159 | STAY n 1038 mean   1.8 p95   2.7 max  13.3 >12s  0.1% sum  76 | tackled 36.6 fouled 9.7 goals 0.0:3.0
+hard        circleJog      RAW n  952 mean   4.7 p95  13.6 max 143.6 >12s  7.2% sum 188 | STAY n  952 mean   2.6 p95   5.2 max  32.4 >12s  0.2% sum 103 | tackled 38.4 fouled 26.7 goals 0.0:2.8

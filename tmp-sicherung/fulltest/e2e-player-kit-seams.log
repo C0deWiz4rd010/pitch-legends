@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\player-kit-seams.spec.ts:5:5 › renders small and tall players in posed close-ups and a live match @cross (13.5s)
+
+  1 passed (14.5s)

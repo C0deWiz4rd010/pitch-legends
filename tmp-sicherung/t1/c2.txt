@@ -1,0 +1,5 @@
+
+> pitch-legends@1.11.0 styles:check
+> node tools/check-styles.mjs
+
+All text styles are at least 13 px (match HUD and chart labels 10 px).

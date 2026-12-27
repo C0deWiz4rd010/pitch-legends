@@ -1,0 +1,8 @@
+old normal no sprint pace 4.5 m/s; two men sent 13 % of the time, in 6 of 6 runs
+old normal sprint pace 7.0 m/s; two men sent 0 % of the time, in 0 of 6 runs
+old hard no sprint pace 4.7 m/s; two men sent 28 % of the time, in 6 of 6 runs
+old hard sprint pace 7.0 m/s; two men sent 0 % of the time, in 0 of 6 runs
+new normal no sprint pace 4.5 m/s; two men sent 13 % of the time, in 6 of 6 runs
+new normal sprint pace 7.0 m/s; two men sent 0 % of the time, in 0 of 6 runs
+new hard no sprint pace 4.7 m/s; two men sent 28 % of the time, in 6 of 6 runs
+new hard sprint pace 7.0 m/s; two men sent 0 % of the time, in 0 of 6 runs

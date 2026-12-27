@@ -1,0 +1,192 @@
+move step 1
+   idle        ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashPass    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashShoot   ok 0 fails 14 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x14
+   mashLob     ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashThrough ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   runGoal     ok 0 fails 9 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x9
+   runShoot    ok 0 fails 19 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x19
+   restless    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   holdJockey  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSkill   ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSwitch  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+move step 2
+   idle        ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashPass    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashShoot   ok 0 fails 1 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x1
+   mashLob     ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashThrough ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   runGoal     ok 1 fails 0 PASSED 6s replayTicks 0 deadLongest 0  
+   runShoot    ok 1 fails 6 PASSED 40s replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x3; Zeit vorbei, gleich noch mal x3
+   restless    ok 0 fails 15 open replayTicks 0 deadLongest 0  Zeit vorbei, gleich noch mal x13; Ball weg, gleich noch mal x2
+   holdJockey  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSkill   ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSwitch  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+move step 3
+   idle        ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashPass    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashShoot   ok 0 fails 2 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x2
+   mashLob     ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashThrough ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   runGoal     ok 0 fails 20 open replayTicks 0 deadLongest 0  Zu weit, lass früher los x20
+   runShoot    ok 0 fails 21 open replayTicks 0 deadLongest 0  Zu weit, lass früher los x13; Ball weg, gleich noch mal x8
+   restless    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   holdJockey  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSkill   ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSwitch  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+pass step 1
+   idle        ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashPass    ok 3 fails 2 PASSED 45s replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x2
+   mashShoot   ok 0 fails 4 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x4
+   mashLob     ok 3 fails 2 PASSED 26s replayTicks 0 deadLongest 0  Das war der andere Mann x2
+   mashThrough ok 0 fails 10 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x10
+   runGoal     ok 0 fails 10 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x10
+   runShoot    ok 0 fails 25 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x25
+   restless    ok 1 fails 8 open replayTicks 0 deadLongest 0  Das war der andere Mann x4; Ball weg, gleich noch mal x4
+   holdJockey  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSkill   ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSwitch  ok 2 fails 13 open replayTicks 0 deadLongest 0  Das war der andere Mann x11; Ball weg, gleich noch mal x2
+pass step 2
+   idle        ok 0 fails 9 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x9
+   mashPass    ok 0 fails 18 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x10; Das war ein kurzer Pass, spiel ihn steil x8
+   mashShoot   ok 0 fails 30 open replayTicks 0 deadLongest 0  Zu weit, drücke kürzer x22; Ball weg, gleich noch mal x8
+   mashLob     ok 0 fails 20 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x17; Das war ein kurzer Pass, spiel ihn steil x3
+   mashThrough ok 2 fails 0 PASSED 6s replayTicks 0 deadLongest 0  
+   runGoal     ok 0 fails 14 open replayTicks 0 deadLongest 0  Zu weit, drücke kürzer x5; Ball weg, gleich noch mal x9
+   runShoot    ok 0 fails 28 open replayTicks 0 deadLongest 0  Zu weit, drücke kürzer x25; Ball weg, gleich noch mal x3
+   restless    ok 1 fails 13 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x8; Zu weit, drücke kürzer x4; Das war ein kurzer Pass, spiel ihn steil x1
+   holdJockey  ok 0 fails 8 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x8
+   mashSkill   ok 0 fails 9 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x9
+   mashSwitch  ok 1 fails 10 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x8; Das war ein kurzer Pass, spiel ihn steil x2
+shoot step 1
+   idle        ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashPass    ok 0 fails 33 open replayTicks 0 deadLongest 0  Bitte schießen, nicht hineinlaufen x33
+   mashShoot   ok 1 fails 0 PASSED 2s replayTicks 0 deadLongest 0  
+   mashLob     ok 0 fails 44 open replayTicks 0 deadLongest 0  Bitte schießen, nicht hineinlaufen x44
+   mashThrough ok 0 fails 44 open replayTicks 0 deadLongest 0  Bitte schießen, nicht hineinlaufen x44
+   runGoal     ok 0 fails 31 open replayTicks 0 deadLongest 0  Bitte schießen, nicht hineinlaufen x31
+   runShoot    ok 1 fails 0 PASSED 2s replayTicks 0 deadLongest 0  
+   restless    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   holdJockey  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSkill   ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSwitch  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+shoot step 2
+   idle        ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashPass    ok 0 fails 44 open replayTicks 0 deadLongest 0  Bitte schießen, nicht hineinlaufen x44
+   mashShoot   ok 2 fails 8 PASSED 11s replayTicks 0 deadLongest 0  Drin, aber in der anderen Ecke x8
+   mashLob     ok 0 fails 44 open replayTicks 0 deadLongest 0  Bitte schießen, nicht hineinlaufen x44
+   mashThrough ok 0 fails 44 open replayTicks 0 deadLongest 0  Bitte schießen, nicht hineinlaufen x44
+   runGoal     ok 0 fails 37 open replayTicks 0 deadLongest 0  Bitte schießen, nicht hineinlaufen x37
+   runShoot    ok 2 fails 5 PASSED 11s replayTicks 0 deadLongest 0  Drin, aber in der anderen Ecke x5
+   restless    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   holdJockey  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSkill   ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSwitch  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+shoot step 3
+   idle        ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashPass    ok 0 fails 40 open replayTicks 0 deadLongest 0  Daneben, gleich noch mal x40
+   mashShoot   ok 1 fails 22 open replayTicks 0 deadLongest 0  Daneben, gleich noch mal x22
+   mashLob     ok 0 fails 27 open replayTicks 0 deadLongest 0  Daneben, gleich noch mal x27
+   mashThrough ok 0 fails 42 open replayTicks 0 deadLongest 0  Daneben, gleich noch mal x42
+   runGoal     ok 2 fails 0 PASSED 7s replayTicks 1 deadLongest 1  
+   runShoot    ok 2 fails 0 PASSED 7s replayTicks 1 deadLongest 1  
+   restless    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   holdJockey  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSkill   ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSwitch  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+dribble step 1
+   idle        ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashPass    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashShoot   ok 0 fails 3 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x3
+   mashLob     ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashThrough ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   runGoal     ok 0 fails 10 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x10
+   runShoot    ok 0 fails 25 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x25
+   restless    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   holdJockey  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSkill   ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashSwitch  ok 0 fails 0 open replayTicks 0 deadLongest 0  
+dribble step 2
+   idle        ok 0 fails 15 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x15
+   mashPass    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashShoot   ok 0 fails 21 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x21
+   mashLob     ok 0 fails 14 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x14
+   mashThrough ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   runGoal     ok 0 fails 10 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x10
+   runShoot    ok 0 fails 23 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x23
+   restless    ok 0 fails 137 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x18; Zu früh, lass ihn näher kommen x119
+   holdJockey  ok 0 fails 9 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x9
+   mashSkill   ok 0 fails 2301 open replayTicks 0 deadLongest 0  Zu früh, lass ihn näher kommen x2301
+   mashSwitch  ok 0 fails 15 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x15
+dribble step 3
+   idle        ok 0 fails 18 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x18
+   mashPass    ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   mashShoot   ok 0 fails 19 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x19
+   mashLob     ok 0 fails 14 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x14
+   mashThrough ok 0 fails 0 open replayTicks 0 deadLongest 0  
+   runGoal     ok 1 fails 1 PASSED 15s replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x1
+   runShoot    ok 0 fails 19 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x19
+   restless    ok 0 fails 15 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x15
+   holdJockey  ok 0 fails 8 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x8
+   mashSkill   ok 0 fails 30 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x30
+   mashSwitch  ok 0 fails 18 open replayTicks 0 deadLongest 0  Ball weg, gleich noch mal x18
+defend step 1
+   idle        ok 0 fails 15 open replayTicks 0 deadLongest 0  Noch mal, diesmal früher wechseln x15
+   mashPass    ok 0 fails 15 open replayTicks 0 deadLongest 0  Noch mal, diesmal früher wechseln x15
+   mashShoot   ok 0 fails 15 open replayTicks 0 deadLongest 0  Noch mal, diesmal früher wechseln x15
+   mashLob     ok 0 fails 15 open replayTicks 0 deadLongest 0  Noch mal, diesmal früher wechseln x15
+   mashThrough ok 0 fails 15 open replayTicks 0 deadLongest 0  Noch mal, diesmal früher wechseln x15
+   runGoal     ok 0 fails 11 open replayTicks 0 deadLongest 0  Noch mal, diesmal früher wechseln x11
+   runShoot    ok 0 fails 29 open replayTicks 0 deadLongest 0  Noch mal, diesmal früher wechseln x29
+   restless    ok 2 fails 0 PASSED 4s replayTicks 0 deadLongest 0  
+   holdJockey  ok 0 fails 25 open replayTicks 0 deadLongest 0  Noch mal, diesmal früher wechseln x25
+   mashSkill   ok 0 fails 15 open replayTicks 0 deadLongest 0  Noch mal, diesmal früher wechseln x15
+   mashSwitch  ok 2 fails 0 PASSED 3s replayTicks 0 deadLongest 0  
+defend step 2
+   idle        ok 0 fails 27 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x27
+   mashPass    ok 0 fails 27 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x27
+   mashShoot   ok 0 fails 27 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x27
+   mashLob     ok 0 fails 27 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x27
+   mashThrough ok 0 fails 27 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x27
+   runGoal     ok 0 fails 16 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x5; Ball gewonnen, jetzt erst stellen x11
+   runShoot    ok 0 fails 20 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x11; Ball gewonnen, jetzt erst stellen x9
+   restless    ok 0 fails 26 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x23; Ball gewonnen, jetzt erst stellen x3
+   holdJockey  ok 1 fails 0 PASSED 3s replayTicks 0 deadLongest 0  
+   mashSkill   ok 0 fails 27 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x27
+   mashSwitch  ok 0 fails 27 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x27
+defend step 3
+   idle        ok 0 fails 23 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x23
+   mashPass    ok 0 fails 23 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x23
+   mashShoot   ok 0 fails 23 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x23
+   mashLob     ok 0 fails 23 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x23
+   mashThrough ok 0 fails 23 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x23
+   runGoal     ok 0 fails 17 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x17
+   runShoot    ok 2 fails 1 PASSED 6s replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x1
+   restless    ok 2 fails 2 PASSED 17s replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x2
+   holdJockey  ok 0 fails 12 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x12
+   mashSkill   ok 0 fails 23 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x23
+   mashSwitch  ok 0 fails 23 open replayTicks 0 deadLongest 0  Er ist vorbei, gleich noch mal x23
+setpiece step 1
+   idle        ok 0 fails 0 open replayTicks 0 deadLongest 5400 corner/home 
+   mashPass    ok 0 fails 67 open replayTicks 0 deadLongest 48 corner/home Diesmal hoch vor das Tor x67
+   mashShoot   ok 0 fails 27 open replayTicks 0 deadLongest 80 corner/home Diesmal hoch vor das Tor x27
+   mashLob     ok 2 fails 1 PASSED 10s replayTicks 0 deadLongest 70 corner/home Keiner kam ran, gleich noch mal x1
+   mashThrough ok 0 fails 71 open replayTicks 0 deadLongest 70 corner/home Diesmal hoch vor das Tor x71
+   runGoal     ok 0 fails 0 open replayTicks 0 deadLongest 5400 corner/home 
+   runShoot    ok 1 fails 18 open replayTicks 0 deadLongest 112 corner/home Diesmal hoch vor das Tor x18
+   restless    ok 0 fails 2 open replayTicks 600 deadLongest 325 kickoff/away Diesmal hoch vor das Tor x2
+   holdJockey  ok 0 fails 0 open replayTicks 0 deadLongest 5400 corner/home 
+   mashSkill   ok 0 fails 0 open replayTicks 0 deadLongest 5400 corner/home 
+   mashSwitch  ok 0 fails 0 open replayTicks 0 deadLongest 5400 corner/home 
+setpiece step 2
+   idle        ok 0 fails 16 open replayTicks 0 deadLongest 0  Der nächste Ball kommt schon x16
+   mashPass    ok 0 fails 16 open replayTicks 0 deadLongest 0  Der nächste Ball kommt schon x16
+   mashShoot   ok 0 fails 16 open replayTicks 0 deadLongest 0  Der nächste Ball kommt schon x16
+   mashLob     ok 0 fails 16 open replayTicks 0 deadLongest 0  Der nächste Ball kommt schon x16
+   mashThrough ok 0 fails 16 open replayTicks 0 deadLongest 0  Der nächste Ball kommt schon x16
+   runGoal     ok 0 fails 16 open replayTicks 0 deadLongest 0  Der nächste Ball kommt schon x16
+   runShoot    ok 0 fails 16 open replayTicks 0 deadLongest 0  Drin, jetzt noch mit dem Kopf x8; Der nächste Ball kommt schon x8
+   restless    ok 1 fails 3 PASSED 19s replayTicks 1 deadLongest 1  Der nächste Ball kommt schon x3
+   holdJockey  ok 0 fails 16 open replayTicks 0 deadLongest 0  Der nächste Ball kommt schon x16
+   mashSkill   ok 0 fails 16 open replayTicks 0 deadLongest 0  Der nächste Ball kommt schon x16
+   mashSwitch  ok 0 fails 16 open replayTicks 0 deadLongest 0  Der nächste Ball kommt schon x16

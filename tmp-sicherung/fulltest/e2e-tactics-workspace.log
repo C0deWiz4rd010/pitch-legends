@@ -1,0 +1,8 @@
+
+Running 3 tests using 1 worker
+
+  ok 1 [chromium] › e2e\tactics-workspace.spec.ts:18:5 › tactics workspace stays inside the app viewport and keeps its controls reachable @cross (2.3s)
+  ok 2 [chromium] › e2e\tactics-workspace.spec.ts:37:5 › presets, lineup swap and keyboard shape editing are interactive @cross (2.6s)
+  ok 3 [chromium] › e2e\tactics-workspace.spec.ts:62:5 › mobile field and inspector use exclusive full-height views @cross (1.9s)
+
+  3 passed (7.9s)

@@ -1,0 +1,15 @@
+[WebServer] (node:29488) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 6 tests using 1 worker
+
+(node:29448) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\match-interface.spec.ts:18:5 › the live picture holds the score, the menu button and the key hints only (5.3s)
+  ok 2 [chromium] › e2e\match-interface.spec.ts:33:5 › key hints follow the possession and can be switched off (8.2s)
+  ok 3 [chromium] › e2e\match-interface.spec.ts:59:5 › the pause menu works with the keyboard alone (2.9s)
+  ok 4 [chromium] › e2e\match-interface.spec.ts:85:5 › display options apply at once and survive a reload (4.2s)
+  ok 5 [chromium] › e2e\match-interface.spec.ts:117:9 › pause menu at 1280x720 › sections and rail stay apart and inside the picture (2.7s)
+  ok 6 [chromium] › e2e\match-interface.spec.ts:117:9 › pause menu at 844x390 › sections and rail stay apart and inside the picture (7.5s)
+
+  6 passed (32.4s)

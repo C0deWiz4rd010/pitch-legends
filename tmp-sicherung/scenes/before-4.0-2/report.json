@@ -1,0 +1,286 @@
+{
+  "duel": {
+    "frames": [
+      {
+        "tick": 9,
+        "action": "standing-tackle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 11,
+        "action": "standing-tackle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 13,
+        "action": "standing-tackle",
+        "owner": true,
+        "phase": "playing",
+        "tackle": "won"
+      },
+      {
+        "tick": 22,
+        "action": "standing-tackle",
+        "owner": true,
+        "phase": "playing",
+        "tackle": "won"
+      }
+    ],
+    "render": {
+      "players": 16,
+      "frameMs": 16.1,
+      "p95Ms": 24.8,
+      "drawCalls": 67,
+      "triangles": 124544
+    }
+  },
+  "corner": {
+    "frames": [
+      {
+        "tick": 10,
+        "action": "formation",
+        "owner": false,
+        "phase": "corner"
+      },
+      {
+        "tick": 90,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 130,
+        "action": "press",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 160,
+        "action": "sprint",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 15,
+      "frameMs": 18.1,
+      "p95Ms": 24.4,
+      "drawCalls": 91,
+      "triangles": 214240
+    }
+  },
+  "pass-target": {
+    "frames": [
+      {
+        "tick": 4,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 18,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 46,
+        "action": "sprint",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 54,
+        "action": "sprint",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 20,
+      "frameMs": 15.7,
+      "p95Ms": 21.1,
+      "drawCalls": 83,
+      "triangles": 198194
+    }
+  },
+  "cone-balanced": {
+    "frames": [
+      {
+        "tick": 26,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 34,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 9,
+      "frameMs": 14.9,
+      "p95Ms": 22.2,
+      "drawCalls": 73,
+      "triangles": 101528
+    }
+  },
+  "switch-contrast": {
+    "frames": [
+      {
+        "tick": 6,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 20,
+        "action": "support-press",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 20,
+      "frameMs": 13,
+      "p95Ms": 19.9,
+      "drawCalls": 75,
+      "triangles": 200482
+    }
+  },
+  "keeper-own": {
+    "frames": [
+      {
+        "tick": 20,
+        "action": "keeper-ready",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 90,
+        "action": "keeper-ready",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 160,
+        "action": "keeper-ready",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 330,
+        "action": "keeper-ready",
+        "owner": true,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 11,
+      "frameMs": 13.1,
+      "p95Ms": 22.5,
+      "drawCalls": 73,
+      "triangles": 138333
+    }
+  },
+  "keeper-dive": {
+    "frames": [
+      {
+        "tick": 30,
+        "action": "keeper-ready",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 38,
+        "action": "keeper-ready",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 46,
+        "action": "keeper-parry",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 54,
+        "action": "keeper-parry",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 62,
+        "action": "keeper-parry",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 74,
+        "action": "keeper-rush",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 90,
+        "action": "keeper-rush",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 106,
+        "action": "keeper-rush",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 9,
+      "frameMs": 12,
+      "p95Ms": 19.6,
+      "drawCalls": 70,
+      "triangles": 101444
+    }
+  },
+  "touchline": {
+    "frames": [
+      {
+        "tick": 60,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 200,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 420,
+        "action": "receive",
+        "owner": true,
+        "phase": "playing",
+        "tackle": "won"
+      },
+      {
+        "tick": 700,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing",
+        "tackle": "poked"
+      }
+    ],
+    "render": {
+      "players": 16,
+      "frameMs": 15,
+      "p95Ms": 16.5,
+      "drawCalls": 61,
+      "triangles": 123074
+    }
+  }
+}

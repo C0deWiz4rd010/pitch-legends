@@ -1,0 +1,5 @@
+{"possession/base":{"other":{"style":"possession"},"side":{}},"possession/fast+direct":{"other":{"style":"possession"},"side":{"tempo":"fast","passing":"direct"}},
+"gegenpress/base":{"other":{"style":"gegenpress"},"side":{}},"gegenpress/high+fast":{"other":{"style":"gegenpress"},"side":{"tempo":"fast","defensiveLine":"high"}},
+"counter/base":{"other":{"style":"counter"},"side":{}},"counter/fast":{"other":{"style":"counter"},"side":{"tempo":"fast"}},"counter/wide":{"other":{"style":"counter"},"side":{"width":"wide"}},
+"low-block/base":{"other":{"style":"low-block"},"side":{}},"low-block/high+narrow":{"other":{"style":"low-block"},"side":{"width":"narrow","defensiveLine":"high"}},
+"wing-play/base":{"other":{"style":"wing-play"},"side":{}},"wing-play/narrow+fast":{"other":{"style":"wing-play"},"side":{"width":"narrow","tempo":"fast"}}}

@@ -1,0 +1,28 @@
+﻿Using Vitest configuration file: C:\Meine Projekte\pitch-legends\vitest-base.config.ts
+> Building...
+√ Building...
+Application bundle generation complete. [15.195 seconds] - 2026-12-25T19:55:03.557Z
+
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+node.exe : Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+In Zeile:1 Zeichen:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Not implemented...vas npm package:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+
+ Test Files  121 passed (121)
+      Tests  1305 passed (1305)
+   Start at  20:55:03
+   Duration  54.27s (transform 9.93s, setup 21.88s, import 29.00s, tests 460.76s, environment 368.54s)
+

@@ -1,0 +1,56 @@
+{
+ "verdict": "Technically sound, no blocker. Repeats leave no hidden state and no graphics resources behind, all unit tests and the related e2e tests are green, and the initial bundle barely grows. Two camera problems should be fixed before U1 counts as done. In lesson 6 step 1 the marked target (first corner) or the taker and ball (second corner) are outside the picture. After a goal or repeat in open play the controlled man is off screen for about a second while play already runs. The other five findings are minor.",
+ "findings": [
+  {
+   "severity": "major",
+   "where": "src/app/core/football/tutorial.ts:367-377 (lesson 'setpiece', step 1) together with the corner framing in updateCamera, src/app/features/match/three-pitch.renderer.ts",
+   "problem": "At the first corner of lesson 6 the target circle, the goal and both receivers are completely outside the picture. The player reads 'bring the ball in front of goal' and sees only grass, the taker and a third man. At the second corner the goal is visible, but the taker and the ball are outside, and the 'Ecke' sign lies over the target circle. The task asks for a clear goal on the pitch. The corner in free training has the same framing: the taker is not visible and the training panel lies over the men in the box.",
+   "evidence": "I projected the markers with the live camera on the dev server, 1.0 s and 2.5 s after placement. A point is visible between -1 and 1. At 1280x800, round 1, the circle is at (0.85, -9.9). In round 2 the taker is at (1.67, -1.81) and the ball at (1.72, -2.09). At 844x390, round 1, the circle is at (-0.70, 11.1); in round 2 the taker is at (3.1, -4.5). It does not settle later: tmp/review-tech/u1/shots/lesson6-9s.png (after 9 s), lesson6-round2.png and corner-9s.png (free training, after 9 s). Script: tmp/review-tech/u1/view.mjs.",
+   "fix": "Frame corners so that taker and goal mouth are both in the picture: aim at a point between ball and goal across the pitch as well, and widen the view as far as needed. If normal matches should stay as they are, do it only when match.scenarioActive is set. Add a check that the open marker and the controlled man are inside the picture at the start of every lesson step."
+  },
+  {
+   "severity": "major",
+   "where": "src/app/features/match/three-pitch.renderer.ts updateCamera / advanceBroadcastCamera; triggered by TrainingController.place() and repeat() in src/app/core/football/training.ts",
+   "problem": "A repeat places players and ball at once, but the camera travels there at no more than 20 m/s. In open play the controlled man already has the ball while the picture still shows the penalty area. Opponents move and the player steers blind. This undermines the instant repeat that was asked for.",
+   "evidence": "Measured in the running game from the goal until the controlled man is in the picture. Open play: 1145, 1017 and 1200 ms. One on one: 324 to 350 ms. Finishing: 0 ms. Pictures after Backspace from x=95: at 0.6 s he is not in the picture (tmp/review-tech/u1/shots/rep-600.png), at 1.2 s he is at the left edge (rep-1200.png). Only the first frame and a change of ends set the camera directly (cameraInitialized, lastDirection); teleportEpoch is not looked at.",
+   "fix": "When teleportEpoch changes in a match with scenarioActive, set cameraX, cameraZ and viewWidth straight to the target, for example by resetting cameraInitialized. Normal restarts keep the soft pan."
+  },
+  {
+   "severity": "minor",
+   "where": "src/app/core/football/tutorial.ts:165 and 177-184 (lesson 'move', step 2), also lesson 'pass' step 1 round 2 and step 2 round 2",
+   "problem": "Some targets are outside the picture when a try starts, and nothing points to them. In the sprint step the circle is 34 m away under a time limit, and the sentence says 'run into the circle' although none is visible. On a phone held sideways the marked team-mate of the second pass is below the picture.",
+   "evidence": "Projected positions at the start (visible is -1 to 1). Sprint circle: x = 1.34 to 1.38 at 1280x800 and at 844x390. Pass step 1 round 2 at 844x390: the man is at (0.54, -1.22) and then (0.51, -1.35). Pass step 2 round 2: the centre of the circle is at x = 1.12 on the desktop and at (1.26, -0.75) on the phone. The time limit itself is fair: 4.8 to 5.2 s of the 6 s are needed, even with a late sprint.",
+   "fix": "Show a small arrow at the edge of the picture towards the next open marker, as already exists for team-mates outside the picture, or move the spots closer. Alternatively name the direction in the sentence ('to the right')."
+  },
+  {
+   "severity": "minor",
+   "where": "src/app/features/match/match.page.ts:1515-1518 (repeatDrill calls resetInputs, line 1741)",
+   "problem": "With the keyboard, a direction key that is still held stops working after Backspace. The key set is cleared, and the browser repeats only the key pressed last. The player has to let go and press again. When training places the next try by itself, held keys keep working, so the two ways of repeating feel different.",
+   "evidence": "In the running game: holding D gives 4.5 m/s. 1.2 s after Backspace, with D still held, the man stands at x = 40.0 with 0.0 m/s (tmp/review-tech/u1/hold.mjs).",
+   "fix": "On a repeat, clear only the buffered presses (inputBuffer, edgeKeys, touchEdges) and keep the held movement and sprint keys. setupScenario already clears previousInput and actionHeld in the engine."
+  },
+  {
+   "severity": "minor",
+   "where": "src/app/features/match/live/training-panel.component.ts (top: 62px + 46px) with the drawn restart sign",
+   "problem": "On the desktop, two signs with the same word are stacked at corners ('Ecke' and below it 'Ecke Versuch 1 Tore 0'). They lie exactly where the men in the box stand at the lower corner. The log mentions the double name, but not that the panel hides players.",
+   "evidence": "tmp/review-tech/u1/shots/corner-9s.png at 1280x800: the panel covers x 502 to 778, y 109 to 149 and the sign covers y 66 to 99. Two men in the box are partly hidden.",
+   "fix": "While the training panel is shown, leave out the drawn restart sign, or move the panel to the left below the score. Correct corner framing would also ease this."
+  },
+  {
+   "severity": "minor",
+   "where": "src/app/features/match/live/lesson-panel.component.ts, first line of the template",
+   "problem": "The feedback of a lesson ('Geschafft!', 'Zu weit, lass früher los') is an element with role=status that is only created together with its text. Screen readers often do not announce such a region, because it has to exist before the text changes.",
+   "evidence": "Seen in the code: '@if (hud().flash; as flash) { <strong class=\"flash\" role=\"status\" ...>'. The training panel does it properly with a permanent <p role=\"status\"> that is hidden while empty. Not tested with a screen reader.",
+   "fix": "Use the same pattern as in training-panel.component.ts: a permanent status element whose content changes, hidden with :empty."
+  },
+  {
+   "severity": "minor",
+   "where": "src/app/features/match/match.page.ts:1054 with src/app/features/match/drill-markers.ts (kind 'man')",
+   "problem": "The ring and arrow round a marked man use the position of the last simulation step, while the man himself is drawn interpolated between two steps. On screens above 60 Hz the ring therefore moves in 60 Hz steps and runs up to one step ahead of him.",
+   "evidence": "Seen in the code: setMarkers(this.drill.markers()) reads actor.x and actor.y directly, while render() gets previous, current and alpha. One step at 8 m/s is 13 cm. Not observed in motion, because the test browser draws at 60 frames.",
+   "fix": "Let markers of kind 'man' carry the player id, and take the position in the renderer from the drawn model."
+  }
+ ],
+ "measured": "Run by me on the current state:\n- Unit tests: 128 files, 1451 tests, all green, golden hashes included. Typecheck, i18n:check and styles:check green.\n- format:check names only src/app/core/football/shootout.ts. That file is not part of this change; it has CRLF line endings in this checkout.\n- e2e on my own dev server (port 4241): tutorial, free-training, main-menu, game-modes and gameplay-movement, 16 of 16 green.\n- Production build without warnings. Against the baseline build from before these steps (tmp/baseline-logs): initial 334.05 to 338.78 kB, match page 223.81 to 244.91 kB, renderer 171.41 to 172.73 kB. That comparison also contains the steps before U. New lazy pages: tutorial 4.91 kB, free training 13.92 kB.\n- Hidden leftovers: a match used for 20 s or more and a fresh one, given the same dice and clock, played identically for 10 s in 12 of 12 runs in all seven training situations.\n- 30 simulated minutes of training with 10 against 10: heatmaps and keyframes stay bounded, 876 and 1933 events, no clear slowdown.\n- Graphics: 60 repeats leave 122 geometries and 48 textures unchanged; four lessons opened in a row give the same numbers; 50 shader programs before and after. 25 to 33 draw calls in lessons and training, on the low quality of the software renderer.\n- Lessons with 30 scripted beginners: 30 of 30 pass each lesson, doing nothing gives 0 successes. Challenges with 100 players per level match the table in the log (finishing, sensible: 63 % bronze, 1 % gold; free kicks, sensible: 69 % bronze, 8 % gold).\n- Projection of every lesson marker at 1280x800 and 844x390, and the time until the player is in the picture after a goal in training.\nOnly looked at: pictures of the training, tutorial and modes pages (a selection of sizes, German and English) and of lessons 1, 3 and 6 and the corner training in play. Automatic check on all four pages: no sideways overflow and no text below 13 px, at three sizes in German and at the two phone sizes in English.",
+ "notChecked": "Real frame times (software renderer only, low quality). High quality with shadows and bloom, and the markers in it. A real controller, a real phone, real people. Firefox and WebKit. A screen reader. The remaining e2e files and the performance e2e. Mutation tests of the new specs. A bundle size of develop directly before U1: only the older baseline was available. Whether the corner framing in normal matches looked the same before this step; judging by the code it is old, but the lesson and the corner training now depend on it. My server on port 4241 is stopped and my own build is removed; scripts and pictures are in tmp/review-tech/u1/."
+}

@@ -1,0 +1,4 @@
+import { chromium } from '@playwright/test'; import { readFile } from 'node:fs/promises';
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: ['--mute-audio'] }); const p = await b.newPage({ viewport: { width: 1600, height: 1000 } });
+const f = await Promise.all([380,384,388,392,396,400,404,408].map(async (t) => `<div style="width:396px;height:480px;overflow:hidden;position:relative"><img style="position:absolute;left:-480px;top:-200px;width:1300px" src="data:image/jpeg;base64,${(await readFile(`tmp/review-tech/scenes/film/shieldcorner-${t}-close.jpg`)).toString('base64')}"><b style="position:absolute;color:#fff">${t}</b></div>`));
+await p.setContent(`<body style="margin:0;background:#111;display:grid;grid-template-columns:repeat(4,1fr);gap:4px">${f.join('')}`); await p.screenshot({ path: 'tmp/review-tech/corner.jpg', type: 'jpeg', quality: 85 }); await b.close();

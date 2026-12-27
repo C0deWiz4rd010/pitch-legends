@@ -1,0 +1,15 @@
+normal            circle     goals 0.08±0.06 : 3.08  shots 0.1  on target 0.1 spell 3.00 s, longest 15.8 s, 0.3 % over 12 s
+normal            wide       goals 0.00±0.00 : 3.29  shots 0.0  on target 0.0 spell 3.74 s, longest 38.6 s, 1.8 % over 12 s
+normal            zigzag     goals 0.21±0.08 : 2.17  shots 0.5  on target 0.5 spell 2.84 s, longest 16.5 s, 0.8 % over 12 s
+normal            shield     goals 0.33±0.13 : 2.25  shots 0.5  on target 0.4 spell 3.67 s, longest 14.3 s, 0.2 % over 12 s
+normal            run        goals 1.71±0.35 : 1.54  shots 6.7  on target 3.8 spell 2.84 s, longest 15.8 s, 0.8 % over 12 s
+hard              circle     goals 0.04±0.04 : 3.50  shots 0.0  on target 0.0 spell 2.85 s, longest 29.6 s, 0.5 % over 12 s
+hard              wide       goals 0.08±0.06 : 3.50  shots 0.2  on target 0.1 spell 3.39 s, longest 32.0 s, 1.6 % over 12 s
+hard              zigzag     goals 0.04±0.04 : 2.00  shots 0.1  on target 0.1 spell 2.50 s, longest 12.1 s, 0.1 % over 12 s
+hard              shield     goals 0.13±0.07 : 2.38  shots 0.2  on target 0.2 spell 3.27 s, longest 12.4 s, 0.1 % over 12 s
+hard              run        goals 0.96±0.18 : 1.79  shots 4.8  on target 2.2 spell 2.75 s, longest 11.6 s, 0.0 % over 12 s
+small             circle     goals 0.50±0.15 : 0.96  shots 1.3  on target 0.9 spell 1.81 s, longest 19.3 s, 0.3 % over 12 s
+small             wide       goals 0.38±0.10 : 0.92  shots 1.5  on target 0.9 spell 1.63 s, longest 43.3 s, 0.6 % over 12 s
+small             zigzag     goals 0.79±0.12 : 0.71  shots 4.0  on target 2.1 spell 1.09 s, longest 13.3 s, 0.1 % over 12 s
+small             shield     goals 0.50±0.16 : 0.54  shots 2.2  on target 1.4 spell 3.09 s, longest 18.7 s, 0.1 % over 12 s
+small             run        goals 5.04±0.39 : 0.67  shots 13.9  on target 6.5 spell 0.76 s, longest 8.4 s, 0.0 % over 12 s

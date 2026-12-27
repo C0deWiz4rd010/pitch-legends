@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\sprite-renderer.spec.ts:21:5 › career football uses the shared 3D renderer and all 22 active players @cross (7.6s)
+
+  1 passed (8.7s)

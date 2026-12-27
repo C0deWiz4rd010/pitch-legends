@@ -1,0 +1,24 @@
+shooter 73.3337142857143 67.060224 keeper 78.44571428571429
+500 each 
+stand 18 power             goals   7.2 %  shots 100 %  on target  70 %  keeper out 2.46 m  from 18.5 m
+stand 20 power             goals   6.4 %  shots 100 %  on target  66 %  keeper out 2.46 m  from 20.5 m
+stand 19 power wide aim    goals   8.4 %  shots 100 %  on target  55 %  keeper out 2.46 m  from 19.5 m
+stand 19 half              goals   8.4 %  shots 100 %  on target  78 %  keeper out 2.43 m  from 19.5 m
+stand 19 centre            goals   2.6 %  shots 100 %  on target  85 %  keeper out 2.46 m  from 19.5 m
+stand 18 driven            goals  14.4 %  shots 100 %  on target  68 %  keeper out 2.46 m  from 18.5 m
+stand 20 driven            goals   9.4 %  shots 100 %  on target  63 %  keeper out 2.46 m  from 20.5 m
+stand 19 finesse           goals   8.6 %  shots 100 %  on target  75 %  keeper out 2.46 m  from 19.5 m
+stand 24 power             goals   3.8 %  shots 100 %  on target  57 %  keeper out 2.46 m  from 24.5 m
+stand 14 half              goals  14.8 %  shots 100 %  on target  83 %  keeper out 4.06 m  from 14.5 m
+stand 11 half              goals  33.2 %  shots 100 %  on target  86 %  keeper out 3.87 m  from 11.5 m
+walk 19 power              goals   5.8 %  shots 100 %  on target  58 %  keeper out 2.44 m  from 21.4 m
+arrives, stands 19         goals   6.4 %  shots 100 %  on target  65 %  keeper out 3.57 m  from 20.2 m
+run 19 power               goals   3.0 %  shots 100 %  on target  60 %  keeper out 6.48 m  from 18.4 m
+run 13 half                goals  13.2 %  shots 100 %  on target  73 %  keeper out 5.47 m  from 12.3 m
+run 10 half                goals  34.2 %  shots 100 %  on target  75 %  keeper out 4.22 m  from 9.3 m
+ai through 24 normal       goals  20.4 %  shots 100 %  on target  38 %  keeper out 4.08 m  from 22.9 m
+ai through 20 normal       goals  26.2 %  shots 100 %  on target  49 %  keeper out 3.99 m  from 19.8 m
+ai through 20 hard         goals  29.8 %  shots 100 %  on target  49 %  keeper out 3.99 m  from 19.8 m
+ai duel normal             goals  16.4 %  shots 100 %  on target  39 %  keeper out 3.15 m  from 27.5 m
+ai duel hard               goals  15.4 %  shots 100 %  on target  31 %  keeper out 3.02 m  from 28.9 m
+ai duel easy               goals  24.6 %  shots 100 %  on target  53 %  keeper out 4.34 m  from 23.5 m

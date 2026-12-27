@@ -1,0 +1,3 @@
+import { edit } from './ed.mjs';
+edit('src/app/core/football/tuning.ts', [["  /**\n   * A narrow side keeps", "  /** Goals ahead from which a side takes its foot off the gas long before the end: it presses with one man less and holds its shape. */\n  easesOff: 3,\n  /**\n   * A narrow side keeps"]]);
+edit('src/app/core/football/tactical-intent.ts', [["  // The match situation: protecting a late lead, chasing", "  // The match situation: protecting a late lead or a clear one, chasing"], ["const protecting = reads && context.scoreDiff > 0 && context.minute >= 75;", "const protecting = reads && context.scoreDiff > 0 && (context.minute >= 75 || context.scoreDiff >= T.easesOff);"]]);

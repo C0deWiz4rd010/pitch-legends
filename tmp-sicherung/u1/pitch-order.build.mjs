@@ -1,0 +1,3 @@
+import { build } from 'esbuild'; import { readFileSync } from 'node:fs';
+for (const old of [true, false]) await build({ entryPoints: ['tmp/u1/pitch-order.ts'], bundle: true, platform: 'node', format: 'esm', outfile: `tmp/u1/pitch-order-${old ? 'old' : 'new'}.mjs`, logLevel: 'error',
+  plugins: [{ name: 'old', setup(b) { if (old) b.onLoad({ filter: /football[\\/]tutorial\.ts$/ }, (a) => ({ loader: 'ts', contents: readFileSync(a.path, 'utf8').replace('FULL_PITCH, distance', 'FULL_PITCH, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, distance').replace('L = FULL_PITCH.length, MID = FULL_PITCH.width / 2, HALF_GOAL = FULL_PITCH.goalWidth / 2', 'L = FIELD_LENGTH, MID = FIELD_WIDTH / 2, HALF_GOAL = GOAL_WIDTH / 2') })); } }] });

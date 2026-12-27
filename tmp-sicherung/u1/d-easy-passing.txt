@@ -1,0 +1,3 @@
+easy passing   6/10/15   blind     mean   6.01  median     6  range 1 to 11  bronze or better  67 %  silver or better   3 %  gold   0 %
+easy passing   6/10/15   sensible  mean  18.58  median    19  range 10 to 27  bronze or better 100 %  silver or better 100 %  gold  90 %
+easy passing   6/10/15   good      mean  21.86  median    22  range 13 to 31  bronze or better 100 %  silver or better 100 %  gold  97 %

@@ -1,0 +1,5 @@
+720 each, 168 s seed=800000
+variant             pts ±err     goals:conc  total  shots own/opp  target tot  saves tot  xG tot  close  poss   pass%        offs own/opp fouls
+base                big 0.02 1.71±0.05   1.50:1.01   2.51   11.1/8.1      8.03        5.52      3.01   3.7    28.1   67.9/78.5   1.11/0.66   0.78
+fast                big 0.03 1.80±0.05   1.60:1.00   2.59   12.0/7.9      8.30        5.70      3.12   3.8    24.8   69.2/78.5   0.93/0.63   0.69
+narrow+fast         big 0.03 1.89±0.05   1.62:0.92   2.54   12.6/7.5      8.16        5.61      3.14   3.8    24.8   70.4/78.1   0.95/0.67   0.69

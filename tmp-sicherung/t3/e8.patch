@@ -1,0 +1,28 @@
+@@ src/app/core/football/tactical-intent.ts
+<<<<
+      y += (FIELD_WIDTH / 2 + flank * (away && ballDepth > 65 * sx ? T.style.farPost * sy : FIELD_WIDTH / 2 - 7 * sy) - y) * style.wing * T.style.wingHold;
+====
+      if (away && ballDepth > T.style.farFrom * sx) y = FIELD_WIDTH / 2 + flank * T.style.farPost * sy;
+      else y += (FIELD_WIDTH / 2 + flank * (FIELD_WIDTH / 2 - 7 * sy) - y) * style.wing * T.style.wingHold;
+>>>>
+<<<<
+  const stations = [
+====
+  const fourth = styleOf(team).wing ? [{ depth: FIELD_LENGTH * 0.87, y: FIELD_WIDTH * (0.5 - 0.02 * flankSide) }] : [];
+  const stations = [
+>>>>
+<<<<
+    { depth: FIELD_LENGTH * 0.825, y: FIELD_WIDTH / 2 },
+  ];
+====
+    { depth: FIELD_LENGTH * 0.825, y: FIELD_WIDTH / 2 },
+    ...fourth,
+  ];
+>>>>
+@@ src/app/core/football/tuning.ts
+<<<<
+    wingHold: 1,
+====
+    farFrom: 60,
+    wingHold: 0.5,
+>>>>

@@ -1,0 +1,12 @@
+normal            circle   goals 0.00±0.00 : 2.54  shots 0.0  on target 0.0  xG 0.00  on the ball 49.0  tackled 42.67  fouled 12.75  spell 3.35 s, longest 39.1 s
+normal            stand    goals 0.04±0.04 : 3.54  shots 0.1  on target 0.0  xG 0.02  on the ball 75.3  tackled 70.29  fouled 2.50  spell 2.15 s, longest 13.3 s  TOO LONG
+normal            shield   goals 0.13±0.07 : 2.38  shots 0.2  on target 0.2  xG 0.06  on the ball 55.3  tackled 39.42  fouled 11.54  spell 3.36 s, longest 23.7 s  TOO LONG
+hard              circle   goals 0.04±0.04 : 3.21  shots 0.1  on target 0.0  xG 0.01  on the ball 48.5  tackled 43.46  fouled 14.08  spell 3.24 s, longest 30.8 s
+hard              stand    goals 0.00±0.00 : 4.50  shots 0.0  on target 0.0  xG 0.00  on the ball 75.5  tackled 68.00  fouled 2.33  spell 1.88 s, longest 15.8 s  TOO LONG
+hard              shield   goals 0.17±0.08 : 3.00  shots 0.2  on target 0.2  xG 0.05  on the ball 62.6  tackled 45.00  fouled 10.13  spell 2.86 s, longest 23.3 s  TOO LONG
+normal:low        circle   goals 0.00±0.00 : 2.17  shots 0.0  on target 0.0  xG 0.01  on the ball 37.5  tackled 32.25  fouled 11.50  spell 5.57 s, longest 150.4 s
+normal:low        stand    goals 0.00±0.00 : 1.79  shots 0.0  on target 0.0  xG 0.00  on the ball 59.4  tackled 54.17  fouled 1.29  spell 3.72 s, longest 11.7 s
+normal:low        shield   goals 0.13±0.07 : 1.42  shots 0.4  on target 0.3  xG 0.12  on the ball 53.0  tackled 39.42  fouled 7.67  spell 4.23 s, longest 16.9 s  TOO LONG
+normal:high       circle   goals 0.00±0.00 : 2.63  shots 0.0  on target 0.0  xG 0.00  on the ball 50.5  tackled 44.54  fouled 13.63  spell 3.20 s, longest 29.5 s
+normal:high       stand    goals 0.00±0.00 : 3.79  shots 0.0  on target 0.0  xG 0.00  on the ball 72.1  tackled 67.38  fouled 2.58  spell 2.09 s, longest 18.7 s  TOO LONG
+normal:high       shield   goals 0.13±0.07 : 1.96  shots 0.3  on target 0.3  xG 0.07  on the ball 58.0  tackled 39.75  fouled 14.29  spell 3.29 s, longest 35.1 s  TOO LONG

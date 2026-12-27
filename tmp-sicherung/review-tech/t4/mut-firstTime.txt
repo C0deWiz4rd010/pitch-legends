@@ -1,0 +1,9 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  00:55:48
+   Duration  2.95s (transform 988ms, setup 0ms, import 1.50s, tests 1.23s, environment 0ms)
+

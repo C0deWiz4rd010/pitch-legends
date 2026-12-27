@@ -1,0 +1,3 @@
+normal shield low     after 3 s: 307 s a match, own half 99 %, nobody within 3 m 99 %, somebody on the side of the ball 0 %, tackles per min 0.4 won 0 % poked 0 % blocked 0 % missed 4 % foul 96 %
+normal shield medium  after 3 s: 35 s a match, own half 37 %, nobody within 3 m 0 %, somebody on the side of the ball 1 %, tackles per min 36.3 won 0 % poked 0 % blocked 0 % missed 4 % foul 95 %
+normal shield high    after 3 s: 29 s a match, own half 47 %, nobody within 3 m 0 %, somebody on the side of the ball 0 %, tackles per min 39.7 won 0 % poked 0 % blocked 0 % missed 7 % foul 93 %

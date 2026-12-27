@@ -1,0 +1,10 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const f = 'docs/PITCH_LEGENDS_4_0_RESTPLAN.md';
+let t = readFileSync(f, 'utf8'); const crlf = t.includes('\r\n'); t = t.replaceAll('\r\n', '\n');
+const rep = (a, b) => { if (t.split(a).length !== 2) throw new Error('not once: ' + a.slice(0, 60)); t = t.replace(a, () => b); };
+rep('nach dem zweiten Teil von T.', 'nach dem dritten Teil von T.');
+rep('T, erste zwei Teile: Messwerkzeuge, stehender und kreisender Ballführer, Passempfänger, Schwierigkeit', 'T, erste drei Teile: Messwerkzeuge, stehender und kreisender Ballführer, Passempfänger, Schwierigkeit, Teamstile, Stars, Seitengedächtnis');
+rep('Die ersten beiden Teile sind erledigt, ihre', 'Die ersten drei Teile (Punkte 1 bis 4) sind erledigt, ihre');
+rep('| Hinweisleiste kann bei vergrößerter Anzeige umbrechen | X |', '| Hinweisleiste kann bei vergrößerter Anzeige umbrechen | X |\n| Der Gegnerbericht schreibt jedes Wort groß („Mehr Scouting Nötig“) | X |\n| Die Abseitsfalle allein ist stärker als jeder Teamstil; enge Breite ist gegen jeden Stil etwas besser als normale | T, vierter Teil |');
+rep('Leichte Spiele (2,97) und Kreise mit dem Ball sind erledigt.', 'Leichte Spiele (2,97) und Kreise mit dem Ball sind erledigt.\n   Auf dem Kleinfeld trifft ein Solist, der nur aus der Ferne schießt, 5,2-mal je Spiel; die Grenze von `solo:check` ist 5.');
+writeFileSync(f, crlf ? t.replaceAll('\n', '\r\n') : t);

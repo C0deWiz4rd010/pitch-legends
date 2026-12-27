@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ok 1 [chromium] › e2e\match-interface.spec.ts:18:5 › the live picture holds the score, the menu button and the key hints only (3.8s)
+  ok 2 [chromium] › e2e\match-interface.spec.ts:33:5 › key hints follow the possession and can be switched off (8.5s)
+  ok 3 [chromium] › e2e\match-interface.spec.ts:59:5 › the pause menu works with the keyboard alone (4.0s)
+  ok 4 [chromium] › e2e\match-interface.spec.ts:85:5 › display options apply at once and survive a reload (6.0s)
+  ok 5 [chromium] › e2e\match-interface.spec.ts:117:9 › pause menu at 1280x720 › sections and rail stay apart and inside the picture (3.7s)
+  ok 6 [chromium] › e2e\match-interface.spec.ts:117:9 › pause menu at 844x390 › sections and rail stay apart and inside the picture (3.8s)
+
+  6 passed (30.9s)

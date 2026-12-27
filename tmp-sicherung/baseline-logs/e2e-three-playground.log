@@ -1,0 +1,10 @@
+[WebServer] (node:31428) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:37136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\three-playground.spec.ts:5:5 › standalone 3D football renders and accepts movement without creating a career (9.2s)
+
+  1 passed (11.1s)

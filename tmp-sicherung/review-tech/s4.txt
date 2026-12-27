@@ -1,0 +1,6 @@
+  long 13.1 seed 10 ATT at 91.8 58.5 ball 92.2 58.3 sent undefined
+  long 12.7 seed 18 DEF at 104.2 37.2 ball 104.6 37.3 sent undefined
+  long 13.3 seed 20 MID at 13.0 35.2 ball 13.3 35.0 sent undefined
+normal stand | pieces: n 1651 mean 2.50 p95 6.5 max 13.4 over12 0.2% | until really lost: n 1626 mean 2.54 p95 6.4 max 13.3 over12 0.2% | thinks on time 1362, missed 17, on the ball with nobody sent though due 0 s, sent 1501 s, first man down 0 s
+  long 15.8 seed 7 DEF at 104.2 0.8 ball 104.2 0.8 sent undefined
+hard stand | pieces: n 1800 mean 2.24 p95 5.7 max 15.8 over12 0.1% | until really lost: n 1764 mean 2.28 p95 5.8 max 15.8 over12 0.1% | thinks on time 1676, missed 39, on the ball with nobody sent though due 2 s, sent 1829 s, first man down 0 s

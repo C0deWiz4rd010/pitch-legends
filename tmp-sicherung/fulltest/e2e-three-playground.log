@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\three-playground.spec.ts:5:5 › standalone 3D football renders and accepts movement without creating a career (6.1s)
+
+  1 passed (7.2s)

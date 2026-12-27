@@ -1,0 +1,6 @@
+normal            jog        goals 0.04±0.04 : 1.46  shots 0.1  on target 0.1  xG 0.03  on the ball 27.8  tackled 26.04  fouled 29.25  spell 9.00 s, longest 182.8 s, 17.3 % over 12 s  TOO LONG
+normal            huge       goals 0.04±0.04 : 3.17  shots 0.0  on target 0.0  xG 0.00  on the ball 40.8  tackled 33.17  fouled 5.54  spell 4.33 s, longest 34.8 s, 5.8 % over 12 s  TOO LONG
+normal            weave      goals 1.92±0.22 : 1.38  shots 2.9  on target 2.7  xG 0.79  on the ball 56.3  tackled 52.63  fouled 18.79  spell 2.88 s, longest 18.6 s, 1.0 % over 12 s
+hard              jog        goals 0.08±0.06 : 2.83  shots 0.1  on target 0.1  xG 0.04  on the ball 40.7  tackled 38.25  fouled 26.38  spell 4.64 s, longest 71.2 s, 5.3 % over 12 s  TOO LONG
+hard              huge       goals 0.00±0.00 : 3.58  shots 0.0  on target 0.0  xG 0.00  on the ball 40.0  tackled 32.46  fouled 6.71  spell 4.36 s, longest 67.5 s, 6.3 % over 12 s  TOO LONG
+hard              weave      goals 1.63±0.19 : 2.50  shots 2.3  on target 2.1  xG 0.68  on the ball 58.0  tackled 53.88  fouled 17.92  spell 2.61 s, longest 17.2 s, 0.4 % over 12 s

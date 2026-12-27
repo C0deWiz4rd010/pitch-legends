@@ -1,0 +1,36 @@
+
+> pitch-legends@1.11.0 build
+> ng build
+
+❯ Building...
+✔ Building...
+Initial chunk files   | Names                |  Raw size | Estimated transfer size
+main-VIPQ3P6M.js      | main                 | 292.61 kB |                71.99 kB
+polyfills-RV3JTMEC.js | polyfills            |  35.78 kB |                11.63 kB
+styles-B56NOQQE.css   | styles               |   8.76 kB |                 2.44 kB
+
+                      | Initial total        | 337.15 kB |                86.06 kB
+
+Lazy chunk files      | Names                |  Raw size | Estimated transfer size
+chunk-CuQ0Udpr.js     | -                    | 999.83 kB |               317.19 kB
+chunk-BfbeNPVT.js     | -                    | 851.14 kB |               192.74 kB
+worker-R5CB74VJ.js    | match-worker         | 270.32 kB |                77.63 kB
+chunk-DvGGBEHt2.js    | -                    | 239.41 kB |                69.87 kB
+chunk-BqHeoaA22.js    | match-page           | 236.94 kB |                54.12 kB
+chunk-DJ0zyh5G.js     | three-pitch-renderer | 172.73 kB |                51.70 kB
+chunk-CEPHcRgN.js     | transfer-page        |  84.23 kB |                17.61 kB
+chunk-D-nvnQL0.js     | -                    |  77.79 kB |                22.84 kB
+chunk-DLRX7VMw.js     | -                    |  74.21 kB |                18.95 kB
+chunk-BeHlfxut2.js    | training-page        |  64.78 kB |                14.82 kB
+chunk-B6AiL9i42.js    | tactics-page         |  58.21 kB |                13.90 kB
+chunk-BuFBny2R.js     | legends-page         |  57.41 kB |                14.56 kB
+chunk-BjrN0FZN2.js    | player-lab-page      |  56.01 kB |                16.02 kB
+chunk-o3UWFr2p.js     | -                    |  55.48 kB |                16.69 kB
+chunk-DkK8kME82.js    | league-page          |  46.48 kB |                10.50 kB
+...and 58 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [11.011 seconds] - 2026-12-26T01:52:03.046Z
+
+Output location: C:\Meine Projekte\pitch-legends\dist\pitch-legends
+
+build 0

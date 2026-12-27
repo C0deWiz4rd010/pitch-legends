@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ok 1 [chromium] › e2e\platform.spec.ts:21:5 › saves live in IndexedDB and older localStorage saves are moved over @cross (2.2s)
+  ok 2 [chromium] › e2e\platform.spec.ts:34:5 › a damaged career is kept, reported and can be replaced by the last backup @cross (2.4s)
+  ok 3 [chromium] › e2e\platform.spec.ts:63:5 › a full disk shows a visible message with export and retry @cross (1.8s)
+  ok 4 [chromium] › e2e\platform.spec.ts:85:5 › keys can be rebound and the new shot key takes the penalty @cross (12.8s)
+  ok 5 [chromium] › e2e\platform.spec.ts:131:7 › touch layout › a larger left-handed layout with jockey stays on screen without overlaps @cross (3.1s)
+  ok 6 [chromium] › e2e\platform.spec.ts:164:5 › reloads offline once the service worker has cached the game (6.1s)
+
+  6 passed (29.5s)

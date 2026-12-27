@@ -1,0 +1,10 @@
+[WebServer] (node:31132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:15352) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\squad-development.spec.ts:6:5 › uses a weekly template, persists a youth plan and opens the shared scouting dossier @cross (8.4s)
+
+  1 passed (10.9s)

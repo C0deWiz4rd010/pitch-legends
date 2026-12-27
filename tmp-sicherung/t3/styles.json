@@ -1,0 +1,10 @@
+{"balanced":{},
+"possession":{"mentality":"balanced","pressing":"medium","tempo":"slow","buildUp":"play-out-of-defence","passing":"short","counterAttack":false},
+"gegenpress":{"mentality":"attacking","pressing":"gegenpress","tempo":"fast","defensiveLine":"high","counterAttack":true},
+"counter":{"mentality":"defensive","pressing":"medium","tempo":"fast","defensiveLine":"deep","buildUp":"long-ball","passing":"direct","counterAttack":true},
+"low-block":{"mentality":"ultra-defensive","pressing":"low","tempo":"slow","defensiveLine":"deep","width":"narrow","counterAttack":false},
+"wing":{"width":"wide","roles":{"LW":"w","RW":"w"}},
+"P-possession":{"width":"wide","tempo":"slow","buildUp":"play-out-of-defence","passing":"short","counterAttack":false},
+"P-gegenpress":{"mentality":"attacking","pressing":"gegenpress","tempo":"fast","defensiveLine":"high","buildUp":"play-out-of-defence","passing":"short","offsideTrap":true},
+"P-counter":{"mentality":"defensive","pressing":"low","tempo":"fast","defensiveLine":"deep","buildUp":"long-ball","passing":"direct"},
+"P-low-block":{"mentality":"ultra-defensive","pressing":"low","tempo":"slow","width":"narrow","defensiveLine":"deep","buildUp":"long-ball"}}

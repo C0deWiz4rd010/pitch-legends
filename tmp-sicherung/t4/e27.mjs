@@ -1,0 +1,4 @@
+import { edit } from './ed.mjs';
+edit('tools/solo-check.ts', [["const LIMIT = 5, EASY_LIMIT = 6;", "const LIMIT = 5, EASY_LIMIT = 6;\n/** Matches for the running styles in the cage at least: they score most there, and a dozen matches swing by more than a goal either way. */\nconst CAGE_MATCHES = 100;"],
+["  const jobs = cells.flatMap((cell) => stylesOf(cell).flatMap((style) => Array.from({ length: count },", "  const matchesOf = (cell: string, style: string) => /^small/.test(cell) && STYLES[style].sprint && STYLES[style].shootAt ? Math.max(count, CAGE_MATCHES) : count;\n  const jobs = cells.flatMap((cell) => stylesOf(cell).flatMap((style) => Array.from({ length: matchesOf(cell, style) },"],
+[" * node tmp/solo-check.mjs [matches per cell]", " * node tmp/solo-check.mjs [matches per cell, more for the runners in the cage]"]]);

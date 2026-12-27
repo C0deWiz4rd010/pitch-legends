@@ -1,0 +1,13 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const p = 'src/app/core/football/ai/carrier.ts'; let s = readFileSync(p, 'utf8');
+const a = `    appeals: m.teamOf(side).tactics.offsideTrap && !m.ball.ownerId && m.lastPasser?.side === other && m.elapsed - m.lastPasser.at < T.trap.appeal && m.ball.vx * forward < -6 && behindLine(m, side),\n`;
+const nl = s.includes('\r\n') ? '\r\n' : '\n', A = a.replaceAll('\n', nl);
+if (s.split(A).length !== 2) throw 1;
+s = s.replace(A, `    appeals: m.teamOf(side).tactics.offsideTrap && !m.ball.ownerId && m.lastPasser?.side === other && m.elapsed - m.lastPasser.at < T.trap.appeal && m.ball.vx * forward < -6\n      && !withoutOffside(m) && behindLine(m, side),\n`.replaceAll('\n', nl));
+const b = `/** The ball is on its way to a man on the back line of this side or just short of it, and there is room behind it. */`;
+if (s.split(b).length !== 2) throw 2;
+s = s.replace(b, `/** Nobody can be offside straight from a goal kick, a throw-in or a corner. */\nfunction withoutOffside(m: ArcadeMatch): boolean {\n  const phase = m.football.restartRelease?.phase;\n  return phase === 'goalKick' || phase === 'throwIn' || phase === 'corner';\n}\n\n`.replaceAll('\n', nl) + b);
+writeFileSync(p, s);
+let l = readFileSync('tmp/t4/lab.ts', 'utf8');
+l = l.replace("console.log(name.padEnd(20) + `big", "console.log(name.padEnd(20) + `draws ${((3 * s.pts - s.pts2) / 2 / n).toFixed(3)} even ${((3 - (3 * s.pts - s.pts2) / 2 / n) / 2).toFixed(2)} big");
+writeFileSync('tmp/t4/lab-fix.ts', l);

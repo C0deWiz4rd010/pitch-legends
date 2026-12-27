@@ -1,0 +1,14 @@
+@@ src/app/core/football/tactical-intent.ts
+<<<<
+    let count = t.pressing === 'low' ? ballDepth < T.style.pressLow * sx ? 2 : 1 :
+====
+    let count = t.pressing === 'low' ? 1 :
+>>>>
+@@ src/app/core/football/tuning.ts
+<<<<
+    pressBack: 2,
+    /** With low pressing one man goes for the ball; a second one from here on (m from the own goal). */
+    pressLow: 35,
+====
+    pressBack: 2,
+>>>>

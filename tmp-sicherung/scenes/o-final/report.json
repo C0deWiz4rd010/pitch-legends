@@ -1,0 +1,38 @@
+{
+  "full": {
+    "frames": [
+      {
+        "tick": 240,
+        "action": "formation",
+        "owner": false,
+        "phase": "kickoff"
+      },
+      {
+        "tick": 420,
+        "action": "formation",
+        "owner": false,
+        "phase": "kickoff"
+      },
+      {
+        "tick": 600,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 28,
+      "frameMs": 6.2,
+      "p95Ms": 9,
+      "drawCalls": 90,
+      "triangles": 349580
+    },
+    "allNear": {
+      "players": 36,
+      "frameMs": 8,
+      "p95Ms": 11.6,
+      "drawCalls": 124,
+      "triangles": 1554826
+    }
+  }
+}

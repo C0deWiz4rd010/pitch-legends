@@ -1,0 +1,1 @@
+{"matches":24,"spells":4489,"sent":5,"sentAfterGainingMoreThan6m":2,"goneAgainWithin1s":0,"shareOfOwnedTicks":0.08}

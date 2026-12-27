@@ -1,0 +1,4 @@
+
+> pitch-legends@1.11.0 typecheck
+> tsc -p tsconfig.app.json --noEmit && tsc -p tsconfig.spec.json --noEmit
+

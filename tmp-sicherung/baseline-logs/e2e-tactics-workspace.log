@@ -1,0 +1,12 @@
+[WebServer] (node:32004) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:38592) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\tactics-workspace.spec.ts:18:5 › tactics workspace stays inside the app viewport and keeps its controls reachable @cross (4.9s)
+  ok 2 [chromium] › e2e\tactics-workspace.spec.ts:37:5 › presets, lineup swap and keyboard shape editing are interactive @cross (4.4s)
+  ok 3 [chromium] › e2e\tactics-workspace.spec.ts:62:5 › mobile field and inspector use exclusive full-height views @cross (3.4s)
+
+  3 passed (14.7s)

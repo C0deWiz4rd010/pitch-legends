@@ -1,0 +1,4 @@
+// Chance that the memory fires at least once in a match, for a given share of attacks (right/left, rest middle) and n attacks spread over 90 minutes.
+const sim = (w, mid, hl, th, r, l, n) => { let hit = 0; const N = 20000; for (let i = 0; i < N; i++) { let h = 0; for (let a = 0; a < n; a++) { h *= 0.5 ** (90 / n / hl); const u = Math.random(), t = u < r ? 1 : u < r + l ? -1 : 0; h += (t - h) * w * (t ? 1 : mid); if (Math.abs(h) >= th) { hit++; break; } } } return Math.round(hit / N * 100); };
+for (const [name, w, mid, hl, no, ha] of [['.22/45 .54 .41', .22, .5, 45, .54, .41], ['.22/90 .54 .41', .22, .5, 90, .54, .41], ['.22/45 .50 .41', .22, .5, 45, .5, .41], ['mid .25', .22, .25, 45, .54, .41]])
+  for (const [r, l] of [[.33, .33], [.4, .2], [.55, .1], [.7, .1], [.85, .05]]) console.log(name.padEnd(16), `right ${r} left ${l}`, [8, 12, 16].map((n) => `${n} attacks: normal ${sim(w, mid, hl, no, r, l, n)} % hard ${sim(w, mid, hl, ha, r, l, n)} %`).join(' | '));

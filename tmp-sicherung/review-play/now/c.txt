@@ -1,0 +1,9 @@
+normal      circleJog      RAW n  498 mean   7.1 p95  22.9 max 151.5 >12s 12.0% sum 221 | REAL n  484 mean   7.4 p95  22.9 max 151.5 >12s 12.4% sum 223 | tackled 28.2 fouled 24.0 goals 0.1:2.1
+normal      jog60          RAW n  691 mean   3.8 p95   8.9 max  22.3 >12s  2.0% sum 163 | REAL n  674 mean   3.9 p95   9.0 max  22.3 >12s  2.1% sum 164 | tackled 40.1 fouled 33.6 goals 0.3:3.1
+normal      jog120         RAW n  444 mean   8.6 p95  39.6 max 130.4 >12s 16.0% sum 238 | REAL n  428 mean   9.0 p95  40.9 max 130.4 >12s 16.8% sum 240 | tackled 23.8 fouled 21.1 goals 0.1:1.7
+hard        circleJog      RAW n  634 mean   4.9 p95  13.6 max 143.6 >12s  6.8% sum 193 | REAL n  617 mean   5.2 p95  13.8 max 143.6 >12s  7.1% sum 200 | tackled 39.1 fouled 28.4 goals 0.0:2.4
+hard        jog60          RAW n  735 mean   3.3 p95   8.1 max  24.9 >12s  1.0% sum 154 | REAL n  720 mean   3.5 p95   8.2 max  24.9 >12s  1.0% sum 156 | tackled 42.4 fouled 31.5 goals 0.1:2.7
+hard        jog120         RAW n  567 mean   6.0 p95  16.0 max  76.4 >12s 11.5% sum 214 | REAL n  559 mean   6.2 p95  16.3 max  76.4 >12s 12.0% sum 218 | tackled 36.0 fouled 27.4 goals 0.0:2.2
+easy        circleJog      RAW n   67 mean  84.4 p95 183.2 max 185.6 >12s 62.7% sum 353 | REAL n   66 mean  85.7 p95 183.2 max 185.6 >12s 63.6% sum 354 | tackled 1.7 fouled 46.1 goals 0.1:0.0
+easy        jog60          RAW n  460 mean   8.5 p95  17.7 max  36.4 >12s 17.6% sum 244 | REAL n  448 mean   8.8 p95  17.7 max  36.4 >12s 18.1% sum 246 | tackled 25.8 fouled 59.1 goals 0.4:0.9
+easy        jog120         RAW n   64 mean  88.3 p95 182.8 max 186.5 >12s 68.8% sum 353 | REAL n   62 mean  91.1 p95 182.8 max 186.5 >12s 71.0% sum 353 | tackled 1.0 fouled 33.9 goals 0.1:0.2

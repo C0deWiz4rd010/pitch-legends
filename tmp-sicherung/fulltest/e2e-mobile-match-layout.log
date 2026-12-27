@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\mobile-match-layout.spec.ts:20:7 › mobile landscape match chrome › mobile match fills the landscape viewport and keeps touch controls usable @cross (7.3s)
+
+  1 passed (8.5s)

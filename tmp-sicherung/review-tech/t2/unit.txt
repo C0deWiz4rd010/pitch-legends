@@ -1,0 +1,14 @@
+﻿Using Vitest configuration file: C:\Meine Projekte\pitch-legends\vitest-base.config.ts
+> Building...
+ÔêÜ Building...
+Application bundle generation complete. [29.597 seconds] - 2026-12-25T13:47:58.669Z
+
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+
+ Test Files  5 passed (5)
+      Tests  72 passed (72)
+   Start at  14:48:02
+   Duration  34.69s (transform 6.20s, setup 10.81s, import 6.53s, tests 36.24s, environment 63.77s)
+

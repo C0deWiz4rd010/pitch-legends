@@ -1,0 +1,33 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (20 tests | 1 failed) 1390ms
+     × plays shorter passes and through balls than on a full pitch 24ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > Five a side > plays shorter passes and through balls than on a full pitch
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/app/balance-v5.spec.ts:237:35
+    235|     expect(pass(true, 3).found).toBe(true);
+    236|     expect(pass(false, 3).found).toBe(false);
+    237|     expect(pass(true, 9).through).toBe(true);
+       |                                   ^
+    238|     expect(pass(false, 9).through).toBe(false);
+    239|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  01:25:48
+   Duration  3.05s (transform 954ms, setup 0ms, import 1.45s, tests 1.39s, environment 0ms)
+

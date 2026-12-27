@@ -1,0 +1,109 @@
+Using Vitest configuration file: C:\Meine Projekte\pitch-legends\vitest-base.config.ts
+❯ Building...
+✔ Building...
+Application bundle generation complete. [6.499 seconds] - 2026-12-25T19:18:48.470Z
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv4.1.10 [39m[90mC:/Meine Projekte/pitch-legends[39m
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+Not implemented: HTMLCanvasElement's getContext() method: without installing the canvas npm package
+ [31m❯[39m [30m[46m pitch-legends [49m[39m src/app/gameplay-ai-v3.spec.ts [2m([22m[2m10 tests[22m[2m | [22m[31m2 failed[39m[2m)[22m[32m 98[2mms[22m[39m
+[31m     [31m×[31m rises towards the opponent's goal and favours the centre close to it[39m[32m 4[2mms[22m[39m
+[31m     [31m×[31m values a safe step forward above a risky long ball and a lost ball below zero[39m[32m 1[2mms[22m[39m
+ [31m❯[39m [30m[46m pitch-legends [49m[39m src/app/engine-golden.spec.ts [2m([22m[2m2 tests[22m[2m | [22m[31m1 failed[39m[2m)[22m[33m 17616[2mms[22m[39m
+[31m     [31m×[31m keeps every reference match bit-identical[39m[33m 17606[2mms[22m[39m
+
+[31m⎯⎯⎯⎯⎯⎯⎯[39m[1m[41m Failed Tests 3 [49m[22m[31m⎯⎯⎯⎯⎯⎯⎯[39m
+
+[41m[1m FAIL [22m[49m [30m[46m pitch-legends [49m[39m src/app/engine-golden.spec.ts[2m > [22mEngine golden hashes[2m > [22mkeeps every reference match bit-identical
+[31m[1mAssertionError[22m: expected { 'auto-101': '8e1b6861', …(14) } to deeply equal { 'auto-101': 'bba7ab8c', …(14) }[39m
+
+- Expected
++ Received
+
+  {
+-   "auto-101": "bba7ab8c",
+-   "auto-202": "f0152404",
+-   "auto-303": "80d400d4",
+-   "auto-404": "a106cfc5",
+-   "auto-505": "15c7ccce",
+-   "auto-606": "41488f19",
+-   "auto-easy": "5ac47131",
+-   "auto-hard": "b1e25ca4",
+-   "auto-no-effects": "8c092264",
+-   "auto-rain": "d2e6be8c",
+-   "auto-small": "fba0c4f8",
+-   "auto-snow": "f0ef2200",
+-   "play-assisted": "8b3d3652",
+-   "play-balanced": "18d448a0",
+-   "play-manual": "bc0c5580",
++   "auto-101": "8e1b6861",
++   "auto-202": "68ac2db9",
++   "auto-303": "cf36804b",
++   "auto-404": "eccc00b4",
++   "auto-505": "9e224fd0",
++   "auto-606": "ffe83b4f",
++   "auto-easy": "68e3aa3e",
++   "auto-hard": "af32e1a4",
++   "auto-no-effects": "832029c0",
++   "auto-rain": "b2679d54",
++   "auto-small": "db4b0771",
++   "auto-snow": "6571a61d",
++   "play-assisted": "60bf8665",
++   "play-balanced": "dfd441ee",
++   "play-manual": "0634423c",
+  }
+
+[36m [2m❯[22m src/app/engine-golden.spec.ts:[2m95:20[22m[39m
+    [90m 93|[39m     [35mconst[39m actual[33m:[39m [33mRecord[39m[33m<[39mstring[33m,[39m string[33m>[39m [33m=[39m {}[33m;[39m
+    [90m 94|[39m     [35mfor[39m ([35mconst[39m test [35mof[39m [33mCASES[39m) actual[test[33m.[39mname] [33m=[39m [34mrun[39m(test)[33m;[39m
+    [90m 95|[39m     [34mexpect[39m(actual)[33m.[39m[34mtoEqual[39m([33mGOLDEN[39m)[33m;[39m
+    [90m   |[39m                    [31m^[39m
+    [90m 96|[39m   }[33m,[39m [34m120_000[39m)[33m;[39m
+    [90m 97|[39m })[33m;[39m
+[90m [2m❯[22m new ZoneAwarePromise node_modules/zone.js/fesm2015/zone.js:[2m2226:23[22m[39m
+[90m [2m❯[22m new ZoneAwarePromise node_modules/zone.js/fesm2015/zone.js:[2m2226:23[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[46m pitch-legends [49m[39m src/app/gameplay-ai-v3.spec.ts[2m > [22mPhase 3 – expected threat[2m > [22mrises towards the opponent's goal and favours the centre close to it
+[31m[1mAssertionError[22m: expected 0.165 to be less than 0.165[39m
+[36m [2m❯[22m src/app/gameplay-ai-v3.spec.ts:[2m38:39[22m[39m
+    [90m 36|[39m   it('rises towards the opponent\'s goal and favours the centre close …
+    [90m 37|[39m     expect(expectedThreat(10, 34, 1)).toBeLessThan(expectedThreat(60, …
+    [90m 38|[39m     expect(expectedThreat(60, 34, 1)).toBeLessThan(expectedThreat(98, …
+    [90m   |[39m                                       [31m^[39m
+    [90m 39|[39m     expect(expectedThreat(100, 34, 1)).toBeGreaterThan(expectedThreat(…
+    [90m 40|[39m     // The same spot is worth the same for the side attacking the othe…
+[90m [2m❯[22m new ZoneAwarePromise node_modules/zone.js/fesm2015/zone.js:[2m2226:23[22m[39m
+[90m [2m❯[22m new ZoneAwarePromise node_modules/zone.js/fesm2015/zone.js:[2m2226:23[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯[22m[39m
+
+[41m[1m FAIL [22m[49m [30m[46m pitch-legends [49m[39m src/app/gameplay-ai-v3.spec.ts[2m > [22mPhase 3 – expected threat[2m > [22mvalues a safe step forward above a risky long ball and a lost ball below zero
+[31m[1mAssertionError[22m: expected -0.015120000000000003 to be greater than 0[39m
+[36m [2m❯[22m src/app/gameplay-ai-v3.spec.ts:[2m48:18[22m[39m
+    [90m 46|[39m     const safe = actionValue(passCompletion(0, 10, 6), expectedThreat(…
+    [90m 47|[39m     const risky = actionValue(passCompletion(1, 36, 1), expectedThreat…
+    [90m 48|[39m     [34mexpect[39m(safe)[33m.[39m[34mtoBeGreaterThan[39m([34m0[39m)[33m;[39m
+    [90m   |[39m                  [31m^[39m
+    [90m 49|[39m     expect(passCompletion(1, 36, 1)).toBeLessThan(passCompletion(0, 10…
+    [90m 50|[39m     expect(risky).toBeLessThan(actionValue(1, expectedThreat(86, 34, 1…
+[90m [2m❯[22m new ZoneAwarePromise node_modules/zone.js/fesm2015/zone.js:[2m2226:23[22m[39m
+[90m [2m❯[22m new ZoneAwarePromise node_modules/zone.js/fesm2015/zone.js:[2m2226:23[22m[39m
+
+[31m[2m⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯[22m[39m
+
+
+[2m Test Files [22m [1m[31m2 failed[39m[22m[2m | [22m[1m[32m119 passed[39m[22m[90m (121)[39m
+[2m      Tests [22m [1m[31m3 failed[39m[22m[2m | [22m[1m[32m1302 passed[39m[22m[90m (1305)[39m
+[2m   Start at [22m 20:18:48
+[2m   Duration [22m 42.68s[2m (transform 9.25s, setup 19.50s, import 24.59s, tests 343.27s, environment 340.82s)[22m
+

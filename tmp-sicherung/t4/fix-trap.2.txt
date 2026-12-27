@@ -1,0 +1,3 @@
+1920 each, 141 s trap.step=.2 seed=1200000 workers=8
+variant             pts ±err     goals:conc  total  shots own/opp  target tot  saves tot  xG tot  close  poss   pass%        offs own/opp fouls
+trap                draws 0.274 even 1.36 big 0.02 1.46±0.03   1.41:1.29   2.70   10.7/9.9      8.69        5.99      3.06   3.2    49.3   67.4/67.8   1.31/1.73   0.63

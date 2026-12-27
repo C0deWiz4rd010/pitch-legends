@@ -1,0 +1,83 @@
+ok          1 s  version-check
+ok          1 s  styles-check
+ok          1 s  i18n-check
+ok          2 s  format-check
+ok         20 s  typecheck
+ok         27 s  build
+ok         72 s  unit
+ok         37 s  e2e-player-builder
+ok         38 s  e2e-game-modes
+ok         59 s  e2e-platform
+ok         66 s  e2e-match-interface
+ok         30 s  e2e-presentation
+ok         31 s  e2e-player-kit-seams
+ok         18 s  e2e-club-development
+ok         26 s  e2e-career-v2
+ok         20 s  e2e-career-navigation
+ok         29 s  e2e-centre-back-development
+ok         25 s  e2e-gameplay-ball
+ok         13 s  e2e-living-world
+ok         24 s  e2e-gameplay-movement
+ok         14 s  e2e-match-audio
+ok         16 s  e2e-match-control-help
+ok         40 s  e2e-legends-progression
+ok         19 s  e2e-main-menu
+ok         14 s  e2e-mobile-match-layout
+ok         17 s  e2e-match-signatures
+ok         13 s  e2e-sprite-renderer
+ok         17 s  e2e-player-studio
+ok         11 s  e2e-squad-development
+ok         10 s  e2e-three-playground
+ok         12 s  e2e-tactics-workspace
+ok         18 s  e2e-transfer-market
+ok         29 s  e2e-training-camp
+ok         29 s  e2e-gameplay-performance
+FAILED     78 s  balance-check
+    },
+    "volley/long": {
+      "attempts": 12,
+      "goals": 0,
+      "xG": 1.1
+    }
+  }
+}
+{
+  "tacticTelemetry": {
+    "matches": 12,
+    "lowPress": {
+      "depth": 36.80446145949136,
+      "spread": 13.896358634605999,
+      "pressGap": 6.558310129461801,
+      "samples": 7992
+    },
+    "highPress": {
+      "depth": 46.1192376369965,
+      "spread": 13.267938602006845,
+      "pressGap": 5.255409108368201,
+      "samples": 7992
+    },
+    "narrow": {
+      "depth": 44.27564544248496,
+      "spread": 10.357741614369859,
+      "pressGap": 5.5650083515311755,
+      "samples": 7992
+    },
+    "wide": {
+      "depth": 42.167376778585414,
+      "spread": 15.39236087734206,
+      "pressGap": 5.716751776481718,
+      "samples": 7992
+    }
+  }
+}
+Balance check failed:
+- averageMatchMs must be at most 600
+
+ok        110 s  solo-check
+ok          8 s  movement-check
+ok          9 s  ball-check
+Drawn on the processor (tools/browser-args.mjs): the frame pacing is printed, not judged.
+
+38 tasks, 1 failed, 0 unstable. Logs: tmp\fulltest
+Failed: balance-check
+exit 1

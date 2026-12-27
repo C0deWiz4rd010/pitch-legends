@@ -1,0 +1,3 @@
+normal stand low     after 3 s: 99 s a match, own half 94 %, nobody within 3 m 32 %, somebody on the side of the ball 49 %, tackles per min 28.8 won 70 % poked 12 % blocked 5 % missed 12 % foul 1 %
+normal stand medium  after 3 s: 48 s a match, own half 84 %, nobody within 3 m 0 %, somebody on the side of the ball 97 %, tackles per min 49.6 won 57 % poked 18 % blocked 13 % missed 12 % foul 0 %
+normal stand high    after 3 s: 40 s a match, own half 86 %, nobody within 3 m 0 %, somebody on the side of the ball 96 %, tackles per min 55.2 won 58 % poked 14 % blocked 15 % missed 12 % foul 1 %

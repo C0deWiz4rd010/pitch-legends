@@ -1,0 +1,188 @@
+{
+  "standmid": {
+    "frames": [
+      {
+        "tick": 120,
+        "action": "carry",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 200,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 240,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 270,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 300,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 25,
+      "frameMs": 15.6,
+      "p95Ms": 19.9,
+      "drawCalls": 88,
+      "triangles": 291874
+    }
+  },
+  "shieldline": {
+    "frames": [
+      {
+        "tick": 240,
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 330,
+        "action": "jockey",
+        "owner": false,
+        "phase": "playing",
+        "tackle": "won"
+      },
+      {
+        "tick": 336,
+        "action": "jockey",
+        "owner": false,
+        "phase": "playing",
+        "tackle": "won"
+      },
+      {
+        "tick": 342,
+        "action": "receive",
+        "owner": true,
+        "phase": "playing",
+        "tackle": "won"
+      },
+      {
+        "tick": 348,
+        "action": "receive",
+        "owner": true,
+        "phase": "playing",
+        "tackle": "won"
+      }
+    ],
+    "render": {
+      "players": 26,
+      "frameMs": 14.5,
+      "p95Ms": 22.5,
+      "drawCalls": 82,
+      "triangles": 307358
+    }
+  },
+  "shieldcorner": {
+    "frames": [
+      {
+        "tick": 330,
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 420,
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 426,
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 432,
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 438,
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing",
+        "tackle": "missed"
+      }
+    ],
+    "render": {
+      "players": 24,
+      "frameMs": 13.8,
+      "p95Ms": 20.7,
+      "drawCalls": 95,
+      "triangles": 304026
+    }
+  },
+  "pass-target": {
+    "frames": [
+      {
+        "tick": 4,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 18,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 46,
+        "action": "sprint",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 54,
+        "action": "sprint",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 20,
+      "frameMs": 14.2,
+      "p95Ms": 21.8,
+      "drawCalls": 83,
+      "triangles": 198194
+    }
+  },
+  "lob-target": {
+    "frames": [
+      {
+        "tick": 12,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 34,
+        "action": "jog",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 20,
+      "frameMs": 15,
+      "p95Ms": 21.4,
+      "drawCalls": 86,
+      "triangles": 198430
+    }
+  }
+}

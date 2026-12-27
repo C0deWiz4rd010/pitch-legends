@@ -1,0 +1,10 @@
+import { rep } from './rep.mjs';
+rep('src/app/features/match/live/match-pause-menu.component.ts',[
+["  protected readonly sections: readonly { key: PauseSection; de: string; en: string }[] = [\n","  protected readonly sections = computed(() => SECTIONS.filter((entry) => !this.drill() || (entry.key !== 'tactics' && entry.key !== 'subs')));\n"],
+["    { key: 'tactics', de: 'Taktik', en: 'Tactics' },\n    { key: 'subs', de: 'Wechsel', en: 'Subs' },\n    { key: 'camera', de: 'Kamera', en: 'Camera' },\n    { key: 'display', de: 'Anzeige', en: 'Display' },\n    { key: 'sound', de: 'Ton', en: 'Sound' },\n    { key: 'stats', de: 'Statistik', en: 'Stats' },\n  ];\n",""],
+["/** Everything that is not needed while the ball rolls:","const SECTIONS: readonly { key: PauseSection; de: string; en: string }[] = [\n  { key: 'tactics', de: 'Taktik', en: 'Tactics' },\n  { key: 'subs', de: 'Wechsel', en: 'Subs' },\n  { key: 'camera', de: 'Kamera', en: 'Camera' },\n  { key: 'display', de: 'Anzeige', en: 'Display' },\n  { key: 'sound', de: 'Ton', en: 'Sound' },\n  { key: 'stats', de: 'Statistik', en: 'Stats' },\n];\n\n/** Everything that is not needed while the ball rolls:"],
+["    this.section.set(this.start());","    this.show(this.start());"],
+["    this.section.set(section);\n","    this.section.set(this.sections().some((entry) => entry.key === section) ? section : this.sections()[0].key);\n"],
+["querySelector<HTMLElement>(`#pause-tab-${section}`)","querySelector<HTMLElement>(`#pause-tab-${this.section()}`)"],
+["    const index = this.sections.findIndex((entry) => entry.key === from);\n    this.show(this.sections[(index + step + this.sections.length) % this.sections.length].key);","    const sections = this.sections(), index = sections.findIndex((entry) => entry.key === from);\n    this.show(sections[(index + step + sections.length) % sections.length].key);"]]);
+rep('src/app/features/match/live/match-pause-menu.component.html',[["@for (entry of sections; track entry.key)","@for (entry of sections(); track entry.key)"]]);

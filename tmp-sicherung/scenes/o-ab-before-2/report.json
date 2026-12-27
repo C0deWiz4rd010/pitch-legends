@@ -1,0 +1,75 @@
+{
+  "full": {
+    "frames": [
+      {
+        "tick": 240,
+        "action": "formation",
+        "owner": false,
+        "phase": "kickoff"
+      },
+      {
+        "tick": 420,
+        "action": "formation",
+        "owner": false,
+        "phase": "kickoff"
+      },
+      {
+        "tick": 600,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 28,
+      "frameMs": 17.5,
+      "p95Ms": 29,
+      "drawCalls": 90,
+      "triangles": 349580
+    },
+    "allNear": {
+      "players": 36,
+      "frameMs": 18.6,
+      "p95Ms": 26.8,
+      "drawCalls": 124,
+      "triangles": 1554826
+    }
+  },
+  "touchline": {
+    "frames": [
+      {
+        "tick": 60,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 200,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 420,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing",
+        "tackle": "won"
+      },
+      {
+        "tick": 700,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing",
+        "tackle": "won"
+      }
+    ],
+    "render": {
+      "players": 16,
+      "frameMs": 13.4,
+      "p95Ms": 26.8,
+      "drawCalls": 79,
+      "triangles": 511236
+    }
+  }
+}

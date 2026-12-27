@@ -1,0 +1,245 @@
+{
+  "shieldcorner": {
+    "frames": [
+      {
+        "tick": 380,
+        "man": [
+          104.2,
+          67.2
+        ],
+        "near": [
+          "ubs2 press 104.2 66.37 3 40.56"
+        ],
+        "sent": [
+          "ubs2",
+          "99dk"
+        ],
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 384,
+        "man": [
+          104.2,
+          67.2
+        ],
+        "near": [
+          "ubs2 press 104.2 66.39 2.9 40.69"
+        ],
+        "sent": [
+          "ubs2",
+          "99dk"
+        ],
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 388,
+        "man": [
+          104.2,
+          67.2
+        ],
+        "near": [
+          "ubs2 press 104.2 66.39 2.9 40.81"
+        ],
+        "sent": [
+          "ubs2",
+          "99dk"
+        ],
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 392,
+        "man": [
+          104.2,
+          67.2
+        ],
+        "near": [
+          "ubs2 press 104.2 66.38 1.9 40.92"
+        ],
+        "sent": [
+          "ubs2",
+          "99dk"
+        ],
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 396,
+        "man": [
+          104.2,
+          67.2
+        ],
+        "near": [
+          "99dk press 102.19 64.99 7.3 44.77",
+          "ubs2 press 104.2 66.37 0.8 40.99"
+        ],
+        "sent": [
+          "ubs2",
+          "99dk"
+        ],
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 400,
+        "man": [
+          104.2,
+          67.2
+        ],
+        "near": [
+          "99dk press 102.46 65.35 6.2 45.22",
+          "ubs2 press 104.13 66.36 1.5 41.07"
+        ],
+        "sent": [
+          "ubs2",
+          "99dk"
+        ],
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 404,
+        "man": [
+          104.2,
+          67.2
+        ],
+        "near": [
+          "99dk press 102.7 65.63 5.2 45.59",
+          "ubs2 press 103.99 66.37 2.6 41.22"
+        ],
+        "sent": [
+          "ubs2",
+          "99dk"
+        ],
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 408,
+        "man": [
+          104.2,
+          67.2
+        ],
+        "near": [
+          "99dk press 102.93 65.87 5 45.92",
+          "ubs2 press 103.78 66.43 3.5 41.43"
+        ],
+        "sent": [
+          "ubs2",
+          "99dk"
+        ],
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 24,
+      "frameMs": 11.5,
+      "p95Ms": 18.1,
+      "drawCalls": 95,
+      "triangles": 304026
+    }
+  },
+  "standmid": {
+    "frames": [
+      {
+        "tick": 120,
+        "man": [
+          39.93437520129477,
+          34.00681477931289
+        ],
+        "near": [
+          "okwm press 40.8 33.95 2.7 51.88"
+        ],
+        "action": "carry",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 200,
+        "man": [
+          39.475782709661004,
+          33.97051966441867
+        ],
+        "near": [
+          "okwm press 40.34 34.04 0 52.84"
+        ],
+        "sent": [
+          "k7ne",
+          "okwm"
+        ],
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 240,
+        "man": [
+          39.383730428879076,
+          33.97709206136124
+        ],
+        "near": [
+          "k7ne press 40.77 34.57 2.1 49.3",
+          "okwm press 40.21 33.78 0.4 52.88"
+        ],
+        "sent": [
+          "k7ne",
+          "okwm"
+        ],
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 270,
+        "man": [
+          39.30965154968017,
+          34.01159600871464
+        ],
+        "near": [
+          "k7ne press 40.28 34.33 1.1 50.24",
+          "okwm press 40.03 33.4 0.3 52.97"
+        ],
+        "sent": [
+          "k7ne",
+          "okwm"
+        ],
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 300,
+        "man": [
+          39.25297060133967,
+          34.04560848897175
+        ],
+        "near": [
+          "k7ne standing-tackle 40.15 34.24 0.5 50.68",
+          "okwm sprint 39.84 33.3 0.5 53.19"
+        ],
+        "action": "idle",
+        "owner": false,
+        "phase": "playing",
+        "tackle": "won"
+      }
+    ],
+    "render": {
+      "players": 25,
+      "frameMs": 23.9,
+      "p95Ms": 43.5,
+      "drawCalls": 90,
+      "triangles": 291842
+    }
+  }
+}

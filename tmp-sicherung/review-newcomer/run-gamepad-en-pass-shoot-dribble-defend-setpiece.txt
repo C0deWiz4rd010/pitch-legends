@@ -1,0 +1,59 @@
+gamepad-en pass before the first push: Steer with W A S D towards the marked team-mate and press J.
+gamepad-en pass Step 1/2 Â«Steer with the left stick towards the marked team-mate and press A.Â»
+gamepad-en pass Step 1/2 flash Good!
+gamepad-en pass Step 1/2 flash Good!
+gamepad-en pass Step 1/2 flash Done!
+gamepad-en pass Step 2/2 Â«Play it ahead of him, into the circle: steer towards him and press Y.Â»
+gamepad-en pass Step 2/2 flash Good!
+gamepad-en pass Step 2/2 flash Done!
+gamepad-en pass DONE real 19 s, game 19 s, tries in last step 2
+gamepad-en pass focus on result: button.btn btn--primary "Next: Shooting"
+gamepad-en shoot before the first push: Hold L until the ring is about half full, then let go.
+gamepad-en shoot Step 1/3 Â«Hold B until the ring is about half full, then let go.Â»
+gamepad-en shoot Step 2/3 Â«As you shoot, steer with the left stick to the marked corner.Â»
+gamepad-en shoot Step 2/3 flash Done!
+gamepad-en shoot Step 2/3 flash Good!
+gamepad-en shoot Step 2/3 flash In, but in the other corner
+gamepad-en shoot Step 3/3 Â«Get closer and shoot past the keeper.Â»
+gamepad-en shoot Step 3/3 flash Done!
+gamepad-en shoot Step 3/3 flash Off target, go again
+gamepad-en shoot Step 3/3 flash Off target, go again
+gamepad-en shoot Step 3/3 flash Off target, go again
+gamepad-en shoot Step 3/3 flash Off target, go again
+gamepad-en shoot Step 3/3 flash Off target, go again
+gamepad-en shoot Step 3/3 flash Off target, go again
+gamepad-en shoot Step 3/3 flash Good!
+gamepad-en shoot Step 3/3 flash Off target, go again
+gamepad-en shoot Step 3/3 flash Off target, go again
+gamepad-en shoot DONE real 58 s, game 58 s, tries in last step 9
+gamepad-en shoot focus on result: body. "Lesson completeShooting2 of 6 lessons playedNext: Dribbling "
+gamepad-en dribble before the first push: Hold O and keep the ball close through the three circles.
+gamepad-en dribble Step 1/3 Â«Hold LT and keep the ball close through the three circles.Â»
+gamepad-en dribble Step 1/3 flash Good!
+gamepad-en dribble Step 1/3 flash Good!
+gamepad-en dribble Step 1/3 flash Done!
+gamepad-en dribble Step 2/3 Â«Wait until the opponent is right in front of you, then press RB.Â»
+gamepad-en dribble Step 2/3 flash Good!
+gamepad-en dribble Step 2/3 flash Done!
+gamepad-en dribble Step 3/3 Â«Go past your opponent and take the ball into the circle.Â»
+gamepad-en dribble Step 3/3 flash Done!
+gamepad-en dribble DONE real 20 s, game 20 s, tries in last step 0
+gamepad-en dribble focus on result: button.btn btn--primary "Next: Defending"
+gamepad-en defend before the first push: Press SPACE and take over a man closer to the ball.
+gamepad-en defend Step 1/3 Â«Press LB and take over a man closer to the ball.Â»
+gamepad-en defend Step 1/3 flash Good!
+gamepad-en defend Step 1/3 flash Done!
+gamepad-en defend Step 2/3 Â«Hold LT and stay between your opponent and the goal.Â»
+gamepad-en defend Step 2/3 flash Done!
+gamepad-en defend Step 3/3 Â«Get close and press A to win the ball.Â»
+gamepad-en defend Step 3/3 flash Good!
+gamepad-en defend Step 3/3 flash Done!
+gamepad-en defend DONE real 11 s, game 11 s, tries in last step 1
+gamepad-en defend focus on result: body. "Lesson completeDefending4 of 6 lessons playedNext: Set piece"
+gamepad-en setpiece before the first push: Corner: hold U briefly and send the ball in front of goal.
+gamepad-en setpiece Step 1/2 Â«Corner: hold X briefly and send the ball in front of goal.Â»
+gamepad-en setpiece Step 1/2 flash Good!
+gamepad-en setpiece Step 1/2 flash Done!
+gamepad-en setpiece Step 2/2 Â«Get under the high ball and press B just before it arrives.Â»
+gamepad-en setpiece DONE real 9 s, game 9 s, tries in last step 1
+gamepad-en setpiece focus on result: button.btn btn--primary "Next: Run and stop"

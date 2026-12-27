@@ -1,0 +1,11 @@
+[WebServer] (node:26048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:12328) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\player-builder.spec.ts:10:5 › builds a player, preserves locked face, reuses a preset in the different modes @cross (18.4s)
+  ok 2 [chromium] › e2e\player-builder.spec.ts:109:5 › keeps a distinct portrait and usable editor on mobile without WebGL @cross (1.1s)
+
+  2 passed (21.6s)

@@ -1,0 +1,17 @@
+@@ src/app/core/football/tuning.ts
+<<<<
+    breakBehind: 0.7,
+====
+    breakBehind: 0.7,
+    /** A high line holds its place while the ball is far away and has dropped back to where everybody else's stands when it is this near to the own goal (m): from, to. */
+    holdFrom: 60,
+    holdTo: 35,
+>>>>
+@@ src/app/core/football/tactical-intent.ts
+<<<<
+  const line = (t.defensiveLine === 'high' ? 7 : t.defensiveLine === 'deep' ? -7 : 0) * sx;
+  const ballDepth = direction > 0 ? ball.x : FIELD_LENGTH - ball.x;
+====
+  const ballDepth = direction > 0 ? ball.x : FIELD_LENGTH - ball.x;
+  const line = (t.defensiveLine === 'high' ? 7 * (ownBall ? 1 : clamp((ballDepth / sx - T.style.holdTo) / (T.style.holdFrom - T.style.holdTo), 0, 1)) : t.defensiveLine === 'deep' ? -7 : 0) * sx;
+>>>>

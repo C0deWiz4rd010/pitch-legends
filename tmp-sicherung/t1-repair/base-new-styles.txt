@@ -1,0 +1,20 @@
+﻿normal            wide       goals 0.00±0.00 : 2.50  shots 0.1  on target 0.0  xG 0.01  on the ball 41.1  tackled 36.25  fouled 8.00  spell 4.40 s, longest 159.6 s, 4.3 % over 12 s
+normal            line       goals 0.08±0.08 : 0.67  shots 0.1  on target 0.1  xG 0.03  on the ball 14.7  tackled 17.83  fouled 8.17  spell 18.29 s, longest 178.1 s, 23.3 % over 12 s  TOO LONG
+normal            lineShield goals 0.00±0.00 : 1.42  shots 0.0  on target 0.0  xG 0.00  on the ball 44.4  tackled 11.17  fouled 44.08  spell 3.93 s, longest 62.1 s, 3.8 % over 12 s  TOO LONG
+normal            corner     goals 0.00±0.00 : 0.50  shots 0.1  on target 0.1  xG 0.03  on the ball 29.5  tackled 28.42  fouled 26.42  spell 3.91 s, longest 147.7 s, 3.1 % over 12 s  TOO LONG
+normal            ownCorner  goals 0.00±0.00 : 1.08  shots 0.0  on target 0.0  xG 0.00  on the ball 32.7  tackled 15.00  fouled 34.75  spell 4.86 s, longest 166.5 s, 6.1 % over 12 s  TOO LONG
+hard              wide       goals 0.00±0.00 : 3.25  shots 0.0  on target 0.0  xG 0.00  on the ball 42.7  tackled 38.50  fouled 8.25  spell 4.17 s, longest 95.4 s, 3.9 % over 12 s
+hard              line       goals 0.00±0.00 : 0.42  shots 0.1  on target 0.0  xG 0.01  on the ball 17.8  tackled 23.17  fouled 10.17  spell 14.67 s, longest 177.9 s, 25.2 % over 12 s  TOO LONG
+hard              lineShield goals 0.00±0.00 : 1.00  shots 0.0  on target 0.0  xG 0.00  on the ball 41.5  tackled 14.17  fouled 42.42  spell 4.69 s, longest 72.4 s, 6.2 % over 12 s  TOO LONG
+hard              corner     goals 0.17±0.11 : 0.92  shots 0.9  on target 0.3  xG 0.20  on the ball 21.3  tackled 27.58  fouled 19.58  spell 4.89 s, longest 147.3 s, 5.1 % over 12 s  TOO LONG
+hard              ownCorner  goals 0.00±0.00 : 1.25  shots 0.0  on target 0.0  xG 0.00  on the ball 34.3  tackled 11.58  fouled 39.58  spell 3.94 s, longest 81.5 s, 3.2 % over 12 s  TOO LONG
+small             wide       goals 0.33±0.14 : 0.75  shots 0.8  on target 0.4  xG 0.25  on the ball 93.3  tackled 51.67  fouled 11.50  spell 2.09 s, longest 114.6 s, 1.0 % over 12 s
+small             line       goals 0.00±0.00 : 0.25  shots 0.2  on target 0.1  xG 0.07  on the ball 49.9  tackled 67.42  fouled 11.83  spell 4.60 s, longest 133.8 s, 8.3 % over 12 s  TOO LONG
+small             lineShield goals 0.50±0.15 : 0.25  shots 1.4  on target 1.0  xG 0.37  on the ball 51.4  tackled 29.58  fouled 45.67  spell 2.05 s, longest 30.5 s, 1.6 % over 12 s  TOO LONG
+small             corner     goals 0.42±0.23 : 0.42  shots 1.0  on target 0.8  xG 0.33  on the ball 39.6  tackled 38.25  fouled 31.33  spell 4.26 s, longest 145.5 s, 5.7 % over 12 s  TOO LONG
+small             ownCorner  goals 0.08±0.08 : 0.50  shots 0.7  on target 0.2  xG 0.08  on the ball 62.4  tackled 27.08  fouled 57.17  spell 2.88 s, longest 134.0 s, 2.3 % over 12 s  TOO LONG
+easy              wide       goals 0.00±0.00 : 0.42  shots 0.0  on target 0.0  xG 0.00  on the ball 5.5  tackled 5.33  fouled 0.92  spell 63.23 s, longest 185.5 s, 68.2 % over 12 s
+easy              line       goals 0.08±0.08 : 0.42  shots 0.1  on target 0.1  xG 0.03  on the ball 19.6  tackled 23.83  fouled 7.75  spell 13.44 s, longest 137.5 s, 22.6 % over 12 s
+easy              lineShield goals 0.00±0.00 : 0.83  shots 0.4  on target 0.2  xG 0.06  on the ball 45.6  tackled 5.33  fouled 43.83  spell 3.82 s, longest 59.1 s, 3.3 % over 12 s
+easy              corner     goals 0.33±0.14 : 0.17  shots 0.4  on target 0.4  xG 0.13  on the ball 40.5  tackled 23.42  fouled 34.50  spell 3.24 s, longest 83.4 s, 3.7 % over 12 s
+easy              ownCorner  goals 0.00±0.00 : 0.50  shots 0.0  on target 0.0  xG 0.00  on the ball 43.4  tackled 13.33  fouled 40.83  spell 4.39 s, longest 130.9 s, 4.4 % over 12 s

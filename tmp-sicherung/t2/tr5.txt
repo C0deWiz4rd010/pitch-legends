@@ -1,0 +1,508 @@
+wide normal 1 tick 1182 spell 9 at 102.6 29.5 v 7.1 st 98 stay 9 goal 235 n 11 sent 
+wide normal 0 tick 2153 spell 9 at 57.8 33.2 v 8.2 st 94 stay 54 goal 346 n 11 sent MID 1.7 v7.7 press st97 cd0.0 | ATT 1.1 v8.1 press st96 cd0.0
+wide normal 6 tick 3833 spell 9 at 17.5 33.4 v 6.9 st 93 stay 40 goal 254 n 11 sent MID 6.6 v7.4 press st94 cd0.0 | ATT 0.9 v7.7 press st93 cd0.0
+wide normal 3 tick 2577 spell 9 at 99.2 38.9 v 6.7 st 96 stay 41 goal 329 n 11 sent MID 19.6 v7.7 press st98 cd0.0 | ATT 0.9 v7.8 press st96 cd0.0
+wide normal 2 tick 9802 spell 9 at 44.5 33.1 v 8.1 st 81 stay 71 goal 487 n 11 sent MID 0.9 v7.6 press st88 cd0.0 | ATT 1.6 v8.1 press st84 cd0.0
+wide normal 9 tick 11095 spell 9 at 77.1 39.5 v 4.3 st 82 stay 50 goal 468 n 11 sent MID 1.1 v4.2 standing-tackle st86 cd0.2 | ATT 1.0 v7.5 press st82 cd0.0
+wide normal 7 tick 10851 spell 9 at 92.5 40.8 v 7.2 st 79 stay 26 goal 203 n 11 sent 
+wide normal 8 tick 12279 spell 9 at 61.9 15.1 v 5.2 st 90 stay 125 goal 325 n 11 sent MID 3.3 v7.7 press st89 cd0.0 | MID 0.8 v7.0 press st90 cd0.0
+wide normal 4 tick 6002 spell 9 at 4.8 30.3 v 6.7 st 93 stay 117 goal 195 n 11 sent 
+wide normal 5 tick 13073 spell 9 at 10.0 8.2 v 6.7 st 90 stay 15 goal 248 n 11 sent MID 2.1 v4.8 press st89 cd0.0 | ATT 3.9 v8.6 press st80 cd0.0
+wide normal 2 tick 11119 spell 9 at 25.8 33.8 v 6.5 st 90 stay 44 goal 495 n 11 sent MID 1.0 v7.4 press st85 cd0.0 | ATT 1.6 v1.8 standing-tackle st81 cd0.1 | MID 8.4 v6.3 press st86 cd0.0
+wide normal 2 tick 11179 spell 10 at 22.1 38.9 v 6.5 st 89 stay 104 goal 555 n 11 sent MID 1.3 v3.9 standing-tackle st85 cd0.4 | ATT 1.0 v8.1 press st81 cd0.0 | MID 8.0 v7.7 press st86 cd0.0
+wide normal 2 tick 11239 spell 11 at 15.5 39.0 v 6.7 st 89 stay 33 goal 615 n 11 sent MID 1.1 v7.4 press st85 cd0.3 | ATT 0.9 v7.8 press st81 cd0.0 | MID 5.7 v7.7 press st86 cd0.0
+wide normal 2 tick 17145 spell 9 at 38.6 26.0 v 8.2 st 71 stay 7 goal 351 n 11 sent MID 2.0 v7.4 press st82 cd0.0 | ATT 1.2 v8.2 press st77 cd0.5 | DEF 8.4 v6.6 press st89 cd0.0
+wide normal 2 tick 19633 spell 9 at 55.5 62.4 v 6.6 st 80 stay 421 goal 231 n 11 sent MID 1.1 v7.4 press st79 cd0.3 | ATT 1.4 v2.7 standing-tackle st70 cd0.2 | DEF 17.1 v3.9 press st89 cd0.0
+wide normal 0 tick 5988 spell 9 at 48.7 40.4 v 7.7 st 87 stay 95 goal 206 n 11 sent 
+wide normal 0 tick 6048 spell 10 at 45.7 33.6 v 7.7 st 87 stay 52 goal 266 n 11 sent MID 2.9 v7.6 press st93 cd0.0 | ATT 8.2 v7.9 press st90 cd0.0
+wide normal 0 tick 6108 spell 11 at 48.7 26.8 v 7.7 st 87 stay 9 goal 326 n 11 sent MID 2.2 v7.6 press st93 cd0.0 | ATT 2.0 v5.0 jockey st90 cd0.0
+wide normal 0 tick 15245 spell 9 at 101.7 30.7 v 6.6 st 91 stay 108 goal 237 n 11 sent 
+wide normal 0 tick 15305 spell 10 at 103.1 24.5 v 6.0 st 91 stay 50 goal 297 n 11 sent ATT 1.0 v8.3 press st78 cd0.3 | ATT 1.7 v7.5 press st79 cd0.0
+wide normal 0 tick 15365 spell 11 at 99.9 20.3 v 5.6 st 91 stay 110 goal 357 n 11 sent ATT 1.9 v6.8 press st78 cd0.0 | ATT 1.0 v2.3 stumble st79 cd0.0 | MID 29.0 v6.7 press st82 cd0.0
+wide normal 0 tick 15425 spell 12 at 93.6 20.5 v 6.6 st 90 stay 13 goal 417 n 11 sent ATT 1.3 v7.0 press st78 cd0.0 | ATT 0.9 v7.7 press st79 cd0.0 | MID 15.3 v7.7 press st82 cd0.0
+wide normal 0 tick 15485 spell 13 at 89.5 25.6 v 6.4 st 90 stay 73 goal 477 n 11 sent ATT 1.1 v5.7 press st77 cd0.0 | ATT 0.9 v7.3 press st79 cd0.0 | MID 5.5 v7.7 press st82 cd0.0
+wide normal 0 tick 15545 spell 14 at 91.1 32.1 v 6.6 st 90 stay 9 goal 537 n 11 sent MID 3.0 v7.7 press st81 cd0.0 | ATT 0.9 v7.7 press st79 cd0.0
+wide normal 0 tick 15605 spell 15 at 96.9 35.7 v 6.6 st 90 stay 69 goal 597 n 11 sent MID 2.4 v7.7 press st81 cd0.0 | ATT 0.9 v7.6 press st78 cd0.0
+wide normal 0 tick 22600 spell 9 at 53.9 55.2 v 6.7 st 78 stay 46 goal 539 n 11 sent MID 1.9 v7.6 press st72 cd0.0 | ATT 1.1 v7.9 press st66 cd0.0
+wide normal 0 tick 22660 spell 10 at 59.0 56.7 v 6.3 st 78 stay 106 goal 599 n 11 sent MID 1.8 v7.1 press st72 cd0.0 | ATT 1.0 v4.0 press st65 cd0.0
+wide normal 1 tick 5495 spell 9 at 94.8 43.8 v 6.4 st 94 stay 113 goal 539 n 11 sent MID 1.0 v7.7 press st94 cd0.0 | ATT 1.1 v6.7 press st89 cd0.3
+wide normal 1 tick 11118 spell 9 at 81.7 24.0 v 7.1 st 82 stay 52 goal 492 n 11 sent MID 1.0 v7.0 press st86 cd0.1 | ATT 0.9 v7.8 press st81 cd0.0
+wide normal 1 tick 11178 spell 10 at 86.2 29.5 v 7.1 st 82 stay 112 goal 552 n 11 sent MID 1.0 v7.8 press st86 cd0.2 | ATT 0.9 v7.9 press st80 cd0.0
+wide normal 1 tick 11238 spell 11 at 92.9 29.7 v 7.1 st 82 stay 57 goal 612 n 11 sent MID 1.1 v7.5 press st85 cd0.5 | ATT 0.9 v7.9 press st80 cd0.0
+wide normal 7 tick 10911 spell 10 at 93.1 33.7 v 7.1 st 79 stay 86 goal 263 n 11 sent MID 1.0 v7.7 press st87 cd0.0 | ATT 2.9 v8.7 press st81 cd0.0
+wide normal 9 tick 11810 spell 9 at 92.9 41.5 v 7.3 st 80 stay 78 goal 321 n 11 sent MID 1.1 v7.6 press st85 cd0.5 | ATT 0.9 v8.4 press st80 cd0.0
+wide normal 9 tick 13783 spell 9 at 27.5 33.3 v 6.3 st 90 stay 83 goal 487 n 11 sent MID 0.9 v4.9 standing-tackle st86 cd0.4 | ATT 0.9 v7.8 press st81 cd0.0
+wide normal 9 tick 15959 spell 9 at 70.8 24.9 v 7.0 st 77 stay 85 goal 42 n 11 sent 
+wide normal 9 tick 16019 spell 10 at 66.7 30.3 v 7.0 st 77 stay 145 goal 102 n 11 sent 
+wide normal 9 tick 16079 spell 11 at 59.8 30.8 v 7.2 st 77 stay 59 goal 162 n 11 sent 
+wide normal 9 tick 16139 spell 12 at 54.8 25.7 v 7.1 st 77 stay 7 goal 222 n 11 sent 
+wide normal 9 tick 16199 spell 13 at 55.2 18.7 v 7.1 st 77 stay 67 goal 282 n 11 sent MID 1.1 v7.7 press st83 cd0.6 | MID 5.6 v7.1 press st87 cd0.0
+wide normal 9 tick 19584 spell 9 at 24.9 32.1 v 7.2 st 69 stay 62 goal 539 n 11 sent MID 1.1 v7.6 press st77 cd0.3 | ATT 0.9 v8.2 press st70 cd0.0
+wide normal 8 tick 12339 spell 10 at 56.7 13.2 v 6.2 st 90 stay 57 goal 385 n 11 sent MID 1.7 v6.3 press st89 cd0.0 | MID 1.0 v6.2 press st90 cd0.0
+wide normal 8 tick 12399 spell 11 at 51.5 14.6 v 6.0 st 90 stay 117 goal 445 n 11 sent MID 1.5 v5.8 press st89 cd0.0 | ATT 1.0 v7.2 jockey st83 cd0.0
+wide normal 8 tick 12459 spell 12 at 52.0 20.5 v 6.3 st 90 stay 177 goal 505 n 11 sent MID 1.1 v6.3 press st89 cd0.3 | ATT 1.0 v6.7 press st83 cd0.0
+wide normal 8 tick 12519 spell 13 at 55.4 24.0 v 6.1 st 90 stay 237 goal 565 n 11 sent MID 1.3 v4.5 press st89 cd0.0 | MID 1.0 v7.1 press st89 cd0.3
+wide normal 8 tick 12579 spell 14 at 60.8 23.1 v 3.0 st 90 stay 297 goal 625 n 11 sent MID 2.1 v7.7 press st89 cd0.0 | MID 0.9 v0.6 standing-tackle st89 cd0.2
+wide normal 8 tick 12639 spell 15 at 63.3 17.5 v 6.5 st 89 stay 357 goal 685 n 11 sent MID 1.8 v7.7 press st88 cd0.0 | MID 0.9 v7.2 press st89 cd0.0
+wide normal 8 tick 12699 spell 16 at 61.1 11.2 v 6.5 st 89 stay 417 goal 745 n 11 sent MID 1.7 v7.7 press st88 cd0.0 | MID 0.9 v7.2 press st89 cd0.0
+wide normal 8 tick 12759 spell 17 at 55.1 8.7 v 6.3 st 89 stay 477 goal 805 n 11 sent MID 1.6 v7.7 press st88 cd0.0 | MID 2.0 v0.0 slide st89 cd0.7 | DEF 19.2 v6.6 press st92 cd0.0
+wide normal 8 tick 12819 spell 18 at 49.8 11.5 v 6.2 st 89 stay 10 goal 865 n 11 sent MID 1.1 v7.7 standing-tackle st88 cd0.5 | MID 3.3 v7.4 press st89 cd0.0 | DEF 7.4 v7.4 press st92 cd0.0
+wide normal 8 tick 12879 spell 19 at 49.5 16.2 v 6.3 st 89 stay 70 goal 925 n 11 sent MID 1.5 v7.7 press st88 cd0.0 | ATT 1.1 v7.1 press st82 cd0.2 | DEF 2.0 v7.4 press st92 cd0.0
+wide normal 8 tick 12939 spell 20 at 52.9 20.0 v 6.2 st 89 stay 130 goal 985 n 11 sent DEF 2.6 v3.4 press st91 cd0.0 | MID 1.1 v4.1 standing-tackle st89 cd0.2
+wide normal 8 tick 12999 spell 21 at 58.9 20.3 v 6.5 st 89 stay 16 goal 1045 n 11 sent DEF 3.3 v7.5 press st91 cd0.0 | MID 0.9 v7.2 press st88 cd0.0
+wide normal 8 tick 13059 spell 22 at 62.3 16.1 v 6.3 st 89 stay 76 goal 1105 n 11 sent DEF 1.1 v7.4 press st91 cd0.0 | MID 3.9 v5.4 press st88 cd0.2
+wide normal 8 tick 14328 spell 9 at 47.2 39.6 v 6.5 st 87 stay 31 goal 539 n 11 sent MID 1.4 v6.9 press st86 cd0.0 | MID 1.1 v7.4 press st86 cd0.0
+wide normal 8 tick 14388 spell 10 at 51.0 34.8 v 6.5 st 87 stay 91 goal 599 n 11 sent MID 1.2 v7.6 press st86 cd0.0 | MID 1.6 v7.2 press st86 cd0.0
+wide normal 8 tick 14448 spell 11 at 49.7 28.7 v 6.6 st 87 stay 16 goal 659 n 11 sent MID 1.1 v7.7 press st86 cd0.0 | MID 0.9 v7.2 press st86 cd0.0 | DEF 7.8 v7.5 press st89 cd0.0
+wide normal 6 tick 3893 spell 10 at 18.6 26.2 v 6.9 st 93 stay 100 goal 314 n 11 sent MID 1.1 v7.4 press st94 cd0.4 | ATT 0.9 v7.9 press st93 cd0.0
+wide normal 6 tick 3953 spell 11 at 21.8 19.6 v 7.1 st 93 stay 54 goal 374 n 11 sent MID 1.0 v7.6 press st94 cd0.4 | ATT 1.0 v7.8 press st93 cd0.0
+wide normal 6 tick 4013 spell 12 at 28.8 18.6 v 7.0 st 93 stay 1 goal 434 n 11 sent MID 0.9 v4.2 standing-tackle st94 cd0.5 | ATT 1.0 v7.2 press st93 cd0.0 | MID 4.8 v7.1 press st95 cd0.0
+wide normal 6 tick 4073 spell 13 at 30.9 23.0 v 6.6 st 93 stay 61 goal 494 n 11 sent MID 2.0 v7.3 press st94 cd0.0 | ATT 1.1 v7.8 press st93 cd0.2 | MID 1.1 v7.1 press st95 cd0.0
+wide normal 6 tick 4133 spell 14 at 27.6 28.3 v 6.6 st 93 stay 121 goal 554 n 11 sent MID 1.1 v7.2 press st95 cd0.1 | ATT 1.3 v6.4 press st93 cd0.0
+wide normal 6 tick 4193 spell 15 at 21.4 29.4 v 6.6 st 92 stay 24 goal 614 n 11 sent MID 1.1 v7.4 press st94 cd0.1 | ATT 1.3 v6.8 press st93 cd0.0
+wide normal 6 tick 4253 spell 16 at 16.6 25.4 v 6.6 st 92 stay 84 goal 674 n 11 sent MID 1.1 v6.6 press st94 cd0.1 | ATT 1.2 v3.6 standing-tackle st92 cd0.4
+wide normal 6 tick 4313 spell 17 at 16.5 19.8 v 6.6 st 92 stay 5 goal 734 n 11 sent MID 1.1 v7.8 press st94 cd0.1 | ATT 1.3 v6.7 press st92 cd0.0
+wide normal 6 tick 4373 spell 18 at 20.7 15.8 v 5.1 st 92 stay 65 goal 794 n 11 sent MID 1.3 v5.2 press st94 cd0.3 | ATT 1.0 v3.7 stumble st92 cd0.9
+wide normal 6 tick 4433 spell 19 at 25.9 16.2 v 6.2 st 92 stay 125 goal 854 n 11 sent MID 1.1 v6.2 press st94 cd0.3 | ATT 0.9 v5.3 jockey st92 cd0.0
+wide normal 6 tick 4493 spell 20 at 28.7 20.7 v 6.7 st 92 stay 12 goal 914 n 11 sent MID 1.4 v7.7 press st94 cd0.0 | ATT 1.5 v4.4 press st92 cd0.4
+wide normal 6 tick 11777 spell 9 at 11.3 40.9 v 6.7 st 82 stay 15 goal 273 n 11 sent MID 1.1 v7.4 press st86 cd0.3 | ATT 2.6 v7.9 press st83 cd0.0
+wide normal 6 tick 15914 spell 9 at 76.5 37.2 v 4.8 st 80 stay 37 goal 455 n 11 sent MID 0.9 v4.7 standing-tackle st86 cd0.3 | ATT 1.3 v8.1 press st76 cd0.0
+wide normal 6 tick 15974 spell 10 at 77.1 44.1 v 7.7 st 80 stay 97 goal 515 n 11 sent MID 1.4 v7.6 press st86 cd0.0 | ATT 0.9 v8.0 press st76 cd0.0
+wide normal 6 tick 16034 spell 11 at 82.9 49.2 v 7.8 st 80 stay 44 goal 575 n 11 sent MID 2.1 v7.6 press st86 cd0.0 | ATT 0.9 v8.0 press st76 cd0.0
+wide normal 6 tick 16094 spell 12 at 90.5 48.1 v 7.7 st 79 stay 5 goal 635 n 11 sent MID 2.8 v7.6 press st86 cd0.0 | ATT 0.9 v8.0 press st75 cd0.0
+wide normal 6 tick 16154 spell 13 at 94.7 41.7 v 7.8 st 79 stay 65 goal 695 n 11 sent MID 2.9 v7.6 press st85 cd0.0 | ATT 0.9 v8.0 press st75 cd0.0
+wide normal 6 tick 16214 spell 14 at 92.6 34.3 v 7.8 st 79 stay 26 goal 755 n 11 sent MID 2.6 v7.6 press st85 cd0.0 | ATT 0.9 v8.0 press st75 cd0.0
+wide normal 6 tick 16274 spell 15 at 85.7 31.1 v 7.7 st 79 stay 86 goal 815 n 11 sent MID 1.5 v7.6 press st85 cd0.0 | ATT 3.7 v0.0 slide st75 cd0.6 | MID 14.3 v7.5 press st83 cd0.0
+wide normal 6 tick 19619 spell 9 at 87.3 31.6 v 5.7 st 81 stay 26 goal 539 n 11 sent MID 0.9 v4.9 standing-tackle st77 cd0.2 | MID 0.9 v6.4 press st81 cd0.0
+wide normal 6 tick 19679 spell 10 at 90.2 26.0 v 6.7 st 81 stay 86 goal 599 n 11 sent MID 0.9 v7.7 press st77 cd0.0 | MID 0.9 v7.2 press st81 cd0.0
+wide normal 6 tick 19739 spell 11 at 87.9 19.9 v 6.7 st 81 stay 21 goal 659 n 11 sent MID 0.9 v7.7 press st77 cd0.0 | MID 0.9 v7.2 press st81 cd0.0
+wide normal 6 tick 19799 spell 12 at 81.5 17.5 v 6.6 st 80 stay 81 goal 719 n 11 sent MID 1.2 v7.3 press st76 cd0.0 | MID 0.9 v7.2 press st81 cd0.0
+wide normal 6 tick 19859 spell 13 at 75.8 20.7 v 6.7 st 80 stay 20 goal 779 n 11 sent MID 1.1 v7.7 press st76 cd0.0 | MID 0.9 v7.2 press st81 cd0.0
+wide normal 6 tick 19919 spell 14 at 74.7 26.2 v 3.7 st 80 stay 80 goal 839 n 11 sent MID 0.9 v3.4 standing-tackle st76 cd0.3 | MID 3.7 v6.5 press st81 cd0.2
+wide normal 6 tick 19979 spell 15 at 78.6 30.9 v 6.5 st 80 stay 140 goal 899 n 11 sent MID 1.3 v6.9 press st76 cd0.0 | MID 1.9 v7.4 press st81 cd0.0
+wide normal 6 tick 20039 spell 16 at 84.9 31.4 v 6.7 st 80 stay 57 goal 959 n 11 sent MID 0.9 v7.7 press st76 cd0.0 | MID 0.9 v7.1 press st81 cd0.0
+wide normal 6 tick 20099 spell 17 at 89.0 27.2 v 6.5 st 80 stay 117 goal 1019 n 11 sent MID 1.0 v7.7 press st76 cd0.0 | MID 4.0 v6.4 press st80 cd0.2
+wide normal 6 tick 20159 spell 18 at 88.5 21.4 v 6.5 st 80 stay 42 goal 1079 n 11 sent MID 1.0 v7.7 press st75 cd0.0 | MID 1.8 v7.4 press st80 cd0.0
+wide normal 6 tick 20219 spell 19 at 83.2 17.5 v 6.7 st 79 stay 102 goal 1139 n 11 sent MID 1.3 v7.2 press st75 cd0.0 | MID 0.9 v7.2 press st80 cd0.0
+wide normal 6 tick 20279 spell 20 at 77.0 18.9 v 5.4 st 79 stay 34 goal 1199 n 11 sent MID 1.1 v3.6 standing-tackle st75 cd0.4 | MID 4.5 v6.5 press st80 cd0.2
+wide normal 6 tick 20339 spell 21 at 74.7 23.7 v 5.9 st 79 stay 94 goal 1259 n 11 sent MID 0.9 v4.7 standing-tackle st75 cd0.4 | MID 1.7 v7.4 press st80 cd0.0
+wide normal 6 tick 20399 spell 22 at 76.6 29.1 v 6.7 st 79 stay 4 goal 1319 n 11 sent MID 0.9 v7.7 press st75 cd0.0 | MID 1.0 v7.1 press st80 cd0.0
+wide normal 6 tick 20459 spell 23 at 82.5 31.3 v 6.5 st 79 stay 64 goal 1379 n 11 sent MID 1.4 v6.9 press st75 cd0.0 | MID 4.3 v6.5 press st80 cd0.2
+wide normal 6 tick 20519 spell 24 at 87.4 28.5 v 3.5 st 79 stay 124 goal 1439 n 11 sent MID 0.9 v3.5 standing-tackle st75 cd0.3 | MID 1.8 v7.4 press st80 cd0.0
+wide normal 6 tick 20579 spell 25 at 88.6 22.3 v 6.3 st 78 stay 41 goal 1499 n 11 sent MID 0.9 v4.2 standing-tackle st74 cd0.4 | MID 0.9 v7.1 press st80 cd0.0
+wide normal 6 tick 20639 spell 26 at 85.2 17.8 v 6.4 st 78 stay 101 goal 1559 n 11 sent MID 0.9 v6.7 press st74 cd0.1 | MID 4.0 v6.6 press st80 cd0.2
+wide normal 6 tick 20699 spell 27 at 79.5 17.7 v 6.5 st 78 stay 15 goal 1619 n 11 sent MID 1.2 v7.4 press st74 cd0.0 | MID 1.7 v7.4 press st79 cd0.0 | DEF 40.8 v7.5 press st85 cd0.0
+wide normal 6 tick 20759 spell 28 at 74.9 22.4 v 6.7 st 78 stay 75 goal 1679 n 11 sent MID 1.3 v7.2 press st74 cd0.0 | MID 0.9 v7.2 press st79 cd0.0 | DEF 30.0 v7.5 press st85 cd0.0
+wide normal 6 tick 20819 spell 29 at 75.5 28.8 v 6.5 st 78 stay 12 goal 1739 n 11 sent MID 1.4 v6.8 press st74 cd0.0 | MID 4.5 v6.5 press st79 cd0.2 | DEF 25.5 v7.5 press st85 cd0.0
+wide normal 6 tick 20879 spell 30 at 80.6 32.4 v 6.5 st 78 stay 72 goal 1799 n 11 sent MID 1.4 v6.8 press st74 cd0.0 | MID 2.7 v7.4 press st79 cd0.0 | DEF 24.2 v7.5 press st85 cd0.0
+wide normal 6 tick 20939 spell 31 at 86.4 31.2 v 4.7 st 78 stay 132 goal 1859 n 11 sent MID 0.9 v4.2 standing-tackle st74 cd0.3 | MID 0.9 v6.6 press st79 cd0.0 | DEF 21.6 v7.5 press st85 cd0.0
+wide normal 6 tick 20999 spell 32 at 89.1 26.1 v 5.3 st 77 stay 59 goal 1919 n 11 sent MID 0.9 v5.2 standing-tackle st73 cd0.2 | MID 4.0 v6.5 press st79 cd0.2 | DEF 15.8 v7.4 press st84 cd0.0
+wide normal 6 tick 21059 spell 33 at 87.0 20.8 v 6.5 st 77 stay 119 goal 1979 n 11 sent MID 1.0 v7.7 press st73 cd0.0 | MID 1.6 v7.4 press st79 cd0.0 | DEF 6.7 v7.5 press st84 cd0.0
+wide normal 5 tick 13133 spell 10 at 11.7 1.8 v 6.7 st 89 stay 75 goal 308 n 11 sent MID 1.0 v7.1 press st89 cd0.0 | ATT 1.2 v8.6 press st80 cd0.0
+wide normal 10 tick 8760 spell 9 at 13.6 24.2 v 6.6 st 91 stay 17 goal 343 n 11 sent MID 9.8 v7.7 press st89 cd0.0 | ATT 0.9 v7.7 press st87 cd0.0
+wide normal 10 tick 8820 spell 10 at 20.2 23.9 v 6.5 st 91 stay 77 goal 403 n 11 sent MID 1.1 v6.4 press st89 cd0.4 | ATT 0.9 v7.6 press st86 cd0.0
+wide normal 10 tick 16194 spell 9 at 99.7 34.5 v 6.4 st 85 stay 23 goal 306 n 11 sent MID 1.1 v7.4 press st83 cd0.5 | ATT 1.0 v4.8 standing-tackle st79 cd0.3
+wide normal 10 tick 16254 spell 10 at 94.8 30.2 v 6.9 st 84 stay 83 goal 366 n 11 sent MID 1.3 v7.4 press st82 cd0.0 | ATT 0.9 v7.8 press st79 cd0.0
+wide normal 10 tick 16314 spell 11 at 88.0 31.1 v 6.9 st 84 stay 23 goal 426 n 11 sent MID 0.9 v7.7 press st82 cd0.0 | ATT 0.9 v7.7 press st78 cd0.0
+wide normal 10 tick 16374 spell 12 at 84.1 36.8 v 5.6 st 84 stay 83 goal 486 n 11 sent MID 0.9 v4.5 standing-tackle st82 cd0.2 | ATT 0.9 v6.6 press st78 cd0.0
+wide normal 10 tick 16434 spell 13 at 86.2 43.0 v 6.9 st 84 stay 26 goal 546 n 11 sent MID 1.0 v4.8 standing-tackle st82 cd0.5 | ATT 0.9 v7.8 press st78 cd0.0
+wide normal 10 tick 17401 spell 9 at 82.6 45.2 v 4.9 st 88 stay 132 goal 539 n 11 sent MID 0.9 v4.4 standing-tackle st80 cd0.3 | MID 0.9 v6.7 press st84 cd0.0
+wide normal 10 tick 17461 spell 10 at 86.2 41.1 v 6.5 st 88 stay 52 goal 599 n 11 sent MID 0.9 v4.4 standing-tackle st80 cd0.5 | MID 0.9 v7.2 press st84 cd0.0
+wide normal 10 tick 17521 spell 11 at 85.0 35.3 v 6.4 st 87 stay 112 goal 659 n 11 sent MID 1.1 v7.7 press st80 cd0.6 | MID 0.9 v7.1 press st84 cd0.0
+wide normal 10 tick 17581 spell 12 at 79.5 31.7 v 6.5 st 87 stay 28 goal 719 n 11 sent MID 1.1 v7.6 press st80 cd0.0 | MID 0.9 v7.2 press st84 cd0.0
+wide normal 10 tick 17641 spell 13 at 73.7 32.9 v 6.1 st 87 stay 88 goal 779 n 11 sent MID 0.9 v6.3 press st80 cd0.1 | MID 1.1 v4.1 press st84 cd0.1
+wide normal 10 tick 17701 spell 14 at 70.9 38.4 v 6.5 st 87 stay 13 goal 839 n 11 sent MID 1.0 v7.7 press st80 cd0.0 | MID 0.9 v7.2 press st83 cd0.0
+wide normal 10 tick 17761 spell 15 at 73.1 44.1 v 4.0 st 87 stay 73 goal 899 n 11 sent MID 0.9 v3.5 standing-tackle st80 cd0.3 | MID 2.5 v0.0 slide st83 cd0.7
+wide normal 10 tick 17821 spell 16 at 78.6 45.7 v 6.3 st 87 stay 133 goal 959 n 11 sent MID 1.2 v4.0 standing-tackle st79 cd0.4 | MID 3.0 v7.4 press st83 cd0.0
+wide normal 10 tick 17881 spell 17 at 83.2 43.0 v 6.4 st 87 stay 47 goal 1019 n 11 sent MID 1.0 v7.7 press st79 cd0.0 | MID 0.9 v6.7 press st83 cd0.0
+wide normal 10 tick 17941 spell 18 at 84.3 36.9 v 6.3 st 87 stay 107 goal 1079 n 11 sent MID 1.2 v3.9 standing-tackle st79 cd0.4 | MID 1.1 v7.4 press st83 cd0.0
+wide normal 10 tick 18001 spell 19 at 80.4 31.9 v 6.5 st 86 stay 27 goal 1139 n 11 sent MID 1.2 v7.3 press st79 cd0.0 | MID 0.9 v7.2 press st83 cd0.0
+wide normal 10 tick 18061 spell 20 at 74.6 31.7 v 6.3 st 86 stay 87 goal 1199 n 11 sent MID 1.2 v7.5 press st79 cd0.0 | MID 3.9 v6.5 press st83 cd0.2
+wide normal 10 tick 18121 spell 21 at 71.1 35.5 v 5.6 st 86 stay 147 goal 1259 n 11 sent MID 0.9 v5.7 standing-tackle st79 cd0.1 | MID 1.2 v7.4 press st83 cd0.0
+wide normal 10 tick 18181 spell 22 at 71.8 40.9 v 6.3 st 86 stay 53 goal 53 n 11 sent 
+wide normal 10 tick 18241 spell 23 at 77.4 44.5 v 6.5 st 86 stay 113 goal 113 n 11 sent 
+wide normal 10 tick 18301 spell 24 at 84.0 42.9 v 6.5 st 86 stay 41 goal 173 n 11 sent 
+wide normal 10 tick 18361 spell 25 at 87.1 36.9 v 6.5 st 86 stay 101 goal 233 n 11 sent 
+wide normal 10 tick 20343 spell 9 at 39.7 42.4 v 8.2 st 73 stay 40 goal 481 n 11 sent MID 2.5 v6.1 press st75 cd0.0 | ATT 1.6 v6.8 press st72 cd0.0
+wide normal 3 tick 2637 spell 10 at 93.2 35.9 v 6.5 st 96 stay 101 goal 389 n 11 sent MID 7.6 v7.7 press st97 cd0.0 | ATT 1.4 v6.0 press st96 cd0.0
+wide normal 3 tick 2697 spell 11 at 87.9 38.2 v 4.5 st 96 stay 44 goal 449 n 11 sent MID 1.0 v4.4 standing-tackle st97 cd0.3 | ATT 0.8 v6.6 press st95 cd0.0
+wide normal 3 tick 3954 spell 9 at 71.2 13.5 v 7.0 st 96 stay 70 goal 349 n 11 sent MID 0.9 v7.7 press st96 cd0.0 | ATT 0.9 v8.0 press st93 cd0.0
+wide normal 12 tick 5968 spell 9 at 21.0 26.4 v 6.7 st 93 stay 9 goal 552 n 11 sent MID 1.1 v7.1 press st91 cd0.3 | ATT 0.9 v7.0 press st90 cd0.0
+wide normal 12 tick 6028 spell 10 at 17.2 21.4 v 6.6 st 93 stay 69 goal 612 n 11 sent MID 1.1 v7.2 press st91 cd0.3 | ATT 1.3 v6.7 press st90 cd0.0
+wide normal 12 tick 6088 spell 11 at 18.1 15.9 v 6.7 st 93 stay 129 goal 672 n 11 sent MID 1.1 v6.7 press st91 cd0.3 | ATT 1.0 v6.2 press st90 cd0.0
+wide normal 12 tick 6148 spell 12 at 23.4 12.8 v 6.1 st 93 stay 52 goal 732 n 11 sent MID 1.1 v7.6 press st91 cd0.3 | ATT 0.9 v5.2 jockey st89 cd0.0
+wide normal 12 tick 6208 spell 13 at 28.7 14.0 v 6.1 st 93 stay 112 goal 792 n 11 sent MID 1.1 v6.1 press st91 cd0.0 | ATT 0.9 v5.2 jockey st89 cd0.3
+wide normal 12 tick 6967 spell 9 at 19.7 16.7 v 5.9 st 91 stay 133 goal 309 n 11 sent MID 1.0 v7.7 press st89 cd0.1 | MID 1.1 v7.4 press st91 cd0.5
+wide normal 12 tick 7027 spell 10 at 24.6 13.2 v 6.7 st 91 stay 52 goal 369 n 11 sent MID 1.4 v7.1 press st89 cd0.0 | MID 1.0 v4.6 jockey st91 cd0.5
+wide normal 12 tick 13377 spell 9 at 55.0 43.9 v 6.4 st 90 stay 5 goal 552 n 11 sent MID 1.1 v7.7 press st84 cd0.6 | ATT 1.0 v8.1 press st83 cd0.2
+wide normal 12 tick 20741 spell 9 at 86.8 26.1 v 7.8 st 68 stay 38 goal 426 n 11 sent MID 1.1 v7.4 press st77 cd0.3 | ATT 0.9 v8.0 press st71 cd0.0
+wide normal 4 tick 6062 spell 10 at 3.3 24.1 v 6.5 st 93 stay 37 goal 255 n 11 sent MID 2.0 v7.7 press st92 cd0.0 | ATT 3.0 v8.1 press st89 cd0.0
+wide normal 4 tick 19212 spell 9 at 103.8 25.3 v 6.7 st 84 stay 25 goal 210 n 11 sent 
+wide normal 4 tick 19272 spell 10 at 103.9 18.5 v 6.4 st 84 stay 85 goal 270 n 11 sent ATT 1.0 v8.7 press st74 cd0.3 | MID 35.4 v7.3 press st79 cd0.0
+wide normal 4 tick 19332 spell 11 at 99.2 14.3 v 6.5 st 83 stay 27 goal 330 n 11 sent ATT 1.4 v6.8 press st73 cd0.0 | MID 36.8 v1.1 jog st82 cd0.0 | MID 23.3 v7.7 press st79 cd0.0
+wide normal 4 tick 19392 spell 12 at 93.0 15.1 v 6.0 st 83 stay 87 goal 390 n 11 sent ATT 0.9 v5.0 standing-tackle st73 cd0.2 | MID 24.9 v7.4 press st82 cd0.0 | MID 9.5 v7.7 press st78 cd0.0
+wide normal 4 tick 19452 spell 13 at 90.7 20.2 v 6.5 st 83 stay 147 goal 450 n 11 sent MID 2.1 v7.5 press st78 cd0.0 | ATT 1.0 v7.1 press st73 cd0.4
+wide normal 14 tick 3919 spell 9 at 10.1 4.2 v 6.3 st 95 stay 23 goal 324 n 11 sent ATT 1.2 v7.1 press st94 cd0.2 | ATT 1.1 v5.4 jockey st93 cd0.0
+wide normal 14 tick 14824 spell 9 at 48.1 40.4 v 8.2 st 73 stay 45 goal 251 n 11 sent MID 10.0 v6.4 press st85 cd0.0 | ATT 1.6 v8.1 press st80 cd0.0
+wide normal 14 tick 14884 spell 10 at 47.0 32.5 v 8.2 st 73 stay 10 goal 311 n 11 sent MID 4.4 v7.7 press st85 cd0.0 | ATT 1.6 v8.1 press st79 cd0.0
+wide normal 14 tick 14944 spell 11 at 40.3 28.1 v 8.2 st 73 stay 70 goal 371 n 11 sent MID 1.1 v7.8 press st85 cd0.5 | ATT 1.4 v8.1 press st79 cd0.0
+wide normal 14 tick 17446 spell 9 at 102.0 18.3 v 6.3 st 83 stay 149 goal 539 n 11 sent MID 1.6 v6.1 press st80 cd0.0 | ATT 1.1 v4.3 stumble st72 cd0.3
+wide normal 14 tick 17506 spell 10 at 102.6 12.0 v 6.5 st 83 stay 54 goal 599 n 11 sent MID 1.4 v6.8 press st80 cd0.0 | ATT 0.9 v7.7 standing-tackle st72 cd0.4
+wide normal 14 tick 17566 spell 11 at 98.2 7.4 v 6.8 st 83 stay 114 goal 659 n 11 sent MID 1.3 v7.1 press st80 cd0.0 | ATT 0.9 v8.0 press st72 cd0.0
+wide normal 14 tick 17626 spell 12 at 91.7 7.4 v 4.3 st 83 stay 49 goal 719 n 11 sent MID 1.1 v3.2 standing-tackle st80 cd0.3 | ATT 2.0 v7.9 press st72 cd0.0
+wide normal 14 tick 17686 spell 13 at 87.7 12.6 v 6.7 st 82 stay 109 goal 4 n 11 sent 
+wide normal 11 tick 13483 spell 9 at 49.4 44.2 v 6.9 st 87 stay 43 goal 223 n 11 sent 
+wide normal 11 tick 13543 spell 10 at 48.0 37.5 v 6.8 st 87 stay 103 goal 283 n 11 sent MID 1.1 v7.6 press st86 cd0.4 | MID 6.1 v7.4 press st92 cd0.0
+wide normal 15 tick 5647 spell 9 at 91.1 28.9 v 6.7 st 93 stay 18 goal 277 n 11 sent MID 19.2 v7.1 press st94 cd0.0 | ATT 0.9 v7.8 press st90 cd0.0
+wide normal 15 tick 7773 spell 9 at 93.2 23.0 v 6.0 st 91 stay 96 goal 552 n 11 sent MID 1.4 v5.9 press st92 cd0.0 | ATT 1.1 v6.7 press st86 cd0.3
+wide normal 15 tick 7833 spell 10 at 93.2 17.4 v 6.0 st 91 stay 4 goal 612 n 11 sent MID 1.4 v5.9 press st91 cd0.0 | ATT 1.1 v6.7 press st86 cd0.3
+wide normal 15 tick 7893 spell 11 at 89.0 13.7 v 6.0 st 91 stay 64 goal 672 n 11 sent MID 1.4 v5.9 press st91 cd0.0 | ATT 1.1 v6.7 press st86 cd0.4
+wide normal 15 tick 7953 spell 12 at 83.5 14.6 v 6.0 st 90 stay 124 goal 732 n 11 sent MID 1.4 v6.2 press st91 cd0.0 | ATT 1.1 v6.3 press st85 cd0.4
+wide normal 15 tick 19695 spell 9 at 9.3 27.2 v 7.0 st 77 stay 27 goal 290 n 11 sent MID 22.7 v7.1 press st83 cd0.0 | ATT 0.9 v8.0 press st72 cd0.0
+wide normal 15 tick 19755 spell 10 at 13.0 21.7 v 6.7 st 77 stay 87 goal 350 n 11 sent MID 12.6 v7.1 press st83 cd0.0 | ATT 1.0 v8.7 press st72 cd0.0
+wide normal 15 tick 19815 spell 11 at 20.0 20.8 v 6.6 st 77 stay 33 goal 410 n 11 sent MID 0.9 v4.4 press st83 cd0.0 | ATT 0.8 v7.5 press st72 cd0.0
+wide normal 16 tick 1975 spell 9 at 75.5 44.6 v 6.3 st 97 stay 76 goal 539 n 11 sent MID 2.0 v6.8 press st97 cd0.0 | ATT 1.1 v6.6 press st97 cd0.0
+wide normal 16 tick 2035 spell 10 at 70.3 42.5 v 6.3 st 96 stay 136 goal 599 n 11 sent MID 1.6 v6.7 press st97 cd0.0 | ATT 1.1 v3.5 press st96 cd0.0
+wide normal 16 tick 3909 spell 9 at 4.4 29.0 v 6.3 st 95 stay 97 goal 306 n 11 sent ATT 1.0 v7.9 press st93 cd0.3 | ATT 1.3 v6.3 press st94 cd0.0
+wide normal 16 tick 3969 spell 10 at 10.0 27.6 v 6.2 st 95 stay 29 goal 366 n 11 sent ATT 1.5 v6.3 press st93 cd0.0 | ATT 1.0 v5.2 jockey st93 cd0.3 | MID 23.7 v7.7 press st94 cd0.0
+wide normal 16 tick 5254 spell 9 at 5.1 7.4 v 6.8 st 96 stay 56 goal 344 n 11 sent ATT 1.3 v7.1 press st90 cd0.0 | ATT 0.9 v7.9 press st92 cd0.0 | MID 30.3 v2.6 press st92 cd0.0
+wide normal 16 tick 5314 spell 10 at 11.4 8.0 v 6.6 st 95 stay 116 goal 404 n 11 sent ATT 1.0 v7.9 press st90 cd0.0 | ATT 1.0 v8.6 press st92 cd0.0 | MID 17.2 v7.7 press st92 cd0.0
+wide normal 16 tick 5374 spell 11 at 15.0 13.8 v 6.9 st 95 stay 48 goal 464 n 11 sent ATT 1.1 v7.9 press st90 cd0.4 | ATT 0.9 v8.0 press st92 cd0.0 | MID 5.5 v7.7 press st92 cd0.0
+wide normal 16 tick 12575 spell 9 at 76.4 31.2 v 6.7 st 91 stay 5 goal 539 n 11 sent MID 0.9 v7.7 press st86 cd0.0 | ATT 0.9 v7.7 press st83 cd0.0
+wide normal 16 tick 12635 spell 10 at 79.2 26.4 v 5.5 st 91 stay 65 goal 599 n 11 sent MID 1.0 v4.4 standing-tackle st86 cd0.2 | ATT 0.9 v6.6 press st82 cd0.0
+wide normal 16 tick 12695 spell 11 at 76.9 20.6 v 6.4 st 90 stay 125 goal 659 n 11 sent MID 1.1 v7.7 press st86 cd0.5 | ATT 1.0 v4.4 standing-tackle st82 cd0.3
+wide normal 16 tick 12755 spell 12 at 71.1 18.1 v 6.0 st 90 stay 43 goal 719 n 11 sent MID 0.9 v4.6 standing-tackle st85 cd0.4 | ATT 0.9 v7.4 press st82 cd0.0
+wide normal 16 tick 12815 spell 13 at 65.5 20.9 v 6.6 st 90 stay 103 goal 779 n 11 sent MID 1.0 v7.6 press st85 cd0.1 | ATT 0.9 v7.5 press st82 cd0.0
+wide normal 16 tick 12875 spell 14 at 64.1 26.4 v 6.5 st 90 stay 26 goal 839 n 11 sent MID 1.2 v7.6 press st85 cd0.0 | ATT 3.9 v6.6 press st82 cd0.2
+wide normal 16 tick 14352 spell 9 at 65.6 30.9 v 6.8 st 85 stay 113 goal 539 n 11 sent MID 1.1 v7.7 press st83 cd0.5 | ATT 0.9 v7.7 press st79 cd0.0
+wide normal 16 tick 14412 spell 10 at 67.1 24.2 v 6.8 st 85 stay 48 goal 599 n 11 sent MID 1.1 v7.8 press st82 cd0.0 | ATT 0.9 v7.7 press st79 cd0.0
+wide normal 16 tick 15579 spell 9 at 80.8 28.3 v 6.7 st 82 stay 98 goal 50 n 11 sent 
+wide normal 16 tick 19269 spell 9 at 96.8 40.0 v 6.7 st 75 stay 4 goal 264 n 11 sent MID 1.1 v7.4 press st81 cd0.0 | ATT 2.0 v8.1 press st72 cd0.0
+wide normal 17 tick 9685 spell 9 at 96.1 25.3 v 6.0 st 90 stay 122 goal 365 n 11 sent ATT 1.4 v5.9 press st83 cd0.0 | ATT 1.0 v5.9 jockey st83 cd0.3 | MID 24.8 v7.1 press st90 cd0.0
+wide normal 17 tick 13754 spell 9 at 38.3 40.0 v 4.5 st 80 stay 539 goal 477 n 11 sent MID 1.1 v2.9 standing-tackle st88 cd0.4 | ATT 0.9 v5.8 press st81 cd0.0
+wide normal 17 tick 13814 spell 10 at 35.7 43.4 v 2.6 st 80 stay 599 goal 537 n 11 sent MID 1.0 v2.6 standing-tackle st88 cd0.3 | ATT 1.1 v6.7 press st81 cd0.0
+wide normal 17 tick 13874 spell 11 at 32.1 43.8 v 4.2 st 80 stay 659 goal 597 n 11 sent MID 1.3 v4.6 press st88 cd0.0 | ATT 1.1 v5.6 press st81 cd0.2
+wide normal 17 tick 13934 spell 12 at 29.3 41.0 v 4.2 st 80 stay 719 goal 657 n 11 sent MID 1.3 v4.4 press st88 cd0.0 | ATT 1.0 v2.1 stumble st81 cd0.0
+wide normal 17 tick 13994 spell 13 at 29.5 36.7 v 4.4 st 80 stay 779 goal 717 n 11 sent MID 1.0 v6.2 press st88 cd0.0 | ATT 0.9 v6.0 press st81 cd0.0
+wide normal 17 tick 14054 spell 14 at 32.5 34.1 v 4.2 st 80 stay 839 goal 777 n 11 sent MID 1.2 v4.8 press st88 cd0.0 | ATT 2.5 v6.7 press st81 cd0.2
+wide normal 17 tick 14114 spell 15 at 36.9 34.5 v 4.2 st 79 stay 899 goal 837 n 11 sent MID 1.2 v4.7 press st87 cd0.0 | ATT 1.9 v0.0 slide st81 cd0.7
+wide normal 17 tick 14174 spell 16 at 39.5 38.1 v 4.5 st 79 stay 959 goal 897 n 11 sent MID 1.2 v5.1 press st87 cd0.0 | ATT 1.0 v6.3 press st81 cd0.0
+wide normal 17 tick 14234 spell 17 at 38.7 41.8 v 4.2 st 79 stay 1019 goal 957 n 11 sent MID 1.1 v5.3 press st87 cd0.0 | ATT 2.1 v6.6 press st80 cd0.2
+wide normal 17 tick 14294 spell 18 at 35.4 44.3 v 4.2 st 79 stay 1079 goal 1017 n 11 sent MID 1.2 v5.3 press st87 cd0.0 | ATT 1.5 v0.0 slide st80 cd0.7
+wide normal 17 tick 14354 spell 19 at 31.2 42.8 v 4.4 st 79 stay 1139 goal 1077 n 11 sent MID 1.2 v5.0 press st87 cd0.0 | ATT 1.0 v6.3 press st80 cd0.0
+wide normal 17 tick 14414 spell 20 at 29.7 39.0 v 4.2 st 79 stay 1199 goal 1137 n 11 sent MID 1.3 v4.6 press st87 cd0.0 | ATT 2.0 v6.6 press st80 cd0.2
+wide normal 17 tick 14474 spell 21 at 31.3 34.9 v 4.2 st 78 stay 1259 goal 1197 n 11 sent MID 1.2 v5.0 press st86 cd0.0 | ATT 1.6 v0.0 slide st80 cd0.7
+wide normal 17 tick 14534 spell 22 at 35.6 33.9 v 4.4 st 78 stay 1319 goal 1257 n 11 sent MID 1.2 v4.9 press st86 cd0.0 | ATT 1.0 v6.0 press st80 cd0.0
+wide normal 17 tick 14594 spell 23 at 38.9 36.3 v 4.2 st 78 stay 1379 goal 1317 n 10 sent MID 1.3 v4.7 press st86 cd0.0 | ATT 3.6 v4.1 slide st80 cd1.0
+wide normal 17 tick 14654 spell 24 at 38.9 40.4 v 4.2 st 78 stay 1439 goal 1377 n 10 sent MID 1.3 v4.6 press st86 cd0.0 | MID 11.4 v7.1 press st90 cd0.0
+wide normal 17 tick 14714 spell 25 at 35.9 43.1 v 4.2 st 78 stay 1499 goal 1437 n 10 sent MID 1.3 v4.6 press st86 cd0.0 | MID 8.2 v7.1 press st90 cd0.0
+wide normal 17 tick 14774 spell 26 at 31.8 42.5 v 4.2 st 78 stay 1559 goal 1497 n 10 sent MID 1.3 v4.6 press st86 cd0.0 | MID 3.8 v7.1 press st90 cd0.0
+wide normal 17 tick 14834 spell 27 at 29.3 39.6 v 4.2 st 77 stay 1619 goal 1557 n 10 sent MID 0.9 v5.2 press st86 cd0.0 | MID 1.3 v0.0 slide st89 cd0.7
+wide normal 17 tick 14894 spell 28 at 30.1 35.5 v 4.4 st 77 stay 1679 goal 1617 n 10 sent MID 1.1 v5.4 press st85 cd0.0 | MID 1.0 v5.0 press st89 cd0.0
+wide normal 17 tick 14954 spell 29 at 33.2 33.8 v 4.2 st 77 stay 1739 goal 1677 n 10 sent MID 1.0 v5.8 press st85 cd0.0 | MID 1.8 v6.3 press st89 cd0.2
+wide normal 17 tick 15014 spell 30 at 37.2 34.7 v 4.2 st 77 stay 1799 goal 1737 n 10 sent MID 1.2 v5.2 press st85 cd0.0 | MID 1.6 v0.0 slide st89 cd0.7
+wide normal 17 tick 15074 spell 31 at 38.6 38.8 v 4.5 st 77 stay 1859 goal 1797 n 10 sent MID 1.2 v5.0 press st85 cd0.0 | MID 1.0 v5.4 press st89 cd0.0
+wide normal 17 tick 15134 spell 32 at 36.7 42.2 v 4.2 st 77 stay 1919 goal 1857 n 10 sent MID 1.2 v4.8 press st85 cd0.0 | MID 2.2 v6.4 press st89 cd0.2 | DEF 31.1 v7.5 press st91 cd0.0
+wide normal 17 tick 15194 spell 33 at 32.6 43.2 v 4.2 st 76 stay 1979 goal 1917 n 10 sent MID 1.1 v5.3 press st85 cd0.0 | MID 1.8 v0.0 slide st89 cd0.7 | DEF 27.7 v7.5 press st91 cd0.0
+wide normal 17 tick 15254 spell 34 at 29.5 40.8 v 3.9 st 76 stay 2039 goal 1977 n 10 sent MID 0.9 v3.3 standing-tackle st85 cd0.2 | MID 1.0 v5.7 press st89 cd0.0 | DEF 23.3 v7.5 press st91 cd0.0
+wide normal 17 tick 15314 spell 35 at 29.3 37.1 v 4.2 st 76 stay 2099 goal 2037 n 9 sent MID 1.2 v5.0 press st84 cd0.0 | MID 3.4 v4.3 slide st89 cd1.0 | DEF 16.5 v7.5 press st91 cd0.0
+wide normal 17 tick 15374 spell 36 at 32.4 34.4 v 4.2 st 76 stay 2159 goal 2097 n 9 sent MID 1.3 v4.6 press st84 cd0.0 | MID 15.1 v7.4 press st89 cd0.0 | DEF 7.0 v7.5 press st90 cd0.0
+wide normal 17 tick 15434 spell 37 at 36.0 34.8 v 3.9 st 76 stay 2219 goal 2157 n 9 sent MID 1.6 v5.1 press st84 cd0.0 | MID 4.2 v7.4 press st89 cd0.0 | DEF 0.9 v3.3 press st90 cd0.0
+wide normal 17 tick 15494 spell 38 at 37.9 38.2 v 4.2 st 76 stay 2279 goal 2217 n 9 sent DEF 1.3 v4.6 press st90 cd0.0 | MID 2.3 v6.6 press st84 cd0.2
+wide normal 17 tick 15554 spell 39 at 36.8 42.4 v 4.2 st 75 stay 2339 goal 2277 n 9 sent DEF 1.2 v4.7 press st90 cd0.0 | MID 2.0 v0.0 slide st84 cd0.7
+wide normal 17 tick 15614 spell 40 at 33.1 44.1 v 4.6 st 75 stay 2399 goal 2337 n 9 sent DEF 1.3 v4.7 press st90 cd0.0 | MID 0.9 v5.4 standing-tackle st84 cd0.4
+wide normal 17 tick 15674 spell 41 at 29.2 42.5 v 4.2 st 75 stay 2459 goal 2397 n 8 sent DEF 1.3 v4.6 press st90 cd0.0 | MID 4.2 v4.5 slide st84 cd1.0
+wide normal 17 tick 15734 spell 42 at 28.0 38.6 v 4.2 st 75 stay 2519 goal 2457 n 8 sent DEF 1.3 v4.6 press st89 cd0.0 | ATT 18.4 v8.6 press st79 cd0.0
+wide normal 17 tick 15794 spell 43 at 30.2 35.1 v 4.2 st 75 stay 2579 goal 2517 n 8 sent DEF 1.3 v4.6 press st89 cd0.0 | ATT 10.9 v9.3 press st79 cd0.0
+wide normal 17 tick 15854 spell 44 at 34.3 34.6 v 4.2 st 75 stay 2639 goal 2577 n 8 sent DEF 1.3 v4.6 press st89 cd0.0 | ATT 1.4 v9.3 press st78 cd0.0
+wide normal 17 tick 15914 spell 45 at 36.5 36.7 v 4.2 st 74 stay 2699 goal 2637 n 8 sent DEF 1.4 v4.9 press st89 cd0.0 | ATT 1.2 v0.0 slide st78 cd0.7
+wide normal 17 tick 15974 spell 46 at 36.3 41.1 v 3.5 st 74 stay 2759 goal 2697 n 8 sent DEF 0.9 v3.3 standing-tackle st89 cd0.3 | ATT 0.9 v5.9 press st78 cd0.0
+wide normal 17 tick 16034 spell 47 at 33.1 43.8 v 4.2 st 74 stay 2819 goal 2757 n 8 sent DEF 1.3 v4.7 press st89 cd0.0 | ATT 2.8 v6.7 press st78 cd0.2
+wide normal 17 tick 16094 spell 48 at 28.6 43.4 v 4.2 st 74 stay 2879 goal 2817 n 8 sent DEF 1.1 v2.8 standing-tackle st88 cd0.4 | ATT 1.9 v0.0 slide st78 cd0.7
+wide normal 17 tick 16154 spell 49 at 26.2 40.2 v 4.3 st 74 stay 2939 goal 2877 n 8 sent DEF 0.9 v5.1 press st88 cd0.1 | ATT 1.0 v6.4 press st78 cd0.0
+wide normal 17 tick 16214 spell 50 at 26.8 36.6 v 4.2 st 74 stay 2999 goal 2937 n 8 sent DEF 1.0 v5.7 press st88 cd0.0 | ATT 1.7 v6.6 press st78 cd0.2
+wide normal 17 tick 16274 spell 51 at 30.2 34.1 v 4.2 st 73 stay 3059 goal 2997 n 7 sent DEF 1.3 v5.4 press st88 cd0.0 | ATT 1.8 v4.1 slide st78 cd1.0
+wide normal 17 tick 16334 spell 52 at 33.7 35.6 v 4.2 st 73 stay 3119 goal 3057 n 7 sent DEF 1.1 v5.2 press st88 cd0.0 | ATT 4.8 v4.1 slide st78 cd1.0
+wide normal 17 tick 16394 spell 53 at 34.8 39.3 v 4.2 st 73 stay 3179 goal 3117 n 7 sent DEF 1.2 v4.9 press st88 cd0.0 | MID 11.2 v7.4 press st88 cd0.0
+wide normal 17 tick 16454 spell 54 at 32.5 42.8 v 4.2 st 73 stay 3239 goal 3177 n 7 sent DEF 1.3 v4.6 press st87 cd0.0 | MID 7.4 v7.4 press st88 cd0.0
+wide normal 17 tick 16514 spell 55 at 28.5 43.3 v 4.2 st 73 stay 3299 goal 3237 n 7 sent DEF 1.3 v4.6 press st87 cd0.0 | MID 3.9 v7.4 press st88 cd0.0
+wide normal 17 tick 16574 spell 56 at 24.9 40.9 v 4.3 st 73 stay 3359 goal 3297 n 7 sent DEF 1.2 v4.7 press st87 cd0.0 | MID 1.0 v5.6 press st88 cd0.5
+wide normal 17 tick 16634 spell 57 at 24.3 37.5 v 4.1 st 72 stay 56 goal 3357 n 7 sent DEF 1.8 v4.8 press st87 cd0.0 | MID 0.9 v3.7 press st88 cd0.0
+wide normal 17 tick 16694 spell 58 at 26.7 35.7 v 4.2 st 72 stay 116 goal 3417 n 7 sent DEF 1.4 v4.5 press st87 cd0.0 | MID 1.3 v0.0 slide st88 cd0.7
+wide normal 17 tick 16754 spell 59 at 30.9 36.4 v 4.8 st 72 stay 176 goal 3477 n 7 sent DEF 1.1 v3.0 standing-tackle st87 cd0.4 | MID 0.9 v6.3 press st87 cd0.0
+wide normal 17 tick 16814 spell 60 at 33.1 39.9 v 4.2 st 72 stay 236 goal 3537 n 7 sent DEF 1.3 v4.7 press st86 cd0.0 | MID 2.9 v5.9 press st87 cd0.2
+wide normal 17 tick 16874 spell 61 at 32.0 44.0 v 4.2 st 72 stay 296 goal 3597 n 7 sent DEF 1.3 v4.7 press st86 cd0.0 | MID 1.8 v0.0 slide st87 cd0.7
+wide normal 17 tick 16934 spell 62 at 28.3 45.7 v 4.7 st 72 stay 356 goal 3657 n 7 sent DEF 1.3 v4.7 press st86 cd0.0 | MID 0.9 v6.7 press st87 cd0.0
+wide normal 17 tick 16994 spell 63 at 24.6 44.3 v 4.2 st 72 stay 416 goal 3717 n 7 sent DEF 1.2 v4.9 press st86 cd0.0 | MID 2.4 v5.9 press st87 cd0.2
+wide normal 17 tick 17054 spell 64 at 23.1 40.4 v 4.2 st 71 stay 476 goal 3777 n 7 sent DEF 1.0 v5.7 press st86 cd0.1 | MID 1.5 v0.0 slide st87 cd0.7
+wide normal 17 tick 17114 spell 65 at 25.3 36.8 v 4.5 st 71 stay 536 goal 3837 n 7 sent DEF 1.2 v5.0 press st86 cd0.0 | MID 0.9 v6.0 press st87 cd0.0
+wide normal 17 tick 17174 spell 66 at 29.4 36.0 v 4.2 st 71 stay 596 goal 3897 n 6 sent DEF 1.3 v4.6 press st85 cd0.0 | MID 3.8 v4.4 slide st87 cd1.0
+wide normal 17 tick 17234 spell 67 at 32.5 38.7 v 4.2 st 71 stay 656 goal 3957 n 6 sent DEF 1.3 v4.6 press st85 cd0.0 | ATT 24.4 v8.1 press st78 cd0.0
+wide normal 17 tick 17294 spell 68 at 32.4 42.8 v 4.2 st 71 stay 716 goal 4017 n 6 sent DEF 1.3 v4.6 press st85 cd0.0 | ATT 19.9 v8.1 press st78 cd0.0
+wide normal 17 tick 17354 spell 69 at 29.3 45.4 v 4.2 st 71 stay 776 goal 4077 n 6 sent DEF 1.3 v4.6 press st85 cd0.0 | ATT 15.7 v8.1 press st78 cd0.0
+wide normal 17 tick 17414 spell 70 at 25.3 44.8 v 4.2 st 70 stay 836 goal 4137 n 6 sent DEF 1.3 v4.6 press st85 cd0.0 | ATT 9.7 v8.1 press st77 cd0.0
+wide normal 17 tick 17474 spell 71 at 23.1 41.3 v 4.2 st 70 stay 896 goal 4197 n 6 sent DEF 1.3 v4.6 press st85 cd0.0 | ATT 1.9 v8.1 press st77 cd0.0
+wide normal 17 tick 17534 spell 72 at 23.9 37.6 v 4.2 st 70 stay 956 goal 4257 n 6 sent DEF 1.3 v4.6 press st84 cd0.0 | ATT 2.6 v0.0 fall st77 cd0.3
+wide normal 17 tick 17594 spell 73 at 27.6 35.9 v 4.2 st 70 stay 1016 goal 4317 n 6 sent DEF 1.3 v4.6 press st84 cd0.0 | ATT 1.4 v8.1 press st77 cd0.0
+wide normal 17 tick 17654 spell 74 at 31.6 36.6 v 4.2 st 70 stay 1076 goal 4377 n 6 sent DEF 1.7 v4.6 press st84 cd0.0 | ATT 0.9 v3.7 press st77 cd0.3
+wide normal 17 tick 17714 spell 75 at 32.5 40.1 v 4.1 st 70 stay 1136 goal 4437 n 6 sent DEF 1.8 v4.5 press st84 cd0.0 | ATT 0.9 v3.9 press st77 cd0.0
+wide normal 17 tick 17774 spell 76 at 30.5 42.6 v 4.2 st 69 stay 1196 goal 4497 n 6 sent DEF 1.4 v4.4 press st84 cd0.0 | ATT 1.3 v0.0 slide st77 cd0.7
+wide normal 17 tick 17834 spell 77 at 26.3 43.2 v 4.8 st 69 stay 1256 goal 4557 n 6 sent DEF 1.2 v5.5 press st84 cd0.0 | ATT 0.9 v6.4 press st77 cd0.0
+wide normal 17 tick 17894 spell 78 at 23.0 40.4 v 4.2 st 69 stay 1316 goal 4617 n 6 sent DEF 1.3 v4.6 press st83 cd0.0 | ATT 2.8 v6.0 press st76 cd0.2
+wide normal 17 tick 17954 spell 79 at 22.8 36.0 v 4.2 st 69 stay 1376 goal 4677 n 6 sent DEF 1.2 v4.7 press st83 cd0.0 | ATT 1.8 v0.0 slide st76 cd0.7
+wide normal 17 tick 18014 spell 80 at 26.0 33.2 v 4.7 st 69 stay 1436 goal 4737 n 6 sent DEF 1.2 v5.1 press st83 cd0.0 | ATT 0.9 v6.6 press st76 cd0.0
+wide normal 17 tick 18074 spell 81 at 29.9 33.5 v 4.2 st 69 stay 1496 goal 4797 n 6 sent DEF 1.2 v4.9 press st83 cd0.0 | ATT 2.2 v6.0 press st76 cd0.2
+wide normal 17 tick 18134 spell 82 at 32.7 37.0 v 4.2 st 68 stay 1556 goal 4857 n 6 sent DEF 1.2 v4.8 press st83 cd0.0 | ATT 1.7 v0.0 slide st76 cd0.7
+wide normal 17 tick 18194 spell 83 at 31.6 41.2 v 4.5 st 68 stay 1616 goal 4917 n 6 sent DEF 1.2 v5.1 press st83 cd0.0 | ATT 1.0 v6.5 press st76 cd0.0
+wide normal 17 tick 18254 spell 84 at 28.0 43.1 v 4.2 st 68 stay 1676 goal 4977 n 6 sent DEF 1.3 v4.6 press st82 cd0.0 | ATT 2.4 v6.0 press st76 cd0.2
+wide normal 17 tick 18314 spell 85 at 23.9 41.9 v 4.2 st 68 stay 1736 goal 5037 n 6 sent DEF 1.1 v5.7 press st82 cd0.0 | ATT 1.5 v0.0 slide st76 cd0.7
+wide normal 17 tick 18374 spell 86 at 22.6 38.0 v 4.4 st 68 stay 1796 goal 5097 n 6 sent DEF 1.1 v5.2 press st82 cd0.0 | ATT 1.0 v5.7 press st76 cd0.0
+wide normal 17 tick 18434 spell 87 at 24.6 34.4 v 4.2 st 68 stay 1856 goal 5157 n 5 sent DEF 1.3 v4.6 press st82 cd0.0 | ATT 3.7 v4.2 slide st76 cd1.0
+wide normal 17 tick 18494 spell 88 at 28.6 33.9 v 4.2 st 67 stay 1916 goal 5217 n 5 sent DEF 1.3 v4.6 press st82 cd0.0 | DEF 39.8 v7.4 press st92 cd0.0
+wide normal 17 tick 18554 spell 89 at 31.7 36.6 v 4.2 st 67 stay 1976 goal 5277 n 5 sent DEF 1.3 v4.6 press st82 cd0.0 | DEF 28.7 v7.5 press st92 cd0.0
+wide normal 17 tick 18614 spell 90 at 31.6 40.7 v 4.2 st 67 stay 2036 goal 5337 n 5 sent DEF 1.3 v4.6 press st81 cd0.0 | DEF 20.6 v7.5 press st92 cd0.0
+wide normal 17 tick 18674 spell 91 at 28.5 43.3 v 4.2 st 67 stay 2096 goal 5397 n 5 sent DEF 1.3 v4.6 press st81 cd0.0 | DEF 16.2 v7.5 press st91 cd0.0
+wide normal 17 tick 18734 spell 92 at 24.4 42.7 v 4.2 st 67 stay 2156 goal 5457 n 5 sent DEF 1.3 v4.6 press st81 cd0.0 | DEF 12.8 v7.5 press st91 cd0.0
+wide normal 17 tick 18794 spell 93 at 22.3 39.2 v 4.2 st 67 stay 2216 goal 5517 n 5 sent DEF 1.3 v4.6 press st81 cd0.0 | DEF 8.0 v7.5 press st91 cd0.0
+wide normal 17 tick 18854 spell 94 at 23.5 35.3 v 4.2 st 66 stay 2276 goal 5577 n 5 sent DEF 1.3 v4.6 press st81 cd0.0 | DEF 1.7 v7.5 press st91 cd0.0
+wide normal 17 tick 18914 spell 95 at 26.4 33.6 v 4.0 st 66 stay 2336 goal 5637 n 5 sent DEF 1.7 v5.9 press st81 cd0.0 | DEF 0.9 v4.0 press st91 cd0.0
+wide normal 20 tick 1840 spell 9 at 37.9 25.7 v 6.5 st 98 stay 18 goal 472 n 11 sent MID 1.0 v7.7 press st98 cd0.0 | ATT 0.9 v7.5 press st97 cd0.0
+wide normal 20 tick 1900 spell 10 at 37.2 31.9 v 6.4 st 98 stay 78 goal 532 n 11 sent MID 1.1 v6.1 press st98 cd0.3 | ATT 0.9 v7.5 press st97 cd0.0
+wide normal 20 tick 1960 spell 11 at 32.7 35.1 v 6.5 st 97 stay 138 goal 592 n 11 sent MID 1.1 v7.4 press st97 cd0.3 | ATT 0.9 v7.7 press st97 cd0.0
+wide normal 20 tick 8733 spell 9 at 35.5 10.1 v 6.6 st 89 stay 14 goal 283 n 11 sent MID 2.7 v7.6 press st89 cd0.0 | ATT 0.9 v7.7 press st88 cd0.0
+wide normal 20 tick 8793 spell 10 at 41.6 6.7 v 6.6 st 89 stay 74 goal 343 n 11 sent MID 1.1 v7.6 press st89 cd0.4 | ATT 0.9 v7.8 press st87 cd0.0 | MID 8.8 v7.5 press st87 cd0.0
+wide normal 20 tick 13075 spell 9 at 62.4 54.3 v 6.9 st 91 stay 53 goal 278 n 11 sent MID 9.9 v7.6 press st86 cd0.0 | ATT 0.9 v7.9 press st86 cd0.0
+wide normal 20 tick 13135 spell 10 at 60.6 47.3 v 6.9 st 91 stay 5 goal 338 n 11 sent MID 1.4 v7.0 press st86 cd0.0 | ATT 0.9 v7.9 press st86 cd0.0
+wide normal 20 tick 13195 spell 11 at 54.4 44.8 v 6.7 st 90 stay 65 goal 398 n 11 sent MID 1.1 v7.6 press st86 cd0.3 | ATT 1.5 v7.7 press st85 cd0.0
+wide normal 20 tick 15936 spell 9 at 64.7 32.9 v 6.5 st 87 stay 90 goal 467 n 11 sent MID 1.3 v6.8 press st83 cd0.0 | MID 0.9 v7.2 press st84 cd0.0
+wide normal 20 tick 15996 spell 10 at 66.5 38.8 v 6.3 st 87 stay 17 goal 527 n 11 sent MID 1.4 v6.6 press st83 cd0.0 | MID 1.2 v7.4 press st83 cd0.0
+wide normal 20 tick 16056 spell 11 at 72.3 41.4 v 6.5 st 86 stay 77 goal 587 n 11 sent MID 0.9 v7.7 press st83 cd0.1 | MID 0.9 v7.0 press st83 cd0.0
+wide normal 20 tick 16116 spell 12 at 78.0 38.7 v 6.5 st 86 stay 8 goal 647 n 11 sent MID 1.1 v7.7 press st83 cd0.0 | MID 0.9 v7.2 press st83 cd0.0
+wide normal 20 tick 16176 spell 13 at 79.9 32.3 v 6.5 st 86 stay 68 goal 707 n 11 sent MID 1.2 v3.9 standing-tackle st83 cd0.5 | MID 0.9 v7.2 press st83 cd0.0
+wide normal 20 tick 16236 spell 14 at 76.7 27.2 v 5.9 st 86 stay 3 goal 767 n 11 sent MID 0.9 v5.9 standing-tackle st83 cd0.2 | MID 0.9 v4.1 standing-tackle st83 cd0.3
+wide normal 20 tick 16296 spell 15 at 70.9 26.5 v 5.6 st 86 stay 63 goal 827 n 11 sent MID 0.9 v5.5 standing-tackle st83 cd0.2 | MID 0.9 v3.4 standing-tackle st83 cd0.3
+wide normal 20 tick 16356 spell 16 at 66.7 30.2 v 6.3 st 86 stay 123 goal 887 n 11 sent MID 0.9 v6.5 press st82 cd0.1 | MID 1.2 v1.9 slide st83 cd0.9
+wide normal 20 tick 16416 spell 17 at 66.7 35.9 v 5.1 st 86 stay 35 goal 947 n 11 sent MID 0.9 v4.4 standing-tackle st82 cd0.2 | MID 3.3 v7.4 press st83 cd0.0
+wide normal 20 tick 16476 spell 18 at 71.2 39.6 v 4.2 st 86 stay 95 goal 1007 n 11 sent MID 1.0 v3.4 standing-tackle st82 cd0.2 | MID 1.0 v7.4 press st82 cd0.0
+wide normal 20 tick 16536 spell 19 at 77.2 38.7 v 5.7 st 85 stay 11 goal 1067 n 11 sent MID 1.1 v3.8 standing-tackle st82 cd0.4 | MID 1.5 v7.4 press st82 cd0.0
+wide normal 20 tick 16596 spell 20 at 80.0 33.7 v 6.5 st 85 stay 71 goal 1127 n 11 sent MID 0.9 v7.7 press st82 cd0.0 | MID 0.9 v7.2 press st82 cd0.0
+wide normal 20 tick 16656 spell 21 at 78.2 27.7 v 6.3 st 85 stay 131 goal 1187 n 11 sent MID 1.4 v6.7 press st82 cd0.0 | MID 4.1 v3.0 press st82 cd0.4
+wide normal 20 tick 16716 spell 22 at 72.9 25.6 v 6.3 st 85 stay 56 goal 1247 n 11 sent MID 1.3 v6.8 press st82 cd0.0 | MID 2.5 v7.4 press st82 cd0.0
+wide normal 20 tick 16776 spell 23 at 67.4 28.2 v 5.5 st 85 stay 116 goal 1307 n 11 sent MID 0.9 v4.4 standing-tackle st81 cd0.2 | MID 0.9 v6.5 press st82 cd0.0
+wide normal 20 tick 19285 spell 9 at 99.2 36.8 v 7.7 st 76 stay 4 goal 278 n 11 sent ATT 1.1 v7.9 press st75 cd0.0 | MID 30.2 v7.4 press st79 cd0.0
+wide normal 20 tick 21587 spell 9 at 83.2 40.0 v 6.3 st 86 stay 146 goal 436 n 11 sent ATT 1.1 v6.3 press st74 cd0.5 | ATT 1.8 v5.1 jockey st72 cd0.0 | MID 5.9 v7.6 press st76 cd0.0
+wide normal 20 tick 21647 spell 10 at 80.3 45.6 v 6.5 st 86 stay 58 goal 496 n 11 sent ATT 1.0 v8.2 press st74 cd0.0 | ATT 0.9 v7.7 press st72 cd0.0 | MID 1.7 v7.3 press st76 cd0.0
+wide normal 20 tick 21707 spell 11 at 81.9 52.4 v 6.6 st 86 stay 3 goal 556 n 11 sent MID 1.6 v7.7 press st76 cd0.0 | ATT 0.9 v7.6 press st71 cd0.0
+wide normal 20 tick 21767 spell 12 at 87.8 55.4 v 6.6 st 85 stay 63 goal 616 n 11 sent MID 1.7 v7.7 press st75 cd0.0 | ATT 0.9 v7.3 press st71 cd0.0
+wide normal 18 tick 6712 spell 9 at 15.5 42.8 v 6.6 st 88 stay 28 goal 498 n 11 sent ATT 1.1 v8.1 press st89 cd0.5 | ATT 0.9 v7.8 press st89 cd0.0 | MID 5.5 v7.7 press st93 cd0.0
+wide normal 18 tick 6772 spell 10 at 11.7 48.4 v 6.6 st 88 stay 88 goal 558 n 11 sent MID 4.5 v7.7 press st92 cd0.0 | ATT 0.9 v7.8 press st88 cd0.0
+wide normal 18 tick 6832 spell 11 at 4.8 49.9 v 6.7 st 88 stay 35 goal 618 n 11 sent MID 3.5 v7.7 press st92 cd0.0 | ATT 0.9 v7.9 press st88 cd0.0
+wide normal 18 tick 13357 spell 9 at 86.3 25.2 v 6.3 st 92 stay 22 goal 539 n 11 sent MID 1.3 v6.7 press st87 cd0.0 | ATT 1.6 v8.1 press st82 cd0.0
+wide normal 18 tick 13417 spell 10 at 92.1 27.7 v 6.5 st 92 stay 82 goal 599 n 11 sent MID 0.9 v7.7 press st87 cd0.0 | ATT 0.9 v7.5 press st82 cd0.0
+wide normal 18 tick 13477 spell 11 at 97.2 24.4 v 5.2 st 92 stay 5 goal 659 n 11 sent MID 1.0 v4.6 standing-tackle st87 cd0.3 | ATT 0.9 v7.0 press st82 cd0.0
+wide normal 18 tick 13537 spell 12 at 97.9 18.2 v 6.4 st 92 stay 65 goal 719 n 11 sent MID 1.1 v7.9 press st87 cd0.3 | ATT 0.9 v7.5 press st82 cd0.0
+wide normal 18 tick 13597 spell 13 at 93.9 13.3 v 6.1 st 92 stay 125 goal 779 n 11 sent MID 1.1 v5.8 standing-tackle st86 cd0.2 | ATT 0.9 v6.7 press st81 cd0.0
+wide normal 18 tick 13657 spell 14 at 88.4 12.7 v 6.3 st 92 stay 59 goal 839 n 11 sent MID 1.0 v7.7 press st86 cd0.0 | ATT 3.8 v6.6 press st81 cd0.2
+wide normal 18 tick 13717 spell 15 at 84.7 16.1 v 5.6 st 92 stay 119 goal 899 n 11 sent MID 0.9 v5.7 standing-tackle st86 cd0.1 | ATT 2.6 v0.0 slide st81 cd0.7
+wide normal 18 tick 13777 spell 16 at 84.8 21.8 v 6.3 st 92 stay 13 goal 959 n 11 sent MID 1.0 v7.6 press st86 cd0.0 | ATT 2.5 v8.1 press st81 cd0.0
+wide normal 18 tick 13837 spell 17 at 89.2 26.1 v 6.4 st 91 stay 73 goal 1019 n 11 sent MID 1.0 v7.7 press st86 cd0.0 | ATT 1.0 v6.8 press st81 cd0.0
+wide normal 18 tick 17922 spell 9 at 90.2 31.2 v 6.7 st 82 stay 53 goal 245 n 11 sent MID 21.2 v2.1 press st81 cd0.0 | ATT 1.1 v5.0 press st75 cd0.6
+wide normal 18 tick 19871 spell 9 at 81.2 21.4 v 6.6 st 78 stay 55 goal 445 n 11 sent MID 0.9 v6.7 press st81 cd0.1 | ATT 0.9 v6.8 press st71 cd0.0
+wide normal 18 tick 19931 spell 10 at 81.1 27.6 v 6.7 st 78 stay 115 goal 505 n 11 sent MID 0.9 v7.4 press st81 cd0.0 | ATT 0.9 v7.6 press st71 cd0.0
+wide normal 18 tick 19991 spell 11 at 85.7 31.8 v 6.7 st 78 stay 45 goal 565 n 11 sent MID 0.9 v7.4 press st81 cd0.0 | ATT 0.9 v7.5 press st71 cd0.0 | MID 16.6 v7.7 press st78 cd0.0
+wide normal 18 tick 20051 spell 12 at 91.8 30.7 v 6.6 st 78 stay 105 goal 625 n 11 sent MID 1.0 v7.5 press st80 cd0.5 | ATT 0.9 v7.7 press st71 cd0.0 | MID 14.1 v7.7 press st78 cd0.0
+wide normal 18 tick 20111 spell 13 at 95.4 24.9 v 6.7 st 78 stay 33 goal 685 n 11 sent MID 0.9 v7.4 press st80 cd0.0 | ATT 0.9 v7.6 press st70 cd0.0 | MID 9.3 v7.7 press st78 cd0.0
+wide normal 18 tick 20171 spell 14 at 93.6 19.1 v 6.5 st 78 stay 93 goal 745 n 11 sent MID 1.0 v4.7 standing-tackle st80 cd0.4 | ATT 0.9 v7.7 press st70 cd0.0 | MID 1.6 v7.2 press st78 cd0.0
+wide normal 18 tick 21138 spell 9 at 90.1 31.7 v 6.3 st 87 stay 72 goal 412 n 11 sent MID 1.1 v6.0 press st76 cd0.5 | ATT 1.3 v7.9 press st68 cd0.0
+wide normal 18 tick 21198 spell 10 at 85.7 36.7 v 6.6 st 87 stay 3 goal 472 n 11 sent MID 0.9 v7.7 press st76 cd0.0 | ATT 0.9 v7.6 press st68 cd0.0
+wide normal 21 tick 21646 spell 9 at 30.2 39.0 v 6.8 st 75 stay 83 goal 473 n 11 sent MID 1.1 v7.7 press st78 cd0.3 | ATT 0.9 v7.9 press st66 cd0.0
+wide normal 23 tick 2550 spell 9 at 48.9 21.8 v 7.0 st 95 stay 85 goal 250 n 11 sent MID 0.9 v7.4 press st97 cd0.0 | MID 8.6 v6.9 press st97 cd0.0
+wide normal 23 tick 8780 spell 9 at 85.1 21.6 v 6.9 st 85 stay 83 goal 347 n 11 sent MID 6.1 v7.1 press st90 cd0.0 | ATT 1.0 v5.2 jockey st86 cd0.4
+wide normal 23 tick 9574 spell 9 at 102.9 18.9 v 6.1 st 90 stay 131 goal 266 n 11 sent MID 1.8 v7.1 press st89 cd0.0 | ATT 2.6 v8.7 press st83 cd0.0
+wide normal 23 tick 11358 spell 9 at 92.6 19.9 v 7.0 st 87 stay 48 goal 263 n 11 sent MID 4.6 v7.7 press st87 cd0.0 | ATT 0.9 v8.1 press st80 cd0.0
+wide normal 23 tick 11418 spell 10 at 87.0 15.2 v 7.0 st 87 stay 3 goal 323 n 11 sent MID 2.3 v7.7 press st86 cd0.0 | ATT 0.9 v8.1 press st80 cd0.0
+wide normal 23 tick 24140 spell 9 at 18.3 46.4 v 7.3 st 68 stay 59 goal 347 n 11 sent MID 7.7 v7.7 press st75 cd0.0 | ATT 0.9 v8.4 press st63 cd0.0
+wide normal 23 tick 24200 spell 10 at 25.6 44.3 v 7.4 st 67 stay 19 goal 407 n 11 sent MID 1.3 v6.9 press st75 cd0.4 | ATT 0.9 v8.5 press st63 cd0.0
+wide normal 22 tick 2494 spell 9 at 30.3 23.7 v 6.2 st 97 stay 118 goal 539 n 11 sent MID 1.4 v6.8 press st96 cd0.0 | ATT 1.1 v7.5 press st97 cd0.6
+wide normal 22 tick 2554 spell 10 at 30.0 18.1 v 5.6 st 97 stay 21 goal 599 n 11 sent MID 0.9 v5.1 standing-tackle st96 cd0.2 | ATT 1.5 v6.0 press st97 cd0.0
+wide normal 22 tick 2614 spell 11 at 34.7 13.4 v 6.5 st 97 stay 81 goal 659 n 11 sent MID 1.2 v7.4 press st96 cd0.0 | ATT 0.9 v7.7 press st96 cd0.0
+wide normal 22 tick 2674 spell 12 at 41.6 13.7 v 6.6 st 97 stay 19 goal 719 n 11 sent MID 1.2 v7.4 press st96 cd0.0 | ATT 0.9 v7.7 press st96 cd0.0
+wide normal 22 tick 2734 spell 13 at 45.9 19.1 v 6.3 st 97 stay 79 goal 20 n 11 sent 
+wide normal 22 tick 2794 spell 14 at 44.5 24.4 v 6.3 st 96 stay 9 goal 80 n 11 sent 
+wide normal 22 tick 8304 spell 9 at 10.6 27.4 v 6.5 st 87 stay 6 goal 325 n 11 sent MID 14.6 v7.7 press st88 cd0.0 | ATT 0.9 v7.6 press st88 cd0.0
+wide normal 22 tick 8364 spell 10 at 17.2 25.2 v 6.6 st 87 stay 66 goal 385 n 11 sent MID 1.3 v2.2 press st88 cd0.0 | ATT 0.9 v7.8 press st88 cd0.0
+wide normal 22 tick 11168 spell 9 at 51.6 33.8 v 7.8 st 80 stay 106 goal 539 n 11 sent MID 1.1 v7.5 press st84 cd0.0 | ATT 0.9 v8.4 press st83 cd0.0
+wide normal 22 tick 13142 spell 9 at 74.2 27.8 v 4.4 st 91 stay 539 goal 351 n 11 sent MID 1.3 v4.7 press st85 cd0.0 | ATT 0.9 v6.0 press st83 cd0.0
+wide normal 22 tick 13202 spell 10 at 70.0 26.3 v 3.7 st 90 stay 24 goal 24 n 11 sent 
+wide normal 22 tick 15399 spell 9 at 68.4 26.4 v 6.5 st 88 stay 102 goal 364 n 11 sent MID 1.2 v7.1 press st82 cd0.0 | MID 0.9 v7.1 press st87 cd0.0
+wide normal 22 tick 15459 spell 10 at 62.5 29.4 v 5.9 st 88 stay 38 goal 424 n 11 sent MID 0.9 v4.1 standing-tackle st82 cd0.4 | MID 0.9 v7.0 press st87 cd0.0
+wide normal 22 tick 15519 spell 11 at 61.0 35.3 v 6.5 st 88 stay 98 goal 484 n 11 sent MID 0.9 v7.7 press st82 cd0.0 | MID 0.9 v7.2 press st87 cd0.0
+wide normal 22 tick 15579 spell 12 at 64.6 40.6 v 6.2 st 87 stay 32 goal 544 n 11 sent MID 0.9 v4.6 standing-tackle st81 cd0.4 | MID 0.9 v7.1 press st87 cd0.0
+wide normal 22 tick 15639 spell 13 at 71.0 41.1 v 6.5 st 87 stay 92 goal 604 n 11 sent MID 1.2 v7.3 press st81 cd0.0 | MID 0.9 v7.2 press st86 cd0.0
+wide normal 22 tick 15699 spell 14 at 75.7 36.7 v 6.5 st 87 stay 26 goal 664 n 11 sent MID 1.0 v7.7 press st81 cd0.0 | MID 0.9 v7.2 press st86 cd0.0
+wide normal 22 tick 15759 spell 15 at 75.4 31.4 v 5.9 st 87 stay 86 goal 724 n 11 sent MID 0.9 v5.1 standing-tackle st81 cd0.2 | MID 0.9 v6.5 press st86 cd0.0
+wide normal 22 tick 15819 spell 16 at 70.3 27.7 v 6.5 st 87 stay 0 goal 784 n 11 sent MID 0.9 v7.7 press st81 cd0.0 | MID 0.9 v7.3 slide st86 cd1.1
+wide normal 22 tick 15879 spell 17 at 65.1 28.8 v 6.0 st 87 stay 60 goal 844 n 11 sent MID 1.1 v4.6 press st81 cd0.0 | MID 3.4 v7.4 press st86 cd0.1
+wide normal 22 tick 15939 spell 18 at 62.9 34.1 v 6.3 st 87 stay 120 goal 904 n 11 sent MID 1.0 v7.7 press st81 cd0.0 | ATT 2.5 v0.0 slide st82 cd0.6
+wide normal 22 tick 15999 spell 19 at 64.8 39.4 v 6.3 st 86 stay 26 goal 964 n 11 sent MID 1.0 v7.7 press st80 cd0.0 | ATT 3.1 v7.4 press st81 cd0.0
+wide normal 22 tick 16059 spell 20 at 70.1 41.4 v 6.6 st 86 stay 86 goal 1024 n 11 sent MID 1.0 v7.7 press st80 cd0.0 | ATT 0.9 v7.6 press st81 cd0.0
+wide normal 22 tick 16119 spell 21 at 75.6 38.8 v 4.7 st 86 stay 5 goal 1084 n 11 sent MID 0.9 v4.3 standing-tackle st80 cd0.2 | ATT 2.7 v0.0 slide st81 cd0.6
+wide normal 22 tick 16179 spell 22 at 76.9 32.9 v 6.3 st 86 stay 65 goal 1144 n 11 sent MID 1.4 v6.7 press st80 cd0.0 | ATT 2.6 v7.9 press st81 cd0.0
+wide normal 22 tick 16239 spell 23 at 73.2 27.7 v 5.0 st 86 stay 125 goal 1204 n 11 sent MID 0.8 v4.0 standing-tackle st80 cd0.3 | ATT 0.9 v6.8 press st81 cd0.0
+wide normal 22 tick 16299 spell 24 at 67.1 26.8 v 6.3 st 86 stay 53 goal 1264 n 11 sent MID 1.3 v6.7 press st80 cd0.0 | ATT 3.0 v0.0 slide st81 cd0.6 | DEF 30.5 v7.5 press st92 cd0.0
+wide normal 22 tick 16359 spell 25 at 63.2 30.9 v 6.3 st 86 stay 113 goal 1324 n 11 sent MID 1.3 v7.0 press st80 cd0.0 | ATT 2.3 v7.9 press st81 cd0.0 | DEF 21.3 v7.5 press st92 cd0.0
+wide normal 22 tick 16419 spell 26 at 63.5 36.1 v 5.1 st 86 stay 28 goal 1384 n 11 sent MID 1.0 v3.1 press st79 cd0.1 | ATT 1.1 v5.0 press st81 cd0.0 | DEF 17.1 v7.5 press st92 cd0.0
+wide normal 22 tick 18564 spell 9 at 56.9 44.3 v 6.9 st 83 stay 51 goal 467 n 11 sent MID 2.4 v7.2 press st76 cd0.0 | ATT 0.9 v7.7 press st78 cd0.0
+wide normal 22 tick 18624 spell 10 at 57.7 51.3 v 6.7 st 83 stay 111 goal 527 n 11 sent MID 2.5 v7.7 press st76 cd0.0 | ATT 1.5 v3.0 press st77 cd0.1
+wide normal 22 tick 18684 spell 11 at 63.4 54.8 v 6.9 st 83 stay 58 goal 587 n 11 sent MID 2.3 v7.7 press st76 cd0.0 | ATT 0.9 v7.7 press st77 cd0.0
+wide normal 22 tick 18744 spell 12 at 70.4 52.9 v 6.9 st 83 stay 7 goal 647 n 11 sent MID 2.4 v7.7 press st76 cd0.0 | ATT 0.9 v7.9 press st77 cd0.0
+wide normal 22 tick 18804 spell 13 at 73.4 46.3 v 6.9 st 82 stay 67 goal 707 n 11 sent MID 2.5 v7.7 press st76 cd0.0 | ATT 0.9 v7.8 press st77 cd0.0
+wide normal 22 tick 18864 spell 14 at 70.5 39.8 v 6.9 st 82 stay 19 goal 767 n 11 sent MID 2.4 v7.7 press st76 cd0.0 | ATT 0.9 v7.7 press st77 cd0.0
+wide normal 22 tick 18924 spell 15 at 64.2 37.8 v 6.6 st 82 stay 79 goal 827 n 11 sent MID 1.1 v7.7 press st75 cd0.3 | ATT 4.3 v3.0 press st77 cd0.4
+wide normal 24 tick 842 spell 9 at 24.8 4.4 v 6.6 st 98 stay 38 goal 313 n 11 sent MID 1.1 v7.7 press st98 cd0.3 | ATT 1.2 v3.4 standing-tackle st98 cd0.4
+wide normal 24 tick 7932 spell 9 at 25.0 27.9 v 5.6 st 90 stay 21 goal 387 n 11 sent MID 0.9 v4.4 standing-tackle st89 cd0.2 | MID 0.9 v6.6 press st92 cd0.0
+wide normal 24 tick 7992 spell 10 at 29.9 31.5 v 3.6 st 90 stay 81 goal 447 n 11 sent MID 1.0 v2.9 standing-tackle st89 cd0.3 | MID 1.5 v7.4 press st92 cd0.0
+wide normal 24 tick 8052 spell 11 at 30.2 37.0 v 6.5 st 90 stay 141 goal 507 n 11 sent MID 1.0 v4.2 standing-tackle st89 cd0.4 | MID 1.0 v7.4 press st92 cd0.0
+wide normal 24 tick 8112 spell 12 at 26.4 40.8 v 6.6 st 90 stay 55 goal 567 n 11 sent MID 0.9 v7.3 press st89 cd0.1 | MID 0.9 v7.2 press st91 cd0.0
+wide normal 24 tick 8172 spell 13 at 20.0 40.5 v 3.9 st 90 stay 115 goal 627 n 11 sent MID 1.0 v3.0 standing-tackle st88 cd0.3 | MID 2.0 v6.7 press st91 cd0.0
+wide normal 24 tick 8232 spell 14 at 16.6 35.8 v 6.6 st 89 stay 33 goal 687 n 11 sent MID 0.9 v7.7 press st88 cd0.0 | MID 0.9 v7.1 press st91 cd0.0
+wide normal 24 tick 8292 spell 15 at 17.7 29.4 v 6.7 st 89 stay 93 goal 747 n 11 sent MID 0.9 v7.2 press st88 cd0.1 | MID 0.9 v7.2 press st91 cd0.0
+wide normal 24 tick 8352 spell 16 at 23.0 26.2 v 6.5 st 89 stay 29 goal 807 n 11 sent MID 1.0 v7.7 press st88 cd0.0 | MID 2.2 v0.0 slide st91 cd0.7
+wide normal 24 tick 8412 spell 17 at 28.9 28.4 v 6.5 st 89 stay 89 goal 867 n 11 sent MID 1.4 v6.8 press st88 cd0.0 | MID 3.6 v7.4 press st91 cd0.0
+wide normal 24 tick 8472 spell 18 at 31.1 34.3 v 6.5 st 89 stay 16 goal 927 n 11 sent MID 1.3 v3.7 standing-tackle st88 cd0.4 | MID 1.6 v7.4 press st91 cd0.0
+wide normal 24 tick 8532 spell 19 at 28.6 39.2 v 6.2 st 89 stay 76 goal 987 n 11 sent MID 0.9 v6.4 press st88 cd0.1 | MID 1.7 v0.0 slide st91 cd0.7
+wide normal 24 tick 8592 spell 20 at 22.5 40.6 v 6.5 st 89 stay 136 goal 1047 n 11 sent MID 1.4 v6.9 press st87 cd0.0 | MID 3.0 v7.4 press st91 cd0.0
+wide normal 24 tick 8652 spell 21 at 17.7 37.1 v 6.6 st 88 stay 54 goal 1107 n 11 sent MID 0.9 v7.6 press st87 cd0.0 | MID 0.9 v6.7 press st90 cd0.0
+wide normal 24 tick 8712 spell 22 at 17.5 32.0 v 6.5 st 88 stay 114 goal 1167 n 11 sent MID 1.0 v7.7 press st87 cd0.0 | MID 2.2 v0.0 slide st90 cd0.7
+wide normal 24 tick 8772 spell 23 at 21.6 28.0 v 6.5 st 88 stay 11 goal 1227 n 11 sent MID 1.2 v7.6 press st87 cd0.0 | MID 3.0 v7.4 press st90 cd0.0
+wide normal 24 tick 8832 spell 24 at 27.8 28.4 v 6.5 st 88 stay 71 goal 1287 n 11 sent MID 1.4 v6.8 press st87 cd0.0 | MID 1.3 v7.4 press st90 cd0.0
+wide normal 24 tick 8892 spell 25 at 31.7 33.3 v 6.0 st 88 stay 3 goal 1347 n 11 sent MID 0.9 v4.6 standing-tackle st87 cd0.4 | MID 2.4 v0.0 slide st90 cd0.7 | DEF 37.7 v7.5 press st93 cd0.0
+wide normal 24 tick 8952 spell 26 at 30.5 38.4 v 6.0 st 88 stay 63 goal 1407 n 11 sent MID 0.9 v6.1 press st87 cd0.1 | MID 2.6 v7.4 press st90 cd0.0 | DEF 33.4 v7.5 press st93 cd0.0
+wide normal 24 tick 9012 spell 27 at 25.2 41.4 v 4.9 st 88 stay 123 goal 1467 n 11 sent MID 0.9 v3.7 standing-tackle st86 cd0.3 | MID 0.9 v6.9 standing-tackle st90 cd0.5 | DEF 32.1 v7.5 press st93 cd0.0
+wide normal 24 tick 9072 spell 28 at 19.4 39.2 v 6.5 st 87 stay 37 goal 1527 n 11 sent MID 1.4 v6.9 press st86 cd0.0 | MID 2.7 v0.0 slide st90 cd0.7 | DEF 29.1 v7.5 press st93 cd0.0
+wide normal 24 tick 9132 spell 29 at 17.2 33.5 v 3.6 st 87 stay 97 goal 1587 n 11 sent MID 1.0 v2.9 standing-tackle st86 cd0.3 | MID 3.8 v7.4 press st90 cd0.0 | DEF 22.4 v7.5 press st92 cd0.0
+wide normal 24 tick 9192 spell 30 at 19.9 28.8 v 6.7 st 87 stay 15 goal 1647 n 11 sent MID 1.0 v7.7 press st86 cd0.0 | MID 0.9 v7.1 press st89 cd0.0 | DEF 12.1 v7.5 press st92 cd0.0
+wide normal 24 tick 16180 spell 9 at 97.2 23.7 v 6.3 st 89 stay 1 goal 279 n 11 sent MID 24.7 v7.7 press st81 cd0.0 | ATT 1.9 v6.1 press st79 cd0.0
+wide normal 24 tick 16240 spell 10 at 93.4 19.1 v 6.3 st 89 stay 61 goal 339 n 11 sent MID 13.8 v7.6 press st81 cd0.0 | ATT 1.0 v4.3 press st80 cd0.1
+wide normal 24 tick 16300 spell 11 at 87.0 18.9 v 6.3 st 89 stay 121 goal 399 n 11 sent MID 1.2 v1.5 press st81 cd0.0 | ATT 1.1 v8.8 press st80 cd0.0
+wide normal 25 tick 3004 spell 9 at 98.5 48.3 v 6.0 st 97 stay 38 goal 313 n 11 sent MID 1.0 v7.1 press st96 cd0.3 | ATT 1.1 v2.8 press st95 cd0.0
+wide normal 25 tick 3064 spell 10 at 93.8 44.7 v 6.0 st 96 stay 98 goal 373 n 11 sent MID 1.3 v6.4 press st96 cd0.0 | ATT 1.2 v5.1 standing-tackle st95 cd0.3
+wide normal 25 tick 3124 spell 11 at 87.6 46.1 v 6.3 st 96 stay 15 goal 433 n 11 sent MID 1.1 v7.1 press st96 cd0.0 | ATT 0.9 v7.5 press st95 cd0.0
+wide normal 25 tick 5156 spell 9 at 99.6 8.6 v 6.5 st 96 stay 108 goal 219 n 11 sent 
+wide normal 25 tick 5216 spell 10 at 97.8 2.1 v 6.4 st 96 stay 45 goal 279 n 11 sent MID 1.3 v7.7 press st93 cd0.0 | ATT 0.9 v7.4 press st92 cd0.0
+wide normal 25 tick 23054 spell 9 at 34.2 41.3 v 6.8 st 73 stay 100 goal 552 n 11 sent MID 1.0 v7.7 press st73 cd0.0 | ATT 1.0 v8.0 press st63 cd0.0
+wide normal 30 tick 1858 spell 9 at 21.7 16.1 v 5.1 st 97 stay 104 goal 11 n 11 sent 
+wide normal 19 tick 1781 spell 9 at 91.9 51.1 v 6.0 st 98 stay 96 goal 420 n 11 sent MID 1.3 v6.4 press st98 cd0.0 | ATT 1.0 v6.2 press st97 cd0.2
+wide normal 27 tick 17729 spell 9 at 20.2 41.3 v 7.0 st 78 stay 83 goal 486 n 11 sent MID 1.1 v7.9 press st82 cd0.3 | ATT 1.0 v8.2 press st68 cd0.0
+wide normal 27 tick 21507 spell 9 at 24.1 17.3 v 7.0 st 84 stay 35 goal 333 n 11 sent MID 6.0 v7.1 press st81 cd0.0 | ATT 0.9 v8.2 press st60 cd0.0
+wide normal 27 tick 21567 spell 10 at 31.1 16.2 v 6.9 st 84 stay 95 goal 393 n 11 sent MID 1.1 v7.0 press st81 cd0.4 | ATT 0.9 v7.8 press st60 cd0.0
+wide normal 28 tick 15075 spell 9 at 67.3 43.3 v 8.1 st 73 stay 15 goal 472 n 11 sent MID 1.1 v8.2 press st84 cd0.3 | MID 1.1 v7.4 press st87 cd0.0
+wide normal 28 tick 15135 spell 10 at 72.0 49.5 v 8.3 st 73 stay 75 goal 532 n 11 sent MID 1.1 v7.7 press st84 cd0.3 | MID 1.6 v7.4 press st87 cd0.0
+wide normal 28 tick 15686 spell 9 at 86.0 43.6 v 8.2 st 71 stay 69 goal 215 n 11 sent 
+wide normal 28 tick 15746 spell 10 at 86.9 35.7 v 8.2 st 71 stay 34 goal 275 n 11 sent MID 3.5 v7.4 press st85 cd0.0 | ATT 1.0 v8.1 press st76 cd0.0
+wide normal 28 tick 22352 spell 9 at 91.7 24.4 v 6.6 st 84 stay 14 goal 274 n 11 sent MID 22.8 v7.7 press st76 cd0.0 | ATT 0.9 v7.6 press st68 cd0.0
+wide normal 28 tick 22412 spell 10 at 86.5 19.8 v 6.6 st 84 stay 74 goal 334 n 11 sent MID 10.6 v7.7 press st76 cd0.0 | ATT 0.9 v7.5 press st68 cd0.0
+wide normal 28 tick 22472 spell 11 at 79.9 20.8 v 6.5 st 83 stay 20 goal 394 n 11 sent MID 1.0 v7.5 press st75 cd0.0 | ATT 0.9 v7.5 press st67 cd0.0
+wide normal 29 tick 4419 spell 9 at 85.7 34.1 v 7.1 st 91 stay 62 goal 404 n 11 sent MID 1.2 v4.1 standing-tackle st95 cd0.4 | ATT 1.1 v7.1 press st93 cd0.4
+wide normal 29 tick 15410 spell 9 at 59.9 13.2 v 6.9 st 88 stay 30 goal 387 n 11 sent MID 2.7 v5.9 press st87 cd0.0 | ATT 0.9 v8.1 press st81 cd0.0
+wide normal 29 tick 15470 spell 10 at 67.4 14.3 v 7.9 st 88 stay 90 goal 447 n 11 sent MID 1.8 v7.1 press st87 cd0.0 | ATT 1.0 v8.5 press st80 cd0.0
+wide normal 29 tick 15530 spell 11 at 71.7 19.0 v 6.9 st 87 stay 54 goal 14 n 11 sent 
+wide normal 31 tick 955 spell 9 at 91.3 37.7 v 6.2 st 98 stay 246 goal 468 n 11 sent ATT 1.2 v7.0 press st98 cd0.0 | ATT 1.0 v7.9 press st98 cd0.0 | MID 9.4 v7.1 press st99 cd0.0
+wide normal 31 tick 5067 spell 9 at 83.1 37.4 v 3.9 st 90 stay 17 goal 539 n 11 sent MID 0.9 v4.3 standing-tackle st93 cd0.3 | ATT 1.2 v6.8 press st90 cd0.3
+wide normal 31 tick 5127 spell 10 at 88.0 33.9 v 7.0 st 89 stay 77 goal 599 n 11 sent MID 1.0 v7.7 press st93 cd0.0 | ATT 1.1 v7.2 press st90 cd0.4
+wide normal 31 tick 5187 spell 11 at 88.5 27.9 v 7.0 st 89 stay 137 goal 659 n 11 sent MID 1.2 v7.6 press st93 cd0.0 | ATT 1.1 v8.3 press st89 cd0.4
+wide normal 31 tick 5247 spell 12 at 84.4 23.2 v 6.4 st 89 stay 57 goal 719 n 11 sent MID 0.9 v6.6 press st92 cd0.1 | ATT 1.1 v5.5 press st89 cd0.5
+wide normal 31 tick 5307 spell 13 at 78.2 23.5 v 6.9 st 89 stay 117 goal 779 n 11 sent MID 1.0 v7.7 press st92 cd0.1 | ATT 1.0 v6.6 press st89 cd0.6
+wide normal 31 tick 5367 spell 14 at 74.9 27.6 v 6.4 st 89 stay 36 goal 839 n 11 sent MID 1.0 v6.9 press st92 cd0.1 | ATT 3.4 v6.7 press st89 cd0.2
+wide normal 31 tick 5427 spell 15 at 75.6 34.0 v 4.0 st 89 stay 96 goal 899 n 11 sent MID 0.9 v3.5 standing-tackle st92 cd0.3 | ATT 1.1 v8.7 press st89 cd0.0
+wide normal 31 tick 5487 spell 16 at 81.5 38.1 v 7.3 st 88 stay 28 goal 959 n 11 sent MID 0.9 v7.7 press st92 cd0.0 | ATT 0.9 v8.2 press st89 cd0.0
+wide normal 31 tick 5547 spell 17 at 87.3 36.4 v 7.0 st 88 stay 88 goal 1019 n 11 sent MID 1.0 v7.7 press st92 cd0.0 | ATT 4.1 v6.7 press st89 cd0.2
+wide normal 31 tick 5607 spell 18 at 90.0 30.9 v 6.6 st 88 stay 25 goal 1079 n 11 sent MID 0.9 v4.7 standing-tackle st92 cd0.4 | ATT 1.2 v8.6 press st88 cd0.0
+wide normal 31 tick 5667 spell 19 at 88.2 25.1 v 7.0 st 88 stay 85 goal 1139 n 11 sent MID 0.9 v7.0 press st91 cd0.1 | ATT 1.0 v5.4 jockey st88 cd0.6
+wide normal 31 tick 5727 spell 20 at 81.7 22.9 v 7.0 st 88 stay 14 goal 1199 n 11 sent MID 1.2 v7.7 press st91 cd0.0 | ATT 4.5 v6.6 press st88 cd0.2
+wide normal 31 tick 5787 spell 21 at 76.5 26.2 v 7.0 st 88 stay 74 goal 1259 n 11 sent MID 1.0 v7.7 press st91 cd0.0 | ATT 1.3 v8.7 press st88 cd0.0
+wide normal 31 tick 5847 spell 22 at 74.9 33.0 v 7.2 st 87 stay 17 goal 1319 n 11 sent MID 0.9 v7.3 press st91 cd0.1 | ATT 0.9 v7.0 press st88 cd0.0
+wide normal 31 tick 5907 spell 23 at 78.9 37.5 v 7.0 st 87 stay 77 goal 1379 n 11 sent MID 1.0 v7.7 press st91 cd0.0 | ATT 4.2 v6.7 press st88 cd0.2
+wide normal 31 tick 5967 spell 24 at 85.8 37.6 v 7.0 st 87 stay 8 goal 1439 n 11 sent MID 1.3 v7.4 press st91 cd0.0 | ATT 1.8 v8.7 press st88 cd0.0
+wide normal 31 tick 6027 spell 25 at 90.7 32.5 v 4.9 st 87 stay 68 goal 1499 n 11 sent MID 0.9 v4.1 standing-tackle st90 cd0.3 | ATT 0.9 v7.0 press st87 cd0.0
+wide normal 31 tick 6087 spell 26 at 89.9 27.0 v 4.0 st 87 stay 0 goal 1559 n 11 sent MID 1.0 v4.3 standing-tackle st90 cd0.3 | ATT 3.7 v6.6 press st87 cd0.2
+wide normal 31 tick 6147 spell 27 at 85.3 24.1 v 7.0 st 87 stay 60 goal 1619 n 11 sent MID 0.9 v7.6 press st90 cd0.0 | ATT 2.5 v0.0 slide st87 cd0.7
+wide normal 31 tick 6207 spell 28 at 79.4 25.6 v 7.0 st 86 stay 120 goal 1679 n 11 sent MID 0.9 v7.6 press st90 cd0.0 | ATT 2.7 v8.6 press st87 cd0.0
+wide normal 31 tick 6267 spell 29 at 76.4 30.7 v 5.2 st 86 stay 38 goal 1739 n 11 sent MID 0.9 v4.5 standing-tackle st90 cd0.2 | ATT 1.0 v7.0 press st87 cd0.0
+wide normal 31 tick 6327 spell 30 at 78.1 36.2 v 7.0 st 86 stay 98 goal 1799 n 11 sent MID 1.2 v6.4 press st90 cd0.6 | ATT 1.0 v6.8 press st87 cd0.0
+wide normal 31 tick 6991 spell 9 at 98.6 19.2 v 6.1 st 92 stay 74 goal 305 n 11 sent MID 1.2 v6.7 press st89 cd0.0 | ATT 1.4 v6.0 press st85 cd0.0
+wide normal 31 tick 7051 spell 10 at 93.1 18.0 v 5.9 st 92 stay 134 goal 365 n 11 sent MID 1.4 v5.9 press st88 cd0.0 | ATT 1.0 v5.5 jockey st85 cd0.3
+wide normal 31 tick 13689 spell 9 at 17.0 33.2 v 6.8 st 87 stay 80 goal 450 n 11 sent MID 1.2 v5.4 press st85 cd0.5 | ATT 0.8 v7.8 press st78 cd0.0
+wide normal 32 tick 1149 spell 9 at 67.7 57.7 v 8.2 st 97 stay 60 goal 205 n 11 sent 
+wide normal 32 tick 1209 spell 10 at 64.3 50.5 v 8.2 st 97 stay 24 goal 265 n 11 sent MID 6.2 v7.7 press st98 cd0.0 | ATT 1.3 v8.1 press st98 cd0.0
+wide normal 32 tick 1269 spell 11 at 67.6 43.8 v 8.2 st 97 stay 84 goal 325 n 11 sent MID 1.3 v7.7 press st98 cd0.4 | ATT 0.9 v8.1 press st97 cd0.0
+wide normal 32 tick 3136 spell 9 at 24.5 36.2 v 6.6 st 96 stay 8 goal 418 n 11 sent MID 0.9 v4.3 standing-tackle st96 cd0.5 | ATT 0.9 v7.6 press st94 cd0.0
+wide normal 32 tick 3196 spell 10 at 25.8 42.3 v 6.4 st 96 stay 68 goal 478 n 11 sent MID 1.1 v7.6 press st96 cd0.3 | ATT 0.9 v7.5 press st93 cd0.0 | MID 12.0 v7.7 press st96 cd0.0
+wide normal 32 tick 3256 spell 11 at 22.1 47.9 v 6.6 st 96 stay 5 goal 538 n 11 sent MID 0.9 v7.4 press st96 cd0.0 | ATT 0.9 v7.6 press st93 cd0.0 | MID 11.9 v7.7 press st96 cd0.0
+wide normal 32 tick 3316 spell 12 at 15.9 48.5 v 6.5 st 96 stay 65 goal 598 n 11 sent MID 1.0 v7.4 press st96 cd0.3 | ATT 0.9 v7.5 press st93 cd0.0 | MID 9.1 v7.7 press st95 cd0.0
+wide normal 32 tick 3376 spell 13 at 10.7 44.1 v 6.6 st 96 stay 3 goal 658 n 11 sent MID 0.9 v7.4 press st96 cd0.0 | ATT 0.9 v7.7 press st93 cd0.0 | MID 4.8 v7.7 press st95 cd0.0
+wide normal 32 tick 3436 spell 14 at 10.6 37.9 v 6.3 st 96 stay 63 goal 718 n 11 sent MID 1.1 v7.8 press st95 cd0.3 | ATT 0.9 v7.1 press st93 cd0.0
+wide normal 32 tick 22933 spell 9 at 78.8 34.2 v 6.5 st 84 stay 29 goal 433 n 11 sent MID 1.2 v7.2 press st74 cd0.0 | ATT 0.9 v7.6 press st66 cd0.0
+wide normal 32 tick 22993 spell 10 at 77.1 40.8 v 5.0 st 84 stay 89 goal 493 n 11 sent MID 0.9 v4.1 standing-tackle st74 cd0.3 | ATT 0.8 v7.0 press st66 cd0.0
+wide normal 32 tick 23053 spell 11 at 80.6 45.7 v 6.1 st 84 stay 27 goal 553 n 11 sent MID 1.0 v4.0 standing-tackle st74 cd0.4 | ATT 0.9 v7.5 press st65 cd0.0
+wide normal 32 tick 23113 spell 12 at 86.8 46.5 v 6.5 st 84 stay 87 goal 613 n 11 sent MID 0.9 v7.7 press st74 cd0.0 | ATT 0.9 v7.5 press st65 cd0.0
+wide normal 32 tick 23173 spell 13 at 91.3 42.0 v 5.6 st 84 stay 15 goal 673 n 11 sent MID 0.9 v4.6 standing-tackle st73 cd0.4 | ATT 0.8 v7.2 press st65 cd0.0
+wide normal 32 tick 23233 spell 14 at 90.6 35.7 v 4.9 st 84 stay 75 goal 733 n 11 sent MID 1.0 v4.4 standing-tackle st73 cd0.3 | ATT 0.8 v6.8 press st65 cd0.0
+wide normal 32 tick 23293 spell 15 at 85.3 32.0 v 6.3 st 84 stay 8 goal 793 n 11 sent MID 1.0 v7.7 press st73 cd0.3 | ATT 1.0 v3.4 slide st65 cd0.9
+wide normal 32 tick 23353 spell 16 at 79.3 33.0 v 6.3 st 84 stay 68 goal 853 n 11 sent MID 1.4 v6.6 press st73 cd0.0 | ATT 3.9 v8.1 press st65 cd0.0
+wide normal 32 tick 23413 spell 17 at 76.4 38.0 v 6.6 st 83 stay 128 goal 913 n 11 sent MID 1.3 v6.9 press st73 cd0.0 | ATT 0.9 v7.6 press st65 cd0.0
+wide normal 32 tick 23473 spell 18 at 77.2 44.1 v 4.7 st 83 stay 50 goal 973 n 11 sent MID 0.9 v4.3 standing-tackle st73 cd0.2 | ATT 1.0 v2.1 slide st64 cd0.9
+wide normal 32 tick 23533 spell 19 at 82.5 46.4 v 3.8 st 83 stay 110 goal 1033 n 11 sent MID 1.0 v3.1 standing-tackle st72 cd0.3 | ATT 2.8 v8.1 press st64 cd0.0
+wide normal 32 tick 23593 spell 20 at 87.2 43.9 v 6.3 st 83 stay 170 goal 1093 n 11 sent MID 1.2 v7.3 press st72 cd0.0 | ATT 3.5 v1.8 press st64 cd0.4
+wide normal 32 tick 23653 spell 21 at 88.8 38.4 v 6.3 st 83 stay 58 goal 1153 n 11 sent MID 0.9 v7.5 press st72 cd0.0 | ATT 1.8 v4.1 slide st64 cd0.9
+wide normal 32 tick 23713 spell 22 at 85.6 33.8 v 6.3 st 83 stay 118 goal 1213 n 11 sent MID 1.0 v4.2 standing-tackle st72 cd0.4 | ATT 3.6 v8.1 press st64 cd0.0
+wide normal 32 tick 23773 spell 23 at 80.0 33.4 v 6.3 st 83 stay 19 goal 1273 n 10 sent MID 1.3 v6.8 press st72 cd0.0 | ATT 5.1 v7.9 slide st64 cd1.0
+wide normal 32 tick 23833 spell 24 at 75.9 37.3 v 5.7 st 83 stay 79 goal 1333 n 10 sent MID 1.1 v3.9 standing-tackle st72 cd0.4 | MID 10.4 v4.3 press st80 cd0.0
+wide normal 32 tick 23893 spell 25 at 76.2 42.9 v 6.3 st 82 stay 139 goal 1393 n 10 sent MID 1.3 v6.7 press st72 cd0.0 | MID 3.1 v7.4 press st80 cd0.0
+wide normal 32 tick 23953 spell 26 at 80.6 46.5 v 6.3 st 82 stay 50 goal 1453 n 10 sent MID 1.3 v7.1 press st71 cd0.0 | MID 4.4 v1.8 press st80 cd0.4
+wide normal 32 tick 24013 spell 27 at 86.2 45.4 v 6.3 st 82 stay 110 goal 1513 n 10 sent MID 1.3 v6.9 press st71 cd0.0 | MID 3.2 v7.4 press st80 cd0.0
+wide normal 34 tick 7598 spell 9 at 18.6 43.6 v 6.7 st 91 stay 44 goal 499 n 11 sent MID 0.9 v7.4 press st90 cd0.0 | ATT 0.9 v7.7 press st87 cd0.0
+wide normal 34 tick 7658 spell 10 at 15.3 48.4 v 4.7 st 90 stay 104 goal 559 n 11 sent MID 1.0 v4.3 standing-tackle st89 cd0.2 | ATT 0.8 v5.9 press st86 cd0.0
+wide normal 34 tick 7718 spell 11 at 8.7 48.8 v 6.7 st 90 stay 24 goal 619 n 11 sent MID 0.9 v7.4 press st89 cd0.2 | ATT 0.9 v7.9 press st86 cd0.0
+wide normal 34 tick 7778 spell 12 at 3.4 44.2 v 6.7 st 90 stay 84 goal 679 n 11 sent MID 0.9 v7.4 press st89 cd0.0 | ATT 0.9 v7.8 press st86 cd0.0
+wide normal 34 tick 7838 spell 13 at 3.3 37.1 v 6.7 st 90 stay 33 goal 739 n 11 sent MID 0.9 v7.4 press st89 cd0.0 | ATT 0.9 v7.7 press st86 cd0.0
+wide normal 34 tick 7898 spell 14 at 7.9 33.0 v 6.5 st 90 stay 93 goal 799 n 11 sent MID 1.0 v7.4 press st89 cd0.0 | ATT 1.6 v0.0 slide st86 cd0.8
+wide normal 34 tick 7958 spell 15 at 13.6 33.6 v 5.3 st 90 stay 27 goal 859 n 11 sent MID 0.9 v5.3 press st89 cd0.1 | ATT 3.2 v8.1 press st86 cd0.0
+wide normal 34 tick 8018 spell 16 at 16.9 39.0 v 6.7 st 90 stay 87 goal 919 n 11 sent MID 1.3 v7.1 press st89 cd0.0 | ATT 0.9 v7.6 press st86 cd0.0 | MID 17.5 v7.7 press st91 cd0.0
+wide normal 34 tick 8078 spell 17 at 15.6 45.2 v 4.1 st 89 stay 20 goal 979 n 11 sent MID 0.9 v3.9 standing-tackle st89 cd0.2 | ATT 1.1 v0.1 slide st85 cd0.8 | MID 14.6 v7.7 press st90 cd0.0
+wide normal 34 tick 8138 spell 18 at 10.7 47.4 v 6.5 st 89 stay 80 goal 1039 n 11 sent MID 1.0 v7.4 press st88 cd0.0 | ATT 2.4 v8.1 press st85 cd0.0 | MID 12.2 v7.7 press st90 cd0.0
+wide normal 34 tick 8198 spell 19 at 5.8 45.0 v 6.5 st 89 stay 140 goal 1099 n 11 sent MID 1.1 v7.4 press st88 cd0.0 | ATT 3.9 v3.6 press st85 cd0.3 | MID 8.0 v7.7 press st90 cd0.0
+wide normal 34 tick 8258 spell 20 at 4.7 40.5 v 5.4 st 89 stay 27 goal 1159 n 11 sent MID 1.5 v7.6 press st90 cd0.0 | MID 1.1 v0.0 slide st88 cd0.8
+wide normal 34 tick 8318 spell 21 at 7.8 36.0 v 6.5 st 89 stay 87 goal 1219 n 11 sent MID 1.2 v7.3 press st90 cd0.0 | MID 2.4 v7.4 press st88 cd0.0
+wide normal 34 tick 8378 spell 22 at 14.0 35.2 v 6.5 st 89 stay 147 goal 1279 n 11 sent MID 1.4 v6.8 press st90 cd0.0 | MID 5.1 v3.6 press st88 cd0.3
+wide normal 34 tick 8438 spell 23 at 18.5 39.1 v 4.7 st 89 stay 58 goal 1339 n 11 sent MID 1.0 v3.7 standing-tackle st90 cd0.2 | MID 3.2 v7.4 press st88 cd0.0
+wide normal 34 tick 8498 spell 24 at 18.2 45.2 v 6.7 st 88 stay 118 goal 1399 n 11 sent MID 1.3 v7.1 press st89 cd0.0 | MID 0.9 v7.1 press st88 cd0.0
+wide normal 34 tick 8558 spell 25 at 13.8 49.2 v 6.5 st 88 stay 44 goal 1459 n 11 sent MID 1.1 v7.7 press st89 cd0.0 | MID 3.9 v3.6 press st88 cd0.3
+wide normal 34 tick 8618 spell 26 at 8.6 48.4 v 5.7 st 88 stay 104 goal 1519 n 11 sent MID 0.9 v5.8 standing-tackle st89 cd0.1 | MID 1.6 v7.4 press st88 cd0.0
+wide normal 34 tick 8678 spell 27 at 5.2 43.2 v 6.7 st 88 stay 10 goal 1579 n 11 sent MID 1.0 v7.7 press st89 cd0.0 | MID 0.9 v7.2 press st87 cd0.0
+wide normal 34 tick 8738 spell 28 at 6.9 37.6 v 6.5 st 88 stay 70 goal 1639 n 11 sent MID 1.2 v7.7 press st89 cd0.0 | MID 3.8 v3.6 press st87 cd0.3
+wide normal 34 tick 8798 spell 29 at 12.2 35.2 v 6.5 st 88 stay 130 goal 1699 n 11 sent MID 1.1 v7.7 press st89 cd0.0 | MID 2.2 v7.4 press st87 cd0.0
+wide normal 34 tick 8858 spell 30 at 17.8 37.8 v 6.7 st 87 stay 48 goal 1759 n 11 sent MID 1.0 v7.7 press st88 cd0.0 | MID 0.9 v7.1 press st87 cd0.0
+wide normal 34 tick 8918 spell 31 at 19.5 43.4 v 6.5 st 87 stay 108 goal 1819 n 11 sent MID 1.0 v7.7 press st88 cd0.0 | MID 3.8 v3.6 press st87 cd0.3 | DEF 49.2 v7.5 press st93 cd0.0
+wide normal 34 tick 8978 spell 32 at 16.1 48.7 v 6.5 st 87 stay 31 goal 1879 n 11 sent MID 1.4 v6.8 press st88 cd0.0 | MID 2.6 v7.4 press st87 cd0.0 | DEF 47.1 v7.5 press st93 cd0.0
+wide normal 34 tick 9038 spell 33 at 10.1 49.6 v 6.6 st 87 stay 91 goal 1939 n 11 sent MID 0.9 v6.0 standing-tackle st88 cd0.2 | MID 0.9 v6.4 press st87 cd0.0 | DEF 45.4 v7.5 press st93 cd0.0
+wide normal 34 tick 9098 spell 34 at 5.8 45.8 v 6.5 st 87 stay 12 goal 1999 n 11 sent MID 1.1 v7.7 press st88 cd0.0 | MID 3.9 v3.6 press st87 cd0.3 | DEF 40.5 v7.5 press st93 cd0.0
+wide normal 34 tick 9158 spell 35 at 5.9 40.0 v 6.5 st 87 stay 72 goal 2059 n 11 sent MID 1.1 v7.7 press st88 cd0.0 | MID 2.2 v7.4 press st87 cd0.0 | DEF 31.4 v7.5 press st92 cd0.0
+wide normal 34 tick 9218 spell 36 at 10.8 35.9 v 6.7 st 87 stay 132 goal 2119 n 11 sent MID 1.3 v7.1 press st88 cd0.0 | MID 0.9 v7.1 press st86 cd0.0 | DEF 18.4 v7.5 press st92 cd0.0
+wide normal 34 tick 9278 spell 37 at 16.7 36.7 v 6.5 st 86 stay 58 goal 2179 n 11 sent MID 1.2 v7.4 press st87 cd0.0 | MID 4.0 v3.6 press st86 cd0.3 | DEF 5.6 v7.5 press st92 cd0.0
+wide normal 33 tick 8651 spell 9 at 89.8 26.3 v 7.3 st 84 stay 55 goal 233 n 11 sent 
+wide normal 33 tick 8711 spell 10 at 90.6 18.8 v 7.3 st 84 stay 14 goal 293 n 11 sent MID 2.4 v7.6 press st87 cd0.0 | ATT 0.9 v8.4 press st85 cd0.0
+wide normal 33 tick 12960 spell 9 at 55.8 24.9 v 7.0 st 80 stay 113 goal 64 n 11 sent 
+wide normal 33 tick 13020 spell 10 at 49.2 23.4 v 7.0 st 80 stay 173 goal 124 n 11 sent MID 2.8 v7.7 press st85 cd0.0 | MID 7.1 v7.1 press st91 cd0.0
+wide normal 33 tick 13080 spell 11 at 45.9 17.5 v 7.0 st 80 stay 233 goal 184 n 11 sent MID 2.5 v7.7 press st85 cd0.0 | MID 3.4 v7.1 press st91 cd0.0
+wide normal 33 tick 13140 spell 12 at 48.2 11.0 v 7.0 st 80 stay 293 goal 244 n 11 sent MID 2.4 v7.7 press st85 cd0.0 | MID 1.0 v4.5 jockey st91 cd0.0
+wide normal 33 tick 13200 spell 13 at 54.6 8.6 v 7.0 st 80 stay 353 goal 304 n 11 sent MID 2.2 v7.7 press st85 cd0.0 | ATT 1.0 v5.0 jockey st86 cd0.4
+wide normal 33 tick 13260 spell 14 at 61.0 10.7 v 6.5 st 80 stay 413 goal 364 n 11 sent MID 1.9 v7.7 press st85 cd0.0 | ATT 1.0 v6.6 jockey st86 cd0.5
+wide normal 33 tick 13320 spell 15 at 62.6 16.3 v 7.0 st 79 stay 473 goal 424 n 11 sent MID 1.8 v7.6 press st85 cd0.0 | ATT 1.1 v7.1 press st86 cd0.5
+wide normal 33 tick 20617 spell 9 at 13.9 20.8 v 6.9 st 77 stay 43 goal 310 n 11 sent MID 16.6 v7.1 press st82 cd0.0 | ATT 0.9 v7.8 press st74 cd0.0
+wide normal 33 tick 20677 spell 10 at 20.5 18.1 v 6.9 st 77 stay 103 goal 370 n 11 sent MID 3.9 v7.1 press st82 cd0.0 | ATT 0.9 v7.8 press st73 cd0.0
+wide normal 33 tick 20737 spell 11 at 25.9 21.4 v 6.6 st 77 stay 55 goal 430 n 11 sent MID 1.1 v7.2 press st82 cd0.3 | ATT 1.2 v8.1 press st73 cd0.0
+wide normal 39 tick 23579 spell 9 at 24.4 36.9 v 6.7 st 72 stay 143 goal 539 n 11 sent MID 1.2 v7.2 press st75 cd0.0 | ATT 1.1 v7.9 press st59 cd0.3
+wide normal 39 tick 23639 spell 10 at 21.9 31.5 v 6.7 st 72 stay 47 goal 599 n 11 sent MID 1.1 v7.5 press st75 cd0.0 | ATT 1.1 v8.0 press st59 cd0.3
+wide normal 39 tick 23699 spell 11 at 24.4 26.2 v 4.5 st 72 stay 107 goal 659 n 11 sent MID 1.1 v4.1 standing-tackle st74 cd0.3 | ATT 1.1 v6.8 press st58 cd0.4
+normal            wide       goals 0.00±0.00 : 2.52  shots 0.0  on target 0.0  xG 0.00  on the ball 47.0  tackled 49.67  fouled 11.13  spell 3.65 s, longest 95.2 s, 1.6 % over 12 s

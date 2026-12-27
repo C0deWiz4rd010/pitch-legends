@@ -1,0 +1,11 @@
+
+Running 6 tests using 1 worker
+
+  ok 1 [chromium] › e2e\career-v2.spec.ts:18:5 › second-division career: cup tie, season review, promotion table and archive @cross (7.8s)
+  ok 2 [chromium] › e2e\living-world.spec.ts:19:5 › seeded league atlas exposes clubs, cities, routes and individual coaches @cross (1.9s)
+  ok 3 [chromium] › e2e\living-world.spec.ts:44:5 › medical dossier survives save/load and keeps the unified player visuals @cross (2.4s)
+  ok 4 [chromium] › e2e\tactics-workspace.spec.ts:18:5 › tactics workspace stays inside the app viewport and keeps its controls reachable @cross (1.9s)
+  ok 5 [chromium] › e2e\tactics-workspace.spec.ts:37:5 › presets, lineup swap and keyboard shape editing are interactive @cross (2.0s)
+  ok 6 [chromium] › e2e\tactics-workspace.spec.ts:62:5 › mobile field and inspector use exclusive full-height views @cross (1.7s)
+
+  6 passed (18.8s)

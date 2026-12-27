@@ -1,0 +1,708 @@
+# Pitch Legends 4.0: Umsetzungslog
+
+Plan: [PITCH_LEGENDS_4_0_PLAN.md](PITCH_LEGENDS_4_0_PLAN.md)
+
+## A. Ausgangsstand
+
+- Abhängigkeiten aus dem Lockfile installiert, offene Änderungen geprüft und als eigener Commit gesichert.
+- `balance:check` verteilt dieselben 500 Startwerte auf mehrere Kerne. Die Ergebnisse sind identisch zur Einzelkern-Version;
+  die Zeit pro Spiel wird vorher allein gemessen. Neu im Bericht: Fouls und gewonnene Tacklings pro Spiel.
+
+| Ausgangswert (500 Spiele) | Wert |
+|---|---|
+| Tore | 2,41 |
+| Schüsse je Team | 10,56 |
+| Passquote | 68,3 % |
+| Unentschieden / Heimsiege | 29,4 % / 43,2 % |
+| Fouls | 0,68 |
+| Gewonnene Tacklings | 1,61 |
+
+## B. Vergleichsszenen
+
+- `node tools/scene-capture.mjs <name> [szene ...]` stellt acht feste Szenen, rechnet sie Tick für Tick und fotografiert Spielkamera
+  und Nahaufnahme nach `tmp/scenes/<name>/` (Dev-Server auf Port 4200 nötig, immer stumm).
+- Ausgangslage bei 1600×900: 6–7 ms pro Bild, 49–78 Draw-Calls, 44.000–79.000 Dreiecke.
+
+## C. Zweikampf
+
+- Der Knopfdruck startet das Tackling, entschieden wird beim Fußkontakt: Stellungstackling nach 4, Grätsche nach 7 Ticks.
+- Ausschlaggebend sind Lage von Ball, Bein und Gegner sowie die Werte beider Spieler. Kein Zufall mehr, auch nicht im Schulterduell.
+  Ausnahme bleibt der Schutz des Torwarts mit Ball in der Hand (80 % Foul).
+- Ergebnisse: gewonnen, weggespitzelt, Pressball, verfehlt, Foul. Ein Foul ist es, wenn der Mann vor dem Ball getroffen wird.
+- Ein Trick oder eine Schussfinte während des Ausholens lässt das Tackling ins Leere laufen, auch direkt am Mann.
+- Der Kontaktfuß folgt der Ballseite. Eine Grätsche ist nicht mehr lenkbar. Zu frühes Tackling (bis 2,1 m) ist sichtbar und kostet Zeit;
+  vorher passierte beim Drücken nichts.
+- Checkpoint bleibt Version 2: Die neuen Felder sind optional, alte Zwischenstände laden weiter.
+
+| 500 Spiele | vorher | nachher |
+|---|---|---|
+| Tore | 2,41 | 2,60 |
+| Gewonnene Tacklings | 1,61 | 1,66 |
+| Fouls | 0,68 | 0,57 |
+| Unentschieden / Heimsiege | 29,4 / 43,2 % | 28,2 / 44,8 % |
+| Passquote | 68,3 % | 68,3 % |
+
+Das Zeitlimit von 600 ms pro Spiel verfehlt dieser Laptop auch mit dem alten Stand (654 ms alt, 660 ms neu, direkt verglichen).
+
+## I. Pilotfigur (Entscheidung am 22.12.2026: weiter damit)
+
+- `tools/blender/build_footballer.py` baut die Figur vollständig per Skript in Blender 4.5 LTS; kein fremder Körper, keine Lizenz nötig.
+- `node tools/pilot-viewer.mjs [--shots]` erzeugt die Vergleichsseite `tmp/pilot/index.html` und Bilder neben der heutigen Figur.
+- Nahmodell 24.957 Dreiecke (809 KB), Spielmodell 9.024 Dreiecke (298 KB; Ziel 9.000). Beide nutzen das heutige Skelett mit 16 Knochen,
+  den heutigen Stoff-Shader und den heutigen Trikotdruck; alle Posen des Spiels laufen unverändert.
+- Noch nicht im Spiel eingebaut: Vielfalt von Körper, Gesicht und Frisur, Mimik, Finger- und Zehenbewegung, 22 Figuren gleichzeitig.
+
+## J. Skelett
+
+- 33 statt 16 Knochen (geplant waren 31; die Finger haben ein zweites Gelenk bekommen, weil eine Faust sonst wie eine Klappe aussieht).
+- Die 16 bisherigen Knochen sind unverändert. Die 17 neuen hängen als Helfer daran und werden aus der fertigen Pose abgeleitet
+  (`features/match/footballer/helper-bones.ts`): obere Wirbelsäule, Hals, Kiefer, Augen, Schlüsselbeine, Unterarmdrehung, Finger, Daumen, Zehen.
+  Fuß, Hand und Kopf bleiben dadurch genau dort, wo Posen und IK sie hinstellen.
+- Das Trikot wird mit angehobenen Armen modelliert und in die Ruhehaltung zurückgerechnet; vorher waren Ärmel und Rumpf verwachsen.
+- Größte Kantendehnung über zwölf Posen: 13,3 vor der Korrektur, danach 4,5 (Grenze der Projekttests: 4,6; heutige Figur in denselben Posen: 3,8).
+- Offen: Korrekturformen für Schulter, Hüfte und Knie; `tools/bake-animations.mjs` bleibt unverändert, solange Clips die Helfer nicht selbst bewegen.
+
+## P. Einbau ins Match (vor K bis O gezogen)
+
+- `features/match/footballer/figure-assets.ts` lädt drei Stufen aus `public/assets/figures/` (zusammen 1,2 MB; der Service Worker lädt sie erst bei Bedarf),
+  `modelled-footballer.ts` baut daraus Spieler hinter der bestehenden Schnittstelle `ProceduralFootballer`.
+- Form und Trikotkoordinaten liegen einmal im Grafikspeicher; je Spieler kommen nur Farben und Druck dazu. Größe, Körperbau und Kopfform stecken
+  in den inversen Bindematrizen und kosten beim Zeichnen nichts.
+- Schalter unter Einstellungen > Spielerfiguren (Neu / Klassisch), wirksam ab dem nächsten Match. Die klassische Figur bleibt bei Ladefehlern,
+  Software-Grafik und auf Touch-Geräten sowie in Werkstatt und Porträts.
+- Stufen: nah ab 175 px Figurhöhe (24.960 Dreiecke), Spiel (9.024), fern unter 38 px (2.919).
+
+| 1600x900, dieser Laptop, Median | klassisch | neu |
+|---|---|---|
+| Spielkamera, 12 Spieler im Bild | 7,9 ms | 8,3 ms |
+| Totale, alle 22 im Nahmodell | 8,1 ms | 9,8 ms |
+
+Dabei behoben (beide Figuren): Beim Stellungstackling kippte der Schuh des Standbeins in den Rasen, und nach jedem
+Ballkontakt am Boden blieb die Hüfte neun Ticks unten und sprang dann hoch; sie kommt jetzt mit dem Bein zurück.
+
+## K und L. Vielfalt: Frisuren, Bärte, Gesichter, Statur
+
+- `build_footballer.py <datei> <stufe> heads` baut 40 austauschbare Teile: 28 Frisuren (Glatze braucht keine), vier Bärte, Stirnband, Kopfschutz,
+  Sportbrille, Nasenpflaster, Augenschwarz, Haargummis. `only=<teil>,<teil>` baut zum Ansehen nur einzelne.
+- `footballer/figure-shape.ts` verbindet Körper und Teile beim Laden zu einem Netz je Spieler (weiter eine Zeichnung) und verformt es:
+  acht Gesichtsformen, vier Nasen, vier Augenformen, Brauen, Lippen und Ohren aus dem Seed, vier Staturen. Die Verformung biegt den Raum,
+  deshalb passen Haare, Bart und Trikot mit. Die Form liegt dafür nicht mehr gemeinsam im Grafikspeicher.
+- Handgelenk-Tape ist Farbe auf der Haut. Stoppeln bleiben Farbe.
+- Modelldaten zusammen 4,4 MB (Budget 6 MB). Ein Nahmodell zusammenzusetzen dauert rund 17 ms und passiert im Ladebildschirm.
+- Bildzeit (1600x900, Median): Spielkamera 8,4 ms, alle 22 im Nahmodell 10,1 ms.
+- Ansehen: `node tools/pilot-viewer.mjs --gallery` schreibt `tmp/pilot/gallery-*.jpg`.
+
+## P, Teil 2. Werkstatt und Porträts
+
+- `wantsModelledFigures(prefs)` in `graphics-capabilities.ts` entscheidet für Match, Werkstatt und Porträts gemeinsam. Handy und
+  Software-Rendering bleiben bei der klassischen Figur, ein Ladefehler ebenso.
+- Werkstatt: Auswahl „Spielerfiguren" (Neu/Klassisch), dieselbe Einstellung wie auf der Einstellungsseite. „Alle 128 Gelenke prüfen"
+  prüft die gezeigte Figur (neu: größte Dehnung 3,49).
+- Porträts: Kopf im Nahmodell, ganze Figur in der Spielstufe. Rund 120 ms je Kopf (klassisch 270 ms) auf dem Entwicklungsrechner.
+- Unterziehshirt und lange Torwartärmel fehlten der neuen Figur und sind jetzt auch im Match zu sehen.
+- Die kleinen Galeriebilder bleiben gezeichnete Vorschauen (`thumbnail`), sie brauchen keine Grafikkarte.
+
+## M und N. Ausrüstung
+
+- `build_footballer.py <datei> <stufe> gear` baut 17 Teile, die sich je Spieler unterscheiden: Trikot lose oder eingesteckt (mit Hose und Bund),
+  Stutzen hoch, tief oder übers Knie (jeweils mit passendem Beinstück), Unterziehshorts, vier Schuhteile und Schnürung, drei Torwarthandschuhe,
+  Halswärmer, Ohrringe, Knöcheltape. Der Körper (`footballer-*.glb`) enthält nur noch, was alle gemeinsam haben.
+- `gearPartsOf` in `figure-shape.ts` wählt die Teile aus `PlayerStyle`. Neon-Sohle, Schweißband und Feldspielerhandschuhe sind Farbe.
+- Die Beine enden knapp innerhalb der Hose. Vorher blitzte beim Sprint Haut durch die Falte am Oberschenkel.
+- Modelldaten zusammen 5,6 MB (Budget 6 MB). Angezogene Zufallsspieler: höchstens 29.000 / 10.500 / 3.800 Dreiecke je Stufe.
+- Bildzeit (1600x900, Median): Spielkamera 8,4 ms, alle 22 im Nahmodell 9,8 ms.
+- Ansehen: `node tools/pilot-viewer.mjs --gallery only=kit,boots`.
+
+Noch nicht dargestellt: Oberschenkeltape, weibliche Körperbasis, Narben und Tattoos.
+
+## D. Körper mit Gewicht
+
+- **Körperform** (`collisions.ts`): Ellipse entlang der Schultern statt Kreis, 1,14 m Abstand Schulter an Schulter, 0,88 m Brust an Brust (vorher immer 1,05 m).
+- **Balance** (`duel.ts`): Jeder Rempler lädt `football.sway` auf und klingt in unter einer Sekunde ab. Je nach Summe läuft der Spieler weiter,
+  strauchelt oder stürzt (neue Aktion `fall`, 66 Ticks am Boden und beim Aufstehen, ohne Ball, Kopfball und Tackling). Statt eines Wurfs entscheiden
+  Tempo, Physis, Müdigkeit, Haltung und ob der Spieler gerade auf einem Bein steht (Schuss, Tackling).
+- **Schulterduell**: läuft über bis zu 42 Ticks (im Schnitt 16) statt in einem. Gewicht, Balance und Lenken in den Gegner schieben `push` nach +1 oder -1.
+  Die KI geht jetzt von selbst hinein und braucht dabei einen Moment länger für ihren Pass. Von hinten bleibt es ein Foul.
+- **Abschirmen**: Der Ball liegt auf der abgewandten Seite, im Stand dreht der Spieler dem Gegner den Rücken zu. Trifft der Fuß auf den Körper, kommt er
+  nicht an den Ball. Der bisherige Abzug auf die Tacklingstärke ist entfallen; die Werte dafür verbreitern jetzt den Körper.
+- **Luftduell**: Stellung zählt am meisten, dann der Absprung (Mensch: Schuss 2 bis 8 Ticks vor dem Ball), dann erst die Werte. Wer hinter dem Gegner steht,
+  verliert Punkte. Der Unterlegene springt mit und landet unsicher; ein enges Duell macht den Kopfball ungenauer.
+- **Bild**: Sturz nach vorn, hinten und zur Seite mit Aufstehen, Schräglage im Schulterduell. Szenen: `shoulder`, `shield`, `aerial`, `fall-*` in `scene-capture.mjs`.
+- `tools/contact-check.ts` zählt Straucheln, Stürze, Schulterduelle und Kopfbälle und nimmt Werte aus `MATCH_TUNING` zum Ausprobieren an.
+- Checkpoint bleibt Version 2, die neuen Felder sind optional.
+
+| 500 Spiele | vorher | nachher |
+|---|---|---|
+| Tore | 2,60 | 2,60 |
+| Gewonnene Tacklings | 1,66 | 1,41 |
+| Fouls | 0,57 | 0,63 |
+| Unentschieden / Heimsiege | 28,2 / 44,8 % | 30,0 / 46,8 % |
+| Passquote | 68,3 % | 69,3 % |
+
+Kontakte je KI-Spiel (40 Spiele): 9,4 Straucheln, 2,0 Stürze, 2,2 Schulterduelle. Rechenzeit wie vorher (im direkten Wechsel 670 bis 710 ms gegen 640 bis 700 ms).
+
+Offen: ein sichtbarer Sturz nach einem Grätschenfoul (Schritt S).
+
+## E. Ballführung und erster Kontakt
+
+- **Annahme** (`reception.ts`): eine stufenlose Qualität aus Tempo, Höhe, Winkel, Druck und Technik. Über 0,9 bleibt der Ball am Fuß, darunter läuft er
+  immer weiter weg (bis etwa 0,9 m), unter 0,64 geht er verloren. Je schlechter der Kontakt, desto mehr Tempo und Seitendrall behält der Ball.
+- Rollende Bälle (unter 7 m/s) sind für jeden leicht. Harte Schüsse, die einen Verteidiger treffen, blockt jetzt der Körper; vorher lief der Ball nach
+  einem missglückten Annahmeversuch durch ihn hindurch.
+- **Führungsarten**: eng (Stellen-Taste) 0,35 m Abstand und 70 % Tempo, normal 0,6 m und 87 % des Lauftempos ohne Ball, Sprint über 1 m mit weiten Vorlagen.
+  Aus langsamem Lauf heraus beschleunigt ein Sprint mit Ball 12 % stärker, damit sich der Tempowechsel lohnt.
+- **Tricks** (`skill.ts`): mit Mod + Skill kommen Übersteiger, Roulette, Tunnel und Lupfer dazu; Schussfinte plus Stick zur Seite ist ein Haken.
+  Ob ein Trick gelingt, wird nicht gewürfelt: Dribbling gegen Verteidigung, die Haltung des Verteidigers (Tabelle `FIT`), Abstand und wie oft er den Trick
+  schon gesehen hat. Abwarten schlägt fast jede Finte, ist aber offen für den Tunnel; gegen eine Grätsche hilft der Lupfer.
+- Die KI wählt ab 72 Dribbling den Trick, der zur Haltung passt. Sie nutzt vor allem Ballrolle, Vorlegen und Übersteiger; Roulette und Tunnel sind selten,
+  den Lupfer spielt sie nicht.
+- Werte zum Ausprobieren: `tools/contact-check.ts`. Szenen: `step-over`, `roulette`, `nutmeg`, `flick` in `scene-capture.mjs`.
+
+| 500 Spiele | vorher | nachher |
+|---|---|---|
+| Tore | 2,60 | 2,97 |
+| Gewonnene Tacklings | 1,41 | 2,61 |
+| Fouls | 0,63 | 0,67 |
+| Unentschieden / Heimsiege | 30,0 / 46,8 % | 26,6 / 47,0 % |
+| Passquote | 69,3 % | 68,1 % |
+
+Rechenzeit unverändert (im direkten Wechsel, schnellster Lauf: 605 bis 674 ms gegen 637 bis 739 ms). Der Grenzwert von 600 ms wird auf diesem Laptop weiter knapp verfehlt.
+
+## F. Pässe und Abschluss
+
+- **Passempfänger** (`choosePass` in `pass.ts`): Vorschau, gehaltene Wahl und der echte Pass fragen dieselbe reine Funktion. Wer beim Loslassen gezeigt wird, bekommt
+  den Ball. Der gezeigte Mann bleibt mindestens 0,3 s, solange der Stick nicht klar gedreht wird, und behält etwas mehr Winkel und Weite. Ring mit vier Strichen und dunklem
+  Rand, dazu Markierung auf der Minikarte und am Pfeil am Bildrand. Bei hohem Kontrast kräftiger, bei manueller Hilfe nichts.
+- **Kraftkurven** (`pass.power`): Flachpass, scharfer Pass, Steilpass, Lupfer und hoher Steilpass haben je eigene Reichweite und Schärfe. Die Hilfe gleicht nur
+  begrenzt aus (stark 18 m mehr oder 9 m weniger, ausgewogen 12 und 6, manuell nichts). Was darüber liegt, läuft weiter; ein orangefarbener Strich zeigt wie weit.
+- **Haltung beim Schuss** (`strike.ts`): Tempo, Drehung zum Tor, starker Fuß, Lage und Springen des Balls ergeben einen Faktor von etwa 0,8 (gestellt) bis 2,4
+  (Ball unter dem Körper). `shotPlan` nutzt ihn für den Schuss, die Entscheidung der KI und den Kegel. Ab 60 % Kraft streut es mehr, im Sprint deutlich mehr.
+- **Sich stellen**: Wer aus dem Sprint bremst, holt den Ball mit der nächsten Berührung heran (`gatherVelocity`). Vorher lief er weg: 0 von 24 Schüssen, jetzt 24 von 24.
+  Vor dem Tor und nach einem Trick legt er ihn neben den starken Fuß, Faktor dann 0,88 statt etwa 1,1.
+- **Streukegel**: Vier von fünf Schüssen landen darin (gemessen 69 bis 88 %). Starke Hilfe zeigt ihn bis zum Tor, ausgewogene bis zur Hälfte, manuelle nicht. Die Kamera
+  rückt beim Aufladen so weit, dass beide Pfosten im Bild sind. Ab 33 m vor dem Tor verblasst er.
+- **Direktabnahme**: Schuss und alle Passarten gehen mit einer Berührung. Ein früher Pass wartet bis 0,9 s auf den Ball; ein Gegnerkontakt oder ein neuer Knopf löscht ihn.
+  Am besten sind bis zu 8 Ticks vor dem Kontakt (Schuss aus 12 m: 49 % Tore, bei 27 Ticks 29 %).
+- **Abgefälschte Schüsse** (`blockShot`): Körper und ausgestrecktes Bein lenken nach der Geometrie ab, ohne Zufall, auch Mitspieler (im Abseits: Freistoß). Ein Schuss aufs
+  Tor zählt für den Schützen; Einblendung, Torruf und Schlüsselszenen nennen den Ablenkenden und die Vorlage. Ein Schuss vorbei wird zum Eigentor.
+- **Abpraller**: Nach Parade, Pfosten und Block gehen je zwei Spieler sofort auf den Ball und dürfen direkt schießen. Wer beim Schuss im Abseits stand, bleibt weg.
+  Hält der Torwart den Ball, machen die Angreifer Platz.
+- **Alleingang**: Einem sprintenden Dribbler laufen die Männer entgegen, die vor ihm stehen, statt ihn zu jagen. Liegt der Ball frei vor ihm, greift die KI eher an (je Stufe,
+  `tackle.exposed`; leicht unverändert). `npm run solo:check` spielt drei einfache Spielweisen und schlägt an, wenn eine Sprintart über 5 Tore je Spiel bringt.
+- **Wucht** (`impact.ts`): drei Stufen für Ton, Kamera, Tornetz und Vibration, auch am Gamepad. Weniger Bewegung lässt einen kurzen, schwachen Impuls. Ohne Einfluss auf die Simulation.
+- **Einstellungen**: „Passempfänger anzeigen“ und „Schussstreuung anzeigen“ in Optionen und Pausenmenü.
+- **Abfangen**: Innenverteidiger fangen im Schnitt 0,58 statt 0,72 Bälle je Spiel ab (80 Spiele), das Team insgesamt etwas mehr. Ihr Entwicklungsziel dauert dadurch etwas länger.
+- Tests: `passing-finishing.spec.ts`. Szenen: `pass-target`, `lob-target`, `cone-set`, `cone-hurried`, `cone-balanced`, `first-time`, `blocked`. Spielstand-Version bleibt 2,
+  neue Felder sind optional; 60 Stände der alten Simulation laden.
+
+| 500 Spiele | vor F | nach F |
+|---|---|---|
+| Tore | 2,97 | 2,65 |
+| Schüsse je Team | 11,56 | 10,95 |
+| Aufs Tor / Paraden | 11,24 / 8,27 | 9,55 / 6,90 |
+| Schussentfernung | 20,0 m | 18,7 m |
+| Fouls | 0,67 | 0,67 |
+| Gewonnene Tacklings | 2,61 | 2,63 |
+| Abseits | 2,76 | 3,04 |
+| Unentschieden / Heimsiege | 26,6 / 47,0 % | 28,0 / 46,0 % |
+| Passquote | 68,1 % | 68,0 % |
+
+| Je Spielart (300 bis 400 Spiele) | Tore vorher / nachher | Fouls vorher / nachher |
+|---|---|---|
+| normal | 3,02 / 2,75 | 0,72 / 0,76 |
+| schwer | 2,93 / 2,70 | 0,61 / 0,51 |
+| leicht | 3,95 / 3,75 | 1,08 / 1,22 |
+| starke Teams | 3,34 / 3,18 | 0,90 / 0,90 |
+| Regen | 2,75 / 2,59 | 0,89 / 0,69 |
+| Kleinfeld | 2,19 / 1,78 | 1,50 / 1,63 |
+
+| `solo:check`, eigene Tore je Spiel (12 Spiele) | vorher | nachher |
+|---|---|---|
+| Sprint, Schuss aus 17 m, normal / schwer | 8,6 / 7,7 | 3,3 / 2,3 |
+| Sprint, Schuss aus 26 m, normal / schwer | 8,9 / 7,2 | 2,5 / 1,9 |
+| ruhiges Passspiel, normal / schwer | 1,4 / 2,0 | 2,3 / 2,3 |
+
+Rechenzeit: viermal im Wechsel je 60 Spiele, 679 bis 1182 ms vorher und 830 bis 902 ms nachher; ein Unterschied ist darin nicht zu erkennen. Im Lauf über 500 Spiele
+686 ms, der Grenzwert von 600 ms wird auf diesem Laptop weiter verfehlt.
+
+- **Offen**: Der sprintende Alleingang wird jetzt etwa neunmal je Spiel gefoult (vorher dreimal). Leichte Spiele bleiben mit 3,75 Toren über dem Korridor, wie schon vorher;
+  im Kleinfeld fallen weniger Tore. Tore nach Abfälschung bleiben selten (etwa eines in 100 KI-Spielen). Keine Vorschau bei Standards. Im Kleinfeld nimmt die KI keine
+  Schüsse direkt. Auf dem Handy liegt das Kegelende knapp neben den Tasten. Nicht getestet: echtes Handy, echtes Gamepad, Firefox, Klang der Stufen.
+
+## G. Verteidigen und Wechseln
+
+- **Wechseln nach Zeit** (`football/switching.ts`): Taste und Automatik nehmen den Mann, der als Erster am Ball oder am Ballführer sein kann. Gerechnet wird mit
+  Flugbahn, Laufweg, eigenem Tempo, Drehung, Gleichgewicht und Wartezeit nach Sturz oder Grätsche. Wer am Boden liegt, wird nie angeboten, der Torwart nur
+  bei einem Ball im eigenen Strafraum, den er klar als Erster erreicht. Er handelt weiter von selbst, bis der Spieler ihn lenkt, und bei Schüssen immer. Mit dem Ball in
+  den Händen bleibt er im Strafraum und spielt ihn nach 6 s ab.
+- **Automatik**: Nach eigener Wahl hält sie beim Verteidigen 3 s still, beim Stellen und Tackeln immer. War sie einen Augenblick schneller als der Tastendruck
+  (14 Ticks), bestätigt er den eben markierten Mann oder den, der gerade den Ball gewonnen hat; solange ist niemand markiert. Hat sie einen anderen genommen, bekommt der
+  Druck den markierten. „Ruhig“ wechselt ab 1 s Vorsprung, „Automatisch“ ab 0,6 s und auch bei freien Bällen. Spielersperre und „Von Hand“ gelten wie bisher.
+- **Wechselziele**: vier Bögen für den nächsten Mann, zwei Klammern für den übernächsten, auch an den Randmarken und auf der Minikarte. Der Druck nimmt genau den
+  gezeigten Mann. Eine Marke springt erst um, wenn ein anderer 0,2 s lang der bessere ist. Abschaltbar („Wechselziele anzeigen“), kräftiger bei hohem Kontrast.
+- **Stellen** (`actions/jockey.ts`): torseitig, Brust zum Ball, außen etwas weiter innen. Langsamer als Laufen, aber schneller im Richtungswechsel; der Stick bietet
+  eine Seite an. Das Tackling daraus trifft einen Tick früher, zielt am Mann vorbei auf die Ballseite und kostet beim Fehlgriff weniger Zeit.
+- **Zweiter Mann**: Trick-Taste halten schickt einen Mitspieler auf den Ballführer, von der Seite, die der erste offen lässt; mit Mod (Touch: nach oben wischen)
+  schließt er den Raum 6 m dahinter. Geht der Ball auf die andere Seite, übernimmt, wer klar früher dort ist. Nach 4 s geht ihm die Luft aus; er trabt nur noch,
+  bis die Taste gut 4 s frei war. Sein Platz ist solange offen.
+- **Direkt wählen**: Am Touchscreen in Richtung des Mannes auf Wechsel wischen, mit derselben Funktion wie rechter Stick und T/G/V/B. Die Taste wartet dafür bis
+  zu 120 ms, bei bewegtem Finger 260 ms. Mit Ball wählt Wischen niemanden. Hinweise, Steuerungsseite und Handbuch nennen es.
+- **Tackling zu Grätsche**: Bis 14 Ticks nach dem Beginn wird aus dem Tackling noch eine Grätsche. Ein zweites Tackling braucht weiter 0,45 s.
+- **KI**: Der erste Mann stellt einen Ballführer, der in vollem Lauf aufs Tor zukommt, statt das Bein hinzuhalten; wer im Kreis oder zurück
+  läuft, wird angegriffen. Der zweite sichert in der eigenen Hälfte dahinter ab. An den Fersen eines Sprinters geht sie seltener in den Zweikampf. „Leicht“ stellt nicht. Keine besseren Werte.
+
+| Messung | vorher | nachher |
+|---|---|---|
+| Tore, 500 KI-Spiele | 2,65 | 2,63 |
+| Passquote | 68,0 % | 68,3 % |
+| Fouls | 0,67 | 0,66 |
+| Gewonnene Zweikämpfe | 2,63 | 2,56 |
+| Schüsse je Team | 10,95 | 10,94 |
+| Aufs Tor / Paraden | 9,55 / 6,90 | 9,66 / 7,03 |
+| Unentschieden / Heimsiege | 28,0 / 46,0 % | 26,4 / 46,0 % |
+| Abgefangene Bälle je Innenverteidiger (640 Spiele, gleiche Seeds) | 0,61 | 0,60 |
+| Fouls am sprintenden Solisten, normal / schwer | 9,5 / 10,3 | 4,4 / 3,0 |
+| Tore des Solisten, normal / schwer (Grenze 5) | 3,3 / 2,3 | 2,7 / 2,0 |
+
+**Nachbesserung nach der Prüfung:**
+
+- Der Torwart ließ sich mit dem Ball in den Händen über den ganzen Platz steuern oder hielt ihn endlos fest. Beides geht nicht mehr. Ein Druck auf ihn ohne Lenken kostete
+  im selben Steilpass 99 Tore in 400 Versuchen, jetzt 72 (Computer allein 89).
+- Wer nur im Kreis sprintete, behielt den Ball nach dem ersten Stand zu lange. `solo:check` misst das jetzt mit (`circle`, `zigzag`, Grenze 8 s im Mittel; der erste Stand reißt sie):
+
+| Mittlere Zeit am Ball, normal / schwer (16 Spiele) | vor Schritt G | erster Stand | jetzt (12 Spiele) |
+|---|---|---|---|
+| Kreis | 5,2 / 5,6 s | 9,2 / 11,0 s | 5,8 / 5,0 s |
+| Zickzack | 6,0 / 6,9 s | 6,7 / 7,9 s | 5,7 / 6,5 s |
+
+- Dauernd gehaltener zweiter Mann: vorher in allen acht Vergleichen besser, im Mittel 0,4 Tore. Jetzt in sechs Vergleichen zu je 60 Spielen im Mittel kein Vorteil
+  (Tordifferenz -0,6 bis +0,5, Streuung je Vergleich etwa 0,3).
+- Die Hinweisleiste passt beim Verteidigen wieder in eine Zeile und deckt die Randmarken nicht mehr zu; die Wahl per Richtung steht auch im eigenen Drittel dort.
+
+Die Grenze von 600 ms je Spiel war wieder nicht prüfbar: Auf dem belasteten Rechner braucht auch der alte Stand 1400 bis 3800 ms.
+
+- Tests: `defending-switching.spec.ts`. Szenen: `switch-marks`, `switch-contrast`, `jockey`, `jockey-tackle`, `second-press`, `second-cover`, `keeper-own`. Spielstand-Version bleibt 2,
+  neue Felder sind optional. `e2e/centre-back-development.spec.ts` braucht jetzt den Welt-Seed 101021.
+- **Offen**: Am Rand der Passreichweite verschwindet der markierte Passempfänger gelegentlich kurz und kommt zurück (1,6-mal je 2,5 Minuten Spiel, vor diesem Schritt
+  1,2-mal). Ein sehr langsamer Wisch auf Wechsel (Finger ruht erst über 120 ms) zählt weiter als Tippen. Bei vergrößerter Anzeige kann die Hinweisleiste zweizeilig werden.
+  Nicht getestet: echtes Handy, echtes Gamepad.
+
+- **Gleiche Simulation auf jedem System**: `Math.pow` und `**` rundeten unter Linux in der letzten Stelle anders als unter Windows; derselbe Startwert ergab dort ein anderes Spiel.
+  Die Simulation nutzt jetzt `power` und `square` aus `util.ts`; `engine-golden.spec.ts` verbietet die Systemfunktionen.
+
+## H. Torwart
+
+- **Fünf Phasen** (`ai/keeper-body.ts`, Zustand `actor.keeper`): Stellung, gespannt, Absprung, Kontakt, Aufstehen. Er spannt an, sobald der Schütze ausholt. Wann er abspringt,
+  folgt aus Reaktion, Stand und Laufrichtung; auf dem falschen Fuß dauert es am längsten. In der Luft ändert er nichts mehr, und bevor er wieder hält, muss er aufstehen:
+  Der Abpraller ist eine Chance. Pfeift der Schiedsrichter, landet er erst.
+- **Fangen, abwehren, lenken** (`ai/keeper.ts`): Erreichbarkeit im Kontakttick, Tempo, Höhe, Hand oder Fingerspitzen, Stand, Nässe und Werte entscheiden, kein einzelner Wurf mehr. Je Schuss
+  fallen zwei Zufallswerte (Lesen, Hände). Mittige Schüsse hält er fest, harte wehrt er ab, hohe in den Winkel lenkt er vorbei, platzierte aus der Nähe sind drin.
+- **Abpraller** gehen dahin, wo die Hand den Ball trifft: vom Tor weg, bei guten Torhütern weiter zur Seite. Bei Regen rutscht der Ball selten durch die Hände oder unter ihm durch; ein Kommentar sagt es an.
+- **Selbst halten** (Optionen und Pausenmenü, „Torwart im Duell und beim Elfmeter“, Standard Automatisch): Steht ein Gegner allein vor dem Tor, übernimmt der Spieler. Steilpass-Taste
+  rauslaufen, Stellen gespannt stehen, Schuss mit Richtung springen; von selbst springt er dann nicht. Beim Elfmeter gibt es einen sichtbaren Anlauf ungleicher Länge: Wer zu früh springt,
+  verrät die Ecke. Im Elfmeterschießen Ecke wählen und im richtigen Moment drücken. Hinweise, Touch-Tasten und Handbuch nennen es.
+- **Aufbau** (`actions/release.ts`): rollen (bis 17 m), werfen (36 m), abschlagen (62 m), je mit eigener Vorbereitung und Genauigkeit. Vorschau und Ausführung rechnen dasselbe. Ein Gegner direkt
+  davor blockt den Abwurf nicht. Eine Taste, die schon bei der Parade gedrückt war, zählt nicht. Die KI sucht den freien Mann, lange Abstöße spielen nur Teams mit langen Bällen.
+- **Kamera beim Elfmeter**: Tor, Torwart und Schütze sind im Bild; vorher war das Tor am Rand abgeschnitten.
+- Behoben: Lief ein Ballführer diagonal, stand der Torwart 4 bis 5 m neben der Mitte.
+
+| Messung, 500 KI-Spiele | vorher | nachher |
+|---|---|---|
+| Tore | 2,63 | 2,62 |
+| Aufs Tor / Paraden | 9,68 / 7,05 | 8,63 / 6,01 |
+| Schüsse je Team / xG | 10,97 / 3,31 | 10,18 / 3,15 |
+| Passquote | 68,2 % | 68,3 % |
+| Fouls / gewonnene Zweikämpfe | 0,66 / 2,56 | 0,70 / 2,46 |
+| Unentschieden / Heimsiege | 26,4 / 46,4 % | 28,6 / 42,0 % |
+| Tore des Solisten, normal / schwer, bester Weg (Grenze 5) | 2,9 / 2,0 | 3,3 / 2,8 |
+| Kreis, Zickzack am Ball, normal (Grenze 8 s) | 5,8 / 5,7 s | 5,4 / 5,9 s |
+
+Verwandlung genau platzierter Schüsse in Prozent, Torwart 75, Abstand von der Tormitte 0 / 1 / 2 / 2,7 / 3,3 m:
+
+| Schuss | vorher | nachher |
+|---|---|---|
+| flach, 24 m/s, 6 m | 0 / 22 / 33 / 100 / 100 | 0 / 0 / 100 / 100 / 100 |
+| flach, 11 m | 0 / 0 / 23 / 97 / 100 | 0 / 0 / 0 / 45 / 93 |
+| flach, 16 m | 0 / 0 / 0 / 0 / 0 | 0 / 0 / 0 / 0 / 35 |
+| halbhoch, 29 m/s, 11 m | 0 / 0 / 52 / 100 / 100 | 0 / 0 / 23 / 100 / 100 |
+| halbhoch, 29 m/s, 16 m | 0 / 0 / 0 / 62 / 100 | 0 / 0 / 0 / 0 / 33 |
+| hoch, 24 m/s, 11 m | 0 / 0 / 23 / 97 / 100 | 0 / 0 / 0 / 80 / 100 |
+| mittig flach festgehalten, 11 bis 30 m | 25 bis 45 | 88 bis 100 |
+
+Elfmeter der KI (300): 59 % Tore statt 47 %. Von Hand: Sprung beim Schuss auf gut Glück 61 %, gut 0,2 s zu früh 85 %, gar nicht 72 %.
+
+- Tests: `goalkeeper.spec.ts` (alle Regeln), `shootout-panel.component.spec.ts`. Sechs alte Prüfungen galten dem alten Verhalten und wurden angepasst, die Referenz-Hashes erneuert.
+  Szenen: `keeper-dive`, `keeper-roll`, `keeper-throw`, `keeper-punt`, `keeper-duel`, `keeper-penalty`. Spielstand-Version bleibt 2, neue Felder sind optional.
+- **Offen**: Rund eine Parade und ein Schuss aufs Tor je Spiel weniger als vorher, weil mehr Bälle festgehalten werden und es weniger Nachschüsse gibt. Der Durchrutscher kam in 30 Regenspielen
+  nicht vor (nur im Test). Beim Abstoß gibt es keine Vorschau. Die Grenze von 600 ms je Spiel riss auf diesem Rechner schon der alte Stand (1906 ms unter Last).
+  Der geduldige Solist kassiert mehr Gegentore (normal 3,0 statt 1,75, schwer 3,7 statt 2,3; nur je 12 Spiele). Nicht getestet: echtes Handy, echtes Gamepad,
+  ein ganzes Elfmeterschießen von Hand im Browser.
+
+**Nachbesserung nach der Prüfung** (die Tabellen oben zeigen den ersten Stand, diese den jetzigen):
+
+- **Elfmeter von Hand**: Wer früh ohne Richtung sprang, zog den Schützen in die Mitte und hielt fast alles. Jetzt bleibt er bis zum Schuss auf der Linie. Automatisch ist eine gewählte Ecke
+  nicht mehr schlechter als keine Eingabe.
+- **Sprung von Hand** ging immer 3,2 m weit und ließ nahe Bälle durch. Stimmt die Seite, geht er nach dem Schuss zum Ball; davor bleibt er ein Sprung auf gut Glück.
+- **Übernahme im Duell** kommt früher, auch bei „Wechsel von Hand“. Marke und Hinweis kündigen sie an. Danach bekommt der Spieler wieder einen Verteidiger.
+- **Platzierung**: Der Torwart liest Schüsse ungenauer, vor allem harte, angeschnittene und als schwächerer Mann. Fernschüsse neben den Pfosten gehen wieder rein, aus der Nähe hält er mehr.
+- **Abwurf** erst, wenn er wieder steht. Einen selbst abgespielten Ball nimmt er nicht noch einmal auf, solange ihn kein anderer berührt hat. Im Liegen drückt er ihn an den Körper.
+  Nach einem Pfiff fliegt er zu Ende und steht auf.
+- **Elfmeterschießen**: Auf flachen Bildschirmen (667x375, 740x360) ist der Knopf ohne Scrollen zu sehen. Es zählt das Drücken, nicht das Loslassen; gehaltenes Enter springt nicht mehr
+  sofort. Die Leertaste tat dort nichts, jetzt geht sie.
+- **Handbuch**: eigener Eintrag „Selbst halten“, am Touchscreen mit den Namen der Tasten im Tor.
+- **Tempo**: Schritt H hatte die Simulation um rund ein Viertel verlangsamt (57 auf 71 µs je Tick), weil `keeper` erst später an zwei der 22 Spieler kam. Das Feld ist jetzt von Anfang an da: 57 µs.
+- **Herausforderung Elfmeter**: Mit dem festen Seed 70105 sprang der Torwart fünfmal falsch, bloßes Tippen gab Gold. Neuer Seed 70115. `e2e/platform.spec.ts` liest dort jetzt den
+  Versuchszähler, weil der Zustand am Canvas nur jede Sekunde geschrieben wird.
+
+| Messung, 500 KI-Spiele | vor Schritt H | erster Stand | jetzt |
+|---|---|---|---|
+| Tore | 2,63 | 2,62 | 2,94 |
+| Aufs Tor / Paraden | 9,68 / 7,05 | 8,63 / 6,01 | 8,68 / 5,74 |
+| Schüsse je Team / xG | 10,97 / 3,31 | 10,18 / 3,15 | 10,34 / 3,27 |
+| Passquote | 68,2 % | 68,3 % | 68,5 % |
+| Fouls / gewonnene Zweikämpfe | 0,66 / 2,56 | 0,70 / 2,46 | 0,70 / 2,63 |
+| Unentschieden / Heimsiege | 26,4 / 46,4 % | 28,6 / 42,0 % | 26,8 / 46,0 % |
+| Tore starker / schwacher Teams (240 / 120 Spiele, ±0,12) | 3,33 / 2,18 | 3,82 / 1,99 | 3,26 / 2,31 |
+| Elfmeter gegen den Spieler, automatisch: keine Eingabe / Ecke (±2) | – | 63 / 68 % | 66 / 65 % |
+| Von Hand: Ecke beim Schuss / gar nicht (±2) | – | 61 / 72 % | 53 / 72 % |
+| Tore im Duell, automatisch / von Hand mit Reaktion (±3) | – | von Hand doppelt so viele | 27 / 29 %, schwer 21 / 25 % |
+| Übernahmen je Spiel | – | 0,50 | 1,13 |
+| Tore des Solisten, normal / schwer, bester Weg (Grenze 5) | 2,9 / 2,0 | 3,3 / 2,8 | 2,7 / 2,5 |
+| Kreis, Zickzack am Ball, normal (Grenze 8 s) | 5,8 / 5,7 s | 5,4 / 5,9 s | 5,5 / 5,8 s |
+
+Genau platzierte Schüsse, Prozent Tore wie oben (0,3 / 1 / 2 / 2,7 / 3,3 m): flach 11 m 0 / 0 / 18 / 29 / 58, flach 16 m 0 / 0 / 0 / 27 / 37, halbhoch 11 m 0 / 0 / 26 / 76 / 94,
+halbhoch 16 m 0 / 0 / 13 / 35 / 32, hoch 11 m 0 / 0 / 26 / 37 / 88. Schüsse des Spielers aus 18 bis 20 m mit einem Verteidiger davor: 6 bis 10 %, dicht am Pfosten rund ein Viertel.
+
+- **Offen**: Aufs Tor und Paraden bleiben unter dem Stand vor Schritt H (mehr gehaltene Bälle und Ecken, weniger Nachschüsse). Bei großem Klassenunterschied fallen 3,6 Tore statt 3,2 (120 Spiele).
+  Steht der Schütze ganz allein, kommt der Torwart beim langen Ausholen fast 6 m heraus; Gewaltschüsse aus 18 bis 20 m treffen dann nur zu 1 bis 4 %. Ein Elfmeter ohne Zielen durch die Mitte
+  trifft öfter (72 %) als in die Ecke (60 %), das war schon vorher so. Die Übernahme bleibt kurz, weil die KI schnell schießt. Beim Elfmeter von Hand bringt Reagieren weniger als Raten.
+  Die 600 ms je Spiel sind auf diesem Rechner weiter nicht erreichbar (1178 ms). Nicht getestet: echtes Handy, echtes Gamepad.
+
+## X (erster Teil). Hauptmenü
+
+- **Aufbau** (`features/start`): eine Liste statt Kacheln, bedienbar mit Maus, Pfeiltasten und Gamepad. Rechts steht ein 3D-Fußballer im Flutlichtstadion
+  und spielt zu jedem Menüpunkt eine Bewegung. Ohne Karriere ist es der beste Offensivspieler von Harbour Athletic, sonst der stärkste Feldspieler des Vereins.
+- **Karriere anlegen** ist eine eigene Ansicht. Der Spieler trägt live das Trikot, das gerade entworfen wird (Heim, Auswärts, Tor). Escape führt zurück.
+- **Route `/menu`** und ein Link in der Seitenleiste: Das Hauptmenü ist auch mit laufender Karriere erreichbar, „Karriere fortsetzen“ steht dann oben.
+  Beim Start öffnet sich eine vorhandene Karriere weiterhin direkt. Eine neue ersetzt sie erst nach einem zweiten Klick.
+- `menu-stage.ts` wird samt three.js nachgeladen, das Startpaket bleibt klein. Auf integrierter Grafik 30 Bilder pro Sekunde, bei reduzierter Bewegung ein Standbild,
+  in verdeckten Tabs Pause.
+- Die Kulisse ist eine unscharfe Aufnahme des eigenen Stadions (25 KB): `node tools/menu-backdrop.mjs` bei laufendem Entwicklungsserver.
+- Schrift: Bahnschrift (in Windows enthalten), sonst Roboto Condensed oder Arial Narrow. Andere Systeme zeigen eine etwas andere Schmalschrift.
+- Tests: `e2e/main-menu.spec.ts`. `assets/pixel/stadium-night.jpg` wird nicht mehr benutzt.
+
+## X (zweiter Teil). Karriere-Seiten
+
+- **Navigation** (`app-navigation.ts`): sieben Bereiche statt 15 Menüpunkten: Zentrale, Spieltag, Mannschaft, Transfers, Verein, Modi, Optionen.
+  Unterseiten stehen als Reiter in der Kopfzeile, bis 1020 px Breite im ausklappbaren Menü. Alle bisherigen Adressen gelten weiter.
+- **Grundlage** (`src/styles`): dieselben Farben und Schriften wie im Hauptmenü. Limette heißt nächster Schritt, Kreideweiß heißt ausgewählt, Gold heißt Geld.
+  Pixelschrift, harte Schatten und durchgehende Großschreibung sind weg. `styles:check` verlangt jetzt mindestens 13 px, nur Match-HUD und Diagramme dürfen kleiner sein.
+- **Zentrale**: das nächste Spiel als Bühne, daneben die offenen Aufgaben, darunter Mannschaft, Tabelle, Woche und Missionen.
+- **Alle übrigen Seiten** samt Spielerakte und Handbuch umgestellt. Zahlen im Kader haben Beschriftungen, Attribute und Reisewege erscheinen auf Deutsch.
+- **Dabei behobene alte Fehler**: Auswahllisten in Taktik und Match zeigten nicht den aktiven Wert, der Stern auf Legends-Karten verdeckte die Wertung,
+  das Handbuch zeigte für die Taste W ein „E“, die Aktionsleiste der Taktik stand am Handy nicht fest.
+- Nicht umgestellt: Match-HUD (Schritt Y), die Pixel-Porträts der Manager und die Pixel-Symbole in den Vereinswappen.
+- Werkzeugprüfung: 18 Seiten bei 1440 und 390 px, fünf Seiten zusätzlich bei 1280, 1110, 1024, 844 und 768 px, ohne seitlichen Überlauf.
+
+## Y. Match-Oberfläche, Touch, Barrierefreiheit
+
+- **Im Spiel** bleiben Spielstand, Spielerkarte und Minikarte. Untere Leiste, Kopfzeile und Auto-Chip sind weg. `hud-layout.ts` verteilt die Plätze
+  und hält Spielstand, Hinweise, Menüknopf und Touch-Tasten frei; Einlauf und Match füllen den ganzen Bildschirm.
+- **Kontexthinweise** (`live/match-hints.ts`): die Tasten nennen, was sie in der jetzigen Lage tun, auch bei Standards. Abschaltbar.
+- **Pausenmenü** (`live/match-pause-menu`): Taktik, Wechsel, Kamera, Anzeige, Ton, Statistik, dazu Steuerung, KI, Simulieren, Aufgeben.
+  Mit Tastatur und Gamepad bedienbar; MENU (Knopf 9) pausiert immer, eine eigene Belegung dieses Knopfs greift im Match deshalb nicht.
+- **Halbzeit und Bericht** (`broadcast/`): eine TV-Grafik mit Vergleich und Schlüsselszenen. Mehrere Schüsse aus einem Gewühl zählen als eine Szene.
+- **Touch**: sechs Tasten, Weiteres über Wischen; Vibration (`haptics.service.ts`). Das volle Tastenfeld bleibt wählbar. Lupfer und Vollspannschuss gibt es
+  nur dort.
+- **Einstellungen** (`hud-prefs.ts`, Schlüssel `pitch-legends:hud:v1`): Größe der Anzeige, Platz der Minikarte, Teamfarben Blau/Orange, Kontrast,
+  Schriftgröße bis 130 % (`text-scale.service.ts`), weniger Bewegung, Vibration. Gelten je Gerät, nicht je Karriere.
+- **Dabei behobene Fehler**: Wer in der Halbzeit den Tab wechselte, konnte die zweite Hälfte nicht mehr spielen. Q im Torreplay öffnete danach von
+  selbst die Taktik. Das Elfmeterbrett nannte einen Sieger, bevor geschossen war.
+- **Offen**: Die Anzeige im Canvas kennt keine
+  Kamera-Aussparung und keine verschobenen Touch-Tasten. Nicht getestet: echtes Handy, echtes Gamepad, Firefox, WebKit, ein ganzes Elfmeterschießen.
+
+## Q, R, S. Animation
+
+Abweichung vom Plan: Fußballbewegungen sind Schlüsselposen im Code (`animation/keyed-clip.ts`) statt in Blender geschlüsselte Clips. Die Kontaktmarke liegt
+dadurch genau auf dem Kontakt-Tick, links und rechts wird gespiegelt, und es ist kein Download nötig. Die Simulation ist unverändert.
+
+- **Aufbau**: `poseFootballer` ist in `src/app/features/match/animation/` nach Bereichen getrennt (Laufen, Ball, Körperkontakt, Torwart, Emotion).
+- **Q Laufen** (`foot-planner.ts`): Der Standfuß bleibt an seinem Platz und rollt von der Ferse zum Zeh ab. Antritt, Abbremsen, Haken, seitwärts, rückwärts,
+  Lauf mit Ball, müder Lauf, Stehen mit Gewichtswechsel.
+- **R Ballaktionen** (`clips-ball.ts`): Pässe, Schüsse, Volleys, Kopfbälle, Annahme und Tricks mit Kontaktmarke; Varianten bei häufigen Aktionen.
+- **S Körper und Torwart**: Grätsche am Ball, Sturz nach Richtung, Aufstehen über Hände und Knie, Hechten nach Höhe, Fangen, Fausten, Abwurf.
+- **S Emotionen**: zwölf Jubel, Mannschaftsjubel, Enttäuschung, Reklamieren (`match-moods.ts`; wird nur gezeichnet, nie zurückgemeldet).
+- **Gespiegelte Hälfte**: Neigung und ballnaher Fuß werden jetzt mitgespiegelt. Schüsse und Tricks behalten den starken Fuß.
+- **Werkzeuge**: `node tools/pose-film.mjs` rendert Bildstreifen, `npm run motion:check` misst zwei KI-Spiele.
+
+| Messung (zwei KI-Spiele) | vorher | nachher |
+|---|---|---|
+| Fußrutschen geradeaus, Median / P95 je Schritt | 16,7 / 38,5 cm | 0,4 / 2,7 cm |
+| Fußrutschen beim Drehen im Lauf | 25,7 / 65,1 cm | 2,8 / 10,7 cm |
+| Fußrutschen seitwärts | 37,7 / 78,3 cm | 4,6 / 10,8 cm |
+| Gelenkdrehungen über 25° je Tick, je 1000 Posen | 47,9 | 18,0 |
+| Rechenzeit je Pose (gleicher Lauf) | 16,7 µs | 31,4 µs |
+
+- **Offen**: Seitwärts und beim Drehen auf der Stelle (5,8 / 23,5 cm) ist das Ziel von 3 cm verfehlt. Bei einzelnen Kontakten bleibt eine Lücke zum Ball, weil
+  die Simulation ihn außer Reichweite trifft oder der Kontakt auf Tick 0 liegt (Kopfball, Abwurf). Schnelle Schienbeindrehungen bis 67° in einem Tick.
+
+## S4. Leben am Spielfeldrand
+
+- **Bank** (`animation/touchline.ts`): Die echten Ersatzspieler sitzen dort statt flacher Bilder, bis zu sieben je Team. Sie folgen dem Ball und reagieren auf
+  Tore und Chancen. Der Trainer im Trainingsanzug geht, zeigt und verschränkt die Arme.
+- **Aufwärmen** von Minute 11 bis 41 jeder Hälfte, ein bis drei je Team, mit Leibchen in einer Farbe, die keinem Trikot ähnelt.
+- **Einwechslung**: Bei unterbrochenem Spiel zeigt die Kamera etwa 4,4 s lang das Abklatschen an der Linie, höchstens einmal je Unterbrechung und überspringbar.
+  Bei laufendem Spiel wartet niemand; der Ausgewechselte geht zur Bank. Mit reduzierter Bewegung gibt es weder Kamerablick noch Aufwärmen.
+- Nur Darstellung. Aus bei niedriger Qualität und Software-Rendering. Kosten: rund 0,6 bis 1,1 ms je Bild, 132 Draw-Calls in der Totale (Grenze 250).
+- **Offen**: In einem Lauf fehlten einmal Name und Nummer auf einem Trikot; nicht wieder aufgetreten, Ursache unbekannt. Nicht geprüft: Verlängerung,
+  echtes Handy, Überspringen mit dem Gamepad.
+
+## O. Materialien und Detailstufen
+
+Nur Darstellung. Keine neuen Modelldateien; Simulation und Golden-Hashes sind unverändert.
+
+- **Oberflächen** (`footballer/surface-texture.ts`): eine im Code erzeugte Kachel (256 x 256) mit Poren, Strick und Ledernarbung, von drei Seiten nach der
+  Ruhelage aufgelegt. Jedes Muster blendet nach seiner eigenen Feinheit aus: ganz weg, sobald ein Bildpunkt ein Drittel einer Masche (Pore, Narbe) deckt,
+  das Relief früher als die Farbe. Sonst entstehen Ringe auf dem Stoff. Eine Masche ist 5,2 mm hoch, größer als echt. Schuhe und Torwarthandschuhe sind
+  jetzt Leder, Ohrstecker nicht. Klassische Figuren (Handy, Software-Rendering) bekommen die Kachel nicht; das steht beim Anlegen des Materials fest, im
+  Spiel wird nichts neu übersetzt. Die Kachel entsteht beim Laden der Figuren (rund 40 ms in Node auf diesem Rechner), nicht im ersten Bild.
+- **Haut**: weiches, warmes Kantenlicht aus dem Licht, das auf die Haut fällt; das kalte Randlicht ist dort um 65 % schwächer. Dunkle Haut leuchtet nachts nicht.
+- **Zeichen auf der Haut** (`footballer/skin-marks.ts`): Tape am Oberschenkel aus dem vorhandenen Merkmal, fünf eigene Tattoo-Motive (etwa jeder Sechste),
+  Narben an Braue, Wange oder Knie (etwa jeder Zwölfte, nur in der nahen Stufe). Langarm, Unterzieher, hohe Stutzen und Hosen verdecken sie. Sie kommen aus
+  eigenen Würfen: Kein bisheriges Merkmal ändert sich, gespeichert wird nichts. Bestehende Spieler können dadurch ein Tattoo oder eine Narbe zeigen.
+- **Detailstufen** (`player-traces.ts`): eine Rechnung für Platz und Seitenlinie, mit echter Höhe in Gerätepixeln. Nah ab 240 (zurück unter 205), mittel ab 32
+  (zurück unter 27); klassische Figuren 96/80 und 32/26. Mindestens 0,3 s je Stufe, außer bei einem Kameraschnitt. Im laufenden Spiel ist bei 1600 x 900
+  niemand in der fernen Stufe. Integrierte Grafik zeichnet mit 0,75 der Auflösung: dort sind es bei 1366 x 768 5 % (alte Regel 3 %).
+- **Rückendruck, Absicherung**: einmalige Warnung mit Zahlen, wenn kein Feld frei ist; doppeltes Freigeben schadet nicht; `printCells` in der Diagnose; jeder
+  Punkt des Trikots kennt sein Feld.
+- **Gelenke**: Erhobene Arme, Grätsche, Hechten und tiefe Kniebeuge aus der Nähe angesehen, kein sichtbarer Fehler, nichts geändert.
+- **Werkzeuge**: `DEVICE_SCALE` in `tools/scene-capture.mjs`; Galerien `arms`, `marks`, `bends` im Pilot-Betrachter.
+
+| Messung (1600 x 900) | vorher | nachher |
+|---|---|---|
+| Ganzes Spiel: Draw-Calls / Dreiecke | 86 / 311.596 | 86 / 311.596 |
+| Alle nah: Draw-Calls / Dreiecke | 124 / 1.554.826 | 124 / 1.554.826 |
+| Bildzeit im Wechsel gemessen, gleiche Stufen (Match / Nahaufnahme / alle nah) | 100 % | 101,4 / 100,9 / 101,7 % |
+| Bildzeit beim Anstoß mit den neuen Schwellen (20 statt 1 Figur mittel) | 100 % | 101,3 % |
+| Modelldaten | 5,56 MB | 5,56 MB (Grenze 6 MB, mit Test) |
+
+- **Zur Bildzeit**: Auf dem Rechner liefen fremde Programme. Der letzte Einzellauf kam auf 13,7 ms (ganzes Spiel) und 22,2 ms (alle nah), ein
+  Vergleich mit 6,0 und 8,1 ms ist damit nicht belastbar. Die Prozente sind Mediane aus 40 abwechselnden Paaren; die mittlere Hälfte streut um 5 bis 11 %,
+  alt gegen alt wich um 2 % ab. Integrierte Grafik wurde nur über die Auflösung nachgestellt, ihre Bildzeit nicht gemessen.
+- **Offen**: Die Ursache des einmal fehlenden Namens ist nicht bewiesen. Bildzeit auf ruhigem Rechner und die nahe Stufe bei hoher Pixeldichte in V nachmessen.
+  Vierte Stufe: Entscheidung in V. Klassische Figuren zeigen keine Tattoos und Narben. Die Ränder von Handgelenk-Tape und Schweißband sind aus der Nähe
+  weiterhin unscharf. Nicht getestet: echtes Handy, echter hochauflösender Bildschirm, andere Grafikkarten.
+
+## T (erster Teil). Messwerkzeuge, stehender Ballführer, Passempfänger
+
+- **`solo-check`**: Das Kleinfeld wird jetzt wirklich auf dem kleinen Platz gemessen; frühere Kleinfeldwerte des Solisten galten dem großen. Neu sind die Spielweisen
+  `stand` (steht nur), `shield` (schirmt nur ab), dasselbe an der Seitenlinie (`line`, `lineShield`) und abschirmend in den Ecken (`corner`, `ownCorner`), ein weiter Kreis
+  (`wide`), der längste Ballbesitz und der Anteil über 12 s. An Linie und Ecke zählt die Zeit erst ab der Ankunft. Eine Zelle kann das Pressing der Gegner nennen (`normal:low`).
+  Grenzen auf normal, schwer und dem Kleinfeld: im Mittel 8 s; wer steht oder abschirmt, höchstens 1 % über 12 s und auf dem großen Platz nie über 30 s.
+- **`balance-check`** mit `--difficulty`, `--small`, `--gap` und `--styles` (kombinierbar, `tools/balance-styles.ts`): misst beide Seiten getrennt und dauert auf 16 Kernen
+  21 bis 41 s. Der normale Lauf über 500 Spiele behält Seeds und Ausgabe. Unbekannte Stufen, Stile und Werte brechen mit einer Meldung ab.
+
+**Ausgangswerte vor der Änderung** (Vergleichsbasis für den zweiten Teil; je Zelle gemessene Seite / Gegner):
+
+| Messung | leicht | normal | schwer | Klassenunterschied 20 | Kleinfeld |
+|---|---|---|---|---|---|
+| Spiele | 300 | 300 | 300 | 300 | 600 |
+| Tore je Spiel | 3,36 | 2,93 | 2,80 | 3,95 | 2,34 |
+| Tore je Seite | 0,87 / 2,49 | 1,58 / 1,35 | 1,52 / 1,28 | 3,35 / 0,60 | 1,17 / 1,17 |
+| Punkte | 0,37 / 2,47 | 1,49 / 1,23 | 1,50 / 1,23 | 2,72 / 0,17 | 1,33 / 1,34 |
+| Schüsse | 5,1 / 14,1 | 10,6 / 9,8 | 12,2 / 9,9 | 16,9 / 5,2 | 19,5 / 19,3 |
+| Passquote (%) | 63,8 / 68,7 | 68,5 / 68,9 | 70,5 / 67,7 | 69,9 / 68,1 | 69,0 / 68,9 |
+| Ballbesitz (%) | 50,9 / 49,1 | 49,0 / 51,0 | 49,7 / 50,3 | 58,7 / 41,3 | 50,4 / 49,6 |
+| Passlänge (m) | 18,6 / 18,0 | 17,7 / 17,6 | 17,5 / 17,8 | 17,3 / 18,1 | 11,5 / 11,5 |
+| Pässe je Ballbesitz | 3,3 / 2,9 | 3,5 / 3,6 | 3,6 / 3,6 | 3,7 / 3,2 | 4,3 / 4,2 |
+| Ball vorn links, Mitte, rechts (%) | 21, 56, 22 / 24, 50, 26 | 21, 57, 21 / 22, 58, 20 | 21, 58, 21 / 21, 58, 20 | 22, 56, 22 / 20, 59, 21 | 18, 65, 17 / 17, 65, 18 |
+| Angriffe über außen (%) | 17,0 / 21,2 | 17,1 / 17,7 | 16,1 / 17,2 | 16,6 / 13,4 | 42,0 / 41,8 |
+| Flanken | 2,1 / 1,6 | 1,5 / 1,8 | 1,6 / 1,9 | 3,1 / 0,3 | 2,3 / 2,1 |
+| Ballgewinne: Höhe (m) | 35,6 / 48,2 | 43,4 / 43,2 | 44,2 / 41,5 | 47,2 / 39,9 | 21,1 / 21,0 |
+| … in der gegnerischen Hälfte (%) | 25,2 / 47,0 | 38,4 / 38,0 | 39,6 / 35,9 | 45,4 / 31,0 | 44,9 / 44,1 |
+| Fouls | 0,43 / 0,69 | 0,38 / 0,35 | 0,33 / 0,29 | 0,47 / 0,42 | 0,91 / 0,88 |
+
+| Stil gegen „ausgewogen“, je 240 Spiele | ausgewogen | Ballbesitz | Gegenpressing | Konter | tiefer Block |
+|---|---|---|---|---|---|
+| Tore | 1,59 / 1,36 | 1,12 / 1,55 | 1,98 / 0,48 | 1,03 / 1,98 | 1,02 / 2,10 |
+| Punkte | 1,49 / 1,21 | 1,00 / 1,75 | 2,41 / 0,38 | 0,78 / 2,01 | 0,63 / 2,16 |
+| Ballbesitz (%) | 48,9 | 66,1 | 39,8 | 41,6 | 55,3 |
+| Passlänge (m) / Pässe je Ballbesitz | 17,7 / 3,5 | 15,6 / 4,3 | 16,1 / 3,5 | 19,8 / 3,3 | 18,0 / 4,1 |
+| Ball vorn links / Mitte / rechts (%) | 21 / 58 / 21 | 28 / 43 / 28 | 20 / 59 / 20 | 21 / 57 / 22 | 16 / 69 / 16 |
+| Angriffe über außen (%) / Flanken | 17,0 / 1,6 | 19,7 / 1,8 | 18,4 / 1,7 | 20,8 / 0,8 | 10,2 / 0,6 |
+| Ballgewinne: Höhe (m) / in der gegnerischen Hälfte (%) | 43,5 / 38 | 41,5 / 35 | 49,5 / 45 | 41,4 / 34 | 36,5 / 26 |
+
+Solist, je Zelle 12 Spiele: Tore · Ballbesitz im Mittel / längster (s) / Anteil über 12 s (%).
+
+| Spielweise | normal | schwer | leicht | Kleinfeld |
+|---|---|---|---|---|
+| `run` | 1,9 · 2,9 / 15 / 0,5 | 0,7 · 3,2 / 17 / 0,9 | 9,1 · 5,2 / 16 / 11,4 | 5,3 · 0,8 / 6 / 0,0 |
+| `far` | 1,5 · 2,7 / 16 / 0,7 | 1,4 · 2,8 / 16 / 1,2 | 5,2 · 4,6 / 24 / 7,6 | 4,4 · 0,9 / 130 / 0,2 |
+| `patient` | 2,7 · 0,3 / 1 / 0,0 | 2,5 · 0,3 / 1 / 0,0 | 4,4 · 0,3 / 1 / 0,0 | 2,1 · 0,3 / 2 / 0,0 |
+| `circle` | 0,1 · 5,5 / 140 / 7,8 | 0,0 · 4,8 / 96 / 7,5 | 0,1 · 44,1 / 186 / 54,3 | 0,8 · 2,0 / 171 / 0,6 |
+| `wide` | 0,0 · 4,4 / 160 / 4,3 | 0,0 · 4,2 / 95 / 3,9 | 0,0 · 63,2 / 186 / 68,2 | 0,3 · 2,1 / 115 / 1,0 |
+| `zigzag` | 0,4 · 5,8 / 39 / 16,4 | 0,5 · 6,3 / 47 / 17,8 | 0,9 · 5,7 / 50 / 13,0 | 0,7 · 1,2 / 14 / 0,1 |
+| `stand` | 0,0 · 12,1 / 180 / 21,6 | 0,1 · 15,5 / 182 / 23,5 | 0,0 · 9,3 / 175 / 13,3 | 0,1 · 4,4 / 168 / 7,1 |
+| `shield` | 2,4 · 2,6 / 14 / 0,4 | 1,9 · 2,7 / 14 / 0,3 | 5,1 · 2,7 / 19 / 0,4 | 4,2 · 1,9 / 70 / 0,6 |
+| `line` | 0,1 · 18,3 / 178 / 23,3 | 0,0 · 14,7 / 178 / 25,2 | 0,1 · 13,4 / 138 / 22,6 | 0,0 · 4,6 / 134 / 8,3 |
+| `lineShield` | 0,0 · 3,9 / 62 / 3,8 | 0,0 · 4,7 / 72 / 6,2 | 0,0 · 3,8 / 59 / 3,3 | 0,5 · 2,0 / 31 / 1,6 |
+| `corner` | 0,0 · 3,9 / 148 / 3,1 | 0,2 · 4,9 / 147 / 5,1 | 0,3 · 3,2 / 83 / 3,7 | 0,4 · 4,3 / 146 / 5,7 |
+| `ownCorner` | 0,0 · 4,9 / 167 / 6,1 | 0,0 · 3,9 / 82 / 3,2 | 0,0 · 4,4 / 131 / 4,4 | 0,1 · 2,9 / 134 / 2,3 |
+
+**Warum niemand den stehenden Mann angriff** (12 Spiele je Zelle, normal; schwer ist gleich): Bei tiefem Pressing ist in 96 % der Zeit kein Gegner näher als 3 m, weil in der
+Hälfte des Ballführers niemand herausrückt. Bei mittlerem und hohem Pressing steht fast immer jemand am Ball (93 bis 96 %) und versucht es 23- bis 27-mal je Minute, aber es ist
+ein Stürmer: 57 bis 60 % geblockt, 2 % gewonnen, und ein weggespitzelter Ball liegt danach oft noch vor denselben Füßen. Wer abschirmt, wird von hinten getreten: 93 bis 95 %
+dieser Zweikämpfe waren Fouls, rund 65 je Spiel.
+
+- **Neue Regel** (`ai/settled.ts`, Feld `football.settled`, wahlfrei): Kommt jemand mit dem Ball 1,8 s (schwer), 2,5 s (normal) oder 7 s (leicht) nicht weiter als 12 m von seinem
+  Platz weg, schickt der Gegner zwei Mann: einen guten Zweikämpfer, der um ihn herum vor den Ball geht, und den nächsten Mitspieler. Alle 1,5 s wird neu gewählt, ein guter
+  Verteidiger darf dann von immer weiter her kommen. Die übrigen halten die Ordnung, solange er steht. In den Rücken eines stehenden Mannes tritt die KI kaum noch.
+  Zweikampf, Reichweite und Tempo sind unverändert. Ausgenommen sind der Torwart mit dem Ball in der Hand und Standards; der vom Spieler gelenkte Mann wird nie geschickt.
+- **An der Linie und in der Ecke** passt niemand zwischen Mann und Linie. Dort kommen die zwei von beiden Seiten an der Linie entlang, in der Ecke geht einer hin und der zweite
+  hält Abstand. Hilft das nach 4,5 s nicht, grätscht einer; im eigenen Strafraum immer der, der näher am Ball ist. Alle Ziele liegen auf dem Teil des Platzes, den Spieler
+  erreichen: Auf der Stelle läuft dort niemand mehr (gestellt an acht Stellen: 0 bis 4 % der Zeit in Reichweite).
+- **Passempfänger** (`updatePassTarget`): Rutscht der gezeigte Mann knapp aus Winkel oder Reichweite und ist sonst niemand da, bleibt er 14 Ticks markiert und bekommt den Ball
+  auch. Wer weiter weg, am Boden oder nicht mehr auf dem Platz ist, verschwindet sofort; beim Abwurf des Torwarts gilt das nicht. Zwei Fehler behoben: Die Marke setzte einen
+  Tick aus, wenn der Ball angespitzelt wurde und am Fuß blieb, und ein neu gewählter Mann blieb bis zu 0,6 s stehen, egal wie weit er weg war.
+
+Solist nach der Änderung, gleiche Zellen und Seeds:
+
+| Spielweise | normal | schwer | leicht | Kleinfeld |
+|---|---|---|---|---|
+| `run` | 1,9 · 2,8 / 17 / 0,8 | 1,4 · 2,6 / 14 / 0,2 | 9,1 · 5,1 / 16 / 11,8 | 5,3 · 0,8 / 10 / 0,0 |
+| `far` | 1,4 · 2,9 / 17 / 0,7 | 1,0 · 2,6 / 12 / 0,0 | 4,7 · 4,7 / 16 / 7,1 | 4,2 · 0,8 / 7 / 0,0 |
+| `patient` | 2,7 · 0,3 / 2 / 0,0 | 2,9 · 0,3 / 1 / 0,0 | 3,8 · 0,3 / 1 / 0,0 | 3,1 · 0,3 / 3 / 0,0 |
+| `circle` | 0,0 · 3,2 / 15 / 1,2 | 0,1 · 3,0 / 26 / 2,2 | 0,1 · 9,4 / 111 / 20,3 | 0,8 · 1,7 / 58 / 0,2 |
+| `wide` | 0,0 · 4,5 / 59 / 5,2 | 0,0 · 3,6 / 49 / 2,7 | 0,0 · 59,5 / 186 / 65,7 | 0,5 · 2,0 / 115 / 1,2 |
+| `zigzag` | 0,5 · 2,9 / 16 / 0,4 | 0,1 · 2,7 / 17 / 0,3 | 0,6 · 5,7 / 52 / 14,1 | 0,3 · 1,1 / 14 / 0,2 |
+| `stand` | 0,0 · 2,3 / 12 / 0,0 | 0,0 · 2,3 / 11 / 0,0 | 0,0 · 3,3 / 17 / 3,5 | 0,0 · 1,7 / 10 / 0,0 |
+| `shield` | 0,3 · 3,7 / 12 / 0,2 | 0,2 · 3,2 / 12 / 0,0 | 1,0 · 6,2 / 19 / 4,9 | 0,4 · 3,2 / 14 / 0,1 |
+| `line` | 0,0 · 2,6 / 23 / 0,8 | 0,0 · 2,2 / 24 / 0,4 | 0,0 · 4,7 / 20 / 5,9 | 0,1 · 1,9 / 13 / 0,1 |
+| `lineShield` | 0,0 · 3,3 / 17 / 0,2 | 0,0 · 2,8 / 12 / 0,1 | 0,0 · 5,7 / 23 / 6,2 | 0,1 · 2,8 / 11 / 0,0 |
+| `corner` | 0,0 · 3,1 / 8 / 0,0 | 0,2 · 2,4 / 7 / 0,0 | 0,3 · 4,5 / 15 / 0,5 | 0,7 · 2,8 / 12 / 0,0 |
+| `ownCorner` | 0,0 · 3,9 / 15 / 0,2 | 0,0 · 3,4 / 13 / 0,2 | 0,0 · 6,4 / 24 / 10,2 | 0,0 · 3,5 / 16 / 0,3 |
+
+| Pressing der Gegner | `stand` vorher | `stand` nachher | `shield` vorher | `shield` nachher |
+|---|---|---|---|---|
+| normal, tief | 0,0 · 62,7 / 185 / 38,8 | 0,0 · 4,1 / 13 / 0,3 | 0,3 · 31,1 / 183 / 18,0 | 0,3 · 4,7 / 11 / 0,0 |
+| normal, hoch | 0,0 · 10,7 / 190 / 16,6 | 0,0 · 2,3 / 16 / 0,1 | 2,7 · 2,4 / 13 / 0,1 | 0,1 · 3,5 / 13 / 0,3 |
+| normal, Gegenpressing | 0,0 · 11,9 / 158 / 18,1 | 0,1 · 2,2 / 9 / 0,0 | 3,8 · 2,1 / 8 / 0,0 | 0,3 · 3,1 / 14 / 0,4 |
+| schwer, tief | 0,0 · 78,7 / 184 / 50,0 | 0,0 · 3,6 / 11 / 0,0 | 0,7 · 28,0 / 185 / 15,5 | 0,0 · 4,0 / 14 / 0,3 |
+| schwer, hoch | 0,0 · 15,8 / 178 / 23,3 | 0,0 · 2,1 / 13 / 0,2 | 2,8 · 2,4 / 12 / 0,0 | 0,1 · 3,2 / 10 / 0,0 |
+| leicht, tief | 0,2 · 44,5 / 187 / 35,1 | 0,0 · 6,5 / 18 / 11,6 | 0,8 · 34,0 / 187 / 19,7 | 0,5 · 8,1 / 19 / 15,0 |
+
+| Messung | vorher | nachher |
+|---|---|---|
+| Fouls am abschirmenden Solisten je Spiel, normal / schwer / Kleinfeld | 64,8 / 56,6 / 63,3 | 10,3 / 9,8 / 15,2 |
+| 500 KI-Spiele: Tore / Passquote / Fouls | 2,94 / 68,5 % / 0,70 | 2,90 / 68,5 % / 0,65 |
+| Aufs Tor / Paraden / gewonnene Zweikämpfe | 8,68 / 5,74 / 2,63 | 8,61 / 5,70 / 2,57 |
+| Unentschieden / Heimsiege | 26,8 / 46,0 % | 27,0 / 44,6 % |
+| Tore: leicht / schwer / Klassenunterschied / Kleinfeld | 3,36 / 2,80 / 3,95 / 2,34 | 3,44 / 2,90 / 3,94 / 2,33 |
+| Tore je Stil (Reihenfolge wie oben) | 2,95 / 2,66 / 2,45 / 3,01 / 3,12 | 2,89 / 2,76 / 2,53 / 2,90 / 3,14 |
+| Marke verschwindet und kommt binnen 0,5 s zurück (24 Seeds, drei Arten zu zielen) | 34 | 2 |
+
+- **Referenz-Hashes**: alle 15 erneuert. Zwölf Spiele verlaufen ab einem Zeitpunkt anders. `auto-606`, `auto-rain` und `auto-small` zeigen denselben Spielverlauf, dort ändert
+  nur das neue Feld den Hash. 36 Spielstände der alten Engine laden und spielen zweimal gleich zu Ende.
+- **Rechenzeit**: kein Unterschied erkennbar. Fünfmal alte und neue Engine gleichzeitig, Prozessorzeit je Tick: 29,7 bis 37,9 µs gegen 31,0 bis 36,9 µs. Die Grenze von 600 ms je
+  Spiel im `balance-check` wurde verfehlt (1688 ms) auf einem Rechner, der mit anderen Programmen belastet war; auch die alte Engine verfehlte sie hier.
+- **Offen**:
+  - „Keiner länger als 12 s“ ist knapp verfehlt. In einer zweiten Stichprobe (24 Spiele je Zelle, andere Seeds) dauern auf normal und schwer höchstens 0,4 % länger, einzelne aber bis
+    15 s (auf der Stelle), 27 s (Seitenlinie), 10 s (vordere Ecke) und 17 s (eigene Ecke). Auf dem Kleinfeld waren es bis 16 s.
+  - Ein **weiter Kreis** ist nicht gelöst: Wer mehr als 12 m weit herumkommt, setzt die Uhr zurück, und niemand wird geschickt. Im Sprint (`tick / 70`, 24 Spiele) dauern auf normal
+    5,0 % über 12 s, der längste 171 s; im Trab (`tick / 90`) 13,8 %, der längste 152 s. Auf leicht hält `wide` im Mittel 59 s. Auf dem Kleinfeld gelten 5 m statt 12 m, dort
+    rutscht auch der enge Kreis durch (längster 58 s). Teil 2.
+  - Leicht: Der enge Kreis hält im Mittel 9 s, bei tiefem Pressing dauern Stehen und Abschirmen zu 12 bis 15 % über 12 s, und der Solist bleibt mit 9 Toren zu stark (Teil 2).
+  - Wer sich ganz in die Ecke stellt und abschirmt, bekommt nach rund 7 s meist einen Freistoß. In der eigenen Ecke sind es auf normal 19 Fouls und 0,28 Platzverweise je Spiel (vorher 35 und 0,73; je 40 Spiele).
+    Fliegen auf dem Kleinfeld alle Feldspieler einer Seite vom Platz, kann ihr niemand mehr den Ball nehmen; deshalb gilt dort keine Grenze für den längsten Ballbesitz.
+  - Abschirmen bringt mehr Zeit als Stehen (3,7 gegen 2,3 s), aber keine Freistöße am laufenden Band mehr; dadurch erzielt so ein Solist 0,3 statt 2,4 Tore.
+  - Nicht geprüft: wie es sich von Hand anfühlt, echtes Handy, echtes Gamepad.
+
+## T (zweiter Teil). Schwierigkeit nur über Entscheidungen, faires „leicht“, Kreisläufer
+
+- **Eine Streuung für alle**: Pässe der KI streuen auf jeder Stufe gleich (Faktor 0,30; vorher 0,54 / 0,30 / 0,24), ebenso der gezielte Punkt beim Schuss (0,20; vorher 0,34 / 0,20 /
+  0,12). Gleicher Pass, gleicher Seed, gleiche Stelle: Das prüft jetzt `difficulty-decisions.spec.ts`.
+- **„Leicht“ sieht weniger** (`T.ai.sight`): Der Ballführer sieht Mitspieler hinter sich erst nach bis zu 0,5 s, spielt auch durch einen zugestellten Passweg und nimmt den nur zu 80 %
+  ernst, und er überschätzt Bälle nach vorn um ein Fünftel. Sieht er unter Druck niemanden, spielt er auf gut Glück nach vorn. In 35 % der Schüsse wählt er die falsche Ecke.
+- **„Leicht“ verteidigt mit Ordnung**: Der Block (zusammenrücken, Länge, Abstand der Mittelfeldreihe) gilt auf jeder Stufe. Herausrücken, Passwege zustellen, Gegenpressing und
+  Stellen fehlen weiter. Wer presst, läuft einem davonziehenden Mann jetzt nach wie auf den anderen Stufen, zielt aber nur alle 6 Ticks neu; der Torwart findet seinen Platz alle
+  12 Ticks. Dafür schießt „leicht“ etwas früher (Schwelle 0,13 statt 0,16).
+- **Wer nirgends hinkommt** (`ai/settled.ts`): Zusätzlich zur 12-m-Regel zählt, wie lange der Ballführer dem Tor nicht mehr um 3 m näher gekommen ist als je zuvor in diesem
+  Ballbesitz: nach 3,3 s (schwer), 4 s (normal) oder 7 s (leicht) kommen die zwei Mann, egal wie groß der Kreis ist. Ein Pass setzt beide Uhren zurück, ebenso wer mit mindestens
+  3,75 m/s aufs Tor zuläuft; dafür reicht gerader Trab. Im Lauf hingen die zwei nur an den Fersen; jetzt überholt ihn der erste und steht vor dem Ball, und beide gehen dort bei der
+  ersten Gelegenheit hinein. Hat er den Ball nach neun weiteren Sekunden immer noch, grätscht auch im freien Feld einer, ob er steht oder läuft.
+- **Ein weggespitzelter Ball ist weg** (`actions/tackle.ts`): Bisher hatte der Ballführer einen weggespitzelten oder geblockten Ball fast immer noch im selben Tick wieder am Fuß,
+  und der Zweikampf zählte trotzdem als gewonnen (8 Spiele im Trab-Kreis auf normal: 451 weggespitzelte Bälle blieben bei ihm, 6 nicht). Jetzt kommt er 8 Ticks lang nicht an ihn heran, und
+  wenn seine Beine im Weg sind, springt der Ball seitlich weg statt durch ihn hindurch. Gewonnen zählt ein Zweikampf erst, wenn ein anderer den Ball hat. Das gilt für alle, KI wie
+  Spieler, auf jeder Stufe; Reichweite, Zeitpunkt und Qualität des Zweikampfs sind unverändert.
+- **Text** in der Spielvorbereitung (deutsch und englisch) sagt jetzt, was die Stufe ändert: was der Gegner sieht und wie schnell und klug er entscheidet, nicht Attribute, Passgenauigkeit
+  oder Ballphysik. Das Handbuch und die übrigen Menüs nennen nur die Namen der Stufen.
+
+**Ursache der vielen Tore auf „leicht“** (300 Spiele, Stand nach dem ersten Teil): 2,56 der 3,44 Tore schießt die Seite auf „normal“, 0,88 die leichte. Der Block allein half nicht.
+An einem Zwischenstand einzeln auf „normal“ gestellt (je 160 Spiele, Ausgangspunkt 2,65 Gegentore) wirkten am stärksten der Entscheidungstakt (2,12), das Bild beim Passen (2,26), der gesetzte Torwart (2,29)
+und das Nachzielen beim Pressen (2,34). Beim Solisten `run` war es das Nachlaufen: 8,9 gegen 5,3 Tore.
+
+| Gemessene Seite / Gegner auf „normal“, je 300 Spiele | leicht vorher | leicht nachher | schwer vorher | schwer nachher |
+|---|---|---|---|---|
+| Tore je Spiel | 3,44 | 2,97 | 2,90 | 2,85 |
+| Tore je Seite | 0,88 / 2,56 | 0,74 / 2,23 | 1,57 / 1,33 | 1,63 / 1,22 |
+| Punkte | 0,42 / 2,40 | 0,52 / 2,31 | 1,53 / 1,18 | 1,69 / 1,08 |
+| Schüsse | 5,1 / 14,2 | 5,5 / 14,1 | 12,0 / 9,7 | 11,6 / 9,9 |
+| Passquote (%) | 63,8 / 68,5 | 66,8 / 69,0 | 70,0 / 67,9 | 70,9 / 68,5 |
+
+| Normal | vorher | nachher |
+|---|---|---|
+| 500 KI-Spiele: Tore / Passquote / Fouls | 2,90 / 68,5 % / 0,65 | 2,85 / 68,6 % / 0,59 |
+| Aufs Tor / Paraden / gewonnene Zweikämpfe | 8,61 / 5,70 / 2,57 | 8,56 / 5,70 / 1,70 |
+| Unentschieden / Heimsiege | 27,0 / 44,6 % | 28,2 / 46,0 % |
+| Kleinfeld, 600 Spiele: Tore | 2,33 | 2,47 |
+
+Die gewonnenen Zweikämpfe sinken, weil ein Ball, den der Ballführer gleich wiederhat, nicht mehr zählt.
+
+Solist nach der Änderung, je Zelle 12 Spiele, gleiche Seeds wie oben: Tore · Ballbesitz im Mittel / längster (s) / Anteil über 12 s (%). `jog` und `jogTight` sind neu: weite und engere Kreise im Trab, ohne Sprint.
+
+| Spielweise | normal | schwer | leicht | Kleinfeld |
+|---|---|---|---|---|
+| `run` | 2,1 · 2,6 / 14 / 0,5 | 0,8 · 2,7 / 16 / 1,3 | 5,3 · 2,9 / 16 / 1,0 | 4,1 · 0,8 / 6 / 0,0 |
+| `far` | 1,8 · 2,6 / 16 / 0,5 | 1,1 · 2,6 / 13 / 0,5 | 4,5 · 2,7 / 16 / 0,5 | 4,3 · 0,8 / 6 / 0,0 |
+| `patient` | 2,6 · 0,3 / 2 / 0,0 | 2,1 · 0,3 / 2 / 0,0 | 5,3 · 0,3 / 3 / 0,0 | 3,3 · 0,3 / 2 / 0,0 |
+| `circle` | 0,0 · 2,6 / 15 / 0,3 | 0,0 · 2,6 / 11 / 0,0 | 0,3 · 3,6 / 24 / 1,3 | 0,5 · 1,6 / 14 / 0,4 |
+| `wide` | 0,0 · 3,0 / 12 / 0,0 | 0,0 · 2,6 / 13 / 0,2 | 0,0 · 4,3 / 18 / 5,9 | 0,2 · 1,3 / 15 / 0,1 |
+| `jog` | 0,2 · 3,1 / 14 / 1,3 | 0,0 · 3,0 / 11 / 0,0 | 0,3 · 5,6 / 23 / 15,2 | 0,3 · 1,6 / 15 / 0,1 |
+| `jogTight` | 0,0 · 3,0 / 13 / 0,3 | 0,1 · 2,8 / 10 / 0,0 | 0,6 · 5,3 / 19 / 8,0 | 0,9 · 1,8 / 11 / 0,0 |
+| `zigzag` | 0,3 · 2,2 / 11 / 0,0 | 0,2 · 2,0 / 11 / 0,0 | 1,3 · 4,0 / 42 / 5,9 | 0,9 · 1,0 / 10 / 0,0 |
+| `stand` | 0,0 · 2,0 / 10 / 0,0 | 0,0 · 1,9 / 8 / 0,0 | 0,0 · 2,4 / 13 / 0,2 | 0,0 · 1,6 / 9 / 0,0 |
+| `shield` | 0,1 · 3,5 / 11 / 0,0 | 0,2 · 3,0 / 12 / 0,1 | 1,3 · 5,5 / 15 / 2,7 | 0,8 · 2,9 / 11 / 0,0 |
+| `line` | 0,0 · 1,9 / 7 / 0,0 | 0,0 · 1,8 / 8 / 0,0 | 0,0 · 3,1 / 12 / 0,0 | 0,3 · 1,5 / 9 / 0,0 |
+| `lineShield` | 0,0 · 2,8 / 13 / 0,2 | 0,0 · 2,5 / 10 / 0,0 | 0,1 · 4,3 / 12 / 0,0 | 0,3 · 2,5 / 8 / 0,0 |
+| `corner` | 0,0 · 2,7 / 7 / 0,0 | 0,0 · 2,5 / 7 / 0,0 | 0,1 · 3,9 / 12 / 0,0 | 0,0 · 2,4 / 8 / 0,0 |
+| `ownCorner` | 0,0 · 2,9 / 7 / 0,0 | 0,0 · 2,8 / 9 / 0,0 | 0,0 · 4,6 / 13 / 0,5 | 0,0 · 2,9 / 9 / 0,0 |
+
+Die Kreise in der größeren Stichprobe (40 Spiele je Zelle), Mittel / längster (s) / Anteil über 12 s (%); `run` erzielt dort auf leicht 4,8 Tore:
+
+| | normal | schwer | leicht | Kleinfeld |
+|---|---|---|---|---|
+| `circle` | 2,7 / 15 / 0,1 | 2,6 / 11 / 0,0 | 3,6 / 24 / 1,1 | 1,5 / 20 / 0,2 |
+| `wide` | 3,0 / 15 / 0,2 | 2,7 / 14 / 0,1 | 4,1 / 20 / 3,7 | 1,3 / 15 / 0,0 |
+| `jog` | 3,2 / 17 / 1,1 | 2,9 / 14 / 0,1 | 5,9 / 27 / 15,5 | 1,6 / 15 / 0,2 |
+| `jogTight` | 3,0 / 14 / 0,1 | 2,7 / 13 / 0,0 | 5,1 / 19 / 6,4 | 1,8 / 14 / 0,1 |
+
+Zweite Stichprobe mit anderen Seeds (40 Spiele je Zelle, normal / schwer), Anteil über 12 s: `wide` 0,3 / 0,2 %, `jog` 0,9 / 0,3 %, ein sehr weiter Kreis im Sprint (`tick / 100`) 0,7 / 0,8 %,
+im Trab (`tick / 120`) 2,6 / 0,7 %. Zählt man die Zeit weiter, bis wirklich ein anderer den Ball hat, sind es bei `wide` 0,6 / 0,5 %, bei `jog` 1,4 / 0,5 % und bei `tick / 120` 3,8 / 1,1 %.
+
+- **`solo-check`** prüft jetzt auch die Kreise, im Sprint und im Trab (höchstens 2 % über 12 s bei 12 Spielen, Ziel ist 1 %), und „leicht“ (im Mittel 8 s, höchstens 6 Tore), beides
+  ohne weitere Angaben. Alle Zellen bestehen.
+- **Referenz-Hashes**: alle 15 erneuert, und alle 15 Spiele verlaufen anders als vorher: `auto-easy` und `auto-hard` fast von Anfang an, wegen der Streuung und der Entscheidungen, die
+  übrigen ab dem ersten weggespitzelten oder geblockten Ball oder der ersten Stelle, an der die neue Regel greift (Tick 1917 bis 18026). 29 Spielstände von vorher, alle mitten in
+  einem Kreis gespeichert (13 von `develop`, 16 vom Zwischenstand dieses Teils), laden und spielen zweimal gleich zu Ende.
+- **Rechenzeit** (am Zwischenstand vor der Änderung am Zweikampf gemessen): in fünf Vergleichen, alte und neue Engine gleichzeitig, brauchte die neue 2 bis 7 % mehr
+  Prozessorzeit je Tick (25,7 gegen 26,4 bis 40,6 gegen 41,6 µs). Der Rechner war belastet; die Grenze von 600 ms je Spiel im `balance-check` wurde damals verfehlt (1633 ms), im
+  letzten Lauf mit 438 ms eingehalten.
+- **Offen**:
+  - Der weite Kreis im Trab verfehlt auf normal das Ziel von 1 % knapp (`jog` 0,9 bis 1,1 %), ein noch weiterer deutlicher (2,6 %). Einzelne Kreise dauern auf normal und schwer bis 31 s.
+  - Auf leicht hält ein Kreis im Trab in 15 % der Fälle länger als 12 s, im Mittel aber unter 6 s.
+  - Wer erst zurückgeht und dann angreift, bekommt auf normal und schwer Besuch von zwei Mann, bis er dem Tor näher ist als je zuvor in diesem Ballbesitz (gestellt: 0,7 bis 2,9 s lang, auch im
+    Sprint nach vorn). Von einem halben Kreis ist das nicht zu unterscheiden. Dasselbe gilt für langsames Dribbeln unter 3,75 m/s.
+  - Auf leicht hält `zigzag` noch in 6 bis 7 % der Fälle länger als 12 s; er kommt dabei dem Tor näher.
+  - „Schwer“ und „normal“ wählen beide immer die offenere Ecke. Der Unterschied liegt im Takt, in der Schussschwelle, den Finten und der Bereitschaft zum Zweikampf.
+  - Die Spielernoten und Statistiken in der Karriere sehen jetzt weniger gewonnene Zweikämpfe je Spiel (1,7 statt 2,6 für beide Seiten zusammen); Ziele oder Belohnungen wurden daran nicht angepasst.
+  - Nicht geprüft: wie sich „leicht“ von Hand für Anfänger anfühlt, und der längere Hinweistext in der Spielvorbereitung wurde nicht im Browser angesehen.

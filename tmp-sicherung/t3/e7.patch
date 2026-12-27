@@ -1,0 +1,13 @@
+@@ src/app/core/football/tactical-intent.ts
+<<<<
+ : FIELD_WIDTH / 2 - 7 * sy) - y) * style.wing;
+====
+ : FIELD_WIDTH / 2 - 7 * sy) - y) * style.wing * T.style.wingHold;
+>>>>
+@@ src/app/core/football/tuning.ts
+<<<<
+    farPost: 7,
+====
+    farPost: 7,
+    wingHold: 1,
+>>>>

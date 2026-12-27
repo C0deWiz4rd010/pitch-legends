@@ -1,0 +1,1 @@
+{"n":100,"perMatch":1.59,"kinds":{"open":157,"freeKick":1,"throwIn":1},"receiverInFrontOfLine":97,"receiverLevelOrBehind":62,"defenderBesideThePass":3,"meanTicks":5.723270440251572}

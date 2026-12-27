@@ -1,0 +1,37 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (20 tests | 1 failed) 1922ms
+     × sprints over distances that are long for the pitch 18ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > Five a side > sprints over distances that are long for the pitch
+AssertionError: expected [ false, false, false ] to deeply equal [ false, true, false ]
+
+- Expected
++ Received
+
+  [
+    false,
+-   true,
++   false,
+    false,
+  ]
+
+ ❯ src/app/balance-v5.spec.ts:220:69
+    218|       return sprinted;
+    219|     };
+    220|     expect([sprints(false, 8), sprints(true, 8), sprints(true, 5)]).to…
+       |                                                                     ^
+    221|     expect(sprints(false, 15)).toBe(true);
+    222|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  01:25:52
+   Duration  3.51s (transform 918ms, setup 0ms, import 1.40s, tests 1.92s, environment 0ms)
+

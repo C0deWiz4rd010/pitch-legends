@@ -1,0 +1,33 @@
+Using Vitest configuration file: C:\Meine Projekte\pitch-legends\vitest-base.config.ts
+> Building...
+√ Building...
+Application bundle generation complete. [23.612 seconds] - 2026-12-25T12:43:25.093Z
+
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ |pitch-legends| src/app/settled-carrier.spec.ts (16 tests | 1 failed) 7679ms
+     × does not have the second man standing before the ball, where the first one wants to go 714ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  |pitch-legends| src/app/settled-carrier.spec.ts > A man who stands there with the ball > does not have the second man standing before the ball, where the first one wants to go
+AssertionError: expected 1200 to be less than 900
+ ❯ src/app/settled-carrier.spec.ts:119:82
+    117|     for (let seed = 1; seed <= 24; seed++) {
+    118|       const s = start({ seed, facingX: 0, facingY: -1 });
+    119|       expect(s.step(20 * 60, {}, () => s.match.ball.ownerId !== s.me.p…
+       |                                                                                  ^
+    120|     }
+    121|   }, 60_000);
+ ❯ new ZoneAwarePromise node_modules/zone.js/fesm2015/zone.js:2226:23
+ ❯ new ZoneAwarePromise node_modules/zone.js/fesm2015/zone.js:2226:23
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 15 passed (16)
+   Start at  13:43:25
+   Duration  11.09s (transform 495ms, setup 381ms, import 624ms, tests 7.68s, environment 2.15s)
+

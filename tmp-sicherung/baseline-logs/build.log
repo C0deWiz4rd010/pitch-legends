@@ -1,0 +1,32 @@
+Build 1.11.0 · ac2033df
+> Building...
+√ Building...
+Initial chunk files   | Names                |  Raw size | Estimated transfer size
+main-YI6P4MHK.js      | main                 | 289.52 kB |                70.89 kB
+polyfills-RV3JTMEC.js | polyfills            |  35.78 kB |                11.63 kB
+styles-OBCHLMWG.css   | styles               |   8.74 kB |                 2.43 kB
+
+                      | Initial total        | 334.05 kB |                84.95 kB
+
+Lazy chunk files      | Names                |  Raw size | Estimated transfer size
+chunk-DpBzniVJ.js     | -                    | 999.92 kB |               317.02 kB
+chunk-DGW3_Z-U2.js    | -                    | 841.93 kB |               189.61 kB
+worker-ZNRRVNA6.js    | match-worker         | 254.65 kB |                72.30 kB
+chunk-l_B-CXQk2.js    | -                    | 225.43 kB |                65.08 kB
+chunk-CCTAgP-F2.js    | match-page           | 223.81 kB |                51.14 kB
+chunk-CcfRnLOd.js     | three-pitch-renderer | 171.41 kB |                51.12 kB
+chunk-CjE2dgLQ.js     | transfer-page        |  84.23 kB |                17.58 kB
+chunk-g_9tnW-A.js     | -                    |  77.44 kB |                22.71 kB
+chunk-aTtsOpG8.js     | -                    |  74.21 kB |                18.92 kB
+chunk-BiA8yQVN.js     | training-page        |  64.78 kB |                14.83 kB
+chunk-Duh7KlfE.js     | tactics-page         |  58.45 kB |                13.75 kB
+chunk-ifxgfKzP2.js    | legends-page         |  57.41 kB |                14.57 kB
+chunk-CVegf8Ah2.js    | player-lab-page      |  56.00 kB |                16.03 kB
+chunk-CMG4hnea.js     | -                    |  55.47 kB |                16.72 kB
+chunk-D2phQN3z.js     | league-page          |  46.48 kB |                10.54 kB
+...and 55 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [40.263 seconds] - 2026-12-24T18:24:07.592Z
+
+Output location: C:\Meine Projekte\pitch-legends\dist\pitch-legends
+

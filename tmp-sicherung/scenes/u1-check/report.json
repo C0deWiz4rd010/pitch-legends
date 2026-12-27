@@ -1,0 +1,107 @@
+{
+  "corner": {
+    "frames": [
+      {
+        "tick": 10,
+        "action": "formation",
+        "owner": false,
+        "phase": "corner"
+      },
+      {
+        "tick": 90,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 130,
+        "action": "press",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 160,
+        "action": "sprint",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 8,
+      "frameMs": 9.3,
+      "p95Ms": 12.4,
+      "drawCalls": 45,
+      "triangles": 26618
+    }
+  },
+  "save": {
+    "frames": [
+      {
+        "tick": 24,
+        "action": "keeper-ready",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 58,
+        "action": "keeper-ready",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 72,
+        "action": "keeper-parry",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 84,
+        "action": "keeper-parry",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 2,
+      "frameMs": 9,
+      "p95Ms": 11.9,
+      "drawCalls": 33,
+      "triangles": 13390
+    }
+  },
+  "one-two": {
+    "frames": [
+      {
+        "tick": 8,
+        "action": "sprint",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 16,
+        "action": "pass",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 34,
+        "action": "pass",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 60,
+        "action": "jog",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 3,
+      "frameMs": 8.2,
+      "p95Ms": 10.7,
+      "drawCalls": 25,
+      "triangles": 14554
+    }
+  }
+}

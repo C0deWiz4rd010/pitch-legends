@@ -1,0 +1,3 @@
+OLD penalty    blind     mean 2.73 bronze/silver/gold   66 %  13 %   0 %
+OLD penalty    sensible  mean 3.31 bronze/silver/gold   77 %  44 %  13 %
+OLD penalty    good      mean 3.41 bronze/silver/gold   85 %  44 %  14 %

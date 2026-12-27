@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (20 tests | 1 failed) 1168ms
+     × comes out further for the small goal, whoever has the ball near it 4ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > Five a side > comes out further for the small goal, whoever has the ball near it
+AssertionError: expected 2.5 to be close to 3, received difference is 0.5, but expected 5e-10
+ ❯ src/app/balance-v5.spec.ts:204:33
+    202|   it('comes out further for the small goal, whoever has the ball near …
+    203|     applyPitch(SMALL_PITCH);
+    204|     expect(oneOnOneDepth(5, 0)).toBeCloseTo(5 * T.cage.meet, 9);
+       |                                 ^
+    205|     expect(oneOnOneDepth(1.5, 0)).toBeCloseTo(T.cage.meetLeast, 9);
+    206|     // Far out for a cage: against a man who stands there he waits her…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  01:25:53
+   Duration  2.81s (transform 919ms, setup 0ms, import 1.39s, tests 1.17s, environment 0ms)
+

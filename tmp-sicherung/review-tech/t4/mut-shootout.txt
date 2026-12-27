@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (13 tests | 1 failed) 1323ms
+     × stays in the middle about a third of the time in a shoot-out and dives evenly otherwise 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > The keeper at a penalty > stays in the middle about a third of the time in a shoot-out and dives evenly otherwise
+AssertionError: expected 0.2035 to be greater than 0.30000000000000004
+ ❯ src/app/balance-v5.spec.ts:70:29
+     68|     const rng = new Rng(9), count = { '-1': 0, 0: 0, 1: 0 };
+     69|     for (let i = 0; i < 6000; i++) count[aiKeeperDive(rng)]++;
+     70|     expect(count[0] / 6000).toBeGreaterThan(T.keeper.penaltyStay - 0.0…
+       |                             ^
+     71|     expect(count[0] / 6000).toBeLessThan(T.keeper.penaltyStay + 0.03);
+     72|     expect(Math.abs(count[1] - count['-1']) / 6000).toBeLessThan(0.04);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  00:55:37
+   Duration  3.13s (transform 1.01s, setup 0ms, import 1.56s, tests 1.32s, environment 0ms)
+

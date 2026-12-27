@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\gameplay-ball.spec.ts:8:5 › redirects a buffered pass after resuming on the live 3D pitch @cross (9.1s)
+
+  1 passed (10.2s)

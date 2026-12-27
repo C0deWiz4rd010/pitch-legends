@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\match-control-help.spec.ts:3:5 › live handbook pauses play, releases held movement and closes without toggling pause @cross (3.7s)
+
+  1 passed (4.8s)

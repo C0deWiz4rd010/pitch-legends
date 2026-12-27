@@ -1,0 +1,2 @@
+alternate normal matches 32 attacks/match 8.7 right 30 % left 32 % | told 1 (right 1) after attacks [5] minutes [39] | mean lean 0.001
+alternate hard matches 32 attacks/match 8.0 right 27 % left 35 % | told 7 (right 3) after attacks [6,15,5,7,7,6,6] minutes [22,32,28,34,30,35,46] | mean lean 0.011

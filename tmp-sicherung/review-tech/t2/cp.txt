@@ -1,0 +1,2 @@
+differs normal 2 1 0 1 0
+{"checkpointsWhileSent":3,"bad":1}

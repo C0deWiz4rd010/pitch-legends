@@ -1,0 +1,7 @@
+{
+  bad: 0,
+  ticks: 578287,
+  sentTicks: 1970,
+  ownSent: 451,
+  playerIsOneOfThem: 37
+}

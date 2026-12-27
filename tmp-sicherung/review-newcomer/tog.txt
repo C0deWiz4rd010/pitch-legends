@@ -1,0 +1,5 @@
+TOGETHER touch ticks 20 first 140,0.71,0.71,true,90.9,29.4,touch last 159,0.71,0.71,true,92,30.5,touch ball 29/5/95/31 Daneben, gleich noch mal
+TOGETHER touch ticks 21 first 575,0.71,0.71,true,90.8,29.4,touch last 595,0.71,0.71,true,91.9,30.5,touch ball 29/6/94/32 Daneben, gleich noch mal
+TOGETHER touch ticks 20 first 1020,0.71,0.71,true,90.8,29.4,touch last 1039,0.71,0.71,true,91.9,30.5,touch ball 29/6/94/32 Daneben, gleich noch mal
+TOGETHER touch ticks 20 first 1458,0.71,0.71,true,90.8,29.4,touch last 1477,0.71,0.71,true,91.8,30.4,touch ball 29/5/95/31 Daneben, gleich noch mal
+TOGETHER touch {"Daneben, gleich noch mal":11,"nothing":1}

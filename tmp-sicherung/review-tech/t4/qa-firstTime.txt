@@ -1,0 +1,41 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-qa.spec.ts (7 tests | 2 failed) 2808ms
+     × plays five-a-side with cage-sized distances: fewer pot shots, no players parked on the goal lines 2542ms
+     × reveals a shoot-out kick by kick in the order the penalties were taken 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-qa.spec.ts > Phase H: balance and QA fixes > plays five-a-side with cage-sized distances: fewer pot shots, no players parked on the goal lines
+AssertionError: expected 0.6476377952755905 to be greater than 0.65
+ ❯ src/app/balance-qa.spec.ts:115:32
+    113|     // Since a small goal counts as a small one and shots wait for a b…
+    114|     expect(shots / 3).toBeLessThan(45);
+    115|     expect(completed / passes).toBeGreaterThan(0.65);
+       |                                ^
+    116|     // Keepers throw the ball out to a defender near them, who collect…
+    117|     // over twelve matches (2.3-2.6 %), and these three alone swing by…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/app/balance-qa.spec.ts > Phase H: balance and QA fixes > reveals a shoot-out kick by kick in the order the penalties were taken
+TypeError: Cannot read properties of null (reading 'ngModule')
+ ❯ isModuleWithProviders ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:7762:16
+ ❯ expandModuleWithProviders ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18419:7
+ ❯ DynamicTestModule.get ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18134:84
+ ❯ getNgModuleDef ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_pending_tasks-chunk.mjs:445:14
+ ❯ getNgModuleDefOrThrow ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_pending_tasks-chunk.mjs:448:23
+ ❯ verifySemanticsOfNgModuleDef ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18207:19
+ ❯ DynamicTestModule.get ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18171:22
+ ❯ TestBedCompiler.applyProviderOverridesInScope ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:866:29
+ ❯ TestBedCompiler.compileTestModule ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:1106:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 5 passed (7)
+   Start at  00:59:24
+   Duration  4.97s (transform 1.25s, setup 0ms, import 1.92s, tests 2.81s, environment 0ms)
+

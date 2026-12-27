@@ -1,0 +1,8 @@
+normal      touchline      RAW n  339 mean  22.8 p95 108.2 max 182.3 >12s 28.0% sum 323 | REAL n  334 mean  23.2 p95 108.2 max 182.3 >12s 28.4% sum 323 | tackled 8.7 fouled 4.2 goals 0.0:0.5
+normal      touchlineStand RAW n  655 mean  10.6 p95  54.3 max 184.4 >12s 17.4% sum 289 | REAL n  623 mean  11.2 p95  54.7 max 184.4 >12s 18.6% sum 291 | tackled 35.1 fouled 4.0 goals 0.0:0.9
+normal      corner         RAW n  426 mean  17.6 p95 144.2 max 188.6 >12s 18.3% sum 313 | REAL n  423 mean  17.8 p95 144.2 max 188.6 >12s 18.4% sum 313 | tackled 15.0 fouled 2.9 goals 0.0:0.6
+normal      ownCorner      RAW n  122 mean  70.0 p95 188.1 max 190.9 >12s 54.9% sum 356 | REAL n  122 mean  70.0 p95 188.1 max 190.9 >12s 54.9% sum 356 | tackled 2.2 fouled 2.5 goals 0.0:0.2
+hard        touchline      RAW n  413 mean  18.6 p95 104.1 max 181.7 >12s 23.2% sum 320 | REAL n  403 mean  19.1 p95 104.1 max 181.7 >12s 23.8% sum 321 | tackled 12.7 fouled 4.3 goals 0.0:0.3
+hard        touchlineStand RAW n  754 mean   9.3 p95  50.5 max 179.2 >12s 17.9% sum 291 | REAL n  719 mean   9.8 p95  51.5 max 179.2 >12s 18.8% sum 293 | tackled 32.4 fouled 4.1 goals 0.0:0.8
+hard        corner         RAW n  493 mean  14.6 p95 129.8 max 186.7 >12s 14.0% sum 300 | REAL n  480 mean  15.0 p95 137.7 max 186.7 >12s 14.4% sum 300 | tackled 17.8 fouled 2.9 goals 0.0:0.8
+hard        ownCorner      RAW n  163 mean  51.8 p95 184.4 max 190.9 >12s 40.5% sum 352 | REAL n  155 mean  54.6 p95 185.0 max 190.9 >12s 42.6% sum 353 | tackled 3.5 fouled 3.0 goals 0.0:0.3

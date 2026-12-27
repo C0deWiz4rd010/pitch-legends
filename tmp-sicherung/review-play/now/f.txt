@@ -1,0 +1,4 @@
+normal      jogForward     RAW n 1619 mean   3.8 p95  13.1 max  22.0 >12s  6.4% sum 153 | REAL n 1545 mean   4.2 p95  13.7 max  22.6 >12s  7.3% sum 163 | tackled 30.9 fouled 11.2 goals 1.6:1.3
+normal      sprintForward  RAW n 2085 mean   2.3 p95   6.7 max  14.2 >12s  0.8% sum 119 | REAL n 1951 mean   2.6 p95   7.0 max  15.1 >12s  1.1% sum 128 | tackled 40.6 fouled 2.9 goals 2.3:1.8
+hard        jogForward     RAW n 1957 mean   3.0 p95   8.8 max  18.5 >12s  1.5% sum 148 | REAL n 1905 mean   3.3 p95   9.1 max  18.5 >12s  1.8% sum 155 | tackled 53.6 fouled 13.2 goals 1.4:2.0
+hard        sprintForward  RAW n 2254 mean   2.0 p95   5.9 max  15.4 >12s  0.3% sum 114 | REAL n 2156 mean   2.3 p95   6.2 max  15.4 >12s  0.3% sum 122 | tackled 49.6 fouled 2.8 goals 1.7:2.4

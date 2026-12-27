@@ -1,0 +1,98 @@
+touch-de shoot Schritt 1/3 Â«Halte Schuss, bis der Ring etwa halb voll ist, und lass los.Â»
+touch-de shoot Schritt 2/3 Â«Lenke beim Schießen mit dem Stick in die markierte Ecke.Â»
+touch-de shoot Schritt 2/3 flash Geschafft!
+touch-de shoot Schritt 2/3 flash Gut so!
+touch-de shoot Schritt 2/3 flash Drin, aber in der anderen Ecke
+touch-de shoot Schritt 3/3 Â«Lauf näher heran und schieß am Torwart vorbei.Â»
+touch-de shoot Schritt 3/3 flash Geschafft!
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot Schritt 3/3 flash Daneben, gleich noch mal
+touch-de shoot NOT DONE real 150 s, game 150 s, tries in last step 25
+touch-de dribble Schritt 1/3 Â«Halte Eng führen und führe den Ball eng durch die drei Kreise.Â»
+touch-de dribble Schritt 1/3 flash Gut so!
+touch-de dribble Schritt 1/3 flash Gut so!
+touch-de dribble Schritt 1/3 flash Geschafft!
+touch-de dribble Schritt 2/3 Â«Warte, bis der Gegner kurz vor dir steht, und tippe auf Trick.Â»
+touch-de dribble Schritt 2/3 flash Gut so!
+touch-de dribble Schritt 2/3 flash Zu früh, lass ihn näher kommen
+touch-de dribble Schritt 2/3 flash Geschafft!
+touch-de dribble Schritt 3/3 Â«Geh am Gegner vorbei und bring den Ball in den Kreis.Â»
+touch-de dribble Schritt 3/3 flash Geschafft!
+touch-de dribble DONE real 20 s, game 20 s, tries in last step 0
+touch-de dribble focus on result: body. "Lektion geschafftDribbling und Trick1 von 6 Lektionen gespie"
+touch-de defend Schritt 1/3 Â«Tippe auf Wechsel und übernimm einen Mann, der näher am Ball ist.Â»
+touch-de defend Schritt 1/3 flash Gut so!
+touch-de defend Schritt 1/3 flash Geschafft!
+touch-de defend Schritt 2/3 Â«Halte Stellen und bleib zwischen Gegner und Tor.Â»
+touch-de defend Schritt 2/3 flash Geschafft!
+touch-de defend Schritt 3/3 Â«Geh nah heran und tippe auf Tackling, um den Ball zu erobern.Â»
+touch-de defend Schritt 3/3 flash Er ist vorbei, gleich noch mal
+touch-de defend Schritt 3/3 flash Gut so!
+touch-de defend Schritt 3/3 flash Er ist vorbei, gleich noch mal
+touch-de defend Schritt 3/3 flash Er ist vorbei, gleich noch mal
+touch-de defend Schritt 3/3 flash Geschafft!
+touch-de defend DONE real 21 s, game 21 s, tries in last step 6
+touch-de defend focus on result: body. "Lektion geschafftVerteidigen2 von 6 Lektionen gespieltWeiter"
+touch-de setpiece Schritt 1/2 Â«Ecke: Wische auf Pass nach links und halte kurz und bring den Ball vor das Tor.Â»
+touch-de setpiece Schritt 1/2 flash Gut so!
+touch-de setpiece Schritt 1/2 flash Geschafft!
+touch-de setpiece Schritt 2/2 Â«Lauf unter den hohen Ball und tippe auf Schuss, kurz bevor er da ist.Â»
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece Schritt 2/2 flash Der nächste Ball kommt schon
+touch-de setpiece NOT DONE real 150 s, game 150 s, tries in last step 35

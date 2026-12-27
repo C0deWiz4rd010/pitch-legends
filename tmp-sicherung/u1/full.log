@@ -1,0 +1,33 @@
+ok         11 s  build
+ok         17 s  e2e-player-builder
+ok         28 s  e2e-platform
+ok         31 s  e2e-match-interface
+ok         22 s  e2e-game-modes
+ok         15 s  e2e-player-kit-seams
+ok         13 s  e2e-presentation
+ok          9 s  e2e-career-v2
+ok          6 s  e2e-career-navigation
+ok          9 s  e2e-centre-back-development
+ok          5 s  e2e-club-development
+ok         10 s  e2e-gameplay-ball
+ok         16 s  e2e-gameplay-movement
+ok          6 s  e2e-living-world
+ok         13 s  e2e-legends-progression
+ok         32 s  e2e-free-training
+ok          5 s  e2e-match-audio
+ok          7 s  e2e-main-menu
+ok          5 s  e2e-match-control-help
+ok          8 s  e2e-mobile-match-layout
+ok         11 s  e2e-match-signatures
+ok         10 s  e2e-player-studio
+ok          9 s  e2e-sprite-renderer
+ok          7 s  e2e-squad-development
+ok          9 s  e2e-tactics-workspace
+ok          8 s  e2e-three-playground
+ok         10 s  e2e-transfer-market
+ok         17 s  e2e-training-camp
+ok         73 s  e2e-tutorial
+Drawn on the processor (tools/browser-args.mjs): the frame pacing is printed, not judged.
+
+29 tasks, 0 failed, 0 unstable. Logs: tmp\fulltest
+exit 0

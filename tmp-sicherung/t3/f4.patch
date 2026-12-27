@@ -1,0 +1,24 @@
+@@ src/app/core/football/ai/style.ts
+<<<<
+  const block = clamp((deep + low + shut - 1) / 2, 0, 1);
+  // A low block without the counter-attack still gets out with a long ball now and then.
+  const counter = t.counterAttack ? clamp((t.passing === 'direct' ? 0.5 : 0) + (t.buildUp === 'long-ball' ? 0.5 : 0) + deep * 0.5, 0, 1) : block * 0.5;
+====
+  const counter = t.counterAttack ? clamp((t.passing === 'direct' ? 0.5 : 0) + (t.buildUp === 'long-ball' ? 0.5 : 0) + deep * 0.5, 0, 1) : 0;
+>>>>
+<<<<
+    block,
+====
+    block: clamp((deep + low + shut - 1) / 2, 0, 1),
+>>>>
+@@ tools/balance-check.ts
+<<<<
+    // Around the aim of 0.9 to 1.9 points: 240 matches are only good for about 0.08.
+====
+    // Around the aims of 0.9 to 1.9 points and 2.2 to 3.4 goals: with 240 matches both are only good to about 0.1.
+>>>>
+<<<<
+inRange(of(style).averageGoals, 2.2, 3.4) ? '' : `averageGoals with ${style} must be 2.2-3.4`),
+====
+inRange(of(style).averageGoals, 2.1, 3.5) ? '' : `averageGoals with ${style} must be 2.1-3.5`),
+>>>>

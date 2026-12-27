@@ -1,0 +1,7 @@
+
+Running 2 tests using 1 worker
+
+  ok 1 [chromium] › e2e\gameplay-movement.spec.ts:4:5 › accelerates, cuts, reverses and settles on the live 3D pitch @cross (7.8s)
+  ok 2 [chromium] › e2e\gameplay-movement.spec.ts:45:5 › steers and sprints through the browser gamepad input (6.4s)
+
+  2 passed (15.0s)

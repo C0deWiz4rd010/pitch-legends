@@ -1,0 +1,6 @@
+#6 14.3s first 0.0 {"won":1} MID depth <60 near close press | me 47.8,37.5 face -0.89,-0.45 v 0.00 ball -0.41,-0.02 | MID press 0.98 (0.9,0.5) v2.0 intent -0.1,1.2 ; ATT press 1.04 (0.1,1.0) v1.1 intent 0.1,0.8 ; MID jog 11.50 (10.7,-4.2) v0.3 intent 10.7,-4.2
+#10 48.6s first 0.0 {"won":1,"missed":1} MID depth <45 near close press | me 76.1,43.0 face 0.29,0.96 v 0.00 ball -0.05,0.40 | MID press 0.98 (-0.3,-0.9) v2.1 intent -1.2,-0.1 ; MID press 1.07 (-1.0,-0.3) v1.2 intent -0.8,-0.2 ; ATT jog 12.47 (-10.8,-6.2) v0.4 intent -10.8,-6.2
+{
+ "MID depth <60 near close press ": 1,
+ "MID depth <45 near close press ": 1
+}

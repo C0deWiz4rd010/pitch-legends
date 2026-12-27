@@ -1,0 +1,107 @@
+@@ src/app/core/football/ai/carrier.ts
+<<<<
+          const intoRun = (team.tactics.counterAttack ? .25 * (1 - plan.counter) : 0) + breaking * T.style.breakThrough + styleOf(m.teamOf(m.opposite(actor.side))).highLine * T.style.behindThrough;
+====
+          const intoRun = (team.tactics.counterAttack ? .25 * (1 - plan.counter) : 0) + breaking * T.style.breakThrough;
+>>>>
+<<<<
+  // Against a high line everybody goes for the room behind it.
+  const counter = Math.max(styleOf(m.teamOf(side)).counter, styleOf(m.teamOf(other)).highLine * T.style.breakBehind);
+====
+  const { counter } = styleOf(m.teamOf(side));
+>>>>
+<<<<
+  const team = m.teamOf(actor.side), plan = styleOf(team), { highLine } = styleOf(m.teamOf(m.opposite(actor.side)));
+  const breaking = plan.counter || highLine ? shapeContext(m, actor.side).breaking ?? 0 : 0;
+  const far = 36 + strengthsOf(actor.player, team).playmaker * T.star.sees;
+  const scale = FIELD_LENGTH / 105, lastLine = highLine ? lastDefender(m, actor.side, direction) : 0;
+====
+  const team = m.teamOf(actor.side), plan = styleOf(team), far = 36 + strengthsOf(actor.player, team).playmaker * T.star.sees;
+  const breaking = plan.counter ? shapeContext(m, actor.side).breaking ?? 0 : 0;
+  // In front of goal a side that keeps the ball looks for the chance like everybody else.
+  const calm = clamp((FIELD_LENGTH * T.style.calmTo - ownDepth) / (FIELD_LENGTH * 0.15), 0, 1);
+>>>>
+<<<<
+    if (plan.length < 0) value += plan.length * Math.max(0, gap - T.style.freeLength) * T.style.perMetre;
+====
+    if (plan.length < 0) value += plan.length * calm * Math.max(0, gap - T.style.freeLength) * T.style.perMetre;
+>>>>
+<<<<
+    if (plan.patience && forward < 2 && receiverSpace > T.style.recycleRoom) value += plan.patience * T.style.recycle;
+====
+    if (plan.patience && forward < 2 && receiverSpace > T.style.recycleRoom) value += plan.patience * calm * T.style.recycle;
+>>>>
+<<<<
+    if (highLine && forward > 6 * scale && (lastLine - mate.x) * direction < 4 * scale) value += highLine * T.style.behindLine;
+====
+>>>>
+<<<<
+/** Where the last outfield opponent stands. */
+function lastDefender(m: ArcadeMatch, side: Side, direction: 1 | -1): number {
+  let last = direction > 0 ? 0 : FIELD_LENGTH;
+  for (const other of m.actors) if (other.active && other.side !== side && other.player.positionGroup !== 'GK' && (other.x - last) * direction > 0) last = other.x;
+  return last;
+}
+
+====
+>>>>
+@@ src/app/core/football/ai/style.ts
+<<<<
+  /** The back line stands high: there is room behind it, and the others look for it. */
+  highLine: number;
+====
+>>>>
+<<<<
+    highLine: t.defensiveLine === 'high' ? 1 : 0,
+    push: t.counterAttack ? 8 * (1 - counter) : 0,
+====
+    push: t.counterAttack ? 8 * (1 - counter) * (t.pressing === 'gegenpress' ? T.style.pressPush : 1) : 0,
+>>>>
+<<<<
+wing: 0, highLine: 0, push: 8 }
+====
+wing: 0, push: 8 }
+>>>>
+<<<<
+import { PITCH } from '../match-types';
+====
+import { PITCH } from '../match-types';
+import { MATCH_TUNING as T } from '../tuning';
+>>>>
+@@ src/app/core/football/tuning.ts
+<<<<
+    /** Room behind a high line: the ball for a man on that line, and how much more often it is played into his run. */
+    behindLine: 0.004,
+    behindThrough: 0.25,
+    breakBehind: 0.7,
+====
+>>>>
+<<<<
+    recycleRoom: 5,
+====
+    recycleRoom: 5,
+    /** Short and patient only up to this depth (share of the length), a little less all the way there. */
+    calmTo: 0.72,
+>>>>
+<<<<
+    pressBack: 2,
+====
+    pressBack: 2,
+    /** The forwards of a hunting side stay near the others: this share of the way ahead that the forwards of others keep. */
+    pressPush: 0.4,
+>>>>
+<<<<
+    holdFrom: 60,
+    holdTo: 35,
+====
+    holdFrom: 78,
+    holdTo: 50,
+>>>>
+@@ src/app/core/football/tactical-intent.ts
+<<<<
+      if ((carrier.y - FIELD_WIDTH / 2) * flank > -14 * sy) y += (FIELD_WIDTH / 2 + flank * (FIELD_WIDTH / 2 - 7 * sy) - y) * style.wing;
+====
+      // From there he comes in at the far post.
+      const away = (carrier.y - FIELD_WIDTH / 2) * flank < -14 * sy;
+      y += (FIELD_WIDTH / 2 + flank * (away && ballDepth > 65 * sx ? T.style.farPost * sy : FIELD_WIDTH / 2 - 7 * sy) - y) * style.wing;
+>>>>

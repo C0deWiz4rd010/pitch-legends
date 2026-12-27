@@ -1,0 +1,12 @@
+﻿app 0
+spec 0
+
+> pitch-legends@1.11.0 i18n:check
+> node tools/check-i18n.mjs
+
+i18n check passed: 25 hard-coded text nodes.
+
+> pitch-legends@1.11.0 styles:check
+> node tools/check-styles.mjs
+
+All text styles are at least 13 px (match HUD and chart labels 10 px).

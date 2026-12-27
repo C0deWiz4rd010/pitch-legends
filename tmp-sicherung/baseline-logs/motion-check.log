@@ -1,0 +1,75 @@
+
+> pitch-legends@1.11.0 motion:check
+> esbuild tools/motion-check.ts --bundle --platform=node --format=esm --outfile=tmp/motion-check.mjs && node tmp/motion-check.mjs
+
+
+  tmp\motion-check.mjs  3.9mb
+
+Done in 182ms
+2 matches from seed 7000, 6000 ticks each, 264000 poses, modelled figures, 6 s
+
+FOOT SLIDE: way of a planted boot over the turf, cm per step
+movement                  steps   median      p95
+straight                   6682      0.4      2.7
+accelerating               1819      2.2      6.0
+braking                    1117      2.3      5.8
+turning                    1788      2.9     11.3
+sideways                    490      4.9     11.0
+backwards                    14      7.7     21.9
+standing                    677      1.3      6.5
+turning on the spot          74      5.0     13.2
+goalkeeper                 1103      2.0      6.0
+
+POPS: largest turn of a joint within one tick, degrees (4024 joint turns over 25 degrees, 15.2 per 1000 poses)
+action (first 8 ticks after a change)       n   median     p95     max         joint  hips cm
+press > through-pass                        7       42      62      62     rightShin       11
+heavy-touch > through-pass                  2       62      62      62      leftShin       11
+receive > pass                             21       42      62      62     rightFoot       11
+(during receive)                           91       36      62      62     rightFoot       11
+heavy-touch > press                         5       22      61      61    rightThigh        3
+carry > through-pass                        3       50      57      57     rightShin       11
+(during carry)                             34       34      57      62     leftThigh       11
+press > finesse-shot                        2       56      56      56     rightShin       11
+carry > pass                               27       41      56      68     rightShin       11
+receive > through-pass                      7       43      55      55     rightShin       11
+receive > low-shot                          1       53      53      53     rightShin        6
+through-pass > press                       13       21      53      53    rightThigh        6
+press > pass                               10       41      52      52      leftShin       11
+(during low-shot)                           2       52      52      52     rightShin        6
+keeper-ready > keeper-kick                  2       50      50      50     rightShin       11
+(during keeper-rush)                       12       16      49      49     rightShin       14
+pass > sprint                              10       19      48      48    rightThigh        2
+pass > standing-tackle                      1       45      45      45     rightShin        6
+
+BELOW THE TURF by more than 2 cm
+action                    poses   share  median cm   max cm     deepest
+keeper-dive                 101      3%        7.4      9.7       elbow
+press                     15274      0%        4.2      6.8    leftFoot
+pass                       1865      0%        2.5      2.5    leftFoot
+
+BALL: gap between it and the part that touches it on the contact tick, cm (away: from the middle of the player)
+action, part                             n   median      p95    away
+carry, foot (dribbling)                110     12.9     78.4      88
+pass, foot                              90      0.1     35.2      53
+receive, foot                           63      4.3     63.0      94
+through-pass, foot                      30      0.0     28.2      56
+press, foot (dribbling)                 26     20.3     43.2      60
+lob, foot                                5      0.0     15.8      48
+finesse-shot, foot                       4      0.0      0.3      59
+header, head                             3     14.6     70.2      33
+heavy-touch, foot                        3     29.2     70.2      74
+keeper-catch, hand                       3     71.2     78.1     146
+keeper-throw, hand                       2    171.9    171.9      60
+standing-tackle, foot                    2     50.5     50.5      81
+low-shot, foot                           2     24.1     24.1     112
+ball-roll, foot                          2      8.0      8.0     107
+keeper-kick, foot                        2     19.9     19.9      35
+sprint, foot (dribbling)                 1     27.6     27.6      68
+keeper-dive, hand                        1      0.0      0.0     148
+jog, foot (dribbling)                    1     45.4     45.4      71
+shot, foot                               1      4.0      4.0      37
+keeper-roll, hand                        1     36.8     36.8      33
+idle, foot (dribbling)                   1      2.5      2.5      50
+keeper-parry, hand                       1      0.0      0.0     134
+
+COST: 13.8 microseconds per figure (best round 12.1), 0.30 ms for 22

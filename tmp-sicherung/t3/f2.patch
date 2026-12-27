@@ -1,0 +1,8 @@
+@@ src/app/core/football/ai/flank.ts
+<<<<
+  now[side] = Math.abs(across) > T.flank.wide ? clamp(now[side] + Math.sign(across) * T.flank.weight, -1, 1) : now[side] * (1 - T.flank.weight / 2);
+====
+  // Who comes down the wing and cuts inside has still come down the wing.
+  if (Math.abs(across) > T.flank.wide) now[side] = clamp(now[side] + Math.sign(across) * T.flank.weight, -1, 1);
+  else if (stage === 1) now[side] *= 1 - T.flank.weight / 2;
+>>>>

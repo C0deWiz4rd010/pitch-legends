@@ -1,0 +1,258 @@
+{
+  "one-two": {
+    "frames": [
+      {
+        "tick": 8,
+        "action": "sprint",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 16,
+        "action": "pass",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 34,
+        "action": "pass",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 60,
+        "action": "jog",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 17,
+      "frameMs": 21.1,
+      "p95Ms": 30,
+      "drawCalls": 73,
+      "triangles": 141728
+    }
+  },
+  "cross": {
+    "frames": [
+      {
+        "tick": 30,
+        "action": "jog",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 70,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 84,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 96,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 11,
+      "frameMs": 17.1,
+      "p95Ms": 27.7,
+      "drawCalls": 80,
+      "triangles": 138488
+    }
+  },
+  "aerial": {
+    "frames": [
+      {
+        "tick": 24,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 30,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 36,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 46,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 10,
+      "frameMs": 19.3,
+      "p95Ms": 30.3,
+      "drawCalls": 76,
+      "triangles": 119620
+    }
+  },
+  "cone-hurried": {
+    "frames": [
+      {
+        "tick": 30,
+        "action": "sprint",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 38,
+        "action": "sprint",
+        "owner": true,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 9,
+      "frameMs": 17.2,
+      "p95Ms": 29.3,
+      "drawCalls": 75,
+      "triangles": 101532
+    }
+  },
+  "switch-marks": {
+    "frames": [
+      {
+        "tick": 6,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 20,
+        "action": "jog",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 20,
+      "frameMs": 18.3,
+      "p95Ms": 29.1,
+      "drawCalls": 75,
+      "triangles": 200482
+    }
+  },
+  "second-press": {
+    "frames": [
+      {
+        "tick": 2,
+        "action": "support-press",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 40,
+        "action": "support-press",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 80,
+        "action": "support-press",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 110,
+        "action": "jog",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 19,
+      "frameMs": 17,
+      "p95Ms": 25.7,
+      "drawCalls": 74,
+      "triangles": 181748
+    }
+  },
+  "keeper-punt": {
+    "frames": [
+      {
+        "tick": 56,
+        "action": "keeper-ready",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 74,
+        "action": "keeper-ready",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 85,
+        "action": "keeper-kick",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 92,
+        "action": "keeper-kick",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 19,
+      "frameMs": 13.3,
+      "p95Ms": 22.8,
+      "drawCalls": 82,
+      "triangles": 178750
+    }
+  },
+  "second-cover": {
+    "frames": [
+      {
+        "tick": 2,
+        "action": "support-press",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 40,
+        "action": "support-press",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 80,
+        "action": "support-press",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 110,
+        "action": "jog",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 19,
+      "frameMs": 16.4,
+      "p95Ms": 23.4,
+      "drawCalls": 79,
+      "triangles": 181860
+    }
+  }
+}

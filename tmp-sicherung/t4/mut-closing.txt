@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (20 tests | 1 failed) 1209ms
+     × reads in the match how fast the carrier comes, not how far his shot is charged 14ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > The keeper against a lone man > reads in the match how fast the carrier comes, not how far his shot is charged
+AssertionError: expected 7.980000000000004 to be close to 2.5, received difference is 5.480000000000004, but expected 5e-10
+ ❯ src/app/balance-v5.spec.ts:85:20
+     83|     const { match, actor, keeper, direction, goalX } = attacking(false…
+     84|     const out = (pace: number, charge = 0) => { actor.vx = direction *…
+     85|     expect(out(0)).toBeCloseTo(T.keeper.waitDepth, 9);
+       |                    ^
+     86|     expect(out(7)).toBeCloseTo(19 * T.keeper.oneOnOneDepth, 9);
+     87|     // Running away from goal is no attack.
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  01:25:47
+   Duration  2.79s (transform 918ms, setup 0ms, import 1.39s, tests 1.21s, environment 0ms)
+

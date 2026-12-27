@@ -1,0 +1,27 @@
+@@ src/app/core/football/ai/carrier.ts
+<<<<
+  const { counter } = styleOf(m.teamOf(side));
+====
+  // Against a high line everybody goes for the room behind it.
+  const counter = Math.max(styleOf(m.teamOf(side)).counter, styleOf(m.teamOf(other)).highLine * T.style.breakBehind);
+>>>>
+<<<<
+  const breaking = plan.counter ? shapeContext(m, actor.side).breaking ?? 0 : 0;
+====
+  const breaking = plan.counter || highLine ? shapeContext(m, actor.side).breaking ?? 0 : 0;
+>>>>
+@@ src/app/core/football/tuning.ts
+<<<<
+    behindThrough: 0.25,
+====
+    behindThrough: 0.25,
+    breakBehind: 0.7,
+    /** How many go for the ball in a gegenpress in the own half; further up the pitch and just after losing it they are three. */
+    pressBack: 2,
+>>>>
+@@ src/app/core/football/tactical-intent.ts
+<<<<
+    let count = t.pressing === 'low' ? 1 : t.pressing === 'gegenpress' ? 3 : 2;
+====
+    let count = t.pressing === 'low' ? 1 : t.pressing === 'gegenpress' ? ballDepth > FIELD_LENGTH / 2 || context.lostTicks < COUNTER_PRESS_TICKS ? 3 : T.style.pressBack : 2;
+>>>>

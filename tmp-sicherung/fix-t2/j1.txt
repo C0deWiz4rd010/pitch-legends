@@ -1,0 +1,21 @@
+{
+  div: 90,
+  sprint: false,
+  level: 'normal',
+  games: 8,
+  credited: 250,
+  stillHisInTheSameTick: 5,
+  sentShare: '0.32',
+  bySent: 244,
+  out: {
+    'blocked keeps': 61,
+    'won loses': 83,
+    'missed keeps': 228,
+    'foul keeps': 115,
+    'poked loses': 107,
+    'won keeps': 27,
+    'blocked loses': 2,
+    'foul loses': 2,
+    'missed loses': 1
+  }
+}

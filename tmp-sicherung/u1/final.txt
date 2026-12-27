@@ -1,0 +1,23 @@
+
+> pitch-legends@1.11.0 challenge:check
+> esbuild tools/challenge-check.ts --bundle --platform=node --format=esm --outfile=tmp/challenge-check.mjs && node tmp/challenge-check.mjs 200
+
+
+  tmp\challenge-check.mjs  2.5mb
+
+Done in 130ms
+slalom    24/18/14  blind     mean  10.01  median    10  range 10 to 10.1  bronze or better 100 %  silver or better 100 %  gold 100 %
+slalom    24/18/14  sensible  mean  15.07  median  15.1  range 15 to 15.1  bronze or better 100 %  silver or better 100 %  gold   0 %
+slalom    24/18/14  good      mean   9.39  median   9.4  range 9.3 to 9.4  bronze or better 100 %  silver or better 100 %  gold 100 %
+passing   6/10/15   blind     mean   7.05  median     7  range 1 to 12  bronze or better  86 %  silver or better   8 %  gold   0 %
+passing   6/10/15   sensible  mean  17.61  median    17  range 11 to 26  bronze or better 100 %  silver or better 100 %  gold  85 %
+passing   6/10/15   good      mean  22.34  median    22  range 13 to 34  bronze or better 100 %  silver or better 100 %  gold  99 %
+finishing 3/5/7     blind     mean   0.37  median     0  range 0 to 3  bronze or better   1 %  silver or better   0 %  gold   0 %
+finishing 3/5/7     sensible  mean   2.90  median     3  range 0 to 7  bronze or better  61 %  silver or better  12 %  gold   1 %
+finishing 3/5/7     good      mean   4.83  median     5  range 1 to 8  bronze or better  98 %  silver or better  56 %  gold  12 %
+freekick  1/2/3     blind     mean   0.17  median     0  range 0 to 2  bronze or better  14 %  silver or better   3 %  gold   0 %
+freekick  1/2/3     sensible  mean   1.01  median     1  range 0 to 4  bronze or better  68 %  silver or better  28 %  gold   6 %
+freekick  1/2/3     good      mean   1.28  median     1  range 0 to 3  bronze or better  73 %  silver or better  43 %  gold  13 %
+penalty   3/4/5     blind     mean   2.75  median     3  range 0 to 4  bronze or better  66 %  silver or better  14 %  gold   0 %
+penalty   3/4/5     sensible  mean   3.31  median     3  range 1 to 5  bronze or better  77 %  silver or better  44 %  gold  13 %
+penalty   3/4/5     good      mean   3.42  median     3  range 1 to 5  bronze or better  86 %  silver or better  44 %  gold  14 %

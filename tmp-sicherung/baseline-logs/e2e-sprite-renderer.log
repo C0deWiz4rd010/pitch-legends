@@ -1,0 +1,10 @@
+[WebServer] (node:29744) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:35504) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\sprite-renderer.spec.ts:21:5 › career football uses the shared 3D renderer and all 22 active players @cross (11.4s)
+
+  1 passed (14.2s)

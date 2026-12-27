@@ -1,0 +1,31 @@
+﻿> Building...
+√ Building...
+Initial chunk files   | Names                |  Raw size | Estimated transfer size
+main-MRCO5T6J.js      | main                 | 289.52 kB |                70.89 kB
+polyfills-RV3JTMEC.js | polyfills            |  35.78 kB |                11.63 kB
+styles-OBCHLMWG.css   | styles               |   8.74 kB |                 2.43 kB
+
+                      | Initial total        | 334.05 kB |                84.95 kB
+
+Lazy chunk files      | Names                |  Raw size | Estimated transfer size
+chunk-DhaJ_YZD.js     | -                    | 999.87 kB |               317.02 kB
+chunk-wrGINA-q.js     | -                    | 850.36 kB |               192.54 kB
+worker-ZNRRVNA6.js    | match-worker         | 254.65 kB |                72.30 kB
+chunk-BZ6uLDox.js     | -                    | 225.45 kB |                65.04 kB
+chunk-BKePl_gG.js     | match-page           | 223.81 kB |                51.19 kB
+chunk-CDYqpKcA2.js    | three-pitch-renderer | 171.44 kB |                51.20 kB
+chunk-BeFyQrt7.js     | transfer-page        |  84.23 kB |                17.61 kB
+chunk-CznQGXoN.js     | -                    |  77.41 kB |                22.70 kB
+chunk-Cl9_ZyPt2.js    | -                    |  74.22 kB |                18.95 kB
+chunk-Doc3vN6k2.js    | training-page        |  64.78 kB |                14.84 kB
+chunk-DvDQsE4H2.js    | tactics-page         |  58.45 kB |                13.73 kB
+chunk-BoLWRm2b.js     | legends-page         |  57.41 kB |                14.57 kB
+chunk-BfWCv2a22.js    | player-lab-page      |  56.02 kB |                16.04 kB
+chunk-o3UWFr2p.js     | -                    |  55.48 kB |                16.69 kB
+chunk-B54IAASc2.js    | league-page          |  46.48 kB |                10.57 kB
+...and 55 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [9.767 seconds] - 2026-12-24T19:12:57.973Z
+
+Output location: C:\Meine Projekte\pitch-legends\tmp\review-tech\dist
+

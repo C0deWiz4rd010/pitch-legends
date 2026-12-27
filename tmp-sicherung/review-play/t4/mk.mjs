@@ -1,0 +1,10 @@
+import fs from 'node:fs';
+let o = fs.readFileSync('tmp/review-play/t3/odd.ts','utf8').replace(/^\uFEFF/,'');
+const rep=(a,b)=>{ if(!o.includes(a)) throw new Error('missing '+a); o=o.replace(a,()=>b); };
+rep("import { flankLean } from '../../../src/app/core/football/ai/flank';","import { smallSidedTeam } from '../../../src/app/core/football/small-sided';");
+rep("const make = (i: number) => { const h =","const make = (i: number) => { let h =");
+rep("if (i % 3 === 0) a.tactics.width = 'wide';","if (i % 3 === 0) a.tactics.width = 'narrow'; h.tactics.offsideTrap = a.tactics.offsideTrap = i % 2 === 0; if (i % 5 === 4) { h = smallSidedTeam(h); a = smallSidedTeam(a); }");
+rep("effects: true,","effects: true, smallSided: i % 5 === 4,");
+rep("if (m.tick % 900 === 1)","if (m.tick % 800 === 3) m.teamOf('home').tactics.offsideTrap = !m.teamOf('home').tactics.offsideTrap; if (m.tick % 900 === 1)");
+rep("console.log('differs', i,","console.log('differs', i, i % 5 === 4 ? 'small' : 'full',");
+fs.writeFileSync('tmp/review-play/t4/odd.ts',o);

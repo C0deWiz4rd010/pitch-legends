@@ -1,0 +1,8 @@
+#0 14.0s first 3.0 {"poked":6,"missed":2} DEF depth <45 near close press | me 95.9,29.2 face -0.51,0.86 v 0.09 ball -0.29,0.30 | ATT press 0.86 (0.4,-0.7) v0.0 intent 0.4,-0.7 ; ATT standing-tackle 0.86 (-0.6,0.7) v0.6 intent -0.6,0.6 ; MID jog 28.12 (-27.4,-6.4) v0.3 intent -27.4,-6.4
+#2 41.6s first 0.0 {"won":1,"missed":4} MID depth <45 near close press | me 94.4,49.9 face 0.50,0.87 v 0.00 ball 0.33,0.23 | MID press 0.98 (-0.5,-0.9) v2.1 intent 0.8,-1.0 ; ATT press 1.06 (0.5,-0.9) v1.2 intent 0.4,-0.8 ; MID idle 26.87 (-23.9,-12.3) v0.0 intent -23.9,-12.2
+#6 29.1s first 8.0 {"missed":4} ATT depth <45 near close press | me 0.8,28.8 face 0.00,1.00 v 0.19 ball -0.13,0.38 | MID press 0.90 (0.0,-0.9) v3.0 intent -0.5,-0.4 ; ATT standing-tackle 0.98 (1.0,-0.2) v0.3 intent 0.8,-0.1 ; MID idle 36.85 (35.7,9.2) v0.0 intent 35.7,9.2
+{
+ "DEF depth <45 near close press ": 1,
+ "MID depth <45 near close press ": 1,
+ "ATT depth <45 near close press ": 1
+}

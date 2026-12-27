@@ -1,0 +1,6 @@
+differs 0 full true 290d4b4e 0593530a fulltime
+differs 1 full true d589b891 92327b59 fulltime
+differs 3 full true 693164c5 d62849c7 fulltime
+differs 9 small true 58011009 937c3405 fulltime
+differs 13 full true c0520a50 f6cc7dd8 fulltime
+{ all: 20, good: 15, bad: 5, heat: 20, recovered: 0 }

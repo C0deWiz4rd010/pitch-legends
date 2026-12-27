@@ -1,0 +1,4 @@
+import { edit } from './ed.mjs';
+edit('src/app/core/football/ai/attack.ts', [["  const goalX = direction > 0 ? FIELD_LENGTH : 0;\n  const centre = FIELD_WIDTH / 2, half", "  const goalX = direction > 0 ? FIELD_LENGTH : 0, scale = FIELD_LENGTH / 105;\n  const centre = FIELD_WIDTH / 2, half"],
+["  const blockersClose = m.closestOpponent(actor) < 3;\n  if (keeperOut > 6 && goalDistance > keeperOut + 5 && goalDistance < 30", "  const blockersClose = m.closestOpponent(actor) < 3;\n  // In metres of a full pitch, so that a strike fits its distance in the cage too.\n  goalDistance /= scale;\n  if (keeperOut > 6 && goalDistance > keeperOut + 5 && goalDistance < 30"]]);
+edit('src/app/core/services/arcade-match.ts', [["import { clamp, Rng, round } from '../util';", "import { clamp, Rng, round, square } from '../util';"]]);

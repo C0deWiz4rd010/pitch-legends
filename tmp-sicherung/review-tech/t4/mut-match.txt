@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (13 tests | 1 failed) 1226ms
+     × does so just as often in a match 984ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > The keeper at a penalty > does so just as often in a match
+AssertionError: expected 0.1875 to be greater than 0.24
+ ❯ src/app/balance-v5.spec.ts:83:25
+     81|       if (Math.abs((keeper.actionTarget?.y ?? FIELD_WIDTH / 2) - FIELD…
+     82|     }
+     83|     expect(stays / 240).toBeGreaterThan(0.24);
+       |                         ^
+     84|     expect(stays / 240).toBeLessThan(0.42);
+     85|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  00:55:43
+   Duration  3.00s (transform 1.00s, setup 0ms, import 1.55s, tests 1.23s, environment 0ms)
+

@@ -1,0 +1,28 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-qa.spec.ts (7 tests | 1 failed) 2838ms
+     × reveals a shoot-out kick by kick in the order the penalties were taken 5ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-qa.spec.ts > Phase H: balance and QA fixes > reveals a shoot-out kick by kick in the order the penalties were taken
+TypeError: Cannot read properties of null (reading 'ngModule')
+ ❯ isModuleWithProviders ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:7762:16
+ ❯ expandModuleWithProviders ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18419:7
+ ❯ DynamicTestModule.get ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18134:84
+ ❯ getNgModuleDef ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_pending_tasks-chunk.mjs:445:14
+ ❯ getNgModuleDefOrThrow ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_pending_tasks-chunk.mjs:448:23
+ ❯ verifySemanticsOfNgModuleDef ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18207:19
+ ❯ DynamicTestModule.get ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18171:22
+ ❯ TestBedCompiler.applyProviderOverridesInScope ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:866:29
+ ❯ TestBedCompiler.compileTestModule ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:1106:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 6 passed (7)
+   Start at  00:59:25
+   Duration  5.00s (transform 1.21s, setup 0ms, import 1.91s, tests 2.84s, environment 0ms)
+

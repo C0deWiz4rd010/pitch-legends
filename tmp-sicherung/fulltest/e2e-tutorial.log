@@ -1,0 +1,9 @@
+
+Running 4 tests using 1 worker
+
+  ok 1 [chromium] › e2e\tutorial.spec.ts:55:7 › the first lesson can be played by keyboard, repeated and left, and never touches the career (29.5s)
+  ok 2 [chromium] › e2e\tutorial.spec.ts:55:7 › the first lesson can be played by gamepad, repeated and left, and never touches the career (28.8s)
+  ok 3 [chromium] › e2e\tutorial.spec.ts:97:155 › a phone gets the names of its own buttons, and the panel leaves the controls free (right) (3.2s)
+  ok 4 [chromium] › e2e\tutorial.spec.ts:97:155 › a phone gets the names of its own buttons, and the panel leaves the controls free (left, with large buttons) (3.2s)
+
+  4 passed (1.1m)

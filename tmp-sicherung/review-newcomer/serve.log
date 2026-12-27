@@ -1,0 +1,73 @@
+> Building...
+√ Building...
+Initial chunk files | Names                |  Raw size
+main.js             | main                 | 227.43 kB | 
+chunk-5Z42SWLD.js   | -                    | 122.33 kB | 
+chunk-N47KWQ3D.js   | -                    |  97.09 kB | 
+chunk-KF6MGVN4.js   | -                    |  85.96 kB | 
+chunk-RO375XP3.js   | -                    |  58.75 kB | 
+chunk-OIBGCMFT.js   | -                    |  50.34 kB | 
+chunk-SFFRAT2J.js   | -                    |  31.13 kB | 
+chunk-UGFVTCOT.js   | -                    |  15.05 kB | 
+chunk-32YIOTRI.js   | -                    |  10.88 kB | 
+styles.css          | styles               |  10.53 kB | 
+chunk-I6GKQRUE.js   | -                    |   8.50 kB | 
+chunk-TOLSJAFK.js   | -                    |   6.19 kB | 
+chunk-6SIBKE3T.js   | -                    |   3.91 kB | 
+chunk-3A54Y22I.js   | -                    |   2.86 kB | 
+chunk-B4TD6YVH.js   | -                    |   1.78 kB | 
+chunk-PDUXRJ7K.js   | -                    |   1.65 kB | 
+chunk-V7WP7NJW.js   | -                    |   1.58 kB | 
+chunk-OEPZ6FJJ.js   | -                    |   1.03 kB | 
+chunk-C3FPHMY7.js   | -                    | 851 bytes | 
+chunk-HINQCMGF.js   | -                    | 752 bytes | 
+chunk-JAINZ5D4.js   | -                    | 174 bytes | 
+polyfills.js        | polyfills            | 144 bytes | 
+
+                    | Initial total        | 738.92 kB
+
+Lazy chunk files    | Names                |  Raw size
+chunk-ZBB6IV4Y.js   | match-page           | 684.35 kB | 
+worker-A34TI7UD.js  | match-worker         | 505.25 kB | 
+chunk-AOULLRBD.js   | -                    | 420.93 kB | 
+chunk-U5RTDWGV.js   | -                    | 418.25 kB | 
+chunk-VWUSKRF4.js   | three-pitch-renderer | 272.41 kB | 
+chunk-ZDGHGQTK.js   | transfer-page        | 238.26 kB | 
+chunk-XUNT6HGM.js   | -                    | 222.45 kB | 
+chunk-JMDVNN3Q.js   | legends-page         | 181.64 kB | 
+chunk-3PLXSDMW.js   | training-page        | 168.02 kB | 
+chunk-Q7CHUIMQ.js   | tactics-page         | 154.92 kB | 
+chunk-7SPAFSSY.js   | player-lab-page      | 142.77 kB | 
+chunk-THTUW7R5.js   | league-page          | 132.03 kB | 
+chunk-UXXHPIZS.js   | dashboard-page       | 102.95 kB | 
+chunk-7C7G7LC4.js   | office-page          |  88.36 kB | 
+chunk-FEG66TUG.js   | squad-page           |  63.24 kB | 
+...and 55 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [5.772 seconds] - 2026-12-26T02:34:26.867Z
+
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+  ➜  Local:   http://127.0.0.1:4251/
+  ➜  press h + enter to show help
+03:35:10 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:35:10 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:35:10 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:35:30 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:35:30 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:35:30 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:37:03 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:37:03 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:37:03 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:40:26 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:41:03 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:41:03 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:42:56 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:42:56 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:42:57 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:50:33 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:50:33 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:52:45 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:52:45 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:54:30 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.
+03:54:30 [vite] (client) [console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.

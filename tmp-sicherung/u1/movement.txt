@@ -1,0 +1,28 @@
+
+> pitch-legends@1.11.0 movement:check
+> esbuild tools/movement-check.ts --bundle --platform=node --format=esm --outfile=tmp/movement-check.mjs && node tmp/movement-check.mjs
+
+
+  tmp\movement-check.mjs  2.5mb
+
+Done in 123ms
+┌─────────┬───────────────┬─────┬───────────┬───────────┬───────────┬────────┬────────────┬────────┬──────────────────┬────────────────┬────────────┐
+│ (index) │ profile       │ cut │ firstStep │ start50Ms │ start90Ms │ stopMs │ stopMetres │ turnMs │ forwardOvershoot │ lostBallAtTick │ hash       │
+├─────────┼───────────────┼─────┼───────────┼───────────┼───────────┼────────┼────────────┼────────┼──────────────────┼────────────────┼────────────┤
+│ 0       │ 'jog'         │ 0   │ 0.41      │ 133       │ 233       │ 183    │ 0.4        │ null   │ null             │ null           │ '1642d211' │
+│ 1       │ 'jog'         │ 45  │ 0.41      │ 133       │ 233       │ null   │ null       │ 83     │ null             │ null           │ 'aeedf65d' │
+│ 2       │ 'jog'         │ 90  │ 0.41      │ 133       │ 233       │ null   │ null       │ 150    │ 0.41             │ null           │ '38447740' │
+│ 3       │ 'jog'         │ 180 │ 0.41      │ 133       │ 233       │ null   │ null       │ 317    │ 0.4              │ null           │ 'a6b4c2fc' │
+│ 4       │ 'sprint'      │ 0   │ 0.41      │ 183       │ 350       │ 250    │ 0.85       │ null   │ null             │ null           │ 'e3a19b50' │
+│ 5       │ 'sprint'      │ 45  │ 0.41      │ 183       │ 350       │ null   │ null       │ 133    │ null             │ null           │ 'c144cb27' │
+│ 6       │ 'sprint'      │ 90  │ 0.41      │ 183       │ 350       │ null   │ null       │ 233    │ 1.08             │ null           │ 'ae0b9758' │
+│ 7       │ 'sprint'      │ 180 │ 0.41      │ 183       │ 350       │ null   │ null       │ 433    │ 0.85             │ null           │ '630ff41f' │
+│ 8       │ 'carry'       │ 0   │ 0.46      │ 150       │ 283       │ 233    │ 0.73       │ null   │ null             │ null           │ 'bffe06ac' │
+│ 9       │ 'carry'       │ 45  │ 0.46      │ 150       │ 283       │ null   │ null       │ 133    │ null             │ null           │ '2d211309' │
+│ 10      │ 'carry'       │ 90  │ 0.46      │ 150       │ 283       │ null   │ null       │ 233    │ 0.92             │ null           │ 'a30f46e7' │
+│ 11      │ 'carry'       │ 180 │ 0.46      │ 150       │ 283       │ null   │ null       │ 367    │ 0.65             │ null           │ '07ba6693' │
+│ 12      │ 'tired-carry' │ 0   │ 0.43      │ 150       │ 283       │ 217    │ 0.61       │ null   │ null             │ null           │ 'd4313dc2' │
+│ 13      │ 'tired-carry' │ 45  │ 0.43      │ 150       │ 283       │ null   │ null       │ 117    │ null             │ null           │ '733532ed' │
+│ 14      │ 'tired-carry' │ 90  │ 0.43      │ 150       │ 283       │ null   │ null       │ 217    │ 0.82             │ null           │ '71bdac04' │
+│ 15      │ 'tired-carry' │ 180 │ 0.43      │ 150       │ 283       │ null   │ null       │ 367    │ 0.59             │ null           │ '43aaf506' │
+└─────────┴───────────────┴─────┴───────────┴───────────┴───────────┴────────┴────────────┴────────┴──────────────────┴────────────────┴────────────┘

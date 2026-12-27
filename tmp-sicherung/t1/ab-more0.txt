@@ -1,0 +1,6 @@
+normal            stand    goals 0.04±0.04 : 4.21  shots 0.0  on target 0.0  xG 0.01  on the ball 69.0  tackled 67.54  fouled 2.38  spell 2.36 s, longest 65.2 s, 0.5 % over 12 s  TOO LONG
+normal            shield   goals 0.04±0.04 : 1.88  shots 0.3  on target 0.3  xG 0.09  on the ball 54.5  tackled 40.21  fouled 11.50  spell 3.53 s, longest 69.3 s, 1.1 % over 12 s  TOO LONG
+hard              stand    goals 0.00±0.00 : 3.92  shots 0.0  on target 0.0  xG 0.00  on the ball 76.0  tackled 72.17  fouled 2.42  spell 2.04 s, longest 166.7 s, 0.2 % over 12 s  TOO LONG
+hard              shield   goals 0.04±0.04 : 2.96  shots 0.2  on target 0.1  xG 0.04  on the ball 61.0  tackled 49.25  fouled 10.00  spell 2.97 s, longest 18.0 s, 0.5 % over 12 s  TOO LONG
+normal:low        stand    goals 0.00±0.00 : 2.42  shots 0.0  on target 0.0  xG 0.00  on the ball 59.8  tackled 53.92  fouled 1.46  spell 3.55 s, longest 14.0 s, 0.1 % over 12 s  TOO LONG
+normal:low        shield   goals 0.21±0.08 : 2.04  shots 0.5  on target 0.2  xG 0.09  on the ball 51.3  tackled 40.13  fouled 6.17  spell 4.26 s, longest 16.6 s, 0.3 % over 12 s  TOO LONG

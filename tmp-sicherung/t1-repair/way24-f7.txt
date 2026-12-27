@@ -1,0 +1,323 @@
+﻿normal      stand          RAW n 1644 mean   2.5 p95   6.3 max  12.4 >12s  0.2% sum 172 | STAY n 1644 mean   2.5 p95   6.3 max  12.4 >12s  0.2% sum 172 | tackled 71.0 fouled 2.2 goals 0.0:4.1
+    seed 8 12 s ended playing opponent missed@ATT missed@ATT poked@MID poked@MID poked@MID poked@MID
+      9s me 22.1,53.1 v 0.1 receive face 0.1,1.0 ball 0.14,0.34 sent 0.00,0.88 MID standing-tackle / -0.93,0.34 ATT press / 11.01,-11.87 MID press
+      12s me 22.8,52.9 v 0.0 idle face 0.1,1.0 ball -0.04,0.41 sent 1.05,0.78 MID press / 0.11,0.96 MID press
+    seed 14 12 s ended playing opponent poked@ATT poked@ATT poked@ATT poked@ATT poked@ATT
+      9s me 9.1,36.4 v 0.1 idle face -1.0,0.1 ball -0.46,0.14 sent -1.26,-0.20 MID press / -0.73,0.61 ATT press
+      12s me 8.8,35.8 v 0.1 idle face -1.0,0.1 ball -0.41,-0.01 sent -0.88,0.18 MID press / -0.20,0.96 ATT press
+    seed 12 12 s ended playing opponent missed@ATT blocked@MID missed@ATT poked@MID blocked@MID missed@ATT
+      9s me 40.4,46.9 v 0.1 idle face 0.6,0.8 ball 0.14,0.35 sent 0.91,-0.59 MID standing-tackle / 0.16,0.98 MID slide
+      12s me 40.4,46.6 v 0.1 idle face 0.6,0.8 ball 0.27,0.30 sent 0.49,0.79 MID press / -0.55,0.81 ATT press
+normal      shield         RAW n 1296 mean   3.6 p95   7.3 max  14.1 >12s  0.1% sum 196 | STAY n 1296 mean   3.6 p95   7.3 max  14.1 >12s  0.1% sum 196 | tackled 39.5 fouled 10.9 goals 0.1:2.4
+    seed 8 14 s ended playing opponent missed@ATT
+      9s me 35.2,52.9 v 0.0 jockey face -0.5,0.9 ball -0.29,0.29 sent -0.36,-1.80 MID press / 0.44,-0.81 MID press
+      12s me 35.3,53.0 v 0.0 jockey face -0.6,0.8 ball -0.21,0.34 sent -0.62,0.63 MID press / 0.51,-0.69 MID press
+normal      touchlineStand RAW n 1557 mean   3.1 p95   9.3 max  19.0 >12s  0.6% sum 204 | STAY n 1557 mean   2.5 p95   7.1 max  15.9 >12s  0.3% sum 164 | tackled 58.8 fouled 8.2 goals 0.0:1.6
+    seed 0 16 s ended playing opponent missed@ATT poked@MID poked@MID missed@ATT poked@MID missed@ATT poked@MID missed@ATT poked@MID blocked@ATT poked@MID blocked@ATT poked@MID poked@MID missed@DEF
+      9s me 48.6,67.2 v 0.1 idle face 0.0,1.0 ball 0.12,0.40 sent -1.00,0.00 MID slide / 0.99,0.00 ATT press
+      12s me 49.4,67.2 v 0.0 idle face 0.0,1.0 ball -0.08,0.40 sent -1.01,-0.04 MID press / 1.01,0.00 ATT slide / -8.67,-1.14 DEF press
+      15s me 49.2,67.2 v 0.0 idle face 0.0,1.0 ball 0.04,0.40 sent -0.96,-0.34 DEF standing-tackle / -1.93,0.00 MID slide
+    seed 4 13 s ended freeKick loose poked@MID missed@ATT poked@MID poked@MID poked@MID missed@ATT poked@MID poked@ATT blocked@ATT
+      9s me 21.7,67.2 v 0.1 idle face -0.0,1.0 ball -0.08,0.42 sent 1.00,0.00 MID slide / -0.99,0.00 ATT press
+      12s me 22.5,67.2 v 0.0 idle face -0.0,1.0 ball -0.02,0.40 sent 1.01,-0.04 MID press / -1.01,0.00 ATT slide
+    seed 10 13 s ended playing opponent missed@ATT blocked@ATT blocked@ATT missed@ATT missed@ATT missed@MID
+      9s me 15.8,65.0 v 0.1 sprint face 0.0,1.0 ball 0.05,0.41 sent -0.06,0.90 ATT press / -0.92,0.33 ATT standing-tackle / -12.13,-12.52 MID press
+      12s me 14.9,65.5 v 4.2 sprint face 0.0,1.0 ball 0.05,0.44 sent -0.61,-0.67 MID standing-tackle / 0.19,0.95 ATT press
+    seed 16 15 s AT END reds 0 side home active others GK keeper-ready,DEF press,DEF idle,DEF jog,DEF idle,MID idle,MID jog,MID press,ATT idle,ATT jog,ATT press missed@ATT poked@MID poked@MID poked@MID missed@ATT missed@ATT
+      9s me 34.1,66.6 v 0.1 idle face 0.0,1.0 ball -0.03,0.42 sent -0.83,0.62 MID slide / 0.98,0.15 ATT press
+      12s me 34.6,66.0 v 0.1 idle face 0.0,1.0 ball 0.07,0.40 sent 0.05,0.89 MID press / 0.91,0.36 ATT press
+normal      touchline      RAW n 1523 mean   3.6 p95   8.8 max  28.6 >12s  0.6% sum 231 | STAY n 1523 mean   3.2 p95   7.1 max  28.6 >12s  0.3% sum 201 | tackled 50.6 fouled 12.6 goals 0.0:1.3
+    seed 4 12 s ended freeKick loose blocked@MID
+      9s me 27.4,65.9 v 0.0 jockey face 0.3,0.9 ball -0.03,0.41 sent -0.35,-0.92 MID press / -1.02,-0.21 ATT press
+      12s me 27.4,65.9 v 0.0 jockey face -1.0,-0.2 ball -0.34,-0.22 sent 0.97,0.13 MID press / 0.67,-0.80 ATT press
+    seed 4 20 s ended freeKick loose poked@MID missed@ATT
+      10s me 29.5,65.8 v 0.0 jockey face 0.6,-0.8 ball 0.36,-0.18 sent -0.60,0.78 MID press / 0.35,1.00 ATT press
+      13s me 29.5,65.8 v 0.0 jockey face 0.6,0.8 ball 0.07,0.40 sent -0.57,-0.80 MID press / -1.05,0.05 ATT press
+      16s me 29.5,65.8 v 0.0 jockey face -1.0,0.2 ball -0.41,-0.07 sent 0.95,-0.26 MID press / 0.31,-0.99 ATT press / 36.02,-37.94 DEF press
+      19s me 29.5,65.8 v 0.0 jockey face 0.1,-1.0 ball 0.19,-0.36 sent -0.05,0.98 MID press / 0.86,0.61 ATT press / 20.64,-21.65 DEF press
+    seed 20 14 s ended freeKick loose
+      9s me 18.7,66.0 v 0.1 jockey face 0.4,0.9 ball -0.00,0.41 sent -0.41,-0.89 MID press / -1.04,-0.14 ATT press
+      12s me 18.7,66.0 v 0.0 jockey face -1.0,0.0 ball -0.37,-0.16 sent 0.98,-0.03 MID press / 0.54,-0.90 ATT press
+    seed 16 29 s ended playing opponent missed@ATT poked@MID poked@MID poked@MID poked@MID poked@MID poked@MID poked@MID missed@ATT missed@ATT poked@MID missed@ATT poked@MID poked@MID poked@MID poked@MID missed@ATT blocked@ATT missed@ATT poked@MID
+      9s me 19.3,64.7 v 0.1 sprint face 0.0,1.0 ball 0.08,0.41 sent -0.02,0.91 MID press / 0.90,0.37 ATT press
+      12s me 18.5,64.3 v 0.1 sprint face 0.0,1.0 ball -0.07,0.40 sent 0.03,0.91 MID press / 0.91,0.35 ATT press
+      15s me 17.8,63.9 v 0.1 sprint face 0.0,1.0 ball 0.10,0.41 sent 0.06,0.89 MID press / 0.92,0.35 ATT press
+      18s me 17.1,63.5 v 0.1 sprint face 0.0,1.0 ball -0.09,0.40 sent 0.08,0.91 MID press / 0.94,0.29 ATT press / 43.37,-34.19 DEF press
+      21s me 16.3,63.0 v 0.1 sprint face 0.0,1.0 ball -0.01,0.42 sent -0.06,0.91 MID press / 0.92,0.33 ATT press / 26.48,-19.94 DEF press
+      24s me 15.6,66.4 v 4.9 jockey face 0.6,0.8 ball 0.03,0.57 sent -0.04,0.85 MID press / 0.26,-0.89 ATT press / 9.65,-9.42 DEF press
+      27s me 14.6,65.9 v 0.1 jockey face -1.0,-0.3 ball -0.38,0.15 sent 0.89,0.28 DEF press / -0.45,0.88 MID press
+normal      corner         RAW n 1322 mean   3.5 p95   9.6 max  20.8 >12s  2.6% sum 192 | STAY n 1322 mean   2.5 p95   7.0 max   8.6 >12s  0.0% sum 136 | tackled 45.9 fouled 11.2 goals 0.1:1.3
+normal      ownCorner      RAW n 1350 mean   4.3 p95  11.8 max  19.6 >12s  4.8% sum 243 | STAY n 1350 mean   3.4 p95   7.1 max  19.6 >12s  0.2% sum 189 | tackled 41.3 fouled 19.8 goals 0.0:1.0
+    seed 4 12 s ended playing opponent blocked@ATT blocked@ATT
+      9s me 2.0,66.4 v 0.0 jockey face 0.9,-0.5 ball 0.34,-0.21 sent 0.78,-0.41 ATT press / -0.76,0.40 ATT press / 9.33,-2.24 MID press
+      12s me 1.9,66.4 v 0.0 jockey face 0.9,-0.5 ball 0.40,-0.11 sent 0.80,-0.36 MID press / -0.75,0.41 ATT press
+    seed 8 13 s AT END reds 1 side home active others GK keeper-ready,DEF press,DEF jog,DEF jog,DEF idle,MID idle,MID idle,ATT press,ATT press,ATT idle missed@ATT blocked@ATT missed@ATT blocked@ATT blocked@ATT blocked@ATT missed@ATT
+      9s me 3.0,2.3 v 0.1 sprint face 0.9,-0.5 ball 0.38,-0.16 sent 0.78,-0.43 ATT press / 0.81,0.53 ATT press / -34.50,1.00 DEF press
+      12s me 3.5,1.8 v 0.1 sprint face 1.0,-0.2 ball 0.39,-0.15 sent 0.85,-0.27 ATT press / 0.61,0.74 ATT press / -11.55,0.50 DEF press
+    seed 10 20 s ended freeKick loose blocked@ATT blocked@ATT poked@MID poked@MID poked@MID poked@MID
+      10s me 2.0,65.5 v 0.0 jockey face 0.6,0.8 ball 0.32,0.26 sent 0.56,0.68 ATT press / -0.53,-0.68 ATT press / -14.85,-3.50 MID press
+      13s me 1.7,65.5 v 0.0 jockey face 0.9,0.5 ball 0.48,0.15 sent 0.94,0.16 MID press / -0.65,-0.65 ATT press
+      16s me 1.9,65.4 v 0.0 jockey face 0.6,0.8 ball 0.33,0.25 sent 0.55,0.68 MID press / -0.55,-0.66 ATT press
+      19s me 1.4,65.3 v 0.1 sprint face -0.0,1.0 ball -0.16,0.54 sent -0.53,0.79 MID press / -0.88,-0.41 ATT press
+normal      circle45       RAW n 1158 mean   3.4 p95   8.8 max  43.2 >12s  2.3% sum 162 | STAY n 1158 mean   3.1 p95   6.9 max  40.1 >12s  1.0% sum 147 | tackled 42.8 fouled 12.4 goals 0.0:3.2
+    seed 0 16 s ended playing opponent foul@ATT missed@ATT foul@MID missed@ATT missed@ATT foul@MID
+      9s me 36.0,5.0 v 6.3 sprint face -1.0,0.0 ball -0.56,-0.22 sent 1.11,-0.41 MID press / 1.47,0.61 ATT press
+      12s me 35.9,18.3 v 7.1 sprint face 0.6,-0.8 ball 0.57,-0.20 sent -0.85,-0.58 MID press / -2.08,0.27 ATT press
+      15s me 34.0,12.6 v 6.3 sprint face 0.2,1.0 ball -0.15,0.61 sent 0.32,-2.20 MID press / 0.07,-1.13 ATT press
+    seed 0 16 s ended playing opponent missed@ATT foul@MID
+      9s me 42.8,22.9 v 8.2 sprint face 0.4,-0.9 ball 0.55,-0.45 sent -1.63,0.96 MID press / -0.68,0.76 ATT press
+      12s me 53.8,23.2 v 8.2 sprint face 0.4,0.9 ball -0.02,0.71 sent -0.13,-1.12 MID press / -1.60,-1.14 MID press / -19.15,-10.73 DEF press
+      15s me 46.6,14.6 v 8.2 sprint face -1.0,-0.3 ball -0.54,-0.47 sent 1.00,1.74 MID press / 1.00,0.69 MID press / -5.64,-1.10 DEF press
+    seed 9 14 s ended playing opponent poked@MID missed@ATT
+      1s me 47.9,30.0 v 6.7 sprint face -0.7,0.7 ball -0.64,0.29 sent 
+      4s me 38.6,31.6 v 7.0 sprint face -0.1,-1.0 ball 0.18,-0.56 sent -10.19,3.49 MID press / -0.15,0.86 ATT press
+    seed 15 40 s ended playing opponent missed@MID missed@ATT foul@MID missed@ATT foul@MID foul@MID foul@MID missed@ATT foul@MID foul@MID foul@MID foul@ATT poked@MID
+      9s me 6.9,55.3 v 7.0 sprint face -0.9,-0.3 ball -0.50,-0.50 sent 1.67,0.43 MID press / 1.38,1.49 ATT press
+      12s me 5.9,65.4 v 7.0 sprint face 0.9,-0.5 ball 0.66,-0.07 sent -1.01,0.14 MID standing-tackle / -0.58,1.10 ATT standing-tackle
+      15s me 14.9,58.9 v 7.3 sprint face -0.2,1.0 ball -0.34,0.50 sent 0.75,-1.93 MID press / 0.63,-0.66 ATT press
+      18s me 4.6,56.0 v 7.2 sprint face -0.6,-0.8 ball -0.17,-0.59 sent 0.11,0.91 MID press / 1.01,0.26 ATT press
+      21s me 8.8,65.1 v 7.3 sprint face 1.0,0.0 ball 0.55,0.27 sent -1.58,-1.07 MID press / -0.78,-0.44 ATT press
+      24s me 12.4,55.9 v 7.2 sprint face -0.7,0.7 ball -0.59,0.23 sent 1.43,-0.67 MID press / 0.43,-0.76 ATT press
+      27s me 2.0,59.0 v 7.3 sprint face -0.1,-1.0 ball 0.11,-0.56 sent 0.45,0.90 MID press / -0.66,0.71 ATT press
+      30s me 10.4,63.8 v 7.2 sprint face 0.8,0.6 ball 0.33,0.51 sent -0.26,-0.89 MID press / -0.95,-0.02 ATT press
+      33s me 9.5,53.7 v 7.2 sprint face -1.0,0.3 ball -0.61,-0.09 sent 0.86,0.28 MID press / 0.59,-0.79 ATT press
+      36s me 2.9,61.8 v 7.2 sprint face 0.4,-0.9 ball 0.46,-0.40 sent -0.82,0.42 MID press / -0.13,1.26 ATT press
+      39s me 13.3,62.1 v 7.3 sprint face 0.4,0.9 ball 0.00,0.59 sent 0.50,-0.84 MID press / -0.29,-1.45 ATT press
+    seed 14 13 s ended freeKick loose foul@MID missed@ATT missed@MID foul@ATT
+      9s me 22.8,40.5 v 6.7 sprint face 1.0,0.3 ball 0.45,0.39 sent -0.87,-0.01 MID press / -0.82,-1.10 ATT press
+      12s me 18.6,28.0 v 5.7 sprint face -0.8,0.6 ball -0.70,0.16 sent 0.39,0.98 MID press / -0.95,0.17 ATT stumble
+    seed 14 17 s ended freeKick loose missed@ATT missed@MID foul@MID missed@MID foul@MID foul@MID missed@MID foul@ATT
+      9s me 34.9,53.4 v 6.0 sprint face 0.1,-1.0 ball 0.43,-0.49 sent 0.06,-0.93 MID press / -0.81,1.41 MID press
+      12s me 43.7,57.5 v 6.7 sprint face 0.7,0.7 ball 0.22,0.58 sent -0.08,-1.22 MID press / -0.80,-0.39 MID press
+      15s me 40.8,47.8 v 6.7 sprint face -1.0,0.1 ball -0.59,-0.21 sent 0.78,-0.49 MID press / 0.79,0.62 MID press
+normal      circle70       RAW n  949 mean   4.6 p95  12.5 max 170.6 >12s  5.7% sum 182 | STAY n  949 mean   1.9 p95   2.8 max   9.8 >12s  0.0% sum  74 | tackled 36.3 fouled 9.3 goals 0.0:3.0
+normal      circleJog      RAW n  731 mean   7.3 p95  22.5 max 151.5 >12s 13.1% sum 222 | STAY n  731 mean   2.8 p95   6.3 max  13.5 >12s  0.5% sum  86 | tackled 27.7 fouled 23.3 goals 0.1:1.9
+    seed 2 12 s ended playing opponent missed@ATT missed@ATT missed@ATT missed@ATT missed@ATT missed@ATT missed@ATT
+      9s me 2.9,40.0 v 1.2 carry face 0.9,0.5 ball 0.33,0.38 sent -0.07,1.03 ATT press / 0.72,0.49 ATT press / -11.52,-3.46 MID press
+      12s me 0.8,39.8 v 1.7 carry face 0.2,-1.0 ball 0.36,-0.80 sent -0.83,-0.70 MID press / 0.00,-0.98 ATT slide
+    seed 10 12 s ended freeKick loose missed@MID missed@MID missed@MID foul@MID missed@ATT missed@MID foul@MID missed@ATT foul@MID missed@ATT missed@MID foul@MID foul@MID missed@ATT
+      9s me 38.8,5.9 v 4.4 carry face 1.0,-0.3 ball 0.37,-0.33 sent -1.09,0.13 MID standing-tackle / -0.25,-1.05 ATT press
+      12s me 47.2,14.3 v 4.6 carry face -0.1,1.0 ball 0.10,0.43 sent 0.25,-0.83 MID press / 1.10,-0.15 ATT press
+    seed 6 13 s ended playing opponent missed@ATT missed@DEF foul@DEF missed@DEF foul@DEF missed@ATT
+      9s me 54.7,6.6 v 4.5 carry face 0.7,-0.8 ball 0.10,-0.40 sent -0.77,0.42 DEF press / 0.44,-0.80 ATT press
+      12s me 66.1,9.8 v 4.4 carry face 0.4,0.9 ball 0.34,0.27 sent 0.23,-0.91 DEF press / 0.54,0.74 ATT press
+    seed 16 13 s ended freeKick loose blocked@ATT missed@ATT missed@ATT missed@ATT missed@ATT foul@ATT
+      9s me 4.4,54.2 v 4.3 carry face -0.9,-0.3 ball -0.48,0.00 sent -0.77,0.77 MID press / -0.87,-0.20 ATT press
+      12s me 3.6,43.5 v 4.3 carry face 0.7,-0.7 ball 0.20,-0.44 sent -0.38,-1.02 MID press / 0.54,-0.72 ATT press
+normal      stopgo         RAW n 1212 mean   3.5 p95   9.6 max  29.0 >12s  1.9% sum 177 | STAY n 1212 mean   2.7 p95   6.7 max  12.4 >12s  0.1% sum 137 | tackled 44.8 fouled 9.9 goals 0.0:3.5
+    seed 15 12 s ended playing opponent foul@MID missed@MID foul@MID poked@ATT missed@ATT blocked@ATT
+      10s me 47.5,8.0 v 3.9 carry face 1.0,-0.0 ball 0.22,-0.11 sent -1.79,-0.05 MID press / -0.85,-0.12 ATT standing-tackle
+      13s me 55.9,8.3 v 7.5 sprint face -1.0,0.0 ball -0.73,-0.10 sent 1.42,-0.50 MID press / 2.01,0.35 ATT press
+normal      stopgoShield   RAW n 1107 mean   4.0 p95  10.2 max  21.4 >12s  2.2% sum 183 | STAY n 1107 mean   3.2 p95   7.2 max  15.6 >12s  0.5% sum 149 | tackled 36.4 fouled 14.8 goals 0.1:3.5
+    seed 2 13 s ended playing opponent missed@ATT foul@MID
+      9s me 29.2,30.8 v 6.9 sprint face 1.0,0.0 ball 0.58,-0.06 sent -0.61,0.77 MID press / -0.84,-0.32 ATT press
+      12s me 36.5,31.3 v 0.0 sprint face -1.0,0.1 ball -0.20,0.36 sent -0.30,0.93 MID press / 0.13,-0.97 ATT press
+    seed 6 13 s ended freeKick loose poked@DEF poked@DEF missed@MID missed@DEF missed@MID foul@MID missed@DEF
+      9s me 71.7,44.6 v 7.4 sprint face 1.0,0.0 ball 0.72,0.17 sent 0.77,0.66 DEF jockey / -0.81,0.38 MID press
+      12s me 76.7,43.5 v 2.1 sprint face -0.8,-0.6 ball 0.17,-0.21 sent 0.92,-0.22 DEF press / -0.82,0.54 MID standing-tackle / 1.12,-1.88 DEF press
+    seed 12 12 s ended playing opponent missed@ATT
+      9s me 51.2,22.1 v 6.4 sprint face 1.0,0.0 ball 0.52,-0.17 sent -0.84,-0.14 MID press / 0.44,-0.85 ATT stumble / -5.58,-2.63 DEF press
+      12s me 42.7,23.3 v 0.0 jockey face 0.8,0.6 ball 0.36,0.19 sent 0.70,0.53 DEF press / -0.68,-0.53 MID press
+    seed 14 16 s ended freeKick loose missed@ATT blocked@MID poked@MID foul@MID poked@MID missed@ATT missed@ATT foul@MID
+      9s me 14.1,50.9 v 6.7 sprint face -1.0,0.0 ball -0.61,-0.01 sent 0.92,-0.00 MID press / 1.37,0.96 ATT press
+      12s me 25.4,51.8 v 0.1 jockey face -0.2,-1.0 ball -0.12,-0.39 sent -0.60,-0.76 MID press / 0.17,0.84 ATT press / -3.07,-4.62 MID press
+      15s me 8.5,52.1 v 0.6 jockey face 1.0,0.2 ball 0.30,0.11 sent -1.63,0.21 MID press / -0.80,-0.21 MID standing-tackle
+    seed 21 12 s ended corner loose missed@ATT
+      3s me 0.8,38.9 v 0.2 sprint face 1.0,0.0 ball 0.39,-0.13 sent 1.83,-2.74 MID press / 0.90,-0.22 ATT press
+      6s me 0.8,39.9 v 0.0 jockey face -0.0,-1.0 ball -0.05,-0.42 sent 0.34,-1.74 MID press / 0.00,0.85 ATT press
+    seed 21 13 s ended freeKick loose missed@ATT foul@MID missed@ATT foul@ATT
+      9s me 7.6,23.5 v 4.0 jockey face -1.0,0.1 ball -0.67,-0.10 sent 1.06,-0.15 MID press / -1.18,-0.21 ATT press
+      12s me 9.1,23.9 v 5.7 sprint face 1.0,0.0 ball 0.58,-0.05 sent 0.85,0.06 MID jockey / -1.21,0.11 ATT press
+normal      walk           RAW n 1459 mean   3.2 p95   7.4 max  17.2 >12s  0.5% sum 195 | STAY n 1459 mean   3.2 p95   7.4 max  17.2 >12s  0.5% sum 195 | tackled 57.3 fouled 8.8 goals 0.1:2.3
+    seed 1 13 s ended playing opponent won@DEF
+      9s me 12.2,32.3 v 0.8 close-control face 1.0,0.0 ball 0.32,0.13 sent 0.87,0.07 MID press / -0.44,0.87 ATT press
+      12s me 12.0,31.6 v 0.7 close-control face -1.0,0.0 ball -0.36,-0.26 sent -0.92,1.40 MID press / -0.74,0.57 ATT press
+    seed 4 17 s ended playing opponent missed@ATT poked@MID poked@MID missed@ATT poked@MID missed@ATT missed@ATT poked@MID poked@MID
+      10s me 40.9,63.1 v 0.9 close-control face -1.0,0.0 ball -0.36,0.14 sent -0.89,0.06 MID press / 0.94,-0.12 ATT press
+      13s me 40.9,63.3 v 0.8 close-control face 1.0,0.0 ball 0.35,0.03 sent 1.13,-0.62 MID press / 0.82,0.31 ATT standing-tackle / 15.06,-1.33 DEF press
+      16s me 42.3,62.1 v 0.9 close-control face 1.0,0.0 ball 0.33,-0.15 sent 0.86,0.11 DEF press / 0.13,0.98 MID press
+    seed 10 12 s ended playing opponent blocked@ATT missed@ATT blocked@ATT missed@MID
+      9s me 3.6,45.4 v 0.9 close-control face 1.0,0.0 ball 0.30,0.31 sent -0.82,0.83 MID press / -0.81,-0.54 ATT press
+      12s me 1.6,44.8 v 0.8 close-control face 1.0,0.0 ball 0.39,0.07 sent 0.84,0.04 MID press / -0.89,0.13 ATT press
+    seed 14 13 s ended playing opponent poked@MID poked@MID missed@ATT poked@MID poked@MID poked@MID
+      9s me 18.3,27.9 v 0.8 close-control face 1.0,0.0 ball 0.34,0.09 sent 0.86,0.20 MID press / -0.12,0.98 ATT press / 13.94,-6.14 MID press
+      12s me 17.9,27.3 v 0.8 close-control face -1.0,0.0 ball -0.33,-0.38 sent -0.51,-0.87 MID press / -0.40,0.88 ATT press
+    seed 17 15 s ended playing opponent blocked@ATT blocked@ATT missed@ATT
+      9s me 14.6,41.3 v 0.8 close-control face 1.0,0.0 ball 0.31,0.14 sent 0.86,-0.12 MID press / -0.95,0.11 ATT press
+      12s me 14.6,41.3 v 0.8 close-control face -1.0,0.0 ball -0.33,0.12 sent -1.08,0.41 MID press / -0.74,-0.54 ATT press
+      15s me 13.3,42.0 v 0.7 close-control face -1.0,0.0 ball -0.35,0.10 sent -0.90,0.13 MID press / 0.54,-0.79 ATT press
+    seed 21 12 s ended playing opponent won@MID foul@ATT missed@ATT missed@ATT missed@ATT
+      9s me 4.2,31.4 v 0.8 close-control face -1.0,0.0 ball -0.33,-0.17 sent -0.72,1.07 MID press / -0.87,0.11 ATT press
+      12s me 3.0,32.1 v 0.4 close-control face -0.2,-1.0 ball -0.44,0.14 sent -1.02,0.00 MID standing-tackle / 0.26,-0.91 ATT press
+hard        stand          RAW n 1691 mean   2.4 p95   6.0 max  14.8 >12s  0.1% sum 166 | STAY n 1691 mean   2.4 p95   6.0 max  14.8 >12s  0.1% sum 166 | tackled 72.6 fouled 1.4 goals 0.0:3.7
+    seed 14 15 s ended playing mate poked@MID poked@MID missed@ATT poked@MID poked@MID poked@MID poked@MID missed@ATT missed@ATT missed@ATT poked@MID missed@ATT blocked@ATT
+      9s me 0.8,27.7 v 0.1 idle face -0.9,0.3 ball -0.34,0.20 sent -0.85,0.26 MID press / -0.23,-0.96 ATT press
+      12s me 0.8,28.5 v 0.1 idle face -0.9,0.3 ball -0.40,0.03 sent -0.89,0.13 MID press / -0.53,-0.83 ATT press
+hard        shield         RAW n 1444 mean   3.3 p95   6.8 max  11.8 >12s  0.0% sum 200 | STAY n 1444 mean   3.3 p95   6.8 max  11.8 >12s  0.0% sum 200 | tackled 44.4 fouled 10.7 goals 0.0:2.7
+hard        touchlineStand RAW n 1620 mean   2.9 p95   9.2 max  18.1 >12s  0.8% sum 197 | STAY n 1620 mean   2.3 p95   6.3 max  18.1 >12s  0.4% sum 154 | tackled 61.8 fouled 9.6 goals 0.0:1.4
+    seed 6 12 s ended freeKick loose missed@ATT poked@DEF poked@DEF poked@DEF missed@ATT poked@DEF blocked@ATT poked@DEF missed@ATT poked@DEF
+      9s me 52.7,67.2 v 0.1 idle face -0.1,1.0 ball -0.11,0.39 sent -1.00,0.00 DEF press / 0.99,0.00 ATT press
+      12s me 53.4,67.2 v 0.1 idle face -0.1,1.0 ball -0.02,0.40 sent -1.00,0.00 DEF press / 0.99,0.00 ATT press
+    seed 10 12 s ended freeKick loose poked@MID poked@MID poked@MID poked@MID poked@MID blocked@ATT poked@MID blocked@ATT poked@MID
+      9s me 36.7,67.2 v 0.1 idle face -0.1,1.0 ball -0.05,0.40 sent -1.00,0.00 MID press / 0.99,0.00 ATT press
+      12s me 37.5,67.2 v 0.0 idle face -0.1,1.0 ball -0.12,0.39 sent -1.00,0.00 MID standing-tackle / 0.99,0.00 ATT press
+    seed 20 18 s ended playing opponent poked@MID missed@ATT poked@MID poked@MID poked@MID missed@ATT blocked@ATT poked@MID missed@ATT missed@ATT poked@MID missed@ATT poked@MID missed@ATT missed@ATT poked@MID
+      9s me 16.6,67.0 v 0.1 idle face 0.0,1.0 ball -0.09,0.40 sent -1.00,0.04 MID press / 0.99,0.01 ATT press
+      12s me 17.4,66.8 v 0.1 receive face 0.0,1.0 ball 0.03,0.38 sent -1.00,0.04 MID standing-tackle / 0.99,0.02 ATT press
+      15s me 17.6,66.1 v 0.1 idle face 0.0,1.0 ball -0.08,0.40 sent -0.05,0.90 MID press / 0.89,0.39 ATT press
+      18s me 18.3,65.7 v 0.1 idle face 0.0,1.0 ball 0.06,0.41 sent -0.01,0.90 MID press / 0.92,0.33 ATT press / -45.88,-38.51 DEF press
+    seed 22 13 s ended playing opponent poked@MID missed@ATT missed@ATT poked@MID missed@ATT poked@MID poked@MID poked@MID missed@ATT poked@MID missed@ATT poked@MID poked@MID
+      9s me 32.9,66.9 v 0.1 idle face -0.0,1.0 ball 0.10,0.40 sent -1.00,0.04 MID press / 0.99,0.00 ATT press
+      12s me 32.1,66.7 v 0.1 idle face -0.0,1.0 ball -0.07,0.40 sent -1.00,0.04 MID press / 0.99,0.06 ATT press
+    seed 22 17 s ended playing opponent foul@MID poked@MID missed@ATT poked@MID poked@MID missed@ATT poked@MID blocked@ATT missed@ATT poked@MID missed@ATT missed@ATT missed@ATT missed@ATT
+      9s me 20.3,67.0 v 1.0 carry face 0.0,1.0 ball -0.02,0.41 sent -0.96,0.04 MID press / 0.99,0.08 ATT slide
+      12s me 19.6,66.8 v 0.9 carry face 0.0,1.0 ball 0.13,0.41 sent -0.95,0.04 MID press / 1.00,0.10 ATT slide
+      15s me 19.3,66.2 v 0.1 idle face 0.0,1.0 ball -0.08,0.41 sent -0.16,0.90 MID press / 0.80,0.53 ATT press / 51.45,-44.53 DEF press
+    seed 22 13 s ended playing opponent missed@ATT missed@ATT poked@MID poked@MID missed@ATT missed@ATT poked@MID poked@MID missed@ATT missed@ATT poked@MID blocked@ATT poked@MID
+      9s me 24.4,66.7 v 0.1 idle face -0.4,-0.9 ball -0.12,-0.39 sent -0.45,-0.79 MID press / -0.97,0.11 ATT press
+      12s me 25.2,66.7 v 0.3 idle face -0.4,-0.9 ball -0.12,-0.43 sent -0.34,-0.86 MID standing-tackle / -0.98,0.08 ATT press
+hard        touchline      RAW n 1572 mean   3.4 p95   8.6 max  24.0 >12s  0.4% sum 225 | STAY n 1572 mean   2.9 p95   6.4 max  24.0 >12s  0.2% sum 191 | tackled 55.4 fouled 13.0 goals 0.0:1.0
+    seed 4 24 s ended playing opponent poked@MID poked@MID missed@ATT missed@ATT poked@MID poked@MID poked@MID poked@MID missed@ATT poked@MID missed@ATT missed@MID
+      9s me 26.0,65.8 v 0.0 jockey face 0.8,0.6 ball 0.34,0.23 sent 0.79,0.44 MID press / -0.70,-0.50 ATT press
+      12s me 26.1,65.8 v 0.0 jockey face 0.8,0.6 ball 0.33,0.23 sent 0.66,0.61 MID press / -0.71,-0.48 ATT press
+      15s me 26.3,65.8 v 0.1 jockey face 0.7,0.7 ball 0.37,0.23 sent 0.91,0.30 MID press / -0.61,-0.61 ATT standing-tackle / -33.67,-37.84 DEF press
+      18s me 26.3,65.6 v 0.1 jockey face -0.5,0.9 ball -0.29,0.36 sent -0.36,0.88 MID press / -0.80,-0.59 ATT press / -18.85,-20.88 DEF press
+      21s me 25.5,65.6 v 0.1 jockey face 0.1,1.0 ball 0.05,0.34 sent -0.32,0.85 MID press / -0.94,-0.26 ATT press / -4.52,-4.36 DEF press
+      24s me 25.2,65.7 v 0.1 jockey face -0.7,-0.7 ball -0.22,-0.37 sent -0.64,-0.63 DEF standing-tackle / 0.57,0.64 MID press
+    seed 6 15 s ended playing opponent poked@MID poked@MID missed@ATT poked@MID missed@ATT missed@ATT poked@MID missed@ATT poked@MID poked@MID poked@MID missed@ATT
+      9s me 18.3,64.9 v 0.1 sprint face 0.0,1.0 ball 0.11,0.40 sent 0.03,0.89 MID press / 0.92,0.35 ATT press
+      12s me 17.7,64.5 v 0.1 receive face 0.0,1.0 ball -0.00,0.34 sent 0.00,0.90 MID standing-tackle / 0.89,0.39 ATT press
+      15s me 16.9,64.1 v 0.1 sprint face 0.0,1.0 ball -0.06,0.43 sent -0.09,0.92 MID press / 0.91,0.35 ATT press
+    seed 6 13 s ended playing opponent poked@MID poked@MID poked@MID missed@ATT poked@MID poked@MID poked@MID
+      9s me 20.7,66.2 v 0.0 receive face -1.0,0.0 ball -0.37,0.05 sent -0.91,0.04 MID standing-tackle / 0.86,-0.00 ATT press
+      12s me 20.8,66.2 v 0.0 receive face -1.0,0.0 ball -0.36,-0.07 sent -0.90,-0.05 MID standing-tackle / 0.86,-0.01 ATT press
+hard        corner         RAW n 1424 mean   3.0 p95   8.5 max  17.4 >12s  1.1% sum 175 | STAY n 1424 mean   2.1 p95   6.2 max  10.9 >12s  0.0% sum 124 | tackled 52.8 fouled 8.2 goals 0.0:1.6
+hard        ownCorner      RAW n 1416 mean   4.1 p95  11.8 max  21.9 >12s  4.7% sum 240 | STAY n 1416 mean   3.1 p95   6.5 max  18.4 >12s  0.6% sum 183 | tackled 44.8 fouled 22.5 goals 0.0:1.0
+    seed 2 14 s ended playing opponent missed@ATT foul@ATT foul@ATT missed@ATT foul@ATT blocked@ATT blocked@ATT blocked@ATT missed@ATT missed@ATT poked@MID
+      9s me 2.4,65.7 v 1.5 sprint face -0.8,0.7 ball -0.37,0.18 sent -0.81,0.35 ATT press / 0.51,-0.76 ATT press / 4.73,-0.87 MID press
+      12s me 2.4,66.0 v 0.0 jockey face -0.9,0.5 ball -0.40,0.12 sent -0.83,0.30 MID press / 0.75,-0.43 ATT press
+    seed 2 18 s ended freeKick loose poked@MID poked@MID poked@MID missed@ATT poked@MID poked@MID poked@MID poked@MID missed@ATT missed@ATT missed@ATT missed@ATT blocked@MID missed@ATT
+      9s me 1.9,65.2 v 0.1 sprint face -0.3,1.0 ball -0.07,0.41 sent -0.38,0.80 MID press / 0.84,0.52 ATT press
+      12s me 1.3,64.7 v 0.1 sprint face 0.1,1.0 ball -0.05,0.41 sent 0.07,0.90 MID press / 0.92,0.31 ATT press
+      15s me 1.2,66.1 v 0.1 jockey face 0.7,-0.8 ball 0.52,-0.10 sent -0.01,0.98 MID press / -0.04,-0.96 ATT press
+      18s me 0.8,66.6 v 0.0 jockey face -0.2,1.0 ball -0.20,0.31 sent 0.13,-0.96 MID press / 0.31,-1.96 ATT press
+    seed 4 12 s ended freeKick loose blocked@ATT poked@MID poked@MID poked@MID blocked@ATT blocked@ATT poked@MID poked@ATT poked@MID
+      9s me 0.8,65.5 v 0.0 receive face 0.5,0.8 ball 0.15,0.36 sent 0.97,0.32 MID press / 0.22,0.87 ATT standing-tackle
+      12s me 1.0,65.4 v 0.1 jockey face -0.5,-0.8 ball -0.30,-0.28 sent 0.53,0.83 MID press / -0.23,1.20 ATT press
+    seed 6 15 s ended playing opponent missed@ATT foul@ATT missed@ATT foul@ATT foul@ATT missed@ATT missed@ATT
+      9s me 2.2,2.1 v 0.0 jockey face -0.9,-0.3 ball -0.37,-0.18 sent -0.85,-0.23 ATT standing-tackle / 0.81,0.29 ATT press / 31.97,0.83 DEF press
+      12s me 2.3,2.1 v 0.0 jockey face -0.9,-0.4 ball -0.41,-0.06 sent -0.83,-0.26 ATT press / 0.80,0.31 ATT press / 9.48,0.18 DEF press
+      15s me 2.1,2.6 v 1.0 sprint face -0.5,-0.9 ball -0.24,-0.32 sent -0.01,-0.95 DEF press / 0.87,0.33 ATT press
+    seed 6 12 s ended playing opponent poked@MID poked@MID poked@MID poked@MID poked@MID poked@MID
+      9s me 1.9,65.9 v 0.0 jockey face -1.0,-0.1 ball -0.38,-0.15 sent -0.87,-0.15 MID press / 0.85,0.13 ATT press
+      12s me 2.1,65.9 v 0.0 jockey face -1.0,-0.1 ball -0.39,-0.11 sent -0.86,-0.31 MID press / 0.88,0.12 ATT press
+    seed 6 14 s ended freeKick loose missed@ATT blocked@ATT missed@ATT
+      9s me 2.0,1.8 v 0.0 jockey face 0.8,-0.6 ball 0.39,-0.15 sent 0.77,-0.47 ATT press / -0.71,0.48 ATT press / -29.73,0.77 DEF press
+      12s me 2.2,1.9 v 0.0 jockey face 0.8,-0.5 ball 0.29,-0.30 sent 0.69,-0.57 ATT press / -0.72,0.46 ATT press / -7.18,-0.05 DEF press
+hard        circle45       RAW n 1105 mean   3.5 p95   9.3 max  41.3 >12s  3.1% sum 161 | STAY n 1105 mean   3.2 p95   7.0 max  35.1 >12s  2.2% sum 147 | tackled 41.1 fouled 15.6 goals 0.0:3.1
+    seed 1 21 s ended kickoff loose foul@ATT foul@MID foul@MID foul@MID missed@ATT
+      9s me 13.8,33.3 v 7.0 sprint face -0.8,-0.6 ball -0.31,-0.49 sent 0.33,0.86 MID press / 0.96,-0.07 ATT press
+      12s me 16.0,42.6 v 6.9 sprint face 1.0,-0.2 ball 0.61,0.12 sent -1.90,-0.04 MID press / -0.56,0.76 ATT press
+      15s me 22.6,35.5 v 7.0 sprint face -0.4,0.9 ball -0.43,0.38 sent 0.78,-0.48 MID press / -0.24,-0.93 ATT press
+      18s me 13.3,35.5 v 6.9 sprint face -0.4,-0.9 ball -0.00,-0.58 sent -0.13,0.90 MID press / 0.95,0.99 ATT standing-tackle
+    seed 1 16 s ended playing opponent missed@MID foul@MID foul@ATT missed@MID poked@MID foul@ATT
+      9s me 56.5,11.9 v 7.3 sprint face 0.6,0.8 ball 0.52,0.26 sent -0.94,0.40 MID press / -1.71,0.06 ATT press
+      12s me 50.0,12.7 v 7.0 sprint face 0.2,-1.0 ball -0.10,-0.55 sent 0.44,0.82 MID press / 0.28,1.66 ATT press
+      15s me 65.2,17.2 v 5.4 sprint face -0.9,0.5 ball -0.22,0.59 sent -1.20,-1.37 MID press / -0.76,-0.65 ATT press / 3.57,-3.74 DEF press
+    seed 1 35 s ended playing opponent missed@MID missed@MID missed@ATT foul@MID foul@MID missed@MID missed@MID
+      9s me 7.5,17.3 v 7.1 sprint face 0.4,-0.9 ball -0.08,-0.65 sent -0.10,2.08 MID press / -0.98,0.24 ATT press
+      12s me 14.1,25.2 v 7.1 sprint face -0.9,0.3 ball -0.46,0.46 sent 0.63,-0.64 MID press / 0.93,0.43 ATT press
+      15s me 15.5,15.4 v 7.1 sprint face 0.9,0.5 ball 0.65,0.04 sent -0.86,-0.16 MID press / -0.12,-1.00 ATT press
+      18s me 7.2,20.4 v 7.2 sprint face -0.2,-1.0 ball -0.40,-0.51 sent 0.83,1.04 MID press / -0.39,0.85 ATT press
+      21s me 16.9,23.5 v 7.1 sprint face -0.6,0.8 ball -0.13,0.64 sent 0.26,-1.09 MID press / 0.93,-0.22 ATT press
+      24s me 13.0,14.4 v 7.2 sprint face 1.0,-0.1 ball 0.55,-0.32 sent -1.50,0.96 MID press / -0.84,-0.33 ATT press
+      27s me 8.9,23.6 v 7.1 sprint face -0.7,-0.7 ball -0.61,-0.22 sent 0.74,0.46 MID press / -0.25,0.99 ATT press
+      30s me 18.6,21.2 v 7.1 sprint face -0.1,1.0 ball 0.23,0.60 sent -0.44,-1.21 MID press / 0.53,-0.75 ATT press
+      33s me 10.2,15.7 v 7.1 sprint face 0.8,-0.6 ball 0.31,-0.57 sent -0.53,0.70 MID press / -0.95,-0.34 ATT press / 47.30,12.58 DEF press
+    seed 2 34 s ended freeKick loose missed@MID foul@ATT missed@MID foul@ATT foul@MID foul@ATT foul@ATT foul@MID foul@ATT foul@MID foul@ATT foul@MID missed@ATT foul@ATT
+      9s me 15.1,22.6 v 7.8 sprint face 0.5,-0.9 ball 0.07,-0.66 sent 0.23,2.29 MID press / -0.21,0.85 ATT press
+      12s me 21.1,31.5 v 7.7 sprint face -1.0,0.2 ball -0.57,0.39 sent 1.13,0.24 MID standing-tackle / 0.63,-0.75 ATT press
+      15s me 23.6,21.2 v 7.8 sprint face 0.8,0.6 ball 0.65,0.17 sent -0.86,-0.21 MID press / -1.68,-0.50 ATT press
+      18s me 14.2,25.6 v 7.8 sprint face -0.1,-1.0 ball -0.30,-0.58 sent 1.04,1.31 MID press / 0.15,0.84 ATT press
+      21s me 23.7,29.9 v 7.7 sprint face -0.7,0.7 ball -0.30,0.69 sent 0.33,-1.36 MID press / 1.09,-1.85 ATT press
+      24s me 20.7,19.4 v 7.8 sprint face 1.0,0.1 ball 0.62,-0.20 sent -1.51,0.78 MID press / -0.85,0.03 ATT press
+      27s me 14.6,28.5 v 7.8 sprint face -0.6,-0.8 ball -0.54,-0.34 sent 1.10,1.23 MID press / 0.85,0.34 ATT press / 36.12,-10.16 DEF press
+      30s me 25.2,26.6 v 7.7 sprint face -0.2,1.0 ball 0.10,0.68 sent 0.16,-1.98 MID press / 0.69,-1.02 ATT standing-tackle / 5.48,-2.57 DEF press
+      33s me 17.3,19.3 v 7.8 sprint face 0.9,-0.5 ball 0.43,-0.51 sent -0.05,1.43 DEF press / -0.68,0.53 ATT press
+    seed 2 14 s ended throwIn loose foul@MID missed@ATT missed@MID foul@MID
+      9s me 40.8,5.1 v 7.3 sprint face -0.2,-1.0 ball 0.12,-0.59 sent -0.39,0.83 MID press / -0.10,1.67 MID press
+      12s me 50.3,8.2 v 7.1 sprint face 0.9,0.5 ball 0.42,0.60 sent -2.70,-1.72 MID press / -1.41,-0.74 ATT press / -14.34,-1.81 DEF press
+    seed 2 15 s ended freeKick loose missed@ATT missed@ATT foul@ATT
+      9s me 15.6,58.4 v 8.2 sprint face 0.3,-1.0 ball 0.44,-0.56 sent -0.52,1.13 MID press / -1.57,1.21 ATT press
+      12s me 26.7,60.9 v 8.2 sprint face 0.6,0.8 ball 0.11,0.70 sent -0.10,-1.85 MID press / -0.34,-0.80 ATT press / -8.75,-16.27 MID press
+      15s me 21.0,51.5 v 8.2 sprint face -1.0,-0.1 ball -0.56,-0.44 sent 1.08,0.67 MID press / 1.81,-0.20 ATT press / -0.00,-1.08 MID press
+hard        circle70       RAW n 1045 mean   3.6 p95   9.5 max  65.8 >12s  2.5% sum 156 | STAY n 1045 mean   1.8 p95   2.6 max  13.3 >12s  0.2% sum  76 | tackled 36.5 fouled 9.4 goals 0.0:3.0
+    seed 2 13 s AT END reds 0 side home active others GK keeper-ready,DEF jog,DEF jog,DEF jog,DEF jog,MID jog,MID standing-tackle,MID jog,ATT press,ATT jog,ATT jog won@MID foul@MID poked@MID poked@MID poked@MID
+      9s me 28.2,25.0 v 2.5 sprint face 0.8,0.6 ball 0.32,0.45 sent 0.72,0.66 MID press / -0.10,1.06 ATT press
+      12s me 22.8,19.8 v 3.3 sprint face -0.4,-0.9 ball -0.01,-0.54 sent -0.17,-0.93 MID press / 0.71,-0.81 ATT press
+    seed 17 13 s ended playing opponent blocked@ATT missed@ATT
+      9s me 17.7,21.4 v 6.3 sprint face 0.9,-0.4 ball 0.39,-0.38 sent -0.70,0.51 MID press / -0.81,-0.57 ATT standing-tackle
+      12s me 26.7,33.3 v 6.3 sprint face -0.6,0.8 ball -0.10,0.54 sent 0.33,-0.80 MID press / 1.02,0.06 ATT press
+hard        circleJog      RAW n  965 mean   4.7 p95  13.6 max 161.5 >12s  6.7% sum 187 | STAY n  965 mean   2.6 p95   5.4 max  32.4 >12s  0.3% sum 103 | tackled 38.6 fouled 26.6 goals 0.0:2.8
+    seed 8 15 s ended playing opponent poked@MID missed@ATT missed@ATT missed@ATT missed@ATT missed@ATT missed@ATT foul@ATT poked@MID poked@MID
+      9s me 24.3,49.8 v 3.7 carry face -0.6,-0.8 ball -0.43,-0.31 sent -1.13,0.20 MID press / -0.62,-0.65 ATT standing-tackle
+      12s me 28.1,40.7 v 4.4 carry face 1.0,-0.2 ball 0.40,-0.26 sent 0.63,-0.84 MID press / 1.01,0.08 ATT press
+      15s me 35.8,48.8 v 3.7 carry face -0.2,1.0 ball 0.04,0.60 sent 0.79,0.84 MID press / -0.13,0.96 ATT standing-tackle
+    seed 12 19 s ended freeKick loose missed@ATT missed@ATT missed@ATT missed@ATT missed@ATT missed@ATT missed@ATT missed@ATT foul@ATT
+      9s me 28.9,32.5 v 3.3 carry face 0.4,-0.9 ball 0.33,-0.42 sent 1.05,-0.31 MID press / 0.41,-0.90 ATT press
+      12s me 33.9,25.2 v 3.8 carry face -1.0,0.0 ball -0.44,-0.13 sent -0.57,-0.91 MID press / -0.86,0.04 ATT press
+      15s me 38.8,34.4 v 4.2 carry face 0.4,0.9 ball 0.06,0.47 sent -0.65,0.87 MID press / 0.32,0.86 ATT press
+      18s me 29.1,34.7 v 4.2 carry face 0.6,-0.8 ball 0.40,-0.25 sent 1.07,0.22 MID press / 0.65,-0.66 ATT press
+    seed 16 32 s ended playing opponent missed@ATT missed@ATT missed@ATT missed@ATT missed@ATT missed@ATT
+      9s me 7.7,35.2 v 4.4 carry face 0.8,-0.6 ball 0.45,-0.15 sent 0.99,0.48 MID press / 0.77,-0.48 ATT press
+      12s me 9.4,24.3 v 4.4 carry face -0.9,-0.4 ball -0.33,-0.35 sent 0.02,-1.09 MID press / -0.75,-0.50 ATT press
+      15s me 17.8,30.1 v 4.4 carry face -0.0,1.0 ball -0.18,0.44 sent -1.00,0.44 MID press / -0.14,0.89 ATT press
+      18s me 9.4,36.2 v 4.0 carry face 0.9,-0.4 ball 0.43,-0.02 sent 0.88,0.65 MID press / 0.80,-0.35 ATT press
+      21s me 8.0,26.1 v 4.4 carry face -0.7,-0.7 ball -0.22,-0.43 sent 0.31,-1.05 MID press / -0.59,-0.68 ATT press
+      24s me 18.2,28.7 v 4.3 carry face -0.3,1.0 ball -0.27,0.33 sent -1.08,0.18 MID press / -0.30,0.81 ATT press
+      27s me 10.8,35.8 v 4.4 carry face 1.0,-0.1 ball 0.46,0.12 sent 0.58,0.93 MID press / 0.90,0.01 ATT press
+      30s me 6.4,25.7 v 4.4 carry face -0.5,-0.9 ball -0.09,-0.47 sent 0.60,-0.91 MID press / -0.37,-0.82 ATT press
+hard        stopgo         RAW n 1235 mean   3.3 p95   9.2 max  28.7 >12s  2.3% sum 169 | STAY n 1235 mean   2.6 p95   6.5 max  18.2 >12s  0.6% sum 134 | tackled 43.0 fouled 11.0 goals 0.0:5.4
+    seed 2 15 s ended playing opponent foul@ATT
+      9s me 21.2,50.2 v 8.3 sprint face 1.0,0.0 ball 0.67,-0.08 sent -3.97,-0.15 MID press / -0.86,-0.02 ATT press
+      12s me 18.7,49.5 v 8.2 sprint face -1.0,0.0 ball -0.66,-0.08 sent 2.70,-0.69 MID press / 0.27,0.96 ATT stumble
+    seed 2 12 s ended freeKick loose foul@MID foul@MID missed@ATT missed@MID missed@ATT foul@MID
+      9s me 34.2,18.6 v 0.1 idle face 1.0,0.0 ball 0.40,-0.03 sent 0.34,-1.01 MID press / 1.19,-0.51 ATT press
+      12s me 45.9,18.3 v 6.6 sprint face -1.0,0.0 ball -0.55,0.02 sent 0.86,-0.07 MID press / 0.41,0.94 ATT press
+    seed 7 13 s ended playing opponent foul@ATT blocked@ATT foul@MID poked@ATT foul@ATT blocked@ATT
+      9s me 19.7,32.5 v 6.6 sprint face 1.0,0.0 ball 0.64,-0.03 sent -3.04,-0.23 MID press / 0.74,-0.53 ATT standing-tackle
+      12s me 14.2,32.6 v 6.7 sprint face -1.0,0.0 ball -0.61,0.09 sent 1.70,-0.05 MID press / 0.85,0.15 ATT standing-tackle
+    seed 8 12 s ended playing opponent missed@ATT foul@MID blocked@ATT
+      10s me 12.3,33.0 v 6.5 sprint face -1.0,0.0 ball -0.57,-0.11 sent 1.50,0.00 MID press / 0.69,-0.61 ATT standing-tackle
+      2s me 13.0,33.4 v 6.7 sprint face 1.0,0.0 ball 0.56,0.03 sent 0.05,-2.05 MID press / -0.85,-0.04 ATT press
+    seed 12 13 s ended freeKick loose blocked@ATT missed@ATT missed@ATT foul@MID
+      9s me 0.8,37.4 v 3.4 carry face -1.0,0.0 ball -0.48,-0.13 sent 1.58,-0.30 MID press / 0.74,0.07 ATT press
+      12s me 11.7,37.9 v 7.7 sprint face 1.0,0.0 ball 0.68,-0.10 sent -0.92,-0.29 MID press / -1.73,0.15 ATT press
+    seed 14 13 s ended playing opponent missed@ATT
+      9s me 27.2,28.5 v 0.0 idle face -1.0,0.0 ball -0.40,-0.09 sent 0.00,-1.09 MID press / -0.85,-0.60 ATT press
+      12s me 10.4,27.4 v 0.6 carry face 1.0,0.0 ball 0.46,-0.00 sent -0.70,0.65 MID press / 0.23,1.10 ATT press
+hard        stopgoShield   RAW n 1180 mean   3.7 p95   9.6 max  19.9 >12s  2.1% sum 182 | STAY n 1180 mean   3.0 p95   6.5 max  15.3 >12s  0.3% sum 146 | tackled 42.0 fouled 15.1 goals 0.1:3.2
+    seed 2 12 s ended playing opponent foul@ATT foul@ATT missed@ATT
+      9s me 6.0,24.4 v 6.8 sprint face 1.0,0.0 ball 0.52,0.08 sent -1.70,0.02 MID press / -0.84,-0.10 ATT press
+      12s me 2.7,25.0 v 0.1 sprint face -1.0,0.0 ball -0.41,-0.01 sent -0.92,-0.12 MID press / -0.26,-0.95 ATT press
+    seed 14 12 s ended playing opponent won@MID poked@MID foul@ATT
+      9s me 31.9,34.7 v 7.0 sprint face -1.0,0.0 ball -0.60,-0.09 sent 0.58,0.81 MID press / 0.87,-0.26 ATT press
+      12s me 19.5,35.0 v 0.1 jockey face -1.0,0.1 ball -0.39,0.14 sent -0.76,0.56 MID press / 0.91,-0.11 ATT press
+    seed 10 13 s ended freeKick loose missed@ATT blocked@ATT foul@MID missed@ATT foul@MID
+      9s me 27.5,43.4 v 2.8 jockey face -0.5,-0.9 ball -0.55,-0.02 sent 1.21,0.19 MID press / 0.36,0.82 ATT press
+      12s me 32.9,43.4 v 6.3 sprint face 1.0,0.0 ball 0.58,-0.05 sent -0.87,-0.32 MID standing-tackle / -1.73,-0.04 ATT press
+    seed 16 15 s ended playing opponent poked@MID missed@MID foul@MID foul@ATT missed@MID missed@ATT missed@ATT
+      9s me 22.4,26.2 v 6.0 sprint face 1.0,0.0 ball 0.62,-0.09 sent -1.05,0.02 MID standing-tackle / 0.85,0.11 ATT jockey
+      12s me 28.3,25.2 v 0.8 sprint face -0.7,0.7 ball -0.25,0.31 sent 0.32,-0.95 MID press / -0.64,-0.79 ATT press
+      15s me 15.8,25.3 v 0.2 jockey face 0.9,-0.3 ball 0.35,-0.19 sent 0.17,1.02 MID press / -0.86,0.31 ATT standing-tackle
+hard        walk           RAW n 1519 mean   2.8 p95   6.7 max  16.6 >12s  0.2% sum 180 | STAY n 1519 mean   2.8 p95   6.7 max  16.6 >12s  0.2% sum 180 | tackled 59.2 fouled 6.9 goals 0.0:3.2
+    seed 2 14 s ended playing opponent missed@ATT
+      9s me 30.7,39.1 v 0.8 close-control face 1.0,0.0 ball 0.35,-0.00 sent 0.90,-0.11 MID press / 0.01,0.99 ATT press
+      12s me 30.6,38.3 v 1.0 close-control face -1.0,0.0 ball -0.33,-0.29 sent -0.29,1.36 MID press / -0.76,0.54 ATT press
+    seed 4 17 s ended playing opponent blocked@ATT poked@MID foul@MID poked@MID missed@ATT poked@MID missed@ATT poked@MID missed@ATT missed@ATT poked@MID missed@ATT missed@MID
+      9s me 13.4,58.0 v 0.9 close-control face -1.0,0.0 ball -0.34,0.01 sent -0.85,-0.15 MID press / 0.99,0.00 ATT press
+      12s me 13.9,58.0 v 0.7 close-control face 1.0,0.0 ball 0.32,-0.09 sent 0.90,-0.24 MID press / 0.66,0.68 ATT press
+      15s me 15.5,57.4 v 0.8 close-control face 1.0,0.0 ball 0.35,-0.15 sent 0.90,-0.28 MID press / -0.70,0.60 ATT press / 5.74,-4.78 MID press
+    seed 12 13 s ended playing opponent blocked@ATT blocked@ATT poked@ATT missed@MID
+      9s me 8.2,33.5 v 0.9 close-control face 1.0,0.0 ball 0.32,0.18 sent 1.53,0.57 MID press / 0.42,0.87 ATT press
+      12s me 6.9,33.9 v 0.8 close-control face -1.0,0.0 ball -0.32,-0.05 sent -0.85,-0.15 MID press / 0.96,-0.08 ATT press

@@ -1,0 +1,53 @@
+#0 20.3s
+  1s 104.1,32.0 v0.3 face -0.10,-1.00 ball -0.21,-0.43 dr44DEF|MID press (-4.4,2.3) d5.0 v5.2 def63 st86; ATT sprint (-9.9,5.5) d11.3 v7.9 def25 st83; MID jog (-36.0,8.3) d36.9 v5.0 def63 st88
+  2s 104.2,32.0 v0.6 face 0.94,-0.34 ball 0.49,-0.08 dr44DEF|MID press (-0.8,0.3) d0.8 v1.9 def63 st86; ATT sprint (-17.8,4.5) d18.4 v7.9 def25 st83; MID jog (-36.1,7.2) d36.8 v3.8 def63 st88
+  3s 104.2,32.4 v0.1 face 0.90,0.44 ball 0.41,-0.01 dr44DEF|MID*1 press (-0.9,-0.5) d1.0 v2.1 def63 st86; ATT*2 press (-22.3,2.9) d22.5 v4.3 def25 st82; MID jog (-34.5,6.9) d35.2 v0.6 def63 st88
+  4s 104.2,33.0 v0.3 face 0.93,-0.36 ball 0.33,-0.34 dr44DEF|MID*1 press (-0.8,0.3) d0.9 v3.0 def63 st86; ATT*2 press (-14.8,1.5) d14.9 v7.9 def25 st82; MID jog (-34.5,7.1) d35.2 v3.6 def63 st88
+  5s 104.2,33.3 v0.2 face 0.97,-0.23 ball 0.34,0.18 dr44DEF|MID*1 press (-0.9,0.3) d0.9 v3.9 def63 st86; ATT*2 press (-6.9,0.6) d6.9 v7.9 def25 st82; MID jog (-34.5,10.9) d36.2 v1.2 def63 st88
+  6s 104.2,33.2 v0.0 face 0.78,0.62 ball 0.40,0.15 dr44DEF|ATT*2 press (-1.1,0.4) d1.1 v1.0 def25 st82; MID*1 press (-0.9,-0.7) d1.2 v1.7 def63 st86; MID idle (-34.5,11.1) d36.2 v0.0 def63 st88
+  7s 104.2,33.4 v0.3 face 0.84,-0.54 ball 0.41,-0.19 dr44DEF|MID*1 press (-0.7,0.4) d0.9 v1.0 def63 st86; ATT*2 press (-1.6,0.6) d1.7 v1.7 def25 st82; MID idle (-34.5,10.9) d36.2 v0.0 def63 st88
+  8s 104.2,33.3 v0.0 face 0.84,0.54 ball 0.40,0.08 dr44DEF|MID*1 press (-0.9,-0.6) d1.0 v1.6 def63 st86; ATT*2 press (-1.0,0.5) d1.1 v1.5 def25 st82; MID idle (-34.5,11.1) d36.2 v0.0 def63 st88
+  9s 104.2,33.4 v0.2 face 1.00,0.08 ball 0.42,-0.07 dr44DEF|MID*1 press (-0.9,-0.1) d0.9 v2.2 def63 st86; ATT*2 press (-1.4,0.7) d1.5 v3.1 def25 st82; MID idle (-34.5,11.0) d36.2 v0.0 def63 st88
+  10s 104.2,33.3 v0.0 face 0.94,-0.34 ball 0.41,-0.05 dr44DEF|ATT*2 press (-0.9,0.3) d0.9 v0.3 def25 st82; MID*1 press (-0.9,-0.8) d1.2 v2.9 def63 st86; MID idle (-34.5,11.1) d36.2 v0.0 def63 st88
+  11s 104.2,33.8 v0.2 face 0.97,0.24 ball 0.44,-0.12 dr44DEF|ATT*2 press (-0.9,-0.2) d1.0 v0.5 def25 st82; MID*1 press (0.0,-1.7) d1.7 v4.3 def63 st86; MID idle (-34.5,10.6) d36.1 v0.0 def63 st88
+  12s 104.2,34.4 v0.2 face 0.02,1.00 ball 0.19,0.43 dr44DEF|MID*1 press (-0.0,-0.9) d0.9 v0.9 def63 st86; ATT*2 press (-1.9,0.3) d1.9 v1.0 def25 st82; MID jog (-35.7,10.4) d37.1 v4.7 def63 st88
+  13s 104.2,34.0 v0.3 face 0.81,-0.59 ball 0.40,-0.06 dr44DEF|MID*1 press (-0.7,0.6) d0.9 v2.1 def63 st86; ATT*2 press (-1.6,0.6) d1.7 v3.2 def25 st82; MID jog (-34.7,10.9) d36.3 v1.2 def63 st88
+  14s 104.2,33.2 v0.1 face 0.94,0.34 ball 0.42,0.06 dr44DEF|MID*1 press (-0.8,-0.3) d0.9 v0.2 def63 st86; ATT*2 press (-2.0,0.5) d2.1 v0.0 def25 st82; MID jog (-34.5,11.2) d36.3 v0.3 def63 st88
+  15s 104.2,32.9 v0.0 face 0.96,0.28 ball 0.27,0.30 dr44DEF|MID*1 press (-1.1,-0.3) d1.1 v2.6 def63 st85; ATT*2 press (-2.0,0.3) d2.0 v0.3 def25 st82; MID jog (-35.8,9.3) d37.0 v5.0 def63 st88
+  16s 104.2,32.2 v0.2 face 0.67,-0.74 ball 0.38,-0.12 dr44DEF|MID*1 press (-0.8,0.9) d1.2 v3.2 def63 st85; ATT*2 press (-1.7,0.7) d1.8 v4.5 def25 st82; MID jog (-34.5,8.4) d35.5 v1.0 def63 st88
+  17s 104.2,30.6 v0.6 face 0.76,-0.65 ball 0.37,0.04 dr44DEF|ATT*2 press (-1.0,0.8) d1.3 v2.2 def25 st82; MID*1 press (0.0,1.8) d1.8 v4.1 def63 st85; MID jog (-34.5,9.3) d35.7 v0.3 def63 st88
+  18s 104.2,28.2 v0.1 face 0.63,-0.78 ball 0.32,-0.03 dr44DEF|ATT*2 press (-0.9,1.1) d1.5 v2.8 def25 st82; MID*1 press (0.0,1.8) d1.8 v3.1 def63 st85; MID jog (-34.5,10.2) d35.9 v1.9 def63 st88
+#11 16.4s
+  1s 5.6,34.8 v1.3 face 0.88,0.48 ball 0.08,0.16 dr34DEF|ATT press (-0.7,-0.4) d0.8 v3.2 def25 st77; ATT support-press (3.4,-4.1) d5.3 v6.3 def25 st74; MID jog (31.8,-8.2) d32.9 v4.9 def66 st87 won(76)
+  2s 6.8,34.9 v0.3 face 0.88,-0.47 ball 0.32,0.00 dr34DEF|ATT press (-0.7,0.4) d0.9 v1.9 def25 st77; ATT support-press (4.9,-4.9) d6.9 v1.4 def25 st74; MID idle (31.7,-8.0) d32.7 v0.0 def66 st87
+  3s 7.2,34.4 v0.0 face -1.00,0.05 ball -0.23,-0.30 dr34DEF|ATT*1 press (1.2,-0.1) d1.2 v5.0 def25 st76; ATT*2 press (3.6,-3.3) d4.9 v8.3 def25 st74; MID jog (31.0,-7.9) d32.0 v3.3 def66 st87
+  4s 7.2,34.4 v0.0 face -0.73,0.68 ball -0.32,0.25 dr34DEF|ATT*2 press (0.6,-0.6) d0.9 v0.0 def25 st74; ATT*1 press (-1.1,0.7) d1.3 v3.0 def25 st76; MID jog (29.5,10.9) d31.5 v1.0 def59 st86
+  5s 7.1,34.5 v0.0 face 0.90,-0.43 ball 0.12,-0.38 dr34DEF|ATT*1 press (-0.9,0.4) d1.0 v5.6 def25 st74; ATT*2 press (-1.5,1.5) d2.1 v1.2 def25 st76; MID jog (30.7,-8.0) d31.7 v3.9 def66 st87
+  6s 7.1,34.4 v0.0 face -0.84,-0.55 ball -0.01,-0.38 dr34DEF|ATT*1 press (0.9,0.6) d1.0 v4.9 def25 st76; ATT*2 press (0.9,-1.8) d2.0 v0.5 def25 st74; MID idle (31.3,-7.9) d32.3 v0.0 def66 st87
+  7s 7.1,34.4 v0.0 face 0.11,0.99 ball 0.22,0.31 dr34DEF|ATT*2 press (0.4,-0.8) d0.9 v0.7 def25 st74; ATT*1 press (-1.3,0.4) d1.4 v4.3 def25 st76; MID jog (30.7,-7.9) d31.7 v3.7 def66 st87
+  8s 7.1,34.5 v0.0 face 0.58,-0.81 ball 0.01,-0.41 dr34DEF|ATT*1 press (-0.7,1.0) d1.2 v4.2 def25 st74; ATT*2 press (-1.6,1.4) d2.1 v0.0 def25 st76; MID jog (30.0,-8.0) d31.1 v3.0 def66 st87
+  9s 7.1,34.4 v0.0 face -0.80,-0.60 ball 0.02,-0.38 dr34DEF|ATT*1 press (0.9,0.6) d1.1 v4.9 def25 st76; ATT*2 press (0.5,-1.4) d1.5 v3.2 def25 st74; MID jog (31.3,-7.9) d32.3 v1.2 def66 st87
+  10s 7.1,34.4 v0.0 face 0.53,0.85 ball 0.24,0.34 dr34DEF|ATT*2 press (0.3,-1.0) d1.0 v1.1 def25 st74; ATT*1 press (-1.3,0.3) d1.3 v4.5 def25 st76; MID jog (30.6,-7.9) d31.6 v4.1 def66 st87
+  11s 6.9,34.5 v0.0 face 0.66,-0.76 ball 0.01,-0.40 dr34DEF|ATT*1 press (-0.8,0.9) d1.2 v3.7 def25 st74; ATT*2 press (-1.7,1.3) d2.2 v0.1 def25 st76; MID jog (30.2,-8.0) d31.3 v3.6 def66 st87 missed(25)
+  12s 6.9,34.5 v0.0 face 0.80,-0.60 ball 0.38,-0.16 dr34DEF|ATT*2 press (-0.7,0.5) d0.9 v0.0 def25 st76; ATT sprint (3.0,-0.4) d3.0 v9.3 def25 st74; MID*1 press (29.5,-7.4) d30.5 v7.1 def66 st87
+  13s 6.9,34.5 v0.0 face 0.80,-0.60 ball 0.30,-0.27 dr34DEF|ATT*2 press (-0.7,0.5) d0.9 v0.0 def25 st76; ATT sprint (11.2,4.0) d11.9 v9.3 def25 st74; MID*1 press (22.6,-5.7) d23.3 v7.1 def66 st87
+  14s 6.9,34.5 v0.0 face 0.80,-0.60 ball 0.30,-0.27 dr34DEF|ATT*2 press (-0.7,0.5) d0.9 v0.0 def25 st76; MID*1 press (15.7,-4.0) d16.2 v7.1 def66 st86; ATT sprint (19.4,8.4) d21.1 v9.3 def25 st73
+  15s 6.9,34.5 v0.0 face 0.80,-0.60 ball 0.34,-0.21 dr34DEF|ATT*2 press (-0.7,0.5) d0.9 v0.0 def25 st76; MID*1 press (8.7,-2.3) d9.0 v7.1 def66 st86; ATT sprint (27.6,12.8) d30.4 v9.3 def25 st73
+  16s 6.9,34.5 v0.0 face 0.80,-0.60 ball 0.34,-0.21 dr34DEF|ATT*2 press (-0.7,0.5) d0.9 v0.0 def25 st76; MID*1 press (2.0,-0.6) d2.1 v4.9 def66 st86; MID idle (31.5,10.8) d33.3 v0.0 def59 st86
+#12 16.1s
+  1s 3.9,29.4 v1.3 face -0.93,-0.37 ball -0.16,-0.29 dr44DEF|ATT press (0.8,0.3) d0.8 v3.8 def22 st92; ATT support-press (7.9,5.1) d9.5 v5.5 def28 st90; MID idle (33.6,-1.4) d33.6 v0.0 def63 st92
+  2s 2.8,29.1 v0.3 face -0.99,-0.16 ball -0.28,-0.15 dr44DEF|ATT press (0.8,0.1) d0.9 v1.7 def22 st92; ATT support-press (8.9,0.9) d9.0 v5.5 def28 st90; MID jog (32.8,-2.4) d32.9 v5.2 def63 st92
+  3s 2.4,29.1 v0.0 face 0.85,0.53 ball 0.10,0.39 dr44DEF|ATT*1 press (-1.1,-0.6) d1.3 v4.5 def22 st91; ATT*2 press (3.0,-0.1) d3.0 v8.1 def28 st90; MID jog (33.5,-7.5) d34.3 v4.5 def63 st92
+  4s 2.4,29.1 v0.0 face -0.99,-0.12 ball -0.34,-0.22 dr44DEF|ATT*2 press (1.0,0.1) d1.0 v1.3 def22 st91; ATT*1 press (1.9,-0.1) d1.9 v2.9 def28 st90; MID jog (34.4,-8.2) d35.4 v5.1 def63 st92
+  5s 2.3,29.1 v0.1 face -0.98,-0.17 ball -0.41,0.00 dr44DEF|ATT*2 press (0.8,0.1) d0.9 v0.0 def22 st91; ATT*1 press (-0.9,-0.2) d0.9 v1.7 def28 st90; MID idle (33.3,6.6) d33.9 v0.0 def63 st92
+  6s 2.4,29.2 v0.0 face -0.99,-0.17 ball -0.40,-0.07 dr44DEF|ATT*2 press (0.8,0.1) d0.9 v0.0 def22 st91; ATT*1 press (-0.9,-0.2) d0.9 v0.0 def28 st90; MID idle (33.2,6.6) d33.9 v0.0 def63 st92 poked(28)
+  7s 2.4,29.2 v0.0 face -0.99,-0.16 ball -0.38,-0.16 dr44DEF|ATT*2 press (0.8,0.1) d0.9 v0.0 def22 st91; ATT*1 press (-0.8,-0.3) d0.9 v0.3 def28 st90; MID idle (33.2,6.5) d33.8 v0.0 def63 st92 poked(28)
+  8s 2.5,29.2 v0.0 face -0.99,-0.16 ball -0.60,-0.15 dr44DEF|ATT*2 press (0.8,0.1) d0.9 v0.0 def22 st91; ATT*1 standing-tackle (-0.9,-0.2) d0.9 v0.0 def28 st90; MID idle (33.1,6.5) d33.8 v0.0 def63 st92 poked(28)
+  9s 2.5,29.2 v0.0 face -0.99,-0.16 ball -0.39,-0.16 dr44DEF|ATT*2 press (0.8,0.1) d0.9 v0.0 def22 st92; ATT*1 press (-0.9,-0.2) d0.9 v0.6 def28 st90; MID idle (33.1,6.5) d33.7 v0.0 def63 st92 poked(28)
+  10s 2.6,29.2 v0.2 face -0.99,-0.12 ball -0.52,-0.13 dr44DEF|ATT*2 press (0.8,0.1) d0.8 v0.0 def22 st92; ATT standing-tackle (-0.9,-0.1) d0.9 v1.8 def28 st90; MID*1 press (32.6,6.4) d33.2 v3.6 def63 st92 poked(28) poked(28)
+  11s 2.8,29.1 v0.0 face -0.96,-0.27 ball -0.40,-0.05 dr44DEF|ATT*2 press (0.8,0.2) d0.9 v0.0 def22 st92; ATT sprint (4.1,3.6) d5.4 v8.1 def28 st89; MID*1 press (25.6,5.1) d26.1 v7.4 def63 st92
+  12s 2.8,29.1 v0.0 face -0.96,-0.27 ball -0.40,-0.05 dr44DEF|ATT*2 press (0.8,0.2) d0.9 v0.0 def22 st92; ATT sprint (11.2,7.4) d13.5 v8.1 def28 st89; MID*1 press (18.3,3.7) d18.7 v7.4 def63 st92
+  13s 2.8,29.1 v0.0 face -0.96,-0.27 ball -0.36,-0.20 dr44DEF|ATT*2 press (0.8,0.2) d0.9 v0.0 def22 st92; MID*1 press (11.1,2.2) d11.3 v7.4 def63 st91; ATT sprint (18.4,11.3) d21.6 v8.1 def28 st89
+  14s 2.8,29.1 v0.0 face -0.96,-0.27 ball -0.36,-0.20 dr44DEF|ATT*2 press (0.8,0.2) d0.9 v0.0 def22 st92; MID*1 press (3.8,0.7) d3.9 v7.4 def63 st91; ATT sprint (25.5,15.2) d29.7 v8.1 def28 st89
+  15s 2.8,29.1 v0.0 face -0.85,0.53 ball -0.40,0.03 dr44DEF|ATT*2 press (1.1,-0.7) d1.3 v3.3 def22 st92; MID*1 press (1.9,-0.3) d1.9 v1.9 def63 st91; MID idle (32.8,-8.2) d33.8 v0.0 def63 st92
+  16s 2.7,29.1 v0.0 face -0.73,0.68 ball -0.43,0.08 dr44DEF|ATT*2 press (0.7,-0.6) d0.9 v0.0 def22 st92; MID*1 press (-1.0,0.4) d1.1 v3.4 def63 st91; MID jog (33.5,-8.1) d34.4 v0.8 def63 st92

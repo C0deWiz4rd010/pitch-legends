@@ -1,0 +1,33 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (20 tests | 1 failed) 1231ms
+     × waits for a slightly better chance than on a full pitch 15ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > Five a side > waits for a slightly better chance than on a full pitch
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/app/balance-v5.spec.ts:175:44
+    173|     };
+    174|     expect(shoots(false, T.cage.waits / 2)).toBe(true);
+    175|     expect(shoots(true, T.cage.waits / 2)).toBe(false);
+       |                                            ^
+    176|     expect(shoots(true, T.cage.waits * 1.5)).toBe(true);
+    177|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  01:25:47
+   Duration  2.81s (transform 921ms, setup 0ms, import 1.39s, tests 1.23s, environment 0ms)
+

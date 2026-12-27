@@ -1,0 +1,17 @@
+@@ src/app/core/football/tactical-intent.ts
+<<<<
+Math.min(T.style.lineFloor * sx, ballDepth - 2 * sx)
+====
+Math.min((T.style.lineFloor + style.block * T.style.blockHigher) * sx, ballDepth - 2 * sx)
+>>>>
+@@ src/app/core/football/tuning.ts
+<<<<
+    /** A deep back line stays this far (m) from its own goal as long as the ball is further away; a low block is this much shorter (m). */
+    lineFloor: 13,
+    blockShorter: 8,
+====
+    /** A deep back line stays this far (m) from its own goal as long as the ball is further away; that of a low block so much further, and the block is this much shorter (m). */
+    lineFloor: 13,
+    blockHigher: 3,
+    blockShorter: 8,
+>>>>

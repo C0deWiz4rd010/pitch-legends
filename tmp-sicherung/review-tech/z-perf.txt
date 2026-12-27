@@ -1,0 +1,2 @@
+ai against ai old 41.2 new 42.4 us per tick, ratio 1.014 0.832 1.217 pairs 408
+man stands old 80.8 new 85.7 us per tick, ratio 1.036 0.891 1.222 pairs 408

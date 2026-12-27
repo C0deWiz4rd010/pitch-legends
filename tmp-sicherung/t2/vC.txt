@@ -1,0 +1,18 @@
+300 matches each, --difficulty easy, 127 s
+average goals       balanced 2.9                          
+goals               0.7 | 2.21                            
+conceded            2.21 | 0.7                            
+points              0.5 | 2.32                            
+shots               5.54 | 13.23                          
+possession          52.67 | 47.33                         
+passAccuracy        65.29 | 69.13                         
+passMetres          17.43 | 17.68                         
+passesPerPossession 3.49 | 3.1                            
+crosses             0.98 | 1.64                           
+leftCentreRight     21.39 58.2 20.41 | 23.75 50.72 25.53  
+attacks             10.04 | 15.56                         
+wideAttacks         19.16 | 23.39                         
+ballWins            17.75 | 20.45                         
+ballWinDepth        38.66 | 48.72                         
+highBallWins        29.85 | 45.03                         
+fouls               0.31 | 0.46                           

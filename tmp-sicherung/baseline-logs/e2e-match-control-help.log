@@ -1,0 +1,10 @@
+[WebServer] (node:32580) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 1 test using 1 worker
+
+(node:31316) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\match-control-help.spec.ts:3:5 › live handbook pauses play, releases held movement and closes without toggling pause @cross (5.3s)
+
+  1 passed (7.2s)

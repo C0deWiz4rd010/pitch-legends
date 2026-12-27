@@ -1,0 +1,4 @@
+normal            wide       goals 0.05±0.03 : 3.33  shots 0.1  on target 0.1 fouled 9.55  spell 3.56 s, longest 38.9 s, 2.0 % over 12 s
+normal            circle     goals 0.03±0.02 : 3.17  shots 0.1  on target 0.1 fouled 8.25  spell 3.01 s, longest 21.3 s, 0.5 % over 12 s
+hard              wide       goals 0.03±0.02 : 3.80  shots 0.0  on target 0.0 fouled 9.55  spell 3.07 s, longest 19.7 s, 0.7 % over 12 s
+hard              circle     goals 0.03±0.02 : 3.50  shots 0.1  on target 0.1 fouled 9.25  spell 2.89 s, longest 39.2 s, 0.4 % over 12 s

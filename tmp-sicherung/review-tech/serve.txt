@@ -1,0 +1,51 @@
+> Building...
+√ Building...
+Initial chunk files | Names                |  Raw size
+main.js             | main                 | 220.92 kB | 
+chunk-F723LGML.js   | -                    | 121.92 kB | 
+chunk-G35VRZAY.js   | -                    |  97.05 kB | 
+chunk-2PO3FD72.js   | -                    |  85.96 kB | 
+chunk-DCQP3LAU.js   | -                    |  79.98 kB | 
+chunk-RO375XP3.js   | -                    |  58.75 kB | 
+chunk-74U3GATT.js   | -                    |  14.36 kB | 
+styles.css          | styles               |  10.50 kB | 
+chunk-IGHOZ7XM.js   | -                    |  10.15 kB | 
+chunk-Z2WQMXU5.js   | -                    |   7.82 kB | 
+chunk-6SIBKE3T.js   | -                    |   3.91 kB | 
+chunk-2GT64ZOO.js   | -                    |   1.78 kB | 
+chunk-UJZXBGNE.js   | -                    |   1.65 kB | 
+chunk-V7WP7NJW.js   | -                    |   1.58 kB | 
+chunk-UDCQ2WVL.js   | -                    |   1.38 kB | 
+chunk-OEPZ6FJJ.js   | -                    |   1.03 kB | 
+chunk-CX4BGXOH.js   | -                    | 851 bytes | 
+chunk-HINQCMGF.js   | -                    | 752 bytes | 
+chunk-JAINZ5D4.js   | -                    | 174 bytes | 
+polyfills.js        | polyfills            | 144 bytes | 
+
+                    | Initial total        | 720.67 kB
+
+Lazy chunk files    | Names                |  Raw size
+chunk-F5FWH7PE.js   | match-page           | 601.00 kB | 
+worker-65V7TO27.js  | match-worker         | 474.49 kB | 
+chunk-U5RTDWGV.js   | -                    | 418.25 kB | 
+chunk-N5PAVH56.js   | -                    | 393.35 kB | 
+chunk-LNBCONOE.js   | three-pitch-renderer | 269.29 kB | 
+chunk-AI3S4VE7.js   | transfer-page        | 237.49 kB | 
+chunk-NZAU3NH6.js   | -                    | 219.31 kB | 
+chunk-HPRC7A7O.js   | legends-page         | 179.73 kB | 
+chunk-WNU75TI3.js   | training-page        | 167.31 kB | 
+chunk-J4SMWWLL.js   | tactics-page         | 154.45 kB | 
+chunk-TAEVPBIM.js   | player-lab-page      | 141.79 kB | 
+chunk-LK6735OF.js   | league-page          | 131.27 kB | 
+chunk-TUY7KE4D.js   | dashboard-page       | 102.17 kB | 
+chunk-XZDP7C2E.js   | office-page          |  87.69 kB | 
+chunk-HHTYQC57.js   | squad-page           |  62.07 kB | 
+...and 50 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [29.655 seconds] - 2026-12-24T21:48:50.645Z
+
+Watch mode enabled. Watching for file changes...
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+22:48:50 [vite] (client) Re-optimizing dependencies because vite config has changed
+  ➜  Local:   http://localhost:4241/
+22:48:51 [vite] (client) [optimizer] bundling dependencies...

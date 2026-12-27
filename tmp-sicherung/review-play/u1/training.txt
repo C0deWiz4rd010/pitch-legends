@@ -1,0 +1,32 @@
+longest spell (s) of the opposing keeper / one opponent holding the ball, dead ball, loose resting ball
+open 1v0 keeper true auto true chase false: GK 6 at 102,36 opp 0 dead 0 rest 43 attempts 5 goals 0
+open 1v0 keeper true auto false chase false: GK 6 at 102,36 opp 0 dead 0 rest 50 attempts 2 goals 0
+open 1v0 keeper false auto true chase false: GK 0 at  opp 0 dead 1 rest 49 attempts 14 goals 2
+open 1v0 keeper false auto false chase false: GK 0 at  opp 0 dead 1 rest 49 attempts 14 goals 2
+open 5v0 keeper true auto false chase false: GK 7 at 101,34 opp 0 dead 1 rest 33 attempts 5 goals 3
+open 1v1 keeper true auto true chase true: GK 1 at 98,44 opp 20 dead 1 rest 0 attempts 6 goals 0
+open 1v1 keeper true auto true chase false: GK 1 at 98,44 opp 30 dead 1 rest 0 attempts 4 goals 0
+open 1v1 keeper true auto false chase true: GK 1 at 98,44 opp 21 dead 1 rest 3 attempts 2 goals 0
+open 1v1 keeper true auto false chase false: GK 1 at 98,44 opp 26 dead 1 rest 5 attempts 2 goals 0
+open 1v1 keeper false auto true chase true: GK 0 at  opp 20 dead 1 rest 0 attempts 18 goals 5
+open 1v1 keeper false auto true chase false: GK 0 at  opp 29 dead 1 rest 0 attempts 9 goals 1
+open 1v1 keeper false auto false chase true: GK 0 at  opp 18 dead 0 rest 0 attempts 7 goals 4
+open 1v1 keeper false auto false chase false: GK 0 at  opp 48 dead 1 rest 5 attempts 3 goals 1
+open 5v5 keeper false auto false chase false: GK 0 at  opp 16 dead 1 rest 0 attempts 6 goals 2
+file:///C:/Meine%20Projekte/pitch-legends/tmp/review-play/u1/training.mjs:43995
+  if (!defender.active && defender.player.id === m2.selectedPlayerId) m2.selectedPlayerId = m2.bestControlledActor().player.id;
+                                                                                                                    ^
+
+TypeError: Cannot read properties of undefined (reading 'player')
+    at callFoul (file:///C:/Meine%20Projekte/pitch-legends/tmp/review-play/u1/training.mjs:43995:117)
+    at ArcadeMatch.callFoul (file:///C:/Meine%20Projekte/pitch-legends/tmp/review-play/u1/training.mjs:45673:12)
+    at attemptTackle (file:///C:/Meine%20Projekte/pitch-legends/tmp/review-play/u1/training.mjs:42777:8)
+    at ArcadeMatch.attemptTackle (file:///C:/Meine%20Projekte/pitch-legends/tmp/review-play/u1/training.mjs:45670:12)
+    at ArcadeMatch.handleActions (file:///C:/Meine%20Projekte/pitch-legends/tmp/review-play/u1/training.mjs:45498:61)
+    at ArcadeMatch.step (file:///C:/Meine%20Projekte/pitch-legends/tmp/review-play/u1/training.mjs:44824:10)
+    at file:///C:/Meine%20Projekte/pitch-legends/tmp/review-play/u1/training.mjs:46586:10
+    at #evaluateSync (node:internal/modules/esm/module_job:702:24)
+    at ModuleJobSync.runSync (node:internal/modules/esm/module_job:717:43)
+    at node:internal/modules/esm/loader:383:11
+
+Node.js v26.15.1

@@ -1,0 +1,31 @@
+﻿> Building...
+ÔêÜ Building...
+Initial chunk files   | Names                |  Raw size | Estimated transfer size
+main-TLOMKAKT.js      | main                 | 290.70 kB |                71.40 kB
+polyfills-RV3JTMEC.js | polyfills            |  35.78 kB |                11.63 kB
+styles-OBCHLMWG.css   | styles               |   8.74 kB |                 2.43 kB
+
+                      | Initial total        | 335.23 kB |                85.46 kB
+
+Lazy chunk files      | Names                |  Raw size | Estimated transfer size
+chunk-CuQ0Udpr.js     | -                    | 999.83 kB |               317.19 kB
+chunk-B8nJzc-G.js     | -                    | 851.14 kB |               192.92 kB
+worker-AAG72YGB.js    | match-worker         | 268.11 kB |                76.69 kB
+chunk-Bi3gxpvO2.js    | -                    | 239.41 kB |                69.62 kB
+chunk-CSzymZUm2.js    | match-page           | 224.30 kB |                51.20 kB
+chunk-T0_j-E-p2.js    | three-pitch-renderer | 171.44 kB |                51.14 kB
+chunk-Cgi-Y1hY.js     | transfer-page        |  84.23 kB |                17.65 kB
+chunk-D-nvnQL0.js     | -                    |  77.79 kB |                22.84 kB
+chunk-Bcf8zFk4.js     | -                    |  74.21 kB |                18.92 kB
+chunk-BKD4Fwqp2.js    | training-page        |  64.78 kB |                14.82 kB
+chunk-DaMaDhRr2.js    | tactics-page         |  57.77 kB |                13.71 kB
+chunk-YHrOnN-d2.js    | legends-page         |  57.41 kB |                14.56 kB
+chunk-rwFw-B652.js    | player-lab-page      |  56.01 kB |                16.07 kB
+chunk-o3UWFr2p.js     | -                    |  55.48 kB |                16.69 kB
+chunk-DZdRDt4B2.js    | league-page          |  46.48 kB |                10.55 kB
+...and 55 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [8.912 seconds] - 2026-12-25T19:54:24.223Z
+
+Output location: C:\Meine Projekte\pitch-legends\tmp\review-tech\t3\dist
+

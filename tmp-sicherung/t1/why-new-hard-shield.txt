@@ -1,0 +1,3 @@
+hard shield low     after 3 s: 79 s a match, own half 84 %, nobody within 3 m 10 %, somebody on the side of the ball 49 %, tackles per min 31.8 won 82 % poked 3 % blocked 0 % missed 11 % foul 5 %
+hard shield medium  after 3 s: 57 s a match, own half 68 %, nobody within 3 m 0 %, somebody on the side of the ball 67 %, tackles per min 39.6 won 84 % poked 1 % blocked 0 % missed 12 % foul 3 %
+hard shield high    after 3 s: 53 s a match, own half 75 %, nobody within 3 m 0 %, somebody on the side of the ball 59 %, tackles per min 47.7 won 79 % poked 4 % blocked 0 % missed 12 % foul 5 %

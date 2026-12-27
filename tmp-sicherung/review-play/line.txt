@@ -1,0 +1,8 @@
+midfield stand: median 5.0 s, longest 6.8 s, over 12 s 0 of 24. 
+midfield shield: median 5.0 s, longest 6.8 s, over 12 s 0 of 24. 
+touchline, ball outside stand: median 5.3 s, longest 10.4 s, over 12 s 0 of 24. 
+touchline, ball outside shield: median 5.5 s, longest 25.3 s, over 12 s 3 of 24. after 15 s (seed 15): man 19.66,0.80 ball 19.32,0.69 sent 20.55,0.80 / 20.01,1.73
+touchline, ball along stand: median 6.5 s, longest 30.4 s, over 12 s 1 of 24. after 15 s (seed 8): man 18.04,0.80 ball 18.54,0.90 sent 19.71,1.13 / 18.88,0.80
+touchline, ball along shield: median 5.7 s, longest 11.7 s, over 12 s 0 of 24. 
+corner stand: median 7.9 s, longest 11.6 s, over 12 s 0 of 24. 
+corner shield: median 8.2 s, longest 16.9 s, over 12 s 1 of 24. after 15 s (seed 5): man 1.91,2.81 ball 2.01,3.22 sent 2.17,3.69 / 1.77,1.96

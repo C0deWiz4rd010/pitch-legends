@@ -1,0 +1,26 @@
+ticks owned          2682.35
+line behind ball     38.5
+ball depth           41.1
+passes               76.08
+in opp half          944.77
+to ATT feet          34.20
+through              17.82
+t.lineGap            25.15
+t.runner speed       4.24
+t.space              24.96
+t.fromBall           15.02
+t.speed              23.70
+t.lob                0.15
+-> opp ATT           0.95
+-> opp MID           2.02
+-> opp DEF           2.48
+-> own ATT           5.00
+own: beyond line     0.03
+last quarter         223.90
+-> opp GK            0.82
+-> lost track        2.75
+-> own MID           0.93
+goals                0.95
+shots                7.83
+-> own DEF           0.20
+-> own GK            0.03

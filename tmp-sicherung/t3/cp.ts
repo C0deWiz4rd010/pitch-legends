@@ -1,0 +1,11 @@
+// node cp-old.mjs save dir | node cp-new.mjs load dir
+import { readFileSync, readdirSync, writeFileSync, mkdirSync } from 'node:fs';
+import { createNewGame } from '../../src/app/data/generators';
+import { ArcadeMatch, MATCH_TICK } from '../../src/app/core/services/arcade-match';
+import { EMPTY_MATCH_COMMAND } from '../../src/app/models/match.model';
+const [mode, dir] = process.argv.slice(2), game = createNewGame({ managerName: 'Balance', clubName: 'Balance FC', seed: 20260809 });
+const make = (i: number) => { const h = game.teams[i % 12], a = game.teams[(i + 5) % 12]; return new ArcadeMatch(h, a, { mode: 'play', controllerMode: 'human', seed: 400 + i, fixtureId: 'cp' + i, controlledTeamId: h.id, halfMinutes: 3, difficulty: (['easy', 'normal', 'hard'] as const)[i % 3], assist: 'balanced', playerLockId: null, weather: 'clear', effects: true, inputDevice: 'keyboard', camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true } } as any) as any; };
+const command = (t: number) => ({ ...EMPTY_MATCH_COMMAND, moveX: t % 240 < 150 ? 1 : -0.4, moveY: t % 180 < 90 ? 0.4 : -0.5, pass: t % 210 >= 32 && t % 210 < 38, shoot: t % 480 >= 250 && t % 480 < 262, sprint: t % 120 < 50 });
+const step = (m: any) => { if (m.phase === 'halftime') m.resumeSecondHalf(); if (m.phase === 'goalReplay') m.endReplay(); m.step(MATCH_TICK, command(m.tick)); };
+if (mode === 'save') { mkdirSync(dir, { recursive: true }); for (let i = 0; i < 24; i++) { const m = make(i), stop = 1500 + i * 750; while (m.tick < stop && !m.finished) step(m); writeFileSync(`${dir}/${i}.json`, JSON.stringify(m.checkpoint())); } }
+else { let good = 0, heat = 0; const files = readdirSync(dir); for (const f of files) { const i = parseInt(f), text = readFileSync(`${dir}/${f}`, 'utf8'); const end = () => { const m = make(i), ok = m.restore(JSON.parse(text)); let g = 0; while (!m.finished && g++ < 60000) step(m); if (m.football.flankHeat) heat++; return ok && m.finished ? m.stateHash() : 'bad' + ok; }; const a = end(), b = end(); if (a === b && !a.startsWith('bad')) good++; else console.log(f, a, b); } console.log(`${good} of ${files.length} load and play twice to the same end; flankHeat created in ${heat / 2}`); }

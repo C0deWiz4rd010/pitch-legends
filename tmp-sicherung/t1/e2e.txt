@@ -1,0 +1,27 @@
+
+Running 16 tests using 1 worker
+
+[WebServer] 22:36:41 [vite] (client) [console.warn] THREE.WebGLProgram: Program Info Log: (210,66-102): warning X4122: sum of 0.996094 and -2.98545e-017 cannot be represented accurately in double precision
+[WebServer] (209,32-50): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+[WebServer] (210,67-85): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+[WebServer] (209,32-50): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+[WebServer] (210,67-85): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+  ok  1 [chromium] › e2e\gameplay-ball.spec.ts:8:5 › redirects a buffered pass after resuming on the live 3D pitch @cross (15.7s)
+  ok  2 [chromium] › e2e\gameplay-movement.spec.ts:4:5 › accelerates, cuts, reverses and settles on the live 3D pitch @cross (7.9s)
+  ok  3 [chromium] › e2e\gameplay-movement.spec.ts:45:5 › steers and sprints through the browser gamepad input (8.8s)
+  ok  4 [chromium] › e2e\match-control-help.spec.ts:3:5 › live handbook pauses play, releases held movement and closes without toggling pause @cross (3.6s)
+  ok  5 [chromium] › e2e\match-interface.spec.ts:18:5 › the live picture holds the score, the menu button and the key hints only (3.8s)
+  ok  6 [chromium] › e2e\match-interface.spec.ts:33:5 › key hints follow the possession and can be switched off (8.6s)
+  ok  7 [chromium] › e2e\match-interface.spec.ts:59:5 › the pause menu works with the keyboard alone (4.0s)
+  ok  8 [chromium] › e2e\match-interface.spec.ts:85:5 › display options apply at once and survive a reload (6.9s)
+  ok  9 [chromium] › e2e\match-interface.spec.ts:117:9 › pause menu at 1280x720 › sections and rail stay apart and inside the picture (4.0s)
+  ok 10 [chromium] › e2e\match-interface.spec.ts:117:9 › pause menu at 844x390 › sections and rail stay apart and inside the picture (10.1s)
+  ok 11 [chromium] › e2e\platform.spec.ts:21:5 › saves live in IndexedDB and older localStorage saves are moved over @cross (4.2s)
+  ok 12 [chromium] › e2e\platform.spec.ts:34:5 › a damaged career is kept, reported and can be replaced by the last backup @cross (5.6s)
+  ok 13 [chromium] › e2e\platform.spec.ts:63:5 › a full disk shows a visible message with export and retry @cross (3.6s)
+  ok 14 [chromium] › e2e\platform.spec.ts:85:5 › keys can be rebound and the new shot key takes the penalty @cross (13.0s)
+  ok 15 [chromium] › e2e\platform.spec.ts:131:7 › touch layout › a larger left-handed layout with jockey stays on screen without overlaps @cross (6.0s)
+  -  16 [chromium] › e2e\platform.spec.ts:164:5 › reloads offline once the service worker has cached the game
+
+  1 skipped
+  15 passed (2.2m)

@@ -1,0 +1,16 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const p = 'src/app/team-styles.spec.ts'; let s = readFileSync(p, 'utf8');
+const rep = (a, b) => { if (s.split(a).length !== 2) throw new Error(a); s = s.replace(a, () => b); };
+rep(`    const depth = (defensiveLine: Tactics['defensiveLine'], ballX: number) => {`, `    const depth = (defensiveLine: Tactics['defensiveLine']) => {`);
+rep(`Object.assign(owner, { x: ballX, y: FIELD_WIDTH / 2 });`, `Object.assign(owner, { x: FIELD_LENGTH * 0.4, y: FIELD_WIDTH / 2 });`);
+rep(`      const back = s.match.actors.find((actor) => actor.side === 'away' && actor.player.positionGroup === 'DEF')!;
+      return FIELD_LENGTH - tacticalIntent(back, owner, s.match.ball, s.match.actors, s.match.away, -1, 0, 'easy').x;
+`, `      const backs = s.match.actors.filter((actor) => actor.side === 'away' && actor.player.positionGroup === 'DEF').map((actor) => tacticalIntent(actor, owner, s.match.ball, s.match.actors, s.match.away, -1, 0, 'easy'));
+      return FIELD_LENGTH - backs.find(({ action }) => action === 'formation')!.x;
+`);
+rep(`    expect(depth('high', FIELD_LENGTH * 0.55)).toBeGreaterThan(depth('medium', FIELD_LENGTH * 0.55));
+    expect(depth('deep', FIELD_LENGTH * 0.55)).toBeLessThan(depth('medium', FIELD_LENGTH * 0.55));
+`, `    expect(depth('high') - depth('medium')).toBeCloseTo(7 * FIELD_LENGTH / 105, 10);
+    expect(depth('medium') - depth('deep')).toBeCloseTo(7 * FIELD_LENGTH / 105, 10);
+`);
+writeFileSync(p, s);

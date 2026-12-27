@@ -1,0 +1,13 @@
+@@ src/app/core/football/ai/style.ts
+<<<<
+  const counter = t.counterAttack ? clamp((t.passing === 'direct' ? 0.5 : 0) + (t.buildUp === 'long-ball' ? 0.5 : 0) + deep * 0.5, 0, 1) : 0;
+====
+  const block = clamp((deep + low + shut - 1) / 2, 0, 1);
+  // A low block without the counter-attack still gets out with a long ball now and then.
+  const counter = t.counterAttack ? clamp((t.passing === 'direct' ? 0.5 : 0) + (t.buildUp === 'long-ball' ? 0.5 : 0) + deep * 0.5, 0, 1) : block * 0.5;
+>>>>
+<<<<
+    block: clamp((deep + low + shut - 1) / 2, 0, 1),
+====
+    block,
+>>>>

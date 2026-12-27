@@ -1,0 +1,3 @@
+hard stand low     after 3 s: 344 s a match, own half 93 %, nobody within 3 m 93 %, somebody on the side of the ball 7 %, tackles per min 1.5 won 4 % poked 2 % blocked 79 % missed 11 % foul 4 %
+hard stand medium  after 3 s: 257 s a match, own half 62 %, nobody within 3 m 0 %, somebody on the side of the ball 99 %, tackles per min 23.3 won 2 % poked 19 % blocked 66 % missed 10 % foul 2 %
+hard stand high    after 3 s: 258 s a match, own half 66 %, nobody within 3 m 0 %, somebody on the side of the ball 96 %, tackles per min 26.4 won 1 % poked 13 % blocked 67 % missed 16 % foul 3 %

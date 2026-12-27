@@ -1,0 +1,7 @@
+feat(match): balance keeper depth, penalties, five a side and the offside trap
+
+The keeper stays back against a shooter who stands far out, so power shots from range can score. He stays in the middle at a third of the
+penalties, so no corner is a safe choice. Five a side has fewer but better chances. The offside trap and a narrow side now have a price, and a
+side three goals ahead eases off. The tactics page and the opponent report describe this truthfully.
+
+Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>

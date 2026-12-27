@@ -1,0 +1,4 @@
+easy              run        goals 6.00±0.47 : 0.83  shots 15.6  on target 9.9  xG 4.31  on the ball 45.9  tackled 24.08  fouled 6.25  spell 3.03 s, longest 17.9 s, 0.7 % over 12 s  TOO GOOD
+easy              far        goals 4.17±0.42 : 0.63  shots 21.8  on target 10.8  xG 4.34  on the ball 47.3  tackled 21.58  fouled 5.63  spell 2.69 s, longest 16.8 s, 0.8 % over 12 s
+easy              circle     goals 0.00±0.00 : 0.83  shots 0.1  on target 0.0  xG 0.01  on the ball 50.4  tackled 44.54  fouled 8.58  spell 4.03 s, longest 24.1 s, 2.1 % over 12 s
+easy              wide       goals 0.21±0.10 : 2.04  shots 0.3  on target 0.3  xG 0.03  on the ball 46.5  tackled 40.83  fouled 8.00  spell 4.22 s, longest 44.2 s, 4.5 % over 12 s

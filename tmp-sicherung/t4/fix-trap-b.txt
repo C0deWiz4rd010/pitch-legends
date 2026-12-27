@@ -1,0 +1,4 @@
+1920 each, 343 s seed=5000000 workers=8
+variant             pts ±err     goals:conc  total  shots own/opp  target tot  saves tot  xG tot  close  poss   pass%        offs own/opp fouls
+base                draws 0.258 even 1.37 big 0.01 1.35±0.03   1.39:1.43   2.82   10.7/10.7      8.97        6.15      3.19   3.3    49.9   67.6/67.4   1.35/1.34   0.62
+trap                draws 0.309 even 1.35 big 0.01 1.46±0.03   1.44:1.29   2.73   10.7/9.5      8.58        5.85      3.00   3.1    49.1   67.7/68.2   1.33/1.84   0.66

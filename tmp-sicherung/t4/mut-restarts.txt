@@ -1,0 +1,33 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (20 tests | 1 failed) 1114ms
+     × is caught standing by a ball to a man who is level with it 10ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > The offside trap > is caught standing by a ball to a man who is level with it
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/app/balance-v5.spec.ts:284:81
+    282|         (match as unknown as { tick: number }).tick++;
+    283|         match.chooseAiIntent(back);
+    284|         expect(Math.hypot(back.intentX - back.x, back.intentY - back.y…
+       |                                                                                 ^
+    285|       }
+    286|       match.elapsed += T.trap.appeal + 0.1;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  01:25:43
+   Duration  2.71s (transform 931ms, setup 0ms, import 1.41s, tests 1.11s, environment 0ms)
+

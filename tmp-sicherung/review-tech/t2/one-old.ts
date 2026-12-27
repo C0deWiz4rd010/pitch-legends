@@ -1,0 +1,5 @@
+import { ArcadeMatch, MATCH_TICK } from './old/src/app/core/services/arcade-match';
+import { createPracticeTeams } from './old/src/app/core/football/practice';
+import { EMPTY_MATCH_COMMAND } from './old/src/app/models/match.model';
+const play = (seed: number) => { const { home, away } = createPracticeTeams(); const m: any = new ArcadeMatch(home, away, { mode: 'instant', controllerMode: 'auto', seed, fixtureId: 'perf', controlledTeamId: home.id, halfMinutes: 3, difficulty: 'normal', assist: 'balanced', playerLockId: null, weather: 'clear', inputDevice: 'ai', camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true } } as any); const at = process.cpuUsage().user; while (!m.finished) { if (m.phase === 'halftime') m.resumeSecondHalf(); if (m.phase === 'goalReplay') m.endReplay(); m.step(MATCH_TICK, EMPTY_MATCH_COMMAND); } return (process.cpuUsage().user - at) / m.tick; };
+for (let s = 0; s < 6; s++) play(s); const r: number[] = []; for (let s = 10; s < 40; s++) r.push(play(s)); r.sort((a, b) => a - b); console.log(r[15].toFixed(1), r[3].toFixed(1));

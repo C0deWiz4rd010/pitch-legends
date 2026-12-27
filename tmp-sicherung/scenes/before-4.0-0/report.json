@@ -1,0 +1,270 @@
+{
+  "cut": {
+    "frames": [
+      {
+        "tick": 30,
+        "action": "sprint",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 46,
+        "action": "ball-roll",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 54,
+        "action": "ball-roll",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 62,
+        "action": "ball-roll",
+        "owner": true,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 16,
+      "frameMs": 15,
+      "p95Ms": 22.2,
+      "drawCalls": 69,
+      "triangles": 123300
+    }
+  },
+  "save": {
+    "frames": [
+      {
+        "tick": 24,
+        "action": "keeper-ready",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 58,
+        "action": "keeper-ready",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 72,
+        "action": "keeper-parry",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 84,
+        "action": "keeper-parry",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 9,
+      "frameMs": 12.5,
+      "p95Ms": 20.3,
+      "drawCalls": 70,
+      "triangles": 101444
+    }
+  },
+  "shield": {
+    "frames": [
+      {
+        "tick": 10,
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 30,
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 50,
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 70,
+        "action": "jockey",
+        "owner": true,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 16,
+      "frameMs": 11.2,
+      "p95Ms": 21,
+      "drawCalls": 68,
+      "triangles": 123268
+    }
+  },
+  "cone-set": {
+    "frames": [
+      {
+        "tick": 26,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 34,
+        "action": "idle",
+        "owner": true,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 9,
+      "frameMs": 13.7,
+      "p95Ms": 19.8,
+      "drawCalls": 75,
+      "triangles": 101532
+    }
+  },
+  "blocked": {
+    "frames": [
+      {
+        "tick": 16,
+        "action": "idle",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 20,
+        "action": "press",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 24,
+        "action": "press",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 34,
+        "action": "press",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 10,
+      "frameMs": 13.7,
+      "p95Ms": 19.6,
+      "drawCalls": 74,
+      "triangles": 119556
+    }
+  },
+  "jockey-tackle": {
+    "frames": [
+      {
+        "tick": 40,
+        "action": "jockey",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 43,
+        "action": "jockey",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 46,
+        "action": "jockey",
+        "owner": false,
+        "phase": "playing"
+      },
+      {
+        "tick": 56,
+        "action": "jog",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 16,
+      "frameMs": 13.1,
+      "p95Ms": 19.9,
+      "drawCalls": 69,
+      "triangles": 124588
+    }
+  },
+  "keeper-throw": {
+    "frames": [
+      {
+        "tick": 56,
+        "action": "keeper-ready",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 68,
+        "action": "keeper-ready",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 76,
+        "action": "keeper-ready",
+        "owner": true,
+        "phase": "playing"
+      },
+      {
+        "tick": 84,
+        "action": "keeper-throw",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 11,
+      "frameMs": 13.7,
+      "p95Ms": 20.3,
+      "drawCalls": 79,
+      "triangles": 138557
+    }
+  },
+  "keeper-penalty": {
+    "frames": [
+      {
+        "tick": 40,
+        "action": "keeper-ready",
+        "owner": false,
+        "phase": "penalty"
+      },
+      {
+        "tick": 90,
+        "action": "keeper-ready",
+        "owner": false,
+        "phase": "penalty"
+      },
+      {
+        "tick": 118,
+        "action": "keeper-dive",
+        "owner": false,
+        "phase": "penalty"
+      },
+      {
+        "tick": 140,
+        "action": "keeper-dive",
+        "owner": false,
+        "phase": "playing"
+      }
+    ],
+    "render": {
+      "players": 9,
+      "frameMs": 11.1,
+      "p95Ms": 22.4,
+      "drawCalls": 73,
+      "triangles": 101373
+    }
+  }
+}

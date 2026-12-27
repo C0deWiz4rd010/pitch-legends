@@ -1,0 +1,7 @@
+import { CHALLENGES, ChallengeController, challengeTeams } from '../../src/app/core/football/challenges';
+import { ArcadeMatch, MATCH_TICK } from '../../src/app/core/services/arcade-match';
+import { SKILLS, challengePlayer } from '../../tools/challenge-players';
+const d = CHALLENGES.find((c) => c.id === process.argv[2])!;
+for (const skill of SKILLS) { const s: number[] = []; const spot: number[] = [];
+ for (let seed = 0; seed < 40; seed++) for (let p = 1; p <= 10; p++) { const { home, away } = challengeTeams(d); const m = new ArcadeMatch(home, away, { mode: 'play', controllerMode: 'human', seed: 5000 + seed, controlledTeamId: home.id, halfMinutes: 8, difficulty: 'normal', assist: 'balanced', weather: 'clear', inputDevice: 'keyboard', camera: { zoom: 1, lookAhead: .18, shake: false, reducedMotion: true } } as any); const c = new ChallengeController(d, m), act = challengePlayer(d.id, skill, p + seed * 50); c.start(); let last = 0, at = 1; for (let i = 0; i < 24000 && !c.done; i++) { at = c.hud().attempt; m.step(MATCH_TICK, act(m)); c.afterStep(); if (m.homeScore > last) { last = m.homeScore; spot[at] = (spot[at] ?? 0) + 1; } } s.push(c.outcome().score); }
+ console.log(d.id, 'andere Seeds', skill.padEnd(9), 'mean', (s.reduce((a, b) => a + b, 0) / 400).toFixed(2), 'Medaillen', d.medals.map((n) => (s.filter((v) => v >= n).length / 4).toFixed(0) + ' %').join(' '), ' Tore % je Versuch', spot.slice(1).map((v) => (v / 4).toFixed(0)).join(' ')); }

@@ -1,0 +1,15 @@
+shoot     done 60/60  seconds median 24, longest 34  idle: 0 successes
+   1: 2.1 s, longest 3  failed per person never
+   2: 14.3 s, longest 16  failed per person "Daneben, gleich noch mal" 1.00, "Drin, aber in der anderen Ecke" 3.00
+   3: 7.8 s, longest 17  failed per person "Daneben, gleich noch mal" 0.15
+dribble   done 60/60  seconds median 20, longest 36  idle: 0 successes
+   1: 8.4 s, longest 9  failed per person never
+   2: 6.3 s, longest 7  failed per person never
+   3: 5.3 s, longest 21  failed per person "Ball weg, gleich noch mal" 0.43
+defend    done 60/60  seconds median 19, longest 42  idle: 0 successes
+   1: 3.5 s, longest 6  failed per person never
+   2: 3.6 s, longest 4  failed per person never
+   3: 11.9 s, longest 35  failed per person "Er ist vorbei, gleich noch mal" 1.05, "Foul, gleich noch mal" 0.03
+setpiece  done 60/60  seconds median 27, longest 71  idle: 0 successes
+   1: 20.3 s, longest 65  failed per person "Keiner kam ran, gleich noch mal" 2.58
+   2: 6.6 s, longest 22  failed per person "Der nächste Ball kommt schon" 1.25, "Drin, jetzt noch mit dem Kopf" 0.03

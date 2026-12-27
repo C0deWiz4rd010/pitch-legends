@@ -1,0 +1,26 @@
+
+  tmp\lesson-check.mjs  2.5mb
+
+Done in 149ms
+move      done 60/60  seconds median 22, longest 23  idle: 0 successes
+   1: 10.2 s, longest 11  failed per person never
+   2: 6.4 s, longest 7  failed per person never
+   3: 5.5 s, longest 6  failed per person never
+pass      done 60/60  seconds median 15, longest 18  idle: 0 successes
+   1: 9.5 s, longest 12  failed per person never
+   2: 5.7 s, longest 6  failed per person never
+shoot     done 60/60  seconds median 14, longest 23  idle: 0 successes
+   1: 2.1 s, longest 3  failed per person never
+   2: 3.9 s, longest 13  failed per person "Daneben, gleich noch mal" 0.03, "Drin, aber in der anderen Ecke" 0.03
+   3: 7.8 s, longest 9  failed per person never
+dribble   done 60/60  seconds median 20, longest 36  idle: 0 successes
+   1: 8.4 s, longest 9  failed per person never
+   2: 6.3 s, longest 7  failed per person never
+   3: 5.3 s, longest 21  failed per person "Ball weg, gleich noch mal" 0.43
+defend    done 60/60  seconds median 19, longest 42  idle: 0 successes
+   1: 3.5 s, longest 6  failed per person never
+   2: 3.6 s, longest 4  failed per person never
+   3: 11.9 s, longest 35  failed per person "Er ist vorbei, gleich noch mal" 1.07, "Foul, gleich noch mal" 0.02
+setpiece  done 60/60  seconds median 11, longest 29  idle: 0 successes
+   1: 7.3 s, longest 8  failed per person never
+   2: 2.8 s, longest 22  failed per person "Der nächste Ball kommt schon" 0.85, "Drin, jetzt noch mit dem Kopf" 0.15

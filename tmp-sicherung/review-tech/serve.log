@@ -1,0 +1,89 @@
+> Building...
+√ Building...
+Initial chunk files | Names                |  Raw size
+main.js             | main                 | 220.92 kB | 
+chunk-EALSWQ6R.js   | -                    | 121.92 kB | 
+chunk-DZHZH3TE.js   | -                    |  97.05 kB | 
+chunk-UCWK3AZL.js   | -                    |  85.96 kB | 
+chunk-2S53THAU.js   | -                    |  79.98 kB | 
+chunk-RO375XP3.js   | -                    |  58.75 kB | 
+chunk-74U3GATT.js   | -                    |  14.36 kB | 
+styles.css          | styles               |  10.50 kB | 
+chunk-IGHOZ7XM.js   | -                    |  10.15 kB | 
+chunk-Z2WQMXU5.js   | -                    |   7.82 kB | 
+chunk-6SIBKE3T.js   | -                    |   3.91 kB | 
+chunk-EMHY6KSA.js   | -                    |   1.78 kB | 
+chunk-Z6JVUVOR.js   | -                    |   1.65 kB | 
+chunk-V7WP7NJW.js   | -                    |   1.58 kB | 
+chunk-UDCQ2WVL.js   | -                    |   1.38 kB | 
+chunk-OEPZ6FJJ.js   | -                    |   1.03 kB | 
+chunk-274V66PG.js   | -                    | 851 bytes | 
+chunk-HINQCMGF.js   | -                    | 752 bytes | 
+chunk-JAINZ5D4.js   | -                    | 174 bytes | 
+polyfills.js        | polyfills            | 144 bytes | 
+
+                    | Initial total        | 720.67 kB
+
+Lazy chunk files    | Names                |  Raw size
+chunk-FICVL734.js   | match-page           | 601.00 kB | 
+worker-Q4AQQIMB.js  | match-worker         | 467.51 kB | 
+chunk-GNEEC4LO.js   | -                    | 417.24 kB | 
+chunk-BNTMSPKP.js   | -                    | 386.35 kB | 
+chunk-UEFBSVEM.js   | three-pitch-renderer | 269.29 kB | 
+chunk-JGOHP2PH.js   | transfer-page        | 237.49 kB | 
+chunk-DGQF2JGO.js   | -                    | 219.31 kB | 
+chunk-2KKXDOAH.js   | legends-page         | 179.73 kB | 
+chunk-T2IP3W4D.js   | training-page        | 167.31 kB | 
+chunk-KREJLQM2.js   | tactics-page         | 154.45 kB | 
+chunk-2Y34OAO7.js   | player-lab-page      | 141.79 kB | 
+chunk-GEJFVUQG.js   | league-page          | 131.27 kB | 
+chunk-WVOMWUOA.js   | dashboard-page       | 102.17 kB | 
+chunk-J4RKJYWX.js   | office-page          |  87.69 kB | 
+chunk-OGJWK7ER.js   | squad-page           |  62.07 kB | 
+...and 50 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [27.927 seconds] - 2026-12-24T19:08:30.384Z
+
+NOTE: Raw file sizes do not reflect development server per-request transformations.
+20:08:30 [vite] (client) Re-optimizing dependencies because vite config has changed
+  ➜  Local:   http://127.0.0.1:4241/
+  ➜  press h + enter to show help
+20:08:31 [vite] (client) [optimizer] bundling dependencies...
+20:09:22 [vite] (client) [console.warn] THREE.WebGLProgram: Program Info Log: (210,66-102): warning X4122: sum of 0.996094 and -2.98545e-017 cannot be represented accurately in double precision
+(209,32-50): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+(210,67-85): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+(209,32-50): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+(210,67-85): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+20:09:22 [vite] (client) [console.warn] THREE.WebGLProgram: Program Info Log: (210,66-102): warning X4122: sum of 0.996094 and -2.98545e-017 cannot be represented accurately in double precision
+(209,32-50): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+(210,67-85): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+(209,32-50): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+(210,67-85): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+20:10:15 [vite] (client) [console.warn] THREE.WebGLProgram: Program Info Log: (210,66-102): warning X4122: sum of 0.996094 and -2.98545e-017 cannot be represented accurately in double precision
+(209,32-50): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+(210,67-85): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+(209,32-50): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+(210,67-85): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+20:13:30 [vite] (client) [console.warn] THREE.WebGLProgram: Program Info Log: (210,66-102): warning X4122: sum of 0.996094 and -2.98545e-017 cannot be represented accurately in double precision
+(209,32-50): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+(210,67-85): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision
+(209,32-50): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+(210,67-85): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision
+node:events:505
+    throw er; // Unhandled 'error' event
+    ^
+
+Error: read EPIPE
+    at TTY.onStreamRead (node:internal/stream_base_commons:231:20)
+Emitted 'error' event on Interface instance at:
+    at ReadStream.onerror (node:internal/readline/interface:267:10)
+    at ReadStream.emit (node:events:514:20)
+    at emitErrorNT (node:internal/streams/destroy:170:8)
+    at emitErrorCloseNT (node:internal/streams/destroy:129:3)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  errno: -4047,
+  code: 'EPIPE',
+  syscall: 'read'
+}
+
+Node.js v26.15.1

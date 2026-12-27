@@ -1,0 +1,22 @@
+
+Running 17 tests using 1 worker
+
+  ok  1 [chromium] › e2e\game-modes.spec.ts:15:5 › Legends Team, quick five-a-side and a challenge run without touching the career (20.3s)
+  ok  2 [chromium] › e2e\match-interface.spec.ts:18:5 › the live picture holds the score, the menu button and the key hints only (2.9s)
+  ok  3 [chromium] › e2e\match-interface.spec.ts:33:5 › key hints follow the possession and can be switched off (8.2s)
+  ok  4 [chromium] › e2e\match-interface.spec.ts:59:5 › the pause menu works with the keyboard alone (3.1s)
+  ok  5 [chromium] › e2e\match-interface.spec.ts:85:5 › display options apply at once and survive a reload (4.7s)
+  ok  6 [chromium] › e2e\match-interface.spec.ts:117:9 › pause menu at 1280x720 › sections and rail stay apart and inside the picture (3.0s)
+  ok  7 [chromium] › e2e\match-interface.spec.ts:117:9 › pause menu at 844x390 › sections and rail stay apart and inside the picture (2.9s)
+  ok  8 [chromium] › e2e\presentation.spec.ts:14:5 › command centre stays responsive and keeps the primary match action visible @cross (968ms)
+  ok  9 [chromium] › e2e\presentation.spec.ts:23:5 › mobile career objectives clamp progress without horizontal overflow @cross (952ms)
+  ok 10 [chromium] › e2e\presentation.spec.ts:41:5 › PWA manifest exposes branded regular and maskable install icons @cross (631ms)
+  ok 11 [chromium] › e2e\presentation.spec.ts:63:5 › handbook exposes the real pass binding and keeps focus inside its native dialog @cross (1.2s)
+  ok 12 [chromium] › e2e\presentation.spec.ts:79:5 › the main menu takes players to career setup, the studio and the current controls guide @cross (1.4s)
+  ok 13 [chromium] › e2e\presentation.spec.ts:111:5 › player identity loads offline and live AUTO remains reversible @cross (4.1s)
+  ok 14 [chromium] › e2e\training-camp.spec.ts:20:5 › weekly plan can be drafted and executed as one operation @cross (1.4s)
+  ok 15 [chromium] › e2e\training-camp.spec.ts:33:5 › training panels stay viewport-bound and switch cleanly on mobile @cross (1.3s)
+  ok 16 [chromium] › e2e\training-camp.spec.ts:51:5 › an optional practice grade updates the forecast and only settles when the plan runs (4.1s)
+  ok 17 [chromium] › e2e\training-camp.spec.ts:98:5 › manual career saving keeps training and a match in sync with the profile (4.0s)
+
+  17 passed (1.1m)

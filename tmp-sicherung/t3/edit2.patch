@@ -1,0 +1,305 @@
+@@ src/app/core/football/actions/pass.ts
+<<<<
+        + Math.abs(goalX - candidate.x) * 0.04 - Math.max(0, candidate.vx * direction) * 0.08 - (candidate.player.id === kept?.id ? kept.stick : 0) + (m.isOffside(candidate, actor) ? T.ai.offsideRiskPenalty : 0) - alignment * 1.6 };
+====
+        + Math.abs(goalX - candidate.x) * 0.04 - Math.max(0, candidate.vx * direction) * 0.08 - (candidate.player.id === kept?.id ? kept.stick : 0) + (m.isOffside(candidate, actor) ? T.ai.offsideRiskPenalty : 0) - alignment * 1.6
+        - (human ? 0 : strengthsOf(candidate.player, m.teamOf(actor.side)).target * T.star.drawsCross) };
+>>>>
+@@ src/app/core/football/ai/carrier.ts
+<<<<
+import { attackStyle, planShot, wantsOneTwo } from './attack';
+import { sentTo } from './settled';
+====
+import { planShot, styleOfPlayer, wantsOneTwo } from './attack';
+import { flankLean } from './flank';
+import { sentTo } from './settled';
+import { strengthsOf } from './strengths';
+import { styleOf } from './style';
+>>>>
+<<<<
+    const openLane = [-0.65, 0, 0.65].map(lateral => {
+      const target = { x: clamp(actor.x + direction * 8,1,FIELD_LENGTH - 1), y:clamp(actor.y + lateral * 8,2,FIELD_WIDTH - 2) };
+      const clearance = Math.min(...m.actors.filter(other=>other.active && other.side!==actor.side).map(other=>distance(other,target)));
+      return { ...target, score: clearance - Math.abs(target.y-FIELD_WIDTH/2)*0.09 };
+    }).sort((a,b)=>b.score-a.score)[0];
+====
+    const strengths = strengthsOf(actor.player, team), plan = styleOf(team), breaking = shapeContext(m, actor.side).breaking ?? 0;
+    const duel = strengths.dribbler ? loneDefender(m, actor, direction) : undefined;
+    const openLane = [-0.65, 0, 0.65].map(lateral => {
+      const target = { x: clamp(actor.x + direction * 8,1,FIELD_LENGTH - 1), y:clamp(actor.y + lateral * 8,2,FIELD_WIDTH - 2) };
+      const clearance = Math.min(...m.actors.filter(other=>other.active && other.side!==actor.side).map(other=>distance(other,target)));
+      // A dribbler does not go where nobody is, he goes at the man who has no help.
+      const towards = duel ? ((target.x - actor.x) * (duel.x - actor.x) + (target.y - actor.y) * (duel.y - actor.y)) / (distance(target, actor) * distance(duel, actor) || 1) : 0;
+      return { ...target, score: clearance - Math.abs(target.y-FIELD_WIDTH/2)*0.09 + (towards > 0.9 ? strengths.dribbler * T.star.duelLane : 0) };
+    }).sort((a,b)=>b.score-a.score)[0];
+>>>>
+<<<<
+    const style = attackStyle(actor);
+====
+    const style = styleOfPlayer(m, actor);
+>>>>
+<<<<
+    const patience = team.tactics.tempo === 'slow' ? .16 : team.tactics.tempo === 'fast' ? .40 : .26;
+    if (actor
+====
+    if (actor
+>>>>
+<<<<
+      const plan = planShot(m, actor, goalDistance);
+      const finesse = plan.kind === 'finesse', low = plan.kind === 'placed', chip = plan.kind === 'chip', driven = plan.kind === 'power' && m.stat(actor, 'shooting') > 66;
+      m.scheduleKick(actor, { type: 'shoot', power: plan.power, aimX: direction, aimY: plan.aimY, finesse, low, chip, driven },
+====
+      const shot = planShot(m, actor, goalDistance);
+      const finesse = shot.kind === 'finesse', low = shot.kind === 'placed', chip = shot.kind === 'chip', driven = shot.kind === 'power' && m.stat(actor, 'shooting') > 66;
+      m.scheduleKick(actor, { type: 'shoot', power: shot.power, aimX: direction, aimY: shot.aimY, finesse, low, chip, driven },
+>>>>
+<<<<
+      // Patient teams pass later, fast ones earlier; a captain keeps the ball moving.
+      const bias = .003 + (team.tactics.tempo === 'slow' ? .003 : team.tactics.tempo === 'fast' ? -.003 : 0) - (captain ? .001 : 0);
+      const passes = !!option && option.value > dribble + bias;
+      if (pressured || passes || (shotValue >= shotThreshold && goalDistance < shotRange)) {
+====
+      // Patient teams pass later, fast ones earlier; a captain and a playmaker keep the ball moving, a dribbler rather keeps it.
+      const bias = .003 + (team.tactics.tempo === 'slow' ? .003 : team.tactics.tempo === 'fast' ? -.003 : 0) - (captain ? .001 : 0)
+        - strengths.playmaker * T.star.letsGo + strengths.dribbler * T.star.keepsIt;
+      const passes = !!option && option.value > dribble + bias;
+      const crossFrom = (26 + plan.wing * T.style.wingCross) * FIELD_LENGTH / 105, wide = Math.abs(actor.y-FIELD_WIDTH/2) > Math.min(16, FIELD_WIDTH/4);
+      const early = plan.wing > 0 && wide && goalDistance < crossFrom && m.rng.bool(plan.wing * T.style.wingEarly);
+      if (pressured || passes || early || (shotValue >= shotThreshold && goalDistance < shotRange)) {
+>>>>
+<<<<
+        const cross = !cutback && goalDistance < 26 * FIELD_LENGTH / 105 && Math.abs(actor.y-FIELD_WIDTH/2) > Math.min(16, FIELD_WIDTH/4);
+====
+        const cross = !cutback && goalDistance < crossFrom && wide;
+>>>>
+<<<<
+          // A ball behind the line for a runner is a through ball; far targets are played long.
+          const through = (forward > 16 && len2(target.vx, target.vy) > 4) || (team.tactics.counterAttack && forward > 8 && m.rng.bool(.25));
+====
+          // A ball behind the line for a runner is a through ball; far targets are played long.
+          const intoRun = (team.tactics.counterAttack ? .25 * (1 - plan.counter) : 0) + breaking * T.style.breakThrough + styleOf(m.teamOf(m.opposite(actor.side))).highLine * T.style.behindThrough;
+          const through = (forward > 16 && len2(target.vx, target.vy) > 4) || (intoRun > 0 && forward > 8 && m.rng.bool(intoRun));
+>>>>
+<<<<
+/** The match situation a side's shape depends on: score, time, a recent loss of the ball, a man down. */
+====
+/** The one opponent a dribbler goes at: ahead of him, near enough to get there, and nobody close enough to help him. */
+function loneDefender(m: ArcadeMatch, actor: ArcadeActor, direction: 1 | -1): ArcadeActor | undefined {
+  const scale = FIELD_LENGTH / 105;
+  let nearest: ArcadeActor | undefined, gap = 14 * scale;
+  for (const other of m.actors) {
+    if (!other.active || other.side === actor.side || other.player.positionGroup === 'GK' || (other.x - actor.x) * direction <= 0) continue;
+    const away = distance(other, actor);
+    if (away < gap) { gap = away; nearest = other; }
+  }
+  if (!nearest) return undefined;
+  for (const other of m.actors) if (other.active && other !== nearest && other.side !== actor.side && other.player.positionGroup !== 'GK' && distance(other, nearest) < 7 * scale) return undefined;
+  return nearest;
+}
+
+/** The match situation a side's shape depends on: score, time, a recent loss of the ball, a man down. */
+>>>>
+<<<<
+  const other: Side = side === 'home' ? 'away' : 'home';
+  let own = 0, theirs = 0;
+  for (const actor of m.actors) {
+    if (!actor.active || actor.player.positionGroup === 'GK') continue;
+    if (actor.side === side) own++; else theirs++;
+  }
+====
+  const other: Side = side === 'home' ? 'away' : 'home', forward = m.attackDirection(side);
+  let own = 0, theirs = 0, back = 0;
+  for (const actor of m.actors) {
+    if (!actor.active || actor.player.positionGroup === 'GK') continue;
+    if (actor.side === side) own++; else { theirs++; if ((actor.x - m.ball.x) * forward > 0) back++; }
+  }
+  const { counter } = styleOf(m.teamOf(side));
+>>>>
+<<<<
+    sent: sentTo(m, side),
+  };
+====
+    sent: sentTo(m, side),
+    // A goal kick is no counter-attack: there have to be opponents who are still up the pitch.
+    breaking: counter && m.lastOwnerSide === side && m.tick - m.possessionGainedTick[side] < T.style.breakTicks && back <= T.style.breakMen ? counter : 0,
+    flank: flankLean(m, side),
+  };
+>>>>
+<<<<
+  const sight = T.ai.sight[m.aiLevel(actor.side)];
+  let best:
+====
+  const sight = T.ai.sight[m.aiLevel(actor.side)];
+  const team = m.teamOf(actor.side), plan = styleOf(team), { highLine } = styleOf(m.teamOf(m.opposite(actor.side)));
+  const breaking = plan.counter ? shapeContext(m, actor.side).breaking ?? 0 : 0;
+  const far = 36 + strengthsOf(actor.player, team).playmaker * T.star.sees;
+  const scale = FIELD_LENGTH / 105, lastLine = highLine ? lastDefender(m, actor.side, direction) : 0;
+  let best:
+>>>>
+<<<<
+    if (gap < 4 || gap > 36) continue;
+====
+    if (gap < 4 || gap > far) continue;
+>>>>
+<<<<
+    const value = actionValue(completion, (there - here) * (there > here ? sight.hope : 1), here) - (m.isOffside(mate, actor) ? T.ai.offsidePassCost : 0);
+====
+    let value = actionValue(completion, (there - here) * (there > here ? sight.hope : 1), here) - (m.isOffside(mate, actor) ? T.ai.offsidePassCost : 0);
+    // What this side likes to play, and the man they all look for. Nothing of it applies to two balanced sides but the last.
+    const forward = (mate.x - actor.x) * direction;
+    if (plan.length < 0) value += plan.length * Math.max(0, gap - T.style.freeLength) * T.style.perMetre;
+    else if (plan.length > 0) value += plan.length * clamp(forward, 0, 30) * T.style.perMetreForward;
+    if (plan.patience && forward < 2 && receiverSpace > T.style.recycleRoom) value += plan.patience * T.style.recycle;
+    if (breaking) value += breaking * clamp(forward, 0, 30) * T.style.breakPerMetre;
+    if (plan.wing && Math.abs(mate.y - FIELD_WIDTH / 2) > FIELD_WIDTH * 0.27 && ownDepth + forward > FIELD_LENGTH * 0.5) value += plan.wing * T.style.wingPass;
+    if (highLine && forward > 6 * scale && (lastLine - mate.x) * direction < 4 * scale) value += highLine * T.style.behindLine;
+    value += strengthsOf(mate.player, team).star * T.star.wanted;
+>>>>
+<<<<
+/** He sees who stands before him at once
+====
+/** Where the last outfield opponent stands. */
+function lastDefender(m: ArcadeMatch, side: Side, direction: 1 | -1): number {
+  let last = direction > 0 ? 0 : FIELD_LENGTH;
+  for (const other of m.actors) if (other.active && other.side !== side && other.player.positionGroup !== 'GK' && (other.x - last) * direction > 0) last = other.x;
+  return last;
+}
+
+/** He sees who stands before him at once
+>>>>
+@@ src/app/core/football/tactical-intent.ts
+<<<<
+import { standsStill } from './ai/settled';
+====
+import { standsStill } from './ai/settled';
+import { strengthsOf } from './ai/strengths';
+import { styleOf } from './ai/style';
+>>>>
+<<<<
+  sent?: readonly string[];
+}
+====
+  sent?: readonly string[];
+  /** This side has just won the ball, the opponents are still up the pitch, and it wants to break: 0 to 1. */
+  breaking?: number;
+  /** How far this side leans to the flank it is attacked on again and again: -1 to 1, 0 when it has not noticed (see `ai/flank.ts`). */
+  flank?: number;
+}
+>>>>
+<<<<
+  /** Mean formation depth of the defenders: where the back line stands before the ball moves it. */
+====
+  /** The most advanced man, who waits for the long ball, and the midfielders furthest to either side (small y first). */
+  outlet: ArcadeActor | undefined;
+  wings: [ArcadeActor | undefined, ArcadeActor | undefined];
+  /** Mean formation depth of the defenders: where the back line stands before the ball moves it. */
+>>>>
+<<<<
+  frame.defHome = defCount ?
+====
+  frame.outlet = frame.wings[0] = frame.wings[1] = undefined;
+  for (const mate of frame.teammates) {
+    if (!frame.outlet || (mate.homeX - frame.outlet.homeX) * direction > 0) frame.outlet = mate;
+    if (mate.player.positionGroup !== 'MID') continue;
+    if (!frame.wings[0] || mate.homeY < frame.wings[0].homeY) frame.wings[0] = mate;
+    if (!frame.wings[1] || mate.homeY > frame.wings[1].homeY) frame.wings[1] = mate;
+  }
+  frame.defHome = defCount ?
+>>>>
+<<<<
+boxRuns: new Map(), deepest: 0, secondDeepest: 0,
+====
+boxRuns: new Map(), outlet: undefined, wings: [undefined, undefined], deepest: 0, secondDeepest: 0,
+>>>>
+<<<<
+  if (!ball.ownerId || ball.lastTouch !== frame.side || depth < FIELD_LENGTH * 0.79 || Math.abs(flank) < FIELD_WIDTH * 0.26) return;
+====
+  // Where crosses come early the others are on their way sooner.
+  if (!ball.ownerId || ball.lastTouch !== frame.side || depth < FIELD_LENGTH * (0.79 - styleOf(team).wing * 0.08) || Math.abs(flank) < FIELD_WIDTH * 0.26) return;
+>>>>
+<<<<
+  const t = team.tactics;
+  // Distances
+====
+  const t = team.tactics;
+  const style = styleOf(team);
+  // Distances
+>>>>
+<<<<
+    const defLine = Math.min(frame.defHome + mentality + line + clamp((ballDepth - FIELD_LENGTH / 2) * .35, -13 * sx, 9 * sx), Math.max(12 * sx, ballDepth - 5 * sx))
+      + stepUp - (protecting ? 3 * sx : 0);
+    const blockLength = ((t.pressing === 'gegenpress' ? 30 : t.pressing === 'low' ? 34 : 32) - (protecting || context.shortHanded ? 4 : 0)) * sx;
+    if (actor.player.positionGroup === 'DEF') {
+====
+    // A deep line waits at the edge of the area and not on the goal line.
+    const floor = t.defensiveLine === 'deep' ? Math.min(T.style.lineFloor * sx, ballDepth - 2 * sx) : -Infinity;
+    const defLine = Math.max(floor, Math.min(frame.defHome + mentality + line + clamp((ballDepth - FIELD_LENGTH / 2) * .35, -13 * sx, 9 * sx), Math.max(12 * sx, ballDepth - 5 * sx)))
+      + stepUp - (protecting ? 3 * sx : 0);
+    const blockLength = ((t.pressing === 'gegenpress' ? 30 : t.pressing === 'low' ? 34 : 32) - (protecting || context.shortHanded ? 4 : 0) - style.block * T.style.blockShorter) * sx;
+    // Attacked down the same flank again and again the side leans over to it, less when the ball is on the other side: that must not become an open door.
+    const lean = context.flank ? context.flank * clamp(1 + (ball.y - FIELD_WIDTH / 2) / FIELD_WIDTH * 4 * Math.sign(context.flank), 0, 1) : 0;
+    if (lean) {
+      const farBack = actor.player.positionGroup === 'DEF' && (actor.homeY - FIELD_WIDTH / 2) * lean < -16 * sy * Math.abs(lean);
+      y += lean * T.flank.shift * sy * (farBack ? T.flank.farShare : 1);
+      if (frame.wings[lean < 0 ? 0 : 1] === actor) {
+        y += (FIELD_WIDTH / 2 + Math.sign(lean) * (FIELD_WIDTH / 2 - 10 * sy) - y) * Math.abs(lean) * T.flank.tuckIn;
+        depth -= Math.abs(lean) * T.flank.tuckBack * sx;
+      }
+    }
+    if (actor.player.positionGroup === 'DEF') {
+      depth = Math.max(depth, floor);
+>>>>
+<<<<
+      if (actor.player.positionGroup === 'MID') depth = Math.max(depth, defLine + 7 * sx);
+    }
+====
+      if (actor.player.positionGroup === 'MID') depth = Math.max(depth, defLine + 7 * sx);
+      // One man stays up for the long ball out of the block.
+      if ((style.block || style.counter) && actor === frame.outlet) depth = Math.max(depth, Math.min(ballDepth + T.style.outlet * sx, FIELD_LENGTH / 2));
+    }
+>>>>
+<<<<
+        } else if (ballDepth < 38 * sx && !wide
+====
+        } else if (ballDepth < (38 + style.patience * 24) * sx && !wide
+>>>>
+<<<<
+        if (wide && role === 'fb' && instruction.forwardRuns !== 'rarely' && Math.sign(owner.y - FIELD_WIDTH / 2) === flank && Math.abs(owner.y - FIELD_WIDTH / 2) > 15 * sy && ballDepth > 45 * sx) {
+====
+        if (wide && (role === 'fb' || (style.wing && role === 'wb')) && instruction.forwardRuns !== 'rarely' && Math.sign(owner.y - FIELD_WIDTH / 2) === flank && Math.abs(owner.y - FIELD_WIDTH / 2) > (15 - style.wing * 5) * sy && ballDepth > (45 - style.wing * 7) * sx) {
+>>>>
+<<<<
+    if (t.counterAttack && actor.player.positionGroup === 'ATT') depth+=8*sx;
+====
+    if (style.wing && actor.player.positionGroup !== 'DEF' && Math.abs(actor.homeY - FIELD_WIDTH / 2) > 16 * sy && !instruction.stayInPosition) {
+      // The winger holds the touchline until the ball is on the other side of the pitch.
+      const flank = Math.sign(actor.homeY - FIELD_WIDTH / 2);
+      if ((carrier.y - FIELD_WIDTH / 2) * flank > -14 * sy) y += (FIELD_WIDTH / 2 + flank * (FIELD_WIDTH / 2 - 7 * sy) - y) * style.wing;
+    }
+    if (actor.player.positionGroup === 'ATT') depth += style.push * sx;
+    if (actor.player.positionGroup !== 'DEF' && !instruction.stayInPosition && ballDepth > 25 * sx) depth += strengthsOf(actor.player, team).runner * T.star.runAhead * sx;
+    if (context.breaking && actor.player.positionGroup === 'ATT' && !instruction.stayInPosition) {
+      // Straight away in behind, each in his own lane; how deep the line of the opponents allows is worked out below.
+      depth += (FIELD_LENGTH - depth) * context.breaking;
+      y += (FIELD_WIDTH / 2 + (actor.homeY - FIELD_WIDTH / 2) * .8 - y) * context.breaking;
+    }
+>>>>
+<<<<
+import { MATCH_TUNING } from './tuning';
+====
+import { MATCH_TUNING, MATCH_TUNING as T } from './tuning';
+>>>>
+@@ src/app/core/services/arcade-match.ts
+<<<<
+    noteSettled(this);
+    this.updateAdvantage
+====
+    noteSettled(this);
+    noteFlank(this);
+    this.updateAdvantage
+>>>>
+<<<<
+    this.football.sway = undefined;
+====
+    this.football.sway = this.football.flankHeat = undefined;
+>>>>

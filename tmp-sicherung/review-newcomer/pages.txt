@@ -1,0 +1,56 @@
+﻿d-de start {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+d-de taborder a.guide-link "Tutorial" | a.guide-link "Steuerung" | button. "DE" | button. "EN" | a.entry lead active "Sofort spielen" | a.entry "Schnellspiel"
+d-de focus after opening tutorial: body. "Hauptmen├╝TutorialSechs kurze Lektionen auf dem Platz. Verlie"
+d-de tutorial {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+d-de free {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+d-de lesson-pass {"small":["12.35 Ôî½"],"cut":[],"targets":[],"off":[],"overflow":0}
+d-de lesson-defend {"small":["12.35 Ôî½"],"cut":[],"targets":[],"off":[],"overflow":0}
+d-de pause {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+d-de focus in pause: button.btn btn--primary "Weiterspielen"
+d-de training {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+d-en start {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+d-en taborder a.entry lead active "Play now" | a.entry "Quick match" | button.entry "Create a club" | a.entry "Legends Team" | a.entry "Challenges" | a.entry "Player studio"
+d-en focus after opening tutorial: body. "Main menuTutorialSix short lessons on the pitch. You cannot "
+d-en tutorial {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+d-en free {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+d-en lesson-pass {"small":["12.35 Ôî½"],"cut":[],"targets":[],"off":[],"overflow":0}
+d-en lesson-defend {"small":["12.35 Ôî½"],"cut":[],"targets":[],"off":[],"overflow":0}
+d-en pause {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+d-en focus in pause: button.btn btn--primary "Resume"
+d-en training {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+l-de start {"small":[],"cut":[],"targets":["DE 40x34","EN 40x34","Sofort spielen 290x33","Schnellspiel 290x33","Verein gr├╝nden 290x33","Legends Team 290x33","Herausforderungen 290x33","Spielerwerkstatt 290x33","Erfolge 290x33"],"off":[],"overflow":0}
+l-de focus after opening tutorial: body. "Hauptmen├╝TutorialSechs kurze Lektionen auf dem Platz. Verlie"
+l-de tutorial {"small":[],"cut":[],"targets":["Hauptmen├╝ 97x32","Freies Training 98x20"],"off":[],"overflow":0}
+l-de free {"small":[],"cut":[],"targets":["Hauptmen├╝ 97x32","Zum Tutorial 86x20"],"off":[],"overflow":0}
+l-de lesson-pass {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+l-de lesson-defend {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+l-de pause {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+l-de focus in pause: button.btn btn--primary "Weiterspielen"
+l-de training {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+l-en start {"small":[],"cut":[],"targets":["DE 40x34","EN 40x34","Play now 290x33","Quick match 290x33","Create a club 290x33","Legends Team 290x33","Challenges 290x33","Player studio 290x33","Achievements 290x33"],"off":[],"overflow":0}
+l-en focus after opening tutorial: body. "Main menuTutorialSix short lessons on the pitch. You cannot "
+l-en tutorial {"small":[],"cut":[],"targets":["Main menu 94x32","Free training 86x20"],"off":[],"overflow":0}
+l-en free {"small":[],"cut":[],"targets":["Main menu 94x32","Go to the tutorial 118x20"],"off":[],"overflow":0}
+l-en lesson-pass {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+l-en lesson-defend {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+l-en pause {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+l-en focus in pause: button.btn btn--primary "Resume"
+l-en training {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+p-de start {"small":[],"cut":[],"targets":["DE 40x34","EN 40x34"],"off":[],"overflow":0}
+p-de focus after opening tutorial: body. "Hauptmen├╝TutorialSechs kurze Lektionen auf dem Platz. Verlie"
+p-de tutorial {"small":[],"cut":[],"targets":["Hauptmen├╝ 97x32","Freies Training 98x20"],"off":[],"overflow":0}
+p-de free {"small":[],"cut":[],"targets":["Hauptmen├╝ 97x32","Zum Tutorial 86x20"],"off":[],"overflow":0}
+p-de lesson-pass {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+p-de lesson-defend {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+p-de pause {"small":[],"cut":[],"targets":[],"off":["Arcade","Nah am Ball, der Standard","TV","Mehr Abstand, wie im Fernsehen","Taktik","Weit weg, mit Blick auf die R├ñume","Spieler","Folgt dem Spieler, den du steuerst","Ruhig","Wechselt, wenn dein Team den Ball bekommt oder dei","Automatisch","Wechselt fr├╝her und auch bei freien B├ñllen zu dem,","Von Hand","Wechselt nur auf Tastendruck","Automatisch","Er h├ñlt von allein; beim Elfmeter gibst du mit der","Von Hand","Du ├╝bernimmst ihn, wenn ein Gegner allein vor dem "],"overflow":0}
+p-de focus in pause: button.btn btn--primary "Weiterspielen"
+p-de training {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+p-en start {"small":[],"cut":[],"targets":["DE 40x34","EN 40x34"],"off":[],"overflow":0}
+p-en focus after opening tutorial: body. "Main menuTutorialSix short lessons on the pitch. You cannot "
+p-en tutorial {"small":[],"cut":[],"targets":["Main menu 94x32","Free training 86x20"],"off":[],"overflow":0}
+p-en free {"small":[],"cut":[],"targets":["Main menu 94x32","Go to the tutorial 118x20"],"off":[],"overflow":0}
+p-en lesson-pass {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+p-en lesson-defend {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}
+p-en pause {"small":[],"cut":[],"targets":[],"off":["Arcade","Close to the ball, the default","TV","Further away, as on television","Tactics","Far away, with an eye for space","Player","Follows the player you control","Calm","Switches when your team gets the ball or your man ","Automatic","Switches earlier, and at loose balls to whoever ge","Manual","Switches only when you press the key","Automatic","He keeps goal on his own; at a penalty your direct","By hand","You take him over when an opponent is alone in fro"],"overflow":0}
+p-en focus in pause: button.btn btn--primary "Resume"
+p-en training {"small":[],"cut":[],"targets":[],"off":[],"overflow":0}

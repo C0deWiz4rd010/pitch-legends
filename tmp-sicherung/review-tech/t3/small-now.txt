@@ -1,0 +1,18 @@
+﻿100 matches each, --small --styles=gegenpress low-block, 7 s
+average goals       gegenpress 2.28                       
+goals               1.29 | 0.99                           
+conceded            0.99 | 1.29                           
+points              1.62 | 1.08                           
+shots               21.74 | 11.82                         
+possession          42.61 | 57.39                         
+passAccuracy        68.5 | 72.96                          
+passMetres          10.17 | 10.87                         
+passesPerPossession 3.66 | 5.73                           
+crosses             2.09 | 1.57                           
+leftCentreRight     20.55 56.69 22.77 | 17.91 61.74 20.35 
+attacks             15.01 | 9.85                          
+wideAttacks         36.51 | 54.92                         
+ballWins            25.7 | 26.25                          
+ballWinDepth        23.8 | 19.66                          
+highBallWins        54.05 | 40.57                         
+fouls               1.08 | 0.71                           

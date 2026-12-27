@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\career-v2.spec.ts:18:5 › second-division career: cup tie, season review, promotion table and archive @cross (8.1s)
+
+  1 passed (9.1s)

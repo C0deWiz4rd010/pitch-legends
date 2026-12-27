@@ -1,0 +1,2 @@
+normal      circle70       RAW n 1778 mean   3.5 p95   9.3 max  26.5 >12s  1.9% sum 157 | REAL n 1735 mean   3.7 p95   9.4 max  26.5 >12s  1.9% sum 159 | tackled 44.7 fouled 8.9 goals 0.0:3.6
+hard        circle70       RAW n 1850 mean   3.2 p95   7.8 max  36.3 >12s  1.1% sum 146 | REAL n 1782 mean   3.3 p95   7.8 max  36.3 >12s  1.2% sum 148 | tackled 49.0 fouled 10.1 goals 0.0:3.8

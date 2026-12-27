@@ -1,0 +1,5 @@
+
+> pitch-legends@1.11.0 i18n:check
+> node tools/check-i18n.mjs
+
+i18n check passed: 25 hard-coded text nodes.

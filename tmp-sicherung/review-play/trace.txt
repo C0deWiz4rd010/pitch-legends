@@ -1,0 +1,8 @@
+normal touchlineStand beyond 8 s: 485 s; noSent 6%  resets 9.5/min  firstFront 19%  firstNear 64%  twoNear 91%  edge 93%  ballOutside 76%  still 100%  t-poked 10.0/min  t-missed 3.0/min  t-blocked 7.7/min
+normal touchline beyond 8 s: 487 s; noSent 2%  resets 12.6/min  firstFront 10%  firstNear 81%  twoNear 97%  edge 91%  ballOutside 48%  still 100%  t-missed 6.0/min  t-poked 0.1/min  t-blocked 0.1/min
+normal corner beyond 8 s: 409 s; noSent 20%  resets 14.1/min  firstFront 7%  firstNear 75%  twoNear 79%  edge 84%  ballOutside 86%  still 85%  t-poked 0.7/min  t-missed 8.8/min  t-blocked 0.1/min
+normal ownCorner beyond 8 s: 842 s; noSent 10%  resets 10.8/min  firstFront 7%  firstNear 68%  twoNear 88%  edge 91%  ballOutside 85%  still 95%  t-blocked 1.0/min  t-missed 4.3/min  t-poked 0.3/min  t-foul 0.7/min
+hard touchlineStand beyond 8 s: 331 s; noSent 2%  resets 11.8/min  firstFront 17%  firstNear 50%  twoNear 97%  edge 88%  ballOutside 98%  still 100%  t-blocked 2.0/min  t-poked 6.9/min  t-missed 6.9/min
+hard touchline beyond 8 s: 462 s; noSent 2%  resets 12.9/min  firstFront 14%  firstNear 87%  twoNear 98%  edge 86%  ballOutside 52%  still 100%  t-missed 6.9/min  t-poked 2.3/min
+hard corner beyond 8 s: 145 s; noSent 42%  resets 26.4/min  firstFront 13%  firstNear 51%  twoNear 54%  edge 62%  ballOutside 72%  still 62%  t-poked 0.4/min  t-missed 5.0/min  t-blocked 1.2/min  t-foul 0.4/min
+hard ownCorner beyond 8 s: 715 s; noSent 5%  resets 10.9/min  firstFront 9%  firstNear 69%  twoNear 93%  edge 90%  ballOutside 84%  still 96%  t-poked 0.9/min  t-missed 4.0/min  t-blocked 0.3/min  t-foul 0.5/min

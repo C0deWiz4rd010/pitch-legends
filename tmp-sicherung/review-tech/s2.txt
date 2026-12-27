@@ -1,0 +1,10 @@
+  long 21.1 seed 0 ATT at 32.9 27.2 ball 32.9 27.2 sent undefined
+  long 13.7 seed 0 ATT at 45.2 22.8 ball 45.3 22.3 sent undefined
+  long 29.6 seed 6 MID at 0.8 24.7 ball 1.0 24.3 sent undefined
+  long 12.1 seed 9 ATT at 31.8 27.2 ball 31.3 27.3 sent undefined
+  long 47.8 seed 10 ATT at 0.8 0.8 ball 1.2 0.7 sent undefined
+  long 16.3 seed 14 DEF at 0.8 0.8 ball 0.7 1.1 sent undefined
+  long 16.1 seed 18 MID at 17.2 27.2 ball 17.6 27.3 sent undefined
+  long 24.3 seed 19 MID at 45.2 27.2 ball 45.3 26.8 sent undefined
+  long 37.8 seed 20 MID at 0.8 0.8 ball 0.8 0.8 sent undefined
+small stand | pieces: n 2253 mean 1.94 p95 5.3 max 47.8 over12 0.4% | until really lost: n 2159 mean 2.01 p95 5.4 max 47.8 over12 0.4% | thinks on time 1200, missed 15, on the ball with nobody sent though due 0 s, sent 1247 s, first man down 0 s

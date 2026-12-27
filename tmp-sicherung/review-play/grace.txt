@@ -1,0 +1,36 @@
+assisted pass near limit in {"plain missed":8,"plain got":16}
+assisted pass range +1 {"grace missed":16,"grace got":8}
+assisted pass range +1.9 {"grace missed":16,"grace got":8}
+assisted pass angle in {"plain got":24}
+assisted pass angle +2 {"grace got":24}
+assisted pass both {"plain got":24}
+assisted through near limit in {"gone":24}
+assisted through range +1 {"gone":24}
+assisted through range +1.9 {"gone":24}
+assisted through angle in {"plain missed":24}
+assisted through angle +2 {"plain missed":24}
+assisted through both {"plain missed":24}
+assisted lob near limit in {"plain missed":22,"plain got":2}
+assisted lob range +1 {"grace missed":23,"grace got":1}
+assisted lob range +1.9 {"grace missed":23,"grace got":1}
+assisted lob angle in {"plain got":10,"plain missed":14}
+assisted lob angle +2 {"grace got":10,"grace missed":14}
+assisted lob both {"plain missed":18,"plain got":6}
+balanced pass near limit in {"plain missed":16,"plain got":8}
+balanced pass range +1 {"grace missed":16,"grace got":8}
+balanced pass range +1.9 {"grace missed":16,"grace got":8}
+balanced pass angle in {"plain got":24}
+balanced pass angle +2 {"grace got":24}
+balanced pass both {"plain missed":16,"plain got":8}
+balanced through near limit in {"gone":24}
+balanced through range +1 {"gone":24}
+balanced through range +1.9 {"gone":24}
+balanced through angle in {"plain missed":24}
+balanced through angle +2 {"plain missed":24}
+balanced through both {"grace missed":8,"gone":16}
+balanced lob near limit in {"plain missed":23,"plain got":1}
+balanced lob range +1 {"grace missed":23,"grace got":1}
+balanced lob range +1.9 {"grace missed":23,"grace got":1}
+balanced lob angle in {"plain got":10,"plain missed":14}
+balanced lob angle +2 {"grace got":10,"grace missed":14}
+balanced lob both {"plain missed":22,"plain got":2}

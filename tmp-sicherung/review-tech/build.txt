@@ -1,0 +1,31 @@
+﻿> Building...
+√ Building...
+Initial chunk files   | Names                |  Raw size | Estimated transfer size
+main-JROOAF7O.js      | main                 | 289.52 kB |                70.89 kB
+polyfills-RV3JTMEC.js | polyfills            |  35.78 kB |                11.63 kB
+styles-OBCHLMWG.css   | styles               |   8.74 kB |                 2.43 kB
+
+                      | Initial total        | 334.05 kB |                84.95 kB
+
+Lazy chunk files      | Names                |  Raw size | Estimated transfer size
+chunk-DhaJ_YZD.js     | -                    | 999.87 kB |               317.02 kB
+chunk-8SVxqCug.js     | -                    | 851.14 kB |               192.92 kB
+worker-I3N6J4ZC.js    | match-worker         | 257.84 kB |                73.32 kB
+chunk-C43Vg6Fq2.js    | -                    | 228.66 kB |                66.07 kB
+chunk-Cl_oawfR2.js    | match-page           | 223.81 kB |                51.17 kB
+chunk-rqO_mnqF2.js    | three-pitch-renderer | 171.45 kB |                51.21 kB
+chunk-BuGy6vXW.js     | transfer-page        |  84.23 kB |                17.62 kB
+chunk-CznQGXoN.js     | -                    |  77.41 kB |                22.70 kB
+chunk-B_2CY7jy.js     | -                    |  74.21 kB |                18.93 kB
+chunk-C05inCpr2.js    | training-page        |  64.78 kB |                14.84 kB
+chunk-BFqxz_1h2.js    | tactics-page         |  58.45 kB |                13.72 kB
+chunk-BS-XzWM0.js     | legends-page         |  57.41 kB |                14.56 kB
+chunk-BHGwf89i.js     | player-lab-page      |  56.02 kB |                16.03 kB
+chunk-o3UWFr2p.js     | -                    |  55.48 kB |                16.69 kB
+chunk-DbrEPDRf2.js    | league-page          |  46.48 kB |                10.55 kB
+...and 55 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [23.660 seconds] - 2026-12-24T21:59:47.586Z
+
+Output location: C:\Meine Projekte\pitch-legends\tmp\review-tech\dist
+

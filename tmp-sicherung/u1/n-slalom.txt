@@ -1,0 +1,3 @@
+slalom    24/18/14  blind     mean  10.01  median    10  range 10 to 10.1  bronze or better 100 %  silver or better 100 %  gold 100 %
+slalom    24/18/14  sensible  mean  15.07  median  15.1  range 15 to 15.1  bronze or better 100 %  silver or better 100 %  gold   0 %
+slalom    24/18/14  good      mean   9.39  median   9.4  range 9.3 to 9.4  bronze or better 100 %  silver or better 100 %  gold 100 %

@@ -1,0 +1,3 @@
+differs 1 full true 3f9e3a7e 370a01ee fulltime
+differs 8 full true a1f3cb8f 508c7ef3 fulltime
+{ all: 20, good: 18, bad: 2, heat: 20, recovered: 0 }

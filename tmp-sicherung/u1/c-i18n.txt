@@ -1,0 +1,3 @@
+New hard-coded template text (use i18n.pick or the t pipe):
+  features/tutorial/tutorial.page.ts: 1 (baseline 0)
+i18n 1

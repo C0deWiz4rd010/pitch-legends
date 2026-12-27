@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\match-audio.spec.ts:5:5 › quick play exposes independent audio controls without requiring a career @cross (4.0s)
+
+  1 passed (5.2s)

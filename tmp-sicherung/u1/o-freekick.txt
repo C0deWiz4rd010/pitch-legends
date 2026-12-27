@@ -1,0 +1,3 @@
+OLD freekick   blind     mean 0.00 bronze/silver/gold    0 %   0 %   0 %
+OLD freekick   sensible  mean 0.01 bronze/silver/gold    2 %   0 %   0 %
+OLD freekick   good      mean 0.20 bronze/silver/gold   20 %   0 %   0 %

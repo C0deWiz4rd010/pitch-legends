@@ -1,0 +1,131 @@
+
+> pitch-legends@1.11.0 balance:check
+> esbuild tools/balance-check.ts --bundle --platform=node --format=esm --outfile=tmp/balance-check.mjs && node tmp/balance-check.mjs 500
+
+
+  tmp\balance-check.mjs  2.6mb
+
+Done in 438ms
+{
+  "seeds": 500,
+  "effects": true,
+  "averageGoals": 2.94,
+  "averageShotDistance": 18.32,
+  "averageOnTarget": 8.68,
+  "averageSaves": 5.74,
+  "averageXG": 3.27,
+  "averageOffsides": 3.05,
+  "averageFouls": 0.7,
+  "averageTacklesWon": 2.63,
+  "averageShotsPerTeam": 10.34,
+  "averagePassAccuracy": 68.51,
+  "averagePassAttemptsPerTeam": 105.03,
+  "averagePassCompletionsPerTeam": 72.07,
+  "drawPercent": 26.8,
+  "homeWinPercent": 46,
+  "elapsedMs": 32014,
+  "averageMatchMs": 396.04
+}
+{
+  "shotBreakdown": {
+    "normal/long": {
+      "attempts": 864,
+      "goals": 104,
+      "xG": 86.67
+    },
+    "normal/mid": {
+      "attempts": 2765,
+      "goals": 355,
+      "xG": 430.7
+    },
+    "chip/mid": {
+      "attempts": 460,
+      "goals": 62,
+      "xG": 85.72
+    },
+    "placed/mid": {
+      "attempts": 324,
+      "goals": 73,
+      "xG": 60.54
+    },
+    "finesse/mid": {
+      "attempts": 1164,
+      "goals": 154,
+      "xG": 176.89
+    },
+    "power/long": {
+      "attempts": 655,
+      "goals": 50,
+      "xG": 67.18
+    },
+    "placed/close": {
+      "attempts": 146,
+      "goals": 73,
+      "xG": 39.42
+    },
+    "finesse/long": {
+      "attempts": 1297,
+      "goals": 142,
+      "xG": 141.49
+    },
+    "header/close": {
+      "attempts": 893,
+      "goals": 90,
+      "xG": 151.06
+    },
+    "normal/close": {
+      "attempts": 882,
+      "goals": 235,
+      "xG": 236.81
+    },
+    "volley/close": {
+      "attempts": 330,
+      "goals": 69,
+      "xG": 90.6
+    },
+    "header/mid": {
+      "attempts": 386,
+      "goals": 3,
+      "xG": 40.78
+    },
+    "volley/mid": {
+      "attempts": 131,
+      "goals": 18,
+      "xG": 24.77
+    },
+    "volley/long": {
+      "attempts": 12,
+      "goals": 0,
+      "xG": 1.08
+    }
+  }
+}
+{
+  "tacticTelemetry": {
+    "matches": 12,
+    "lowPress": {
+      "depth": 36.80677359208991,
+      "spread": 13.809592629933652,
+      "pressGap": 6.532371351067553,
+      "samples": 7992
+    },
+    "highPress": {
+      "depth": 46.56946268077898,
+      "spread": 13.285990665611296,
+      "pressGap": 5.2452401177587005,
+      "samples": 7992
+    },
+    "narrow": {
+      "depth": 44.41831605179951,
+      "spread": 10.361040058278276,
+      "pressGap": 5.647523162790474,
+      "samples": 7992
+    },
+    "wide": {
+      "depth": 41.93613349160171,
+      "spread": 15.388764934858193,
+      "pressGap": 5.75885441039641,
+      "samples": 7992
+    }
+  }
+}

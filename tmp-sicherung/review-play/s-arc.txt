@@ -1,0 +1,12 @@
+normal      touchline      RAW n 1213 mean   4.5 p95  11.5 max  37.0 >12s  4.2% sum 227 | REAL n 1185 mean   4.7 p95  11.5 max  37.0 >12s  4.3% sum 230 | tackled 35.7 fouled 18.0 goals 0.0:1.4
+normal      touchlineStand RAW n 1384 mean   3.5 p95  10.2 max  96.2 >12s  3.4% sum 205 | REAL n 1344 mean   3.7 p95  10.3 max  96.2 >12s  3.7% sum 208 | tackled 58.8 fouled 7.2 goals 0.0:1.8
+normal      corner         RAW n 1324 mean   3.5 p95  10.9 max  39.7 >12s  3.8% sum 195 | REAL n 1293 mean   3.6 p95  11.1 max  39.7 >12s  3.9% sum 196 | tackled 47.4 fouled 10.5 goals 0.1:1.3
+normal      ownCorner      RAW n 1177 mean   5.3 p95  16.6 max  63.9 >12s 11.0% sum 260 | REAL n 1116 mean   5.7 p95  17.1 max  63.9 >12s 11.9% sum 263 | tackled 33.4 fouled 19.6 goals 0.0:0.9
+normal      stand          RAW n 1608 mean   2.6 p95   6.8 max  56.0 >12s  0.1% sum 177 | REAL n 1571 mean   2.8 p95   6.9 max  56.0 >12s  0.1% sum 181 | tackled 70.4 fouled 2.1 goals 0.0:3.9
+normal      shield         RAW n 1250 mean   3.8 p95   7.4 max  15.6 >12s  0.2% sum 196 | REAL n 1217 mean   3.9 p95   7.5 max  15.6 >12s  0.2% sum 200 | tackled 37.0 fouled 10.5 goals 0.0:2.5
+hard        touchline      RAW n 1446 mean   3.7 p95  10.0 max  32.8 >12s  2.4% sum 221 | REAL n 1416 mean   3.8 p95  10.0 max  32.8 >12s  2.4% sum 225 | tackled 46.5 fouled 16.0 goals 0.0:1.1
+hard        touchlineStand RAW n 1592 mean   3.1 p95   8.7 max  72.3 >12s  1.9% sum 203 | REAL n 1559 mean   3.2 p95   9.0 max  72.3 >12s  2.0% sum 207 | tackled 65.3 fouled 8.3 goals 0.0:1.2
+hard        corner         RAW n 1384 mean   3.0 p95   9.0 max  37.8 >12s  2.5% sum 176 | REAL n 1331 mean   3.2 p95   9.0 max  37.8 >12s  2.6% sum 177 | tackled 51.5 fouled 8.3 goals 0.0:1.6
+hard        ownCorner      RAW n 1214 mean   4.8 p95  16.8 max  61.0 >12s 10.8% sum 243 | REAL n 1150 mean   5.1 p95  16.9 max  61.0 >12s 11.7% sum 246 | tackled 40.3 fouled 18.6 goals 0.0:1.4
+hard        stand          RAW n 1632 mean   2.3 p95   6.0 max  20.2 >12s  0.1% sum 159 | REAL n 1607 mean   2.4 p95   6.1 max  20.2 >12s  0.1% sum 163 | tackled 67.3 fouled 1.1 goals 0.0:3.9
+hard        shield         RAW n 1438 mean   3.3 p95   7.1 max  19.0 >12s  0.2% sum 198 | REAL n 1404 mean   3.5 p95   7.3 max  19.0 >12s  0.2% sum 202 | tackled 43.8 fouled 9.6 goals 0.0:2.9

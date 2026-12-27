@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (20 tests | 1 failed) 1133ms
+     × asks less of a chance out of the run than on a full pitch 24ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > Five a side > asks less of a chance out of the run than on a full pitch
+AssertionError: expected 1 to be close to 0.7272727272727273, received difference is 0.2727272727272727, but expected 0.05
+ ❯ src/app/balance-v5.spec.ts:199:40
+    197|       return high;
+    198|     };
+    199|     expect(least(true) / least(false)).toBeCloseTo((T.ai.firstTimeValu…
+       |                                        ^
+    200|   });
+    201|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  01:25:58
+   Duration  2.76s (transform 931ms, setup 0ms, import 1.44s, tests 1.13s, environment 0ms)
+

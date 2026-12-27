@@ -1,0 +1,204 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+(node:22408) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/app/meta-v3.spec.ts (28 tests | 4 failed) 3352ms
+     × keeps its own save, shows a toast for every unlock and level, and survives a reload 8ms
+     × announces a level of the path with the cosmetic it opens, and only wears what is unlocked 1ms
+     × repairs a damaged or foreign save instead of failing 0ms
+     × has the texts of the page and the toasts in both languages 0ms
+(node:25584) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/app/club-life-v3b.spec.ts (21 tests | 2 failed) 1138ms
+     × gives the manager a media attribute, also in old saves, and keeps the new optional fields optional 6ms
+     × has the new texts in both languages 1ms
+ ❯ src/app/quirks-story.spec.ts (17 tests | 1 failed) 1392ms
+       × scales the injury risk of a session with the quirk 4ms
+(node:19752) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/app/gameplay-v3.spec.ts (12 tests | 1 failed) 1454ms
+     × migrates a V1 checkpoint to the controller-aware V2 format 46ms
+ ❯ src/app/centre-back-development.spec.ts (5 tests | 1 failed) 1972ms
+     × previews, trains, books substitute XP exactly once and reloads the committed project 4ms
+ ❯ src/app/balance-qa.spec.ts (7 tests | 1 failed) 2839ms
+     × reveals a shoot-out kick by kick in the order the penalties were taken 5ms
+ ❯ src/app/app.spec.ts (13 tests | 1 failed) 5452ms
+     × accepts complete V4 saves and rejects version or schema mismatches 12ms
+(node:11648) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/app/football-presentation.spec.ts (5 tests | 5 failed) 9ms
+     × keeps music audible when effects are muted, and honors the master switch 5ms
+     × plays an authoritative contact once and releases the looping crowd source 1ms
+     × distinguishes whistle patterns, quiet dribbles and chants while leading 1ms
+     × retains twelve seconds in order and freezes the actual goal crossing before kickoff 1ms
+     × reflects ball contacts together with motion after the team changes sides 1ms
+(node:13044) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ src/app/foundation-performance.spec.ts (5 tests | 5 failed) 133ms
+     × rewrites a reused render frame to exactly the freshly built state 86ms
+     × interpolates into scratch storage without touching either simulation frame 36ms
+     × writes idle checkpoints once, keeps only the newest and never resurrects a cleared one 2ms
+     × coalesces career autosaves and discards a pending save when the career is deleted 1ms
+     × falls back to a kit-coloured silhouette instead of the retired pixel sprites 7ms
+
+⎯⎯⎯⎯⎯⎯ Failed Tests 21 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/app.spec.ts > career progression > accepts complete V4 saves and rejects version or schema mismatches
+ FAIL  src/app/balance-qa.spec.ts > Phase H: balance and QA fixes > reveals a shoot-out kick by kick in the order the penalties were taken
+ FAIL  src/app/centre-back-development.spec.ts > Centre-back development > previews, trains, books substitute XP exactly once and reloads the committed project
+ FAIL  src/app/quirks-story.spec.ts > Quirks > in the training camp > scales the injury risk of a session with the quirk
+TypeError: Cannot read properties of null (reading 'ngModule')
+ ❯ isModuleWithProviders ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:7762:16
+ ❯ expandModuleWithProviders ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18419:7
+ ❯ DynamicTestModule.get ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18134:84
+ ❯ getNgModuleDef ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_pending_tasks-chunk.mjs:445:14
+ ❯ getNgModuleDefOrThrow ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_pending_tasks-chunk.mjs:448:23
+ ❯ verifySemanticsOfNgModuleDef ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18207:19
+ ❯ DynamicTestModule.get ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/_debug_node-chunk.mjs:18171:22
+ ❯ TestBedCompiler.applyProviderOverridesInScope ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:866:29
+ ❯ TestBedCompiler.compileTestModule ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:1106:10
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/32]⎯
+
+ FAIL  src/app/club-life-v3b.spec.ts > Phase 8 follow-up – save, texts and the long run > gives the manager a media attribute, also in old saves, and keeps the new optional fields optional
+ FAIL  src/app/club-life-v3b.spec.ts > Phase 8 follow-up – save, texts and the long run > has the new texts in both languages
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/app/club-life-v3b.spec.ts:376:35
+    374|
+    375| describe('Phase 8 follow-up – save, texts and the long run', () => {
+    376|   beforeEach(() => { localStorage.clear(); TestBed.configureTestingMod…
+       |                                   ^
+    377|
+    378|   it('gives the manager a media attribute, also in old saves, and keep…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/32]⎯
+
+ FAIL  src/app/football-presentation.spec.ts > Football presentation > keeps music audible when effects are muted, and honors the master switch
+ FAIL  src/app/football-presentation.spec.ts > Football presentation > plays an authoritative contact once and releases the looping crowd source
+ FAIL  src/app/football-presentation.spec.ts > Football presentation > distinguishes whistle patterns, quiet dribbles and chants while leading
+ FAIL  src/app/football-presentation.spec.ts > Football presentation > retains twelve seconds in order and freezes the actual goal crossing before kickoff
+ FAIL  src/app/football-presentation.spec.ts > Football presentation > reflects ball contacts together with motion after the team changes sides
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/app/football-presentation.spec.ts:27:31
+     25|
+     26| describe('Football presentation',()=>{
+     27|   beforeEach(()=>localStorage.clear());
+       |                               ^
+     28|   afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();TestBed.rese…
+     29|   it('keeps music audible when effects are muted, and honors the maste…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/32]⎯
+
+ FAIL  src/app/football-presentation.spec.ts > Football presentation > keeps music audible when effects are muted, and honors the master switch
+ FAIL  src/app/football-presentation.spec.ts > Football presentation > plays an authoritative contact once and releases the looping crowd source
+ FAIL  src/app/football-presentation.spec.ts > Football presentation > distinguishes whistle patterns, quiet dribbles and chants while leading
+ FAIL  src/app/football-presentation.spec.ts > Football presentation > retains twelve seconds in order and freezes the actual goal crossing before kickoff
+ FAIL  src/app/football-presentation.spec.ts > Football presentation > reflects ball contacts together with motion after the team changes sides
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/app/football-presentation.spec.ts:28:101
+     26| describe('Football presentation',()=>{
+     27|   beforeEach(()=>localStorage.clear());
+     28|   afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();TestBed.rese…
+       |                                                                                                     ^
+     29|   it('keeps music audible when effects are muted, and honors the maste…
+     30|     vi.useFakeTimers();vi.stubGlobal('AudioContext',FakeAudioContext);…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/32]⎯
+
+ FAIL  src/app/foundation-performance.spec.ts > Foundation performance contracts > rewrites a reused render frame to exactly the freshly built state
+ FAIL  src/app/foundation-performance.spec.ts > Foundation performance contracts > interpolates into scratch storage without touching either simulation frame
+ FAIL  src/app/foundation-performance.spec.ts > Foundation performance contracts > writes idle checkpoints once, keeps only the newest and never resurrects a cleared one
+ FAIL  src/app/foundation-performance.spec.ts > Foundation performance contracts > coalesces career autosaves and discards a pending save when the career is deleted
+ FAIL  src/app/foundation-performance.spec.ts > Foundation performance contracts > falls back to a kit-coloured silhouette instead of the retired pixel sprites
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/app/foundation-performance.spec.ts:21:54
+     19|
+     20| describe('Foundation performance contracts', () => {
+     21|   afterEach(() => { vi.useRealTimers(); localStorage.clear(); TestBed.…
+       |                                                      ^
+     22|
+     23|   it('rewrites a reused render frame to exactly the freshly built stat…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[5/32]⎯
+
+ FAIL  src/app/foundation-performance.spec.ts > Foundation performance contracts > writes idle checkpoints once, keeps only the newest and never resurrects a cleared one
+Error: Need to call TestBed.initTestEnvironment() first
+ ❯ TestBedImpl.get compiler [as compiler] ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:1529:13
+ ❯ TestBedImpl.get testModuleRef [as testModuleRef] ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:1535:34
+ ❯ TestBedImpl.inject ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:1447:25
+ ❯ TestBedImpl.inject ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:1331:33
+ ❯ src/app/foundation-performance.spec.ts:50:29
+     48|   it('writes idle checkpoints once, keeps only the newest and never re…
+     49|     vi.useFakeTimers();
+     50|     const service = TestBed.inject(MatchCheckpointService);
+       |                             ^
+     51|     const match = runningMatch();
+     52|     service.saveWhenIdle(match.checkpoint());
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[6/32]⎯
+
+ FAIL  src/app/foundation-performance.spec.ts > Foundation performance contracts > coalesces career autosaves and discards a pending save when the career is deleted
+Error: Need to call TestBed.initTestEnvironment() first
+ ❯ TestBedImpl.get compiler [as compiler] ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:1529:13
+ ❯ TestBedImpl.get testModuleRef [as testModuleRef] ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:1535:34
+ ❯ TestBedImpl.inject ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:1447:25
+ ❯ TestBedImpl.inject ../../Meine%20Projekte/pitch-legends/node_modules/@angular/core/fesm2022/testing.mjs:1331:33
+ ❯ src/app/foundation-performance.spec.ts:69:24
+     67|   it('coalesces career autosaves and discards a pending save when the …
+     68|     vi.useFakeTimers();
+     69|     const gs = TestBed.inject(GameStateService);
+       |                        ^
+     70|     gs.importState(createNewGame({ managerName: 'Burst Tester', clubNa…
+     71|     const setItem = vi.spyOn(Storage.prototype, 'setItem');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[7/32]⎯
+
+ FAIL  src/app/gameplay-v3.spec.ts > Gameplay V3 match contracts > migrates a V1 checkpoint to the controller-aware V2 format
+TypeError: Cannot read properties of undefined (reading 'setItem')
+ ❯ src/app/gameplay-v3.spec.ts:187:18
+    185|     delete legacy.controllerChangedAtTick;
+    186|     delete legacy.config.controllerMode;
+    187|     localStorage.setItem('pitch-legends:match-checkpoint:v1', JSON.str…
+       |                  ^
+    188|
+    189|     const service = TestBed.inject(MatchCheckpointService);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[8/32]⎯
+
+ FAIL  src/app/meta-v3.spec.ts > Phase 9 – the meta service > keeps its own save, shows a toast for every unlock and level, and survives a reload
+ FAIL  src/app/meta-v3.spec.ts > Phase 9 – the meta service > announces a level of the path with the cosmetic it opens, and only wears what is unlocked
+ FAIL  src/app/meta-v3.spec.ts > Phase 9 – the meta service > repairs a damaged or foreign save instead of failing
+ FAIL  src/app/meta-v3.spec.ts > Phase 9 – the meta service > has the texts of the page and the toasts in both languages
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/app/meta-v3.spec.ts:170:35
+    168|
+    169| describe('Phase 9 – the meta service', () => {
+    170|   beforeEach(() => { localStorage.clear(); TestBed.configureTestingMod…
+       |                                   ^
+    171|   afterEach(() => { localStorage.clear(); TestBed.resetTestingModule()…
+    172|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[9/32]⎯
+
+ FAIL  src/app/meta-v3.spec.ts > Phase 9 – the meta service > keeps its own save, shows a toast for every unlock and level, and survives a reload
+ FAIL  src/app/meta-v3.spec.ts > Phase 9 – the meta service > announces a level of the path with the cosmetic it opens, and only wears what is unlocked
+ FAIL  src/app/meta-v3.spec.ts > Phase 9 – the meta service > repairs a damaged or foreign save instead of failing
+ FAIL  src/app/meta-v3.spec.ts > Phase 9 – the meta service > has the texts of the page and the toasts in both languages
+TypeError: Cannot read properties of undefined (reading 'clear')
+ ❯ src/app/meta-v3.spec.ts:171:34
+    169| describe('Phase 9 – the meta service', () => {
+    170|   beforeEach(() => { localStorage.clear(); TestBed.configureTestingMod…
+    171|   afterEach(() => { localStorage.clear(); TestBed.resetTestingModule()…
+       |                                  ^
+    172|
+    173|   it('keeps its own save, shows a toast for every unlock and level, an…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[10/32]⎯
+
+
+ Test Files  9 failed | 44 passed (53)
+      Tests  21 failed | 646 passed (667)
+   Start at  00:56:36
+   Duration  117.84s (transform 5.13s, setup 0ms, import 33.81s, tests 157.55s, environment 5ms)
+

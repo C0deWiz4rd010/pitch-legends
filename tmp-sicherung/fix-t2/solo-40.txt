@@ -1,0 +1,16 @@
+normal            circle     goals 0.05±0.03 : 3.20  shots 0.1  on target 0.1  xG 0.02  on the ball 54.3  tackled 38.15  fouled 7.78  spell 2.70 s, longest 14.6 s, 0.1 % over 12 s
+normal            wide       goals 0.03±0.02 : 2.98  shots 0.1  on target 0.0  xG 0.01  on the ball 53.6  tackled 35.65  fouled 9.22  spell 2.95 s, longest 15.4 s, 0.2 % over 12 s
+normal            jog        goals 0.10±0.06 : 2.92  shots 0.2  on target 0.1  xG 0.05  on the ball 51.3  tackled 33.95  fouled 18.23  spell 3.18 s, longest 16.8 s, 1.1 % over 12 s
+normal            jogTight   goals 0.03±0.02 : 3.17  shots 0.1  on target 0.1  xG 0.02  on the ball 50.8  tackled 35.58  fouled 21.80  spell 3.03 s, longest 13.6 s, 0.1 % over 12 s
+hard              circle     goals 0.00±0.00 : 3.50  shots 0.0  on target 0.0  xG 0.00  on the ball 53.5  tackled 38.50  fouled 8.35  spell 2.57 s, longest 10.9 s, 0.0 % over 12 s
+hard              wide       goals 0.03±0.02 : 3.20  shots 0.1  on target 0.1  xG 0.01  on the ball 54.8  tackled 36.38  fouled 9.25  spell 2.67 s, longest 14.4 s, 0.1 % over 12 s
+hard              jog        goals 0.03±0.02 : 3.73  shots 0.0  on target 0.0  xG 0.01  on the ball 53.1  tackled 36.15  fouled 18.38  spell 2.86 s, longest 13.8 s, 0.1 % over 12 s
+hard              jogTight   goals 0.05±0.03 : 3.58  shots 0.1  on target 0.1  xG 0.02  on the ball 53.7  tackled 39.02  fouled 18.10  spell 2.71 s, longest 12.9 s, 0.0 % over 12 s
+easy              circle     goals 0.15±0.06 : 1.52  shots 0.3  on target 0.2  xG 0.05  on the ball 51.6  tackled 40.77  fouled 7.85  spell 3.62 s, longest 23.6 s, 1.1 % over 12 s
+easy              wide       goals 0.05±0.03 : 1.40  shots 0.1  on target 0.1  xG 0.00  on the ball 47.7  tackled 35.70  fouled 9.53  spell 4.07 s, longest 20.1 s, 3.7 % over 12 s
+easy              jog        goals 0.35±0.09 : 1.07  shots 0.5  on target 0.5  xG 0.14  on the ball 38.0  tackled 25.02  fouled 22.35  spell 5.88 s, longest 27.4 s, 15.5 % over 12 s
+easy              jogTight   goals 0.60±0.12 : 1.10  shots 0.9  on target 0.8  xG 0.27  on the ball 41.0  tackled 29.35  fouled 34.27  spell 5.08 s, longest 18.9 s, 6.4 % over 12 s
+small             circle     goals 0.53±0.11 : 1.00  shots 1.3  on target 0.8  xG 0.34  on the ball 109.8  tackled 54.42  fouled 11.97  spell 1.51 s, longest 19.5 s, 0.2 % over 12 s
+small             wide       goals 0.53±0.11 : 1.07  shots 1.1  on target 0.7  xG 0.29  on the ball 124.2  tackled 49.67  fouled 10.13  spell 1.34 s, longest 14.8 s, 0.0 % over 12 s
+small             jog        goals 0.53±0.10 : 1.13  shots 1.6  on target 0.9  xG 0.38  on the ball 115.6  tackled 43.48  fouled 17.90  spell 1.58 s, longest 15.1 s, 0.2 % over 12 s
+small             jogTight   goals 0.65±0.16 : 1.05  shots 1.6  on target 1.0  xG 0.43  on the ball 99.0  tackled 43.15  fouled 24.35  spell 1.83 s, longest 14.0 s, 0.1 % over 12 s

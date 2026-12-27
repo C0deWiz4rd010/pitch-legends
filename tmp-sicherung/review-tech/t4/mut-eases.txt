@@ -1,0 +1,26 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (13 tests | 1 failed) 1219ms
+     × takes the foot off the gas three goals ahead, long before the end 8ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > Width and a clear lead > takes the foot off the gas three goals ahead, long before the end
+AssertionError: expected 2 to be less than 2
+ ❯ src/app/balance-v5.spec.ts:192:25
+    190|     const { home, back, intent } = defending();
+    191|     const pressers = (scoreDiff: number) => home.filter((a) => ['press…
+    192|     expect(pressers(3)).toBeLessThan(pressers(2));
+       |                         ^
+    193|     expect(pressers(2)).toBe(pressers(0));
+    194|     expect(intent(back, { ...neutral, scoreDiff: 3 }).x).toBeLessThan(…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 12 passed (13)
+   Start at  00:55:43
+   Duration  2.96s (transform 987ms, setup 0ms, import 1.53s, tests 1.22s, environment 0ms)
+

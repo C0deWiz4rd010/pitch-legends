@@ -1,0 +1,123 @@
+{
+  "seeds": 500,
+  "effects": true,
+  "averageGoals": 2.77,
+  "averageShotDistance": 19.54,
+  "averageOnTarget": 9.11,
+  "averageSaves": 6.33,
+  "averageXG": 3.18,
+  "averageOffsides": 2.74,
+  "averageFouls": 0.63,
+  "averageTacklesWon": 1.67,
+  "averageShotsPerTeam": 10.72,
+  "averagePassAccuracy": 67.44,
+  "averagePassAttemptsPerTeam": 101.31,
+  "averagePassCompletionsPerTeam": 68.46,
+  "drawPercent": 25.6,
+  "homeWinPercent": 47.2,
+  "elapsedMs": 45148,
+  "averageMatchMs": 431.19
+}
+{
+  "shotBreakdown": {
+    "finesse/mid": {
+      "attempts": 1223,
+      "goals": 167,
+      "xG": 184.4
+    },
+    "normal/mid": {
+      "attempts": 2722,
+      "goals": 327,
+      "xG": 421.07
+    },
+    "header/close": {
+      "attempts": 499,
+      "goals": 50,
+      "xG": 79.9
+    },
+    "volley/mid": {
+      "attempts": 127,
+      "goals": 17,
+      "xG": 21.97
+    },
+    "power/long": {
+      "attempts": 1112,
+      "goals": 73,
+      "xG": 110.24
+    },
+    "header/mid": {
+      "attempts": 503,
+      "goals": 12,
+      "xG": 52.03
+    },
+    "normal/long": {
+      "attempts": 904,
+      "goals": 105,
+      "xG": 89.75
+    },
+    "finesse/long": {
+      "attempts": 1531,
+      "goals": 183,
+      "xG": 163.91
+    },
+    "normal/close": {
+      "attempts": 851,
+      "goals": 190,
+      "xG": 220.78
+    },
+    "placed/mid": {
+      "attempts": 324,
+      "goals": 74,
+      "xG": 57.4
+    },
+    "volley/close": {
+      "attempts": 246,
+      "goals": 32,
+      "xG": 61.78
+    },
+    "placed/close": {
+      "attempts": 127,
+      "goals": 61,
+      "xG": 33.45
+    },
+    "chip/mid": {
+      "attempts": 503,
+      "goals": 51,
+      "xG": 91.4
+    },
+    "volley/long": {
+      "attempts": 26,
+      "goals": 4,
+      "xG": 2.41
+    }
+  }
+}
+{
+  "tacticTelemetry": {
+    "matches": 12,
+    "lowPress": {
+      "depth": 37.89515134299308,
+      "spread": 13.928016946086396,
+      "pressGap": 7.360856745382632,
+      "samples": 7992
+    },
+    "highPress": {
+      "depth": 44.60918811325925,
+      "spread": 13.331195347346261,
+      "pressGap": 5.213899381018571,
+      "samples": 7992
+    },
+    "narrow": {
+      "depth": 41.86913748455968,
+      "spread": 10.345261788481226,
+      "pressGap": 5.386218304099398,
+      "samples": 7992
+    },
+    "wide": {
+      "depth": 42.497769410708,
+      "spread": 15.56603661345237,
+      "pressGap": 5.4513821101641,
+      "samples": 7992
+    }
+  }
+}

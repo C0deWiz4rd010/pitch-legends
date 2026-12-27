@@ -1,0 +1,33 @@
+
+ RUN  v4.1.10 C:/Meine Projekte/pitch-legends
+
+ ❯ src/app/balance-v5.spec.ts (20 tests | 1 failed) 1223ms
+     × reads in the match how fast the carrier comes, not how far his shot is charged 11ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/app/balance-v5.spec.ts > The keeper against a lone man > reads in the match how fast the carrier comes, not how far his shot is charged
+AssertionError: expected 2.5 to be 4.692000000000007 // Object.is equality
+
+- Expected
++ Received
+
+- 4.692000000000007
++ 2.5
+
+ ❯ src/app/balance-v5.spec.ts:90:58
+     88|     expect(out(-7)).toBeCloseTo(T.keeper.waitDepth, 9);
+     89|     match.isHumanControlled = (a) => a === actor;
+     90|     for (const pace of [0, 4, 7]) expect(out(pace, 0.9)).toBe(out(pace…
+       |                                                          ^
+     91|   });
+     92| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 19 passed (20)
+   Start at  01:25:43
+   Duration  2.84s (transform 955ms, setup 0ms, import 1.44s, tests 1.22s, environment 0ms)
+

@@ -1,0 +1,3 @@
+corner       {"players":8,"frameMs":9.3,"p95Ms":12.4,"drawCalls":45,"triangles":26618}  10:formation 90:idle 130:press 160:sprint
+save         {"players":2,"frameMs":9,"p95Ms":11.9,"drawCalls":33,"triangles":13390}  24:keeper-ready 58:keeper-ready 72:keeper-parry 84:keeper-parry
+one-two      {"players":3,"frameMs":8.2,"p95Ms":10.7,"drawCalls":25,"triangles":14554}  8:sprint* 16:pass 34:pass 60:jog

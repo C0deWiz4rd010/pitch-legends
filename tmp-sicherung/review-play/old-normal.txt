@@ -1,0 +1,8 @@
+normal      stand          RAW n  374 mean  12.5 p95  77.1 max 169.3 >12s 20.9% sum 292 | REAL n  368 mean  12.8 p95  77.1 max 169.3 >12s 21.2% sum 293 | tackled 27.9 fouled 4.5 goals 0.1:0.9
+normal      shield         RAW n 1028 mean   2.7 p95   6.0 max  28.4 >12s  0.6% sum 173 | REAL n 1019 mean   2.7 p95   6.1 max  28.4 >12s  0.6% sum 174 | tackled 1.3 fouled 61.6 goals 2.6:1.6
+normal      circle70       RAW n  613 mean   4.8 p95  11.8 max 110.7 >12s  4.7% sum 185 | REAL n  603 mean   5.0 p95  11.8 max 110.7 >12s  4.8% sum 187 | tackled 33.0 fouled 13.4 goals 0.0:1.9
+normal      circleJog      RAW n  153 mean  33.8 p95 175.1 max 185.5 >12s 32.7% sum 324 | REAL n  146 mean  35.5 p95 175.1 max 185.5 >12s 34.2% sum 324 | tackled 6.6 fouled 23.4 goals 0.1:0.6
+normal      corner         RAW n  912 mean   3.3 p95   7.6 max 140.0 >12s  2.4% sum 185 | REAL n  908 mean   3.3 p95   7.6 max 140.0 >12s  2.4% sum 186 | tackled 33.2 fouled 27.9 goals 0.3:1.3
+normal      ownCorner      RAW n  640 mean   6.2 p95  16.2 max 179.9 >12s  7.0% sum 249 | REAL n  619 mean   6.5 p95  17.0 max 179.9 >12s  7.3% sum 251 | tackled 11.2 fouled 34.4 goals 0.1:1.4
+normal      touchline      RAW n  780 mean   4.3 p95  10.3 max  52.9 >12s  3.8% sum 207 | REAL n  772 mean   4.3 p95  10.3 max  52.9 >12s  3.9% sum 208 | tackled 13.7 fouled 41.5 goals 0.0:0.9
+normal      touchlineStand RAW n  376 mean  12.2 p95  72.0 max 162.4 >12s 19.7% sum 287 | REAL n  366 mean  12.6 p95  72.0 max 162.4 >12s 20.2% sum 288 | tackled 25.4 fouled 9.5 goals 0.0:0.8

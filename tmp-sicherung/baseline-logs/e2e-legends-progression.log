@@ -1,0 +1,11 @@
+[WebServer] (node:16436) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:32748) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\legends-progression.spec.ts:12:5 › previews an upgrade, keeps spare variants and settles Rivals progression after reload @cross (7.7s)
+  ok 2 [chromium] › e2e\legends-progression.spec.ts:59:5 › plays a complete Draft and returns to its round results and single reward (8.2s)
+
+  2 passed (20.2s)

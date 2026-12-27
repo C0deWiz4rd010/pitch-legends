@@ -1,0 +1,4 @@
+small             circle     goals 0.75±0.15 : 1.13  shots 1.4  on target 1.0 spell 1.66 s, longest 19.5 s, 0.2 % over 12 s
+small             wide       goals 0.40±0.09 : 1.45  shots 1.1  on target 0.7 spell 1.50 s, longest 51.5 s, 0.2 % over 12 s
+easy              circle     goals 0.05±0.03 : 1.60  shots 0.1  on target 0.1 spell 4.06 s, longest 41.5 s, 2.7 % over 12 s
+easy              wide       goals 0.05±0.03 : 1.60  shots 0.1  on target 0.1 spell 4.48 s, longest 26.5 s, 4.6 % over 12 s

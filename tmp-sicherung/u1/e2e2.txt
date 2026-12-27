@@ -1,0 +1,14 @@
+
+Running 9 tests using 1 worker
+
+  ok 1 [chromium] › e2e\career-navigation.spec.ts:12:5 › areas lead to their pages and list the sub pages as tabs (1.9s)
+  ok 2 [chromium] › e2e\career-navigation.spec.ts:26:5 › the phone menu opens sub pages and closes on the current page too (2.6s)
+  ok 3 [chromium] › e2e\game-modes.spec.ts:15:5 › Legends Team, quick five-a-side and a challenge run without touching the career (23.2s)
+  ok 4 [chromium] › e2e\gameplay-movement.spec.ts:4:5 › accelerates, cuts, reverses and settles on the live 3D pitch @cross (10.8s)
+  ok 5 [chromium] › e2e\gameplay-movement.spec.ts:45:5 › steers and sprints through the browser gamepad input (6.8s)
+  ok 6 [chromium] › e2e\main-menu.spec.ts:9:5 › the main menu is driven by arrow keys, and the career form opens and closes @cross (1.3s)
+  ok 7 [chromium] › e2e\main-menu.spec.ts:28:5 › the menu never scrolls sideways and keeps every entry on screen (5.0s)
+  ok 8 [chromium] › e2e\main-menu.spec.ts:40:5 › a running career is offered first in the menu and is only replaced after a second click (2.0s)
+  ok 9 [chromium] › e2e\main-menu.spec.ts:56:5 › the footballer on the stage wears the kit that is being designed (1.4s)
+
+  9 passed (55.8s)

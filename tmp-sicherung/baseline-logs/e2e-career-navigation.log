@@ -1,0 +1,11 @@
+[WebServer] (node:28008) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 2 tests using 1 worker
+
+(node:26668) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\career-navigation.spec.ts:12:5 › areas lead to their pages and list the sub pages as tabs (3.0s)
+  ok 2 [chromium] › e2e\career-navigation.spec.ts:26:5 › the phone menu opens sub pages and closes on the current page too (2.8s)
+
+  2 passed (7.3s)

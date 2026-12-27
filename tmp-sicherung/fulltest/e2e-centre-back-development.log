@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\centre-back-development.spec.ts:7:5 › a centre-back goes from development planning to a committed worker match report @cross (7.8s)
+
+  1 passed (8.8s)

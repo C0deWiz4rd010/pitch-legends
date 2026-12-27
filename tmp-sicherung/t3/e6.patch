@@ -1,0 +1,64 @@
+@@ src/app/core/football/actions/pass.ts
+<<<<
+  const room = (candidate: ArcadeActor) => candidate.player.id === kept?.id ? T.pass.keepRange : 0;
+====
+  const room = (candidate: ArcadeActor) => candidate.player.id === kept?.id ? T.pass.keepRange : 0;
+  // A side that plays down the wings also crosses from further out, to men who are still on their way into the area.
+  const far = (18 + (human ? 0 : styleOf(m.teamOf(actor.side)).wing * T.style.wingCross)) * depthScale;
+>>>>
+<<<<
+        : Math.abs(goalX - candidate.x) < 18 * depthScale + room(candidate)))
+====
+        : Math.abs(goalX - candidate.x) < far + room(candidate)))
+>>>>
+<<<<
+import { strengthsOf } from '../ai/strengths';
+====
+import { strengthsOf } from '../ai/strengths';
+import { styleOf } from '../ai/style';
+>>>>
+@@ src/app/core/football/ai/style.ts
+<<<<
+    push: t.counterAttack ? 8 * (1 - counter) * (t.pressing === 'gegenpress' ? T.style.pressPush : 1) : 0,
+====
+    push: t.counterAttack ? 8 * (1 - counter) : 0,
+>>>>
+<<<<
+import { MATCH_TUNING as T } from '../tuning';
+====
+>>>>
+@@ src/app/core/football/tuning.ts
+<<<<
+    /** The forwards of a hunting side stay near the others: this share of the way ahead that the forwards of others keep. */
+    pressPush: 0.4,
+====
+>>>>
+<<<<
+    perMetre: 0.0004,
+====
+    perMetre: 0.0002,
+>>>>
+<<<<
+    recycle: 0.004,
+====
+    recycle: 0.002,
+>>>>
+<<<<
+    wingPass: 0.006,
+====
+    wingPass: 0.003,
+>>>>
+@@ src/app/core/football/tactical-intent.ts
+<<<<
+  const mentality = { 'ultra-defensive':-7, defensive:-4, balanced:0, attacking:5, 'ultra-attacking':9 }[t.mentality] * sx;
+====
+>>>>
+<<<<
+  const line = (t.defensiveLine === 'high' ? 7 * (ownBall ? 1 : clamp((ballDepth / sx - T.style.holdTo) / (T.style.holdFrom - T.style.holdTo), 0, 1)) : t.defensiveLine === 'deep' ? -7 : 0) * sx;
+====
+  // A side that stands high holds that place only while the ball is far away.
+  const hold = ownBall ? 1 : clamp((ballDepth / sx - T.style.holdTo) / (T.style.holdFrom - T.style.holdTo), 0, 1);
+  const forward = { 'ultra-defensive':-7, defensive:-4, balanced:0, attacking:5, 'ultra-attacking':9 }[t.mentality] * sx;
+  const mentality = forward > 0 && actor.player.positionGroup === 'DEF' ? forward * hold : forward;
+  const line = (t.defensiveLine === 'high' ? 7 * hold : t.defensiveLine === 'deep' ? -7 : 0) * sx;
+>>>>

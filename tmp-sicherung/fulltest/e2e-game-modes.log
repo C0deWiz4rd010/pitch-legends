@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\game-modes.spec.ts:15:5 › Legends Team, quick five-a-side and a challenge run without touching the career (20.3s)
+
+  1 passed (21.4s)

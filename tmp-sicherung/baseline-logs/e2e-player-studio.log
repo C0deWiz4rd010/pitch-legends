@@ -1,0 +1,12 @@
+[WebServer] (node:20512) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+[WebServer] (Use `node --trace-warnings ...` to show where the warning was created)
+
+Running 3 tests using 1 worker
+
+(node:30312) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok 1 [chromium] › e2e\player-studio.spec.ts:4:5 › procedural studio shares portraits and changes identity, kits and animation @cross (5.4s)
+  ok 2 [chromium] › e2e\player-studio.spec.ts:45:5 › shows the collar and wrists in motion with short sleeves, long sleeves and keeper gloves @cross (4.3s)
+  ok 3 [chromium] › e2e\player-studio.spec.ts:78:5 › switches between the new and the classic figures, portrait included (3.2s)
+
+  3 passed (15.7s)

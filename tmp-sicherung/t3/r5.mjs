@@ -1,0 +1,10 @@
+import { readFileSync, writeFileSync } from 'node:fs';
+const p = 'src/app/shared/tactic-labels.ts'; let s = readFileSync(p, 'utf8');
+const line = (id, de, en) => { const key = id.includes('-') ? `'${id}'` : id, r = new RegExp(`^  ${key}: \\{ de: '[^']*\\.', en: '[^']*\\.' \\},$`, 'm'); if (!r.test(s)) throw new Error(id); s = s.replace(r, () => `  ${key}: { de: '${de}', en: '${en}' },`); };
+s = s.replace(`/** How to play against each style, for the report on the next opponent. */`, `/** How to play against each style, for the report on the next opponent. Each piece of advice about width and tempo gained points in runs with equal squads. */`);
+line('possession', 'Lässt den Ball laufen. Steh eng, damit er nicht durch die Mitte kommt, und spiel nach Ballgewinn mit hohem Tempo.', 'Keeps the ball moving. Stay narrow to block the middle and play at a high tempo once you win it.');
+line('gegenpress', 'Jagt den Ball schon weit vorn. Spiel schnell ab: Zögern und lange Bälle nützen ihm.', 'Hunts the ball high up the pitch. Pass quickly: dwelling on it and long balls play into their hands.');
+line('counter', 'Wartet tief und sprintet nach Ballgewinn los. Halte dein Team eng zusammen, dann findet er weniger Platz.', 'Waits deep and sprints off after winning the ball. Keep your team narrow to leave less space.');
+line('low-block', 'Steht tief und eng. Außen herum bringt wenig: Bleib eng und spiel mit kurzen Wegen durch die Mitte.', 'Sits deep and narrow. Going round the outside gains little: stay narrow and combine through the middle.');
+line('wing-play', 'Kommt über außen und flankt früh. Bleib in der Mitte eng, dort kommen die Flanken an.', 'Comes down the wings and crosses early. Stay narrow in the middle, that is where the crosses land.');
+writeFileSync(p, s);

@@ -1,0 +1,10 @@
+import { ArcadeMatch as New, MATCH_TICK } from '../../src/app/core/services/arcade-match';
+import { ArcadeMatch as Old } from '../t1/old/src/app/core/services/arcade-match';
+import { createPracticeTeams } from '../../src/app/core/football/practice';
+import { EMPTY_MATCH_COMMAND } from '../../src/app/models/match.model';
+// Old and new engine in turns, slices of 600 ticks each, so that other programs hit both alike. stand = the human just stands there.
+const make = (M: any, seed: number, stand: boolean) => { const { home, away } = createPracticeTeams(); return new M(home, away, { mode: stand ? 'play' : 'instant', controllerMode: stand ? 'human' : 'auto', seed, fixtureId: 'perf', controlledTeamId: home.id, halfMinutes: 3, difficulty: 'normal', assist: 'balanced', playerLockId: null, weather: 'clear', inputDevice: 'ai', camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true } }); };
+const slice = (m: any) => { const at = performance.now(); let n = 0; for (; n < 600 && !m.finished; n++) { if (m.phase === 'halftime') m.resumeSecondHalf(); if (m.phase === 'goalReplay') m.endReplay(); m.step(MATCH_TICK, m.rule.phase === 'playing' ? EMPTY_MATCH_COMMAND : { ...EMPTY_MATCH_COMMAND, pass: m.tick % 40 < 12, aimX: 1 }); } return n === 600 ? (performance.now() - at) / 0.6 : 0; };
+for (const stand of [false, true]) { const r: number[] = [], o: number[] = [], w: number[] = [];
+  for (let seed = 1; seed <= 14; seed++) { const a = make(Old, seed, stand), b = make(New, seed, stand); for (let k = 0; k < 34; k++) { const first = k % 2; let x = first ? slice(a) : 0; const y = slice(b); if (!first) x = slice(a); if (seed > 2 && x && y) { r.push(y / x); o.push(x); w.push(y); } } }
+  const mid = (v: number[]) => v.sort((p, q) => p - q)[v.length >> 1]; console.log(stand ? 'man stands' : 'ai against ai', 'old', mid(o).toFixed(1), 'new', mid(w).toFixed(1), 'us per tick, ratio', mid(r).toFixed(3), r[r.length >> 2].toFixed(3), r[(r.length * 3) >> 2].toFixed(3), 'pairs', r.length); }

@@ -1,0 +1,6 @@
+
+Running 1 test using 1 worker
+
+  ok 1 [chromium] › e2e\squad-development.spec.ts:6:5 › uses a weekly template, persists a youth plan and opens the shared scouting dossier @cross (5.4s)
+
+  1 passed (6.5s)

@@ -1,0 +1,3 @@
+finishing 3/5/7     blind     mean   0.37  median     0  range 0 to 3  bronze or better   1 %  silver or better   0 %  gold   0 %
+finishing 3/5/7     sensible  mean   2.90  median     3  range 0 to 7  bronze or better  61 %  silver or better  12 %  gold   1 %
+finishing 3/5/7     good      mean   4.83  median     5  range 1 to 8  bronze or better  98 %  silver or better  56 %  gold  12 %

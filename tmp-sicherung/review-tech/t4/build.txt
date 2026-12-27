@@ -1,0 +1,31 @@
+﻿> Building...
+√ Building...
+Initial chunk files   | Names                |  Raw size | Estimated transfer size
+main-LLRI6WQR.js      | main                 | 290.92 kB |                71.37 kB
+polyfills-RV3JTMEC.js | polyfills            |  35.78 kB |                11.63 kB
+styles-OBCHLMWG.css   | styles               |   8.74 kB |                 2.43 kB
+
+                      | Initial total        | 335.45 kB |                85.43 kB
+
+Lazy chunk files      | Names                |  Raw size | Estimated transfer size
+chunk-CuQ0Udpr.js     | -                    | 999.83 kB |               317.19 kB
+chunk-DSkJIR1N.js     | -                    | 851.14 kB |               192.75 kB
+worker-UKBGZYRS.js    | match-worker         | 269.75 kB |                77.24 kB
+chunk-PTPK9ov6.js     | -                    | 241.13 kB |                70.16 kB
+chunk-BLQ5x70a.js     | match-page           | 224.69 kB |                51.36 kB
+chunk-BZUxxWIG2.js    | three-pitch-renderer | 171.45 kB |                51.17 kB
+chunk-C43et4pf.js     | transfer-page        |  84.23 kB |                17.63 kB
+chunk-D-nvnQL0.js     | -                    |  77.79 kB |                22.84 kB
+chunk-BFas1e2Q2.js    | -                    |  74.21 kB |                18.97 kB
+chunk-BfKGH0I62.js    | training-page        |  64.77 kB |                14.81 kB
+chunk-DnJTouxu2.js    | tactics-page         |  58.21 kB |                13.87 kB
+chunk-DoPeQUag2.js    | legends-page         |  57.41 kB |                14.56 kB
+chunk-CnOR14db2.js    | player-lab-page      |  56.01 kB |                16.07 kB
+chunk-o3UWFr2p.js     | -                    |  55.48 kB |                16.69 kB
+chunk-Ki8DFk_W2.js    | league-page          |  46.48 kB |                10.54 kB
+...and 55 more lazy chunks files. Use "--verbose" to show all the files.
+
+Application bundle generation complete. [20.353 seconds] - 2026-12-25T23:53:22.130Z
+
+Output location: C:\Meine Projekte\pitch-legends\tmp\review-tech\t4\dist
+

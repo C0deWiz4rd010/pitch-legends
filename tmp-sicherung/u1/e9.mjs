@@ -1,0 +1,9 @@
+import { rep } from './rep.mjs';
+rep('src/app/features/match/live/lesson-panel.component.ts',[
+["'[class.left-handed]': 'controls.prefs().touch.leftHanded' }","'[class.left-handed]': 'controls.prefs().touch.leftHanded', '[style.--touch-scale]': 'controls.prefs().touch.scale' }"],
+["    :host(.touch) { bottom: 8px; left: calc(50% - 45px); max-width: clamp(220px, 100% - 396px, 430px); }\n    :host(.touch.left-handed) { left: calc(50% + 45px); }","    /* Between the stick and the action buttons, which the player can enlarge. */\n    :host(.touch) { bottom: 8px; left: calc(50% - 45px * var(--touch-scale)); max-width: clamp(220px, 100% - 396px * var(--touch-scale), 430px); }\n    :host(.touch.left-handed) { left: calc(50% + 45px * var(--touch-scale)); }"]]);
+rep('e2e/tutorial.spec.ts',[
+["import { readStore, resetStorage, storeKeys } from './storage';","import { readStore, resetStorage, seedStore, storeKeys } from './storage';"],
+["test('a phone gets the names of its own buttons, and the panel leaves the controls free', async ({ browser, baseURL }) => {","for (const [hand, touch] of Object.entries({ right: { scale: 1, leftHanded: false }, 'left, with large buttons': { scale: 1.3, leftHanded: true } })) test(`a phone gets the names of its own buttons, and the panel leaves the controls free (${hand})`, async ({ browser, baseURL }) => {"],
+["  const page = await context.newPage();\n","  const page = await context.newPage();\n  await page.goto('/');\n  await seedStore(page, 'pitch-legends:controls:v1', { version: 1, keyboard: {}, gamepad: {}, touch });\n"],
+["  for (const button of await page.locator('app-touch-controls button').all()) {","  const buttons = await page.locator('app-touch-controls button').all();\n  expect(buttons.length).toBeGreaterThan(4);\n  for (const button of buttons) {"]]);

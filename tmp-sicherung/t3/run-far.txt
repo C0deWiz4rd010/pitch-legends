@@ -1,0 +1,6 @@
+normal flank.notices.normal=99                   goals 0.915 conceded 1.223 shots 7.353 | goals far 8.197 % near 48.27 % middle 43.534 % | attacks 9.675 right 47.08 % left 10.129 % | lean 0
+normal                                           goals 0.903 conceded 1.218 shots 7.415 | goals far 8.303 % near 50.738 % middle 40.959 % | attacks 9.647 right 46.856 % left 10.487 % | lean 0.018
+normal flank.notices.normal=0.05 flank.full=0.1  goals 0.993 conceded 1.108 shots 7.417 | goals far 10.403 % near 47.819 % middle 41.779 % | attacks 9.74 right 47.895 % left 9.925 % | lean 0.783
+hard flank.notices.hard=99                       goals 0.927 conceded 1.28 shots 7.282 | goals far 8.273 % near 45.324 % middle 46.403 % | attacks 9.248 right 46.423 % left 11.101 % | lean 0
+hard                                             goals 0.91 conceded 1.277 shots 7.078 | goals far 7.326 % near 44.689 % middle 47.985 % | attacks 9.225 right 46.468 % left 11.003 % | lean 0.048
+hard flank.notices.hard=0.05 flank.full=0.1      goals 0.968 conceded 1.24 shots 7.218 | goals far 9.983 % near 46.299 % middle 43.718 % | attacks 9.69 right 45.717 % left 10.509 % | lean 0.758

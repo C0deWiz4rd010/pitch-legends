@@ -1,0 +1,22 @@
+import { expect, test } from '@playwright/test';
+import { createNewGame } from '../../../src/app/data/generators';
+import { resetStorage, seedStore } from '../../../e2e/storage';
+for (const [name, width, height, locale] of [['pc', 1280, 800, 'de'], ['phone', 844, 390, 'en']] as const) test(`caption ${name}`, async ({ browser }) => {
+  test.setTimeout(150_000);
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: name === 'phone', isMobile: name === 'phone' }), page = await context.newPage();
+  const game: any = createNewGame({ managerName: 'Test', clubName: 'Aurora FC', seed: 3107 });
+  for (const team of game.teams) for (const player of team.players) if (player.dna) player.dna.signatures = [];
+  await page.goto('/'); await resetStorage(page); await seedStore(page, 'pitch-legends:save:v6', game);
+  await page.goto('/match');
+  await page.getByRole('button', { name: 'Coach', exact: true }).click();
+  await page.getByRole('button', { name: /anpfiff|kick off/i }).click();
+  await page.locator('canvas').first().waitFor();
+  await page.waitForFunction(() => { const c = (window as any).ng?.getComponent(document.querySelector('.match-shell')!.parentElement!); return !!c?.arcade; }, null, { timeout: 60_000 });
+  await page.evaluate((lang) => { const c = (window as any).ng.getComponent(document.querySelector('.match-shell')!.parentElement!); if (lang === 'en') c.i18n.setLocale?.('en'); c.arcade.football.flankHeat = { home: 0.95, away: 0.95 }; }, locale);
+  const overlay = page.locator('.lower-third[data-kind="notice"]');
+  await expect(overlay).toBeVisible({ timeout: 120_000 });
+  console.log(name, JSON.stringify(await overlay.innerText()), JSON.stringify(await overlay.boundingBox()), await page.evaluate(() => { const c = (window as any).ng.getComponent(document.querySelector('.match-shell')!.parentElement!); return JSON.stringify(c.arcade.events.at(-1)); }));
+  await page.waitForTimeout(500);
+  await page.screenshot({ path: `tmp/t3/shots/notice-${name}.png` });
+  await context.close();
+});

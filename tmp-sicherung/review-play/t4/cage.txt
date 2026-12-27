@@ -1,0 +1,1 @@
+{"halfStamina":"76.1","endStamina":"63.3","under25":"0.0 %","over6ms":"21.9 %","goals":"3.63","by":{"?":1575}}

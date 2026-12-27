@@ -1,0 +1,12 @@
+  long 28.7 seed 1 DEF at 45.2 0.8 ball 45.2 0.8 sent undefined
+  long 15.2 seed 4 MID at 34.8 19.1 ball 34.5 19.3 sent undefined
+  long 13.4 seed 6 ATT at 19.2 27.2 ball 19.6 27.2 sent undefined
+  long 15.0 seed 6 MID at 28.0 14.8 ball 27.6 14.9 sent undefined
+  long 16.8 seed 13 MID at 45.2 27.2 ball 45.2 27.2 sent undefined
+  long 16.4 seed 16 ATT at 41.0 4.3 ball 41.0 4.3 sent undefined
+  long 16.1 seed 18 DEF at 0.8 21.9 ball 0.4 21.9 sent undefined
+  long 24.6 seed 18 DEF at 0.8 27.2 ball 0.8 27.2 sent undefined
+  long 16.5 seed 19 DEF at 45.2 27.2 ball 45.2 27.2 sent undefined
+  long 20.8 seed 22 DEF at 45.2 19.3 ball 45.2 19.3 sent undefined
+  long 14.1 seed 22 ATT at 33.2 13.0 ball 33.6 13.0 sent undefined
+small shield | pieces: n 1648 mean 3.25 p95 6.9 max 28.8 over12 0.7% | until really lost: n 1580 mean 3.38 p95 7.0 max 28.7 over12 0.7% | thinks on time 2063, missed 7, on the ball with nobody sent though due 0 s, sent 2325 s, first man down 0 s
