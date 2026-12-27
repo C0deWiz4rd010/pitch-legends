@@ -1,0 +1,3 @@
+
+# Scripts for bash keep their line ends on Windows
+docs/uebergabe-4.0/werkzeuge/*.sh text eol=lf
