@@ -13,7 +13,7 @@ async function createSeededCareer(page: Page): Promise<void> {
   await page.locator('.world-studio input[type="number"]').fill('441407');
   await page.getByRole('button', { name: /gegenpress/i }).click();
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
 }
 
 test('seeded league atlas exposes clubs, cities, routes and individual coaches', { tag: '@cross' }, async ({ page }) => {
@@ -70,5 +70,5 @@ test('medical dossier survives save/load and keeps the unified player visuals', 
     expect(await images.nth(index).evaluate((image: HTMLImageElement) => image.complete && image.naturalWidth > 0)).toBe(true);
   }
   await page.getByRole('button', { name: /schonung/i }).click();
-  await expect(page.getByRole('button', { name: /schonung/i })).toHaveClass(/active/);
+  await expect(page.getByRole('button', { name: /schonung/i })).toHaveAttribute('aria-pressed', 'true');
 });

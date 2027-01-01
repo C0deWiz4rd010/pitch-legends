@@ -27,7 +27,7 @@ test('second-division career: cup tie, season review, promotion table and archiv
   await page.getByLabel(/Kürzel/).fill('NSA');
   await page.getByRole('button', { name: /2\. liga|division 2/i }).click();
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
 
   // Week 3 hosts the first cup round; second-division clubs never get a bye.
   await editSave(page, (state) => {
@@ -43,7 +43,7 @@ test('second-division career: cup tie, season review, promotion table and archiv
   await page.getByRole('button', { name: /anpfiff/i }).click();
   await expect(page.locator('.report-tabs')).toBeVisible({ timeout: 60_000 });
   await page.getByRole('button', { name: /karriere fortsetzen|continue career/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
   // The cup tie keeps the week; the autosave lands shortly after the commit.
   await expect.poll(async () => {
     const state = await readStore(page, KEY);
@@ -67,7 +67,7 @@ test('second-division career: cup tie, season review, promotion table and archiv
   await expect(page.locator('.champions .winner')).toHaveCount(3);
   await expect(page.locator('.objectives li')).toHaveCount(5);
   await page.getByRole('button', { name: /neue saison|start next season|angebot annehmen|accept offer/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
   await expect.poll(async () => (await readStore(page, KEY))?.league.season).toBe(2);
   await page.goto('/league');
   await page.getByRole('tab', { name: /archiv|archive/i }).click();

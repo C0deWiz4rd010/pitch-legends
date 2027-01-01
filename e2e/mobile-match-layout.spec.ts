@@ -7,7 +7,7 @@ async function createCareer(page: Page): Promise<void> {
   await page.getByPlaceholder('Harbour City').fill('Safe Area FC');
   await page.getByLabel(/Kürzel/).fill('SAF');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
 }
 
 test.describe('mobile landscape match chrome', () => {

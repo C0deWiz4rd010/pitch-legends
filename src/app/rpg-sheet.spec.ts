@@ -137,7 +137,7 @@ describe('Player sheet components', () => {
     fixture.detectChanges();
     expect(unlocked).toEqual([]);
     expect(fixture.nativeElement.querySelector('.detail')).not.toBeNull();
-    const confirm = fixture.nativeElement.querySelector('button.btn--primary') as HTMLButtonElement;
+    const confirm = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((button) => /Bestätigen|Confirm/.test(button.textContent!))!;
     confirm.click();
     expect(unlocked).toEqual(['speedster-1']);
   });

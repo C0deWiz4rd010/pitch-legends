@@ -11,7 +11,7 @@ async function createCareer(page: Page): Promise<void> {
   await page.getByPlaceholder('Harbour City').fill('Neon Athletic');
   await page.getByLabel(/Kürzel/).fill('NEO');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
 }
 
 test('transfer hub supports search, shortlist and a complete free-agent signing', { tag: '@cross' }, async ({ page }) => {

@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByPlaceholder('Alex Stone').fill('Nora Navi');
   await page.getByPlaceholder('Harbour City').fill('Navi City');
   await page.getByRole('button', { name: 'Karriere starten' }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
 });
 
 test('areas lead to their pages and list the sub pages as tabs', async ({ page }) => {
@@ -16,7 +16,7 @@ test('areas lead to their pages and list the sub pages as tabs', async ({ page }
   await expect(page).toHaveURL(/\/squad$/);
   await page.locator('.area-tabs').getByRole('link', { name: 'Taktik' }).click();
   await expect(page).toHaveURL(/\/tactics$/);
-  await expect(page.locator('.sidebar nav a.active')).toHaveText(/Mannschaft/);
+  await expect(page.locator('.sidebar nav a[aria-current]')).toHaveText(/Mannschaft/);
   const formation = page.locator('.command-head select');
   await expect(formation).toHaveValue(/./);
   expect(await formation.evaluate((select: HTMLSelectElement) => select.selectedOptions[0].text.trim()))

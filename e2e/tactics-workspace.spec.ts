@@ -41,7 +41,7 @@ test('presets, lineup swap and keyboard shape editing are interactive', { tag: '
   await gamePlan.click();
   const counter = page.locator('.preset-grid button').filter({ hasText: /konter|counter/i });
   await counter.click();
-  await expect(counter).toHaveClass(/active/);
+  await expect(counter).toHaveAttribute('aria-pressed', 'true');
 
   const slots = page.locator('.formation-slot');
   const firstName = await slots.nth(1).locator('.slot-copy b').textContent();
@@ -52,7 +52,7 @@ test('presets, lineup swap and keyboard shape editing are interactive', { tag: '
 
   const modeToggle = page.locator('.mode-toggle');
   await modeToggle.click();
-  await expect(modeToggle).toHaveClass(/active/);
+  await expect(modeToggle).toHaveAttribute('aria-pressed', 'true');
   await slots.nth(3).focus();
   const before = await slots.nth(3).evaluate((element: HTMLElement) => element.style.left);
   await page.keyboard.press('ArrowRight');

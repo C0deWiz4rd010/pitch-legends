@@ -40,7 +40,7 @@
           <strong>{{ text('Spielrichtung', 'Attack direction') }} →</strong>
           <small>{{ shapeEdit() ? text('Spieler ziehen oder mit Pfeiltasten bewegen', 'Drag players or use arrow keys') : text('Spieler ziehen, um Plätze zu tauschen', 'Drag players to swap slots') }}</small>
         </div>
-        <button class="mode-toggle" [class.active]="shapeEdit()" (click)="shapeEdit.set(!shapeEdit())">
+        <button class="mode-toggle" [class.active]="shapeEdit()" [attr.aria-pressed]="shapeEdit()" (click)="shapeEdit.set(!shapeEdit())">
           {{ shapeEdit() ? text('✓ Positionen bearbeiten', '✓ Edit positions') : text('Positionen bearbeiten', 'Edit positions') }}
         </button>
         @if (shapeEdit()) {
@@ -162,7 +162,7 @@
               <div class="section-heading"><div><p class="eyebrow">{{ text('Identität', 'Identity') }}</p><strong>{{ presetLabel(activePreset()) }}</strong></div><small>{{ text('Ein Klick setzt alle Regler', 'One click sets every lever') }}</small></div>
               <div class="preset-grid">
                 @for (preset of presetIds; track preset) {
-                  <button [class.active]="activePreset() === preset" (click)="applyPreset(preset)"><span>{{ presetLabel(preset) }}</span><i></i></button>
+                  <button [class.active]="activePreset() === preset" [attr.aria-pressed]="activePreset() === preset" (click)="applyPreset(preset)"><span>{{ presetLabel(preset) }}</span><i></i></button>
                 }
               </div>
 

@@ -295,7 +295,7 @@
               @if (editable()) {
                 <div class="rehab-actions">
                   @for (option of rehabOptions(injury); track option.plan) {
-                    <button type="button" [class.active]="injury.rehabPlan === option.plan"
+                    <button type="button" [class.active]="injury.rehabPlan === option.plan" [attr.aria-pressed]="injury.rehabPlan === option.plan"
                       [disabled]="injury.rehabPlan === option.plan || !option.available || !option.affordable" (click)="setRehab(option.plan)">
                       <b>{{ rehabLabel(option.plan) }}</b>
                       <small>{{ option.weeks }} {{ i18n.pick('Wochen', 'weeks') }} · {{ (option.risk * 100) | number:'1.0-0' }}% {{ i18n.pick('Rückfallrisiko', 'relapse risk') }} · {{ option.returnFitness }} {{ i18n.pick('Zielfitness', 'target fitness') }}</small>

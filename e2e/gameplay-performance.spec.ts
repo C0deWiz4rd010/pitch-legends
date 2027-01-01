@@ -12,7 +12,7 @@ async function createCareer(page: Page): Promise<void> {
   await page.getByPlaceholder('Harbour City').fill('Turbo Pixels');
   await page.getByLabel(/Kürzel/).fill('TRB');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
 }
 
 test('real match accepts the full keyboard flow and keeps smooth frame pacing', async ({ page }, info) => {

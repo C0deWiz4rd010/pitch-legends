@@ -7,7 +7,7 @@
   </header>
 
   <div class="command-grid">
-    <section class="match-stage command-enter" [style.--club]="club.visuals.kits.home.shirt" [style.--club-dark]="club.visuals.kits.home.secondary">
+    <section class="match-stage command-enter" data-testid="career" [style.--club]="club.visuals.kits.home.shirt" [style.--club-dark]="club.visuals.kits.home.secondary">
       @if (nextOpponent(); as opponent) {
         <div class="stage-top">
           <div>
@@ -49,7 +49,7 @@
         </div>
 
         <div class="match-actions">
-          <a routerLink="/match" class="primary-action">{{ text('Spielen', 'Play') }}</a>
+          <a routerLink="/match" class="primary-action" data-testid="next-step">{{ text('Spielen', 'Play') }}</a>
           <a routerLink="/match" [queryParams]="{ auto: 1 }" class="auto-action">{{ text('Auto-Match ansehen', 'Watch auto match') }}</a>
           <a routerLink="/match" [queryParams]="{ mode: 'instant' }" class="sim-action">{{ text('Sofort simulieren', 'Instant sim') }}</a>
         </div>
@@ -60,7 +60,7 @@
           <p>{{ text('Meister, Auszeichnungen, Auf- und Abstieg: dein Saisonabschluss wartet.', 'Champions, awards, promotion and relegation: your season review is ready.') }}</p>
           <div class="match-actions">
             <a routerLink="/league" class="auto-action">{{ text('Finale Tabelle', 'Final table') }}</a>
-            <a routerLink="/season-review" class="primary-action">{{ text('Saisonabschluss →', 'Season review →') }}</a>
+            <a routerLink="/season-review" class="primary-action" data-testid="next-step">{{ text('Saisonabschluss →', 'Season review →') }}</a>
           </div>
         </div>
       }

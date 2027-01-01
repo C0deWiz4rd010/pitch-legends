@@ -8,14 +8,14 @@ async function createCareer(page: Page): Promise<void> {
   await page.getByPlaceholder('Harbour City').fill('Neon Harbour');
   await page.getByLabel(/Kürzel/).fill('NHC');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
 }
 
 test('command centre stays responsive and keeps the primary match action visible', { tag: '@cross' }, async ({ page }) => {
   await createCareer(page);
   for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
-    await expect(page.locator('.match-stage .primary-action').first()).toBeInViewport();
+    await expect(page.getByTestId('next-step')).toBeInViewport();
     expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
   }
 });

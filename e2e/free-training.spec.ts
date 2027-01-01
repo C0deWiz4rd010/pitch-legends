@@ -169,7 +169,7 @@ test('the first match of a career offers the tutorial once and waits for the pla
   await page.getByPlaceholder('Alex Stone').fill('Tina Test');
   await page.getByPlaceholder('Harbour City').fill('Lernstadt');
   await page.getByRole('button', { name: 'Karriere starten' }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
   await page.goto('/match');
   const offer = page.locator('app-tutorial-offer');
   await offer.getByRole('button', { name: 'Erst das Tutorial' }).click();

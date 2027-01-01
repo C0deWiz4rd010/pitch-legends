@@ -125,7 +125,7 @@ test('manual career saving keeps training and a match in sync with the profile',
   await page.getByRole('button', { name: /anpfiff|kick off/i }).click();
   await expect(page.locator('.report-tabs')).toBeVisible({ timeout: 45_000 });
   await page.getByRole('button', { name: /karriere fortsetzen|continue career/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('career')).toBeVisible({ timeout: 20_000 });
   const unsaved = await readStore<GameState>(page, careerKey);
   expect(unsaved?.results).toHaveLength(0);
   expect((await readStore<MetaState>(page, metaKey))?.counters['matches'] ?? 0).toBe(0);

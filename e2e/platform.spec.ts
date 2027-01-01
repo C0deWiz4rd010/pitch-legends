@@ -14,7 +14,7 @@ async function createCareer(page: Page, name = 'Platform Tester'): Promise<void>
   await page.getByPlaceholder('Harbour City').fill('Offline FC');
   await page.getByLabel(/Kürzel/).fill('OFC');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
   await expect.poll(() => readStore(page, CAREER).then((state) => state?.managerName)).toBe(name);
 }
 
@@ -26,7 +26,7 @@ test('saves live in IndexedDB and older localStorage saves are moved over', { ta
   state.managerName = 'Imported From LocalStorage';
   await seedStore(page, CAREER, state);
   await page.reload();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
   await expect.poll(() => readStore(page, CAREER).then((saved) => saved?.managerName)).toBe('Imported From LocalStorage');
   await expect.poll(() => page.evaluate(() => localStorage.getItem('pitch-legends:save:v6'))).toBeNull();
 });
@@ -36,7 +36,7 @@ test('a damaged career is kept, reported and can be replaced by the last backup'
   await createCareer(page, 'Backup Owner');
   // The next start records the career as the last good backup.
   await page.reload();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
   await expect.poll(() => readStore(page, 'pitch-legends:backup:career-last-good').then((backup) => backup?.managerName)).toBe('Backup Owner');
 
   await page.evaluate(() => localStorage.setItem('pitch-legends:save:v6', '{"version":6,"clubId":'));
@@ -55,7 +55,7 @@ test('a damaged career is kept, reported and can be replaced by the last backup'
   expect(raw).toBe('{"version":6,"clubId":');
 
   await recovery.getByRole('button', { name: /letzte sicherung laden|load last backup/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
   await expect.poll(() => readStore(page, CAREER).then((state) => state?.managerName)).toBe('Backup Owner');
   expect(errors).toEqual([]);
 });

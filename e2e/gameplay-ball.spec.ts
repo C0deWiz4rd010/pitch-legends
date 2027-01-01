@@ -13,7 +13,7 @@ test('redirects a buffered pass after resuming on the live 3D pitch', { tag: '@c
   await page.getByPlaceholder('Alex Stone').fill('Passing Tester');
   await page.getByPlaceholder('Harbour City').fill('Passing City');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
   await page.locator('.topbar a[href="/match"]').click();
   await page.getByRole('button', { name: /anpfiff/i }).click();
   const pitch = page.locator('canvas[aria-label="Live football pitch"]');
@@ -21,7 +21,7 @@ test('redirects a buffered pass after resuming on the live 3D pitch', { tag: '@c
   await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
   await expect.poll(() => readStore<MatchCheckpoint>(page, checkpointKey)).not.toBeNull();
   await page.goto('/');
-  await expect(page.locator('.match-stage')).toBeVisible();
+  await expect(page.getByTestId('career')).toBeVisible();
 
   // Seed the buffered release and the final approach of a low pass through the normal match-save format.
   const checkpoint = (await readStore<MatchCheckpoint>(page, checkpointKey))!;
