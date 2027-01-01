@@ -1319,8 +1319,16 @@ def occlusion(p, n, rows, own=None):
 TOO_SMALL = ('iris', 'pupil', 'lashes', 'brows', 'lips', 'mouth', 'boot-laces', 'boot-classic', 'earring', 'nose-strip', 'eye-black')
 
 
+def keep_bone_order():
+    """The exporter of Blender 5.2 sorts bones by name, the one of 4.5 kept the order of `build`. The game refuses files that disagree."""
+    from io_scene_gltf2.blender.exp import tree
+    if hasattr(tree, '_sort_by_name'):
+        tree._sort_by_name = list
+
+
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
+    keep_bone_order()
     bones = list(JOINTS) + [name.replace('left', 'right') for name in JOINTS if name.startswith('left')]
     all_p, all_n, all_t, all_s, all_o, all_w, all_i = [], [], [], [], [], [], []
     offset = 0
