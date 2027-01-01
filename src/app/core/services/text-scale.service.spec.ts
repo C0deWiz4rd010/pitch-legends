@@ -28,7 +28,7 @@ describe('text scale', () => {
     expect(before.length).toBeGreaterThan(40);
     service.set(1.25);
     // The wall fills the window and a dialog stays inside it, however large the letters are.
-    expect(read(/^\.kit-room-stage\s*>\s*\*$/, 'height')).toBe('80dvh');
+    expect(read(/^\.kit-room-stage\s*:is\(img,/, 'height')).toBe('80dvh');
     expect(read(/^\.kit-dialog$/, 'max-height')).toBe('73.6dvh');
     expect(read(/^\.kit-dialog$/, 'max-width')).toContain('73.6vw');
     expect(read(/^\.kit-care-label$/, 'max-width')).toContain('64vw');

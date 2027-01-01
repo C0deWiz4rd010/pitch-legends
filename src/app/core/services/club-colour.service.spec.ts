@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { contrastRatio } from '../visual-identity';
-import { ClubColourService, clubColours } from './club-colour.service';
+import { ClubColourService, clubColours, writingOnPaint } from './club-colour.service';
 import { GameStateService } from './game-state.service';
 
 /** Every colour a shirt can get: from the club, country and palette lists, and from the page where a club is founded. */
@@ -24,6 +24,13 @@ describe('The colours of the club in the menus', () => {
       worst = Math.min(worst, contrastRatio(club, onClub), contrastRatio(club2, onClub2), contrastRatio(deep, onDeep));
     }
     expect(worst).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('leave the large writing on the painted lockers readable, lit and in the shade', () => {
+    // The paint multiplies the colour with the plaster below, once bright and once dark.
+    const over = (shirt: string, plaster: readonly number[]) => '#' + plaster.map((value, i) => Math.round(parseInt(shirt.slice(1 + 2 * i, 3 + 2 * i), 16) * value / 255).toString(16).padStart(2, '0')).join('');
+    for (const shirt of [...shirtColours(), ...EXTREMES]) for (const plaster of [[230, 211, 178], [168, 144, 108]])
+      expect(contrastRatio(over(shirt, plaster), writingOnPaint(shirt)), shirt).toBeGreaterThanOrEqual(3);
   });
 
   it('keep the shirt as it is and take a dark second colour for the plates', () => {

@@ -26,6 +26,17 @@ function writingOn(ground: string): string {
   return contrastRatio(ground, own) >= READABLE ? own : better('#000000', '#ffffff');
 }
 
+/** Cream plaster as it lies under the paint of the club in the pictures, lit and in the shade. */
+const PLASTER = ['#e6d3b2', '#a8906c'];
+
+/** Writing on plaster or cloth that wears the club's colour in a picture: there the colour is darker than on the shirt. */
+export function writingOnPaint(club: string): string {
+  const channel = (hex: string, at: number) => parseInt(hex.slice(at, at + 2), 16);
+  const painted = PLASTER.map((plaster) => '#' + [1, 3, 5].map((at) => Math.round((channel(club, at) * channel(plaster, at)) / 255).toString(16).padStart(2, '0')).join(''));
+  const weakest = (ink: string) => Math.min(...painted.map((ground) => contrastRatio(ground, ink)));
+  return [INK, CHALK].reduce((a, b) => (weakest(b) > weakest(a) ? b : a));
+}
+
 /** What the menus make of two shirt colours. Every pair can be read, also with a white, a black or a grey shirt. */
 export function clubColours(shirt: string | undefined, second: string | undefined): ClubColours {
   const club = shirt && HEX.test(shirt) ? shirt.toLowerCase() : HOUSE.club, club2 = second && HEX.test(second) ? second.toLowerCase() : HOUSE.second;
@@ -48,7 +59,7 @@ export class ClubColourService {
   constructor() {
     effect(() => {
       const { club, club2, deep, onClub, onClub2, onDeep } = this.colours();
-      const all = { '--club': club, '--club-2': club2, '--club-deep': deep, '--on-club': onClub, '--on-club-2': onClub2, '--on-club-deep': onDeep };
+      const all = { '--club': club, '--club-2': club2, '--club-deep': deep, '--on-club': onClub, '--on-club-2': onClub2, '--on-club-deep': onDeep, '--on-club-paint': writingOnPaint(club) };
       for (const [name, value] of Object.entries(all)) this.root.style.setProperty(name, value);
     });
   }

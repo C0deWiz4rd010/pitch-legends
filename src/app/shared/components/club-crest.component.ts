@@ -3,15 +3,17 @@ import { Team } from '../../models/team.model';
 import { crestGlyphPixels, crestPath } from '../../core/club-crest-graphics';
 import { ClubVisualIdentity } from '../../models/visual.model';
 
+let crests = 0;
+
 @Component({
   selector: 'app-club-crest',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[style.width.px]': 'size()', '[style.height.px]': 'size()', '[attr.title]': 'teamName()' },
   template: `
-    <svg viewBox="0 0 32 36" role="img" [attr.aria-label]="teamName() + ' Wappen'" shape-rendering="crispEdges">
-      <defs><clipPath [attr.id]="clipId()"><path [attr.d]="shapePath()" /></clipPath></defs>
+    <svg viewBox="0 0 32 36" role="img" [attr.aria-label]="teamName() + ' Wappen'" [attr.shape-rendering]="cloth() ? 'auto' : 'crispEdges'" [class.cloth]="cloth()">
+      <defs><clipPath [attr.id]="clipId"><path [attr.d]="shapePath()" /></clipPath></defs>
       <path [attr.d]="shapePath()" [attr.fill]="crest().primary" [attr.stroke]="crest().accent" [attr.stroke-width]="crest().border === 'double' ? 3 : 2" />
-      <g [attr.clip-path]="'url(#' + clipId() + ')'" [attr.fill]="crest().secondary">
+      <g [attr.clip-path]="'url(#' + clipId + ')'" [attr.fill]="crest().secondary">
         @switch (crest().pattern) {
           @case ('halves') { <rect x="16" y="0" width="16" height="36" /> }
           @case ('quarters') { <rect x="0" y="0" width="16" height="18" /><rect x="16" y="18" width="16" height="18" /> }
@@ -26,7 +28,7 @@ import { ClubVisualIdentity } from '../../models/visual.model';
         @for (point of rivets; track $index) { <rect [attr.x]="point.x" [attr.y]="point.y" width="1" height="1" [attr.fill]="crest().accent" /> }
       }
       @if (crest().emblem === 'initials') {
-        <text x="16" y="20" text-anchor="middle" [attr.fill]="crest().accent">{{ shortName().slice(0, 3) }}</text>
+        <text x="16" [attr.y]="cloth() ? 22 : 20" text-anchor="middle" [attr.fill]="crest().accent">{{ shortName().slice(0, 3) }}</text>
       } @else {
         <g [attr.fill]="crest().accent">
           @for (pixel of glyphPixels(); track $index) { <rect [attr.x]="pixel.x" [attr.y]="pixel.y" width="2" height="2" /> }
@@ -39,6 +41,7 @@ import { ClubVisualIdentity } from '../../models/visual.model';
     :host { display: inline-grid; grid-template: 100% / 100%; flex: 0 0 auto; }
     svg { display: block; width: 100%; height: 100%; overflow: visible; image-rendering: pixelated; }
     text { font: 700 6px 'Bahnschrift', 'Arial Narrow', sans-serif; paint-order: stroke; stroke: #02040a; stroke-width: .7px; }
+    .cloth text { font: 400 10.5px var(--font-sign); stroke-width: 1.6px; stroke-linejoin: round; }
   `],
 })
 export class ClubCrestComponent {
@@ -47,12 +50,15 @@ export class ClubCrestComponent {
   readonly clubName = input('Pitch Legends FC');
   readonly clubShort = input('PL');
   readonly size = input(64);
+  /** Sewn on a pennant or painted on a sign: smooth edges instead of pixels. */
+  readonly cloth = input(false);
   protected readonly rivets = [{ x: 6, y: 7 }, { x: 25, y: 7 }, { x: 8, y: 25 }, { x: 23, y: 25 }];
   protected readonly identity = computed(() => this.team()?.visuals ?? this.visuals()!);
   protected readonly teamName = computed(() => this.team()?.name ?? this.clubName());
   protected readonly shortName = computed(() => this.team()?.shortName ?? this.clubShort());
   protected readonly crest = computed(() => this.identity().crest);
-  protected readonly clipId = computed(() => `crest-${this.identity().seed.toString(36)}`);
+  /** Of its own for every crest: a shared one is gone as soon as the crest it came from is hidden. */
+  protected readonly clipId = `crest-${++crests}`;
   protected readonly shapePath = computed(() => crestPath(this.crest().shape));
   protected readonly glyphPixels = computed(() => crestGlyphPixels(this.crest().emblem));
 }

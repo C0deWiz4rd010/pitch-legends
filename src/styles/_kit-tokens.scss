@@ -32,6 +32,8 @@
   --on-club: #07141b;
   --on-club-2: #07141b;
   --on-club-deep: #f3f6ec;
+  /** Where the colour lies over cream plaster in a picture, as on the lockers. */
+  --on-club-paint: #07141b;
 
   /** Movement. Calm mode takes the tilt away; its durations are cut in styles.scss. */
   --snap: 130ms cubic-bezier(.3, 1.7, .5, 1);

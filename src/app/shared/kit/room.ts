@@ -1,8 +1,9 @@
 import { ChangeDetectionStrategy, Component, DOCUMENT, ViewEncapsulation, computed, inject, input, linkedSignal } from '@angular/core';
 import { FILLED_ICONS } from './icon-shapes';
 
-/** Every picture lies as `<place>.webp`, its club layer as `<place>-club.webp`, in `public/assets/menu/rooms/`. */
 export type Place = 'office' | 'locker';
+/** Every picture lies as `<place>.webp` in `public/assets/menu/rooms/`, what belongs to the club as `<place>-club.webp`, a picture for upright phones as `<place>-upright.webp`. */
+const LAYERS: Record<Place, { club?: true; upright?: true }> = { office: { upright: true }, locker: { club: true } };
 
 /**
  * The wall a converted page stands on. It fills the frame and stays where it is while the page scrolls. Offline without its picture it is
@@ -17,8 +18,11 @@ export type Place = 'office' | 'locker';
   template: `
     <div class="kit-room-stage" aria-hidden="true">
       @if (place(); as name) {
-        <img [src]="url(name)" alt="" decoding="async" [class.kit-there]="there()" (load)="there.set(true)" />
-        @if (club()) { <i [class.kit-there]="there()" [style.mask-image]="mask()"></i> }
+        <picture>
+          @if (layers[name].upright) { <source media="(max-aspect-ratio: 3/4)" [attr.srcset]="url(name + '-upright')" /> }
+          <img [src]="url(name)" alt="" decoding="async" [class.kit-there]="there()" (load)="there.set(true)" />
+        </picture>
+        @if (club() && layers[name].club) { <i [class.kit-there]="there()" [style.mask-image]="mask()"></i> }
       }
       @if (calm()) { <b></b> }
     </div>
@@ -28,6 +32,7 @@ export type Place = 'office' | 'locker';
 })
 export class RoomComponent {
   private readonly base = inject(DOCUMENT).baseURI;
+  protected readonly layers = LAYERS;
   /** Without a place there is only the painted wall. */
   readonly place = input<Place>();
   /** What belongs to the club in the picture gets its colour. */
