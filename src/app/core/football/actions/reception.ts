@@ -19,6 +19,19 @@ export function tieOrder(m: ArcadeMatch, actor: ArcadeActor): number {
   return hash32(`${m.tick}|${actor.player.id}`);
 }
 
+/**
+ * A pass a man of the other side can only cut out: it still runs as it was played. Once anybody else has touched it, once it hardly rolls or is
+ * seconds old it is a free ball like any other. Otherwise whoever has tried once would stand beside it and might never take it.
+ */
+function passInFlight(m: ArcadeMatch, speed: number): boolean {
+  const pass = m.lastPasser;
+  return !!pass && !pass.received && m.ball.lastTouchPlayerId === pass.id && speed >= T.reception.freeBelow && m.elapsed - pass.at <= T.reception.passSeconds;
+}
+
+function deflectedJustNow(m: ArcadeMatch, actor: ArcadeActor): boolean {
+  return !!m.lastPasser && !m.lastPasser.received && m.ball.lastTouchPlayerId === actor.player.id && m.ball.controlledTouch < T.reception.recoverSeconds;
+}
+
 export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFrom?: { x: number; y: number }): void {
   if (m.ball.z > 1.4) { m.tryHeader(); return; }
   const speed = len2(m.ball.vx, m.ball.vy);
@@ -29,7 +42,7 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
   const stepX = groundPassFrom ? m.ball.x - groundPassFrom.x : 0;
   const stepY = groundPassFrom ? m.ball.y - groundPassFrom.y : 0;
   const stepLengthSquared = stepX * stepX + stepY * stepY;
-  const striker = m.football.pendingKick?.actorId;
+  const striker = m.football.pendingKick?.actorId, inFlight = passInFlight(m, speed);
   for (const actor of m.actors) {
     if (!actor.active || isDown(actor, m.tick) || (m.football.beatenUntil?.[actor.player.id] ?? 0) > m.tick || (m.ball.controlledTouch < 0.14 && actor.player.id === m.ball.lastTouchPlayerId)) continue;
     // A player who has committed to a strike at this ball (volley, side volley, scissor kick, diving header) hits it; he does not kill it first.
@@ -39,8 +52,9 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     if (actor.player.positionGroup === 'GK' && (actor.keeper?.dive || (m.activeShot && m.activeShot.side !== actor.side))) continue;
     if (Math.abs(actor.x - m.ball.x) > 1.05 + Math.abs(stepX) || Math.abs(actor.y - m.ball.y) > 1.05 + Math.abs(stepY)) continue;
     const intended = actor.player.id === m.intendedReceiverId;
-    const interceptsFlight = !intended && !!m.lastPasser && !m.lastPasser.received && actor.side !== m.lastPasser.side;
-    if (interceptsFlight && m.football.interceptTried?.includes(actor.player.id)) continue;
+    const interceptsFlight = inFlight && !intended && actor.side !== m.lastPasser!.side;
+    // One try at a pass on its way; whoever only got a toe to it has to find his feet before he may have the free ball.
+    if (m.football.interceptTried?.includes(actor.player.id) && (interceptsFlight || deflectedJustNow(m, actor))) continue;
     // A stretching defender covers less ground when the ball comes from behind or arrives at pace.
     const controlRadius = interceptsFlight ? interceptionReach(m, actor, speed)
       : m.ball.z > 0.75 ? 0.7 : intended ? 1.05 : 0.95;
@@ -88,18 +102,15 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
   const body = incomingFacing >= 0 ? incomingFacing * 5 : incomingFacing * 8;
   const firstTouch = m.hook(candidate, HK.firstTouch, m.stat(candidate,'dribbling') + candidate.stamina * 0.25 - speed * 1.4 - aerialPenalty + partnerTouch + body - pressure * 9);
   const weatherPenalty = m.config.weather === 'rain' ? 8 : m.config.weather === 'storm' ? 11 : m.config.weather === 'snow' ? 9 : 0;
-  const humanReceiver = m.config.controllerMode === 'human' && candidate.side === m.controlledSide;
-  const intendedAiReceiverBonus = !humanReceiver && candidate.player.id === m.intendedReceiverId
-    ? ARCADE_MATCH_TUNING.aiIntendedReceiverBonus
-    : 0;
-  const assistBonus = humanReceiver
-    ? m.config.assist === 'assisted' ? 14 : m.config.assist === 'balanced' ? 7 : 1
-    : ARCADE_MATCH_TUNING.aiFirstTouchAssist + intendedAiReceiverBonus;
+  // The same for all 22. The help only adds to it, and only for the man the player steers: he alone pays for pressure and for a body turned the wrong way.
+  // A pass played by hand names nobody: it is meant for whoever of his side gets to it.
+  const expected = m.intendedReceiverId ? candidate.player.id === m.intendedReceiverId : inFlight && candidate.side === m.lastPasser!.side;
+  const ease = T.reception.ease + (expected ? T.reception.expected : 0) + (controlled ? T.reception.help[m.config.assist] : 0);
   // Nobody loses a ball that hardly rolls.
   const gentle = Math.max(0, T.reception.gentleSpeed - speed) * T.reception.gentleBonus;
   const homeTouch = candidate.side === 'home' ? ARCADE_MATCH_TUNING.homeComposure * T.reception.homeTouch : 0;
   // One continuous quality instead of hit or miss: pace, height, angle, pressure and technique decide how far the ball gets away.
-  const quality = clamp((firstTouch + assistBonus + homeTouch + gentle - weatherPenalty) / 100 + m.rng.normal(0, T.reception.spread), 0, 1);
+  const quality = clamp((firstTouch + ease + homeTouch + gentle - weatherPenalty) / 100 + m.rng.normal(0, T.reception.spread), 0, 1);
   const slack = clamp((T.reception.cleanAt - quality) / (T.reception.cleanAt - T.reception.looseBelow), 0, 1);
   if (quality >= T.reception.looseBelow) {
     const queued = m.football.queuedAction;
@@ -124,7 +135,7 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     }
     m.ball.lastTouch = candidate.side;
     m.ball.lastTouchPlayerId = candidate.player.id;
-    if (m.lastPasser && !m.lastPasser.received && m.elapsed - m.lastPasser.at <= 5) {
+    if (m.lastPasser && !m.lastPasser.received && m.elapsed - m.lastPasser.at <= T.reception.passSeconds) {
       if (candidate.side === m.lastPasser.side && candidate.player.id !== m.lastPasser.id) {
         m.lastPasser.received = true;
         m.passCompletions[candidate.side]++;

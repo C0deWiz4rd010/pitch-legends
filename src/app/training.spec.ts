@@ -162,6 +162,22 @@ describe('Free training', () => {
     expect(own.active).toBe(false);
   });
 
+  it('sends a lone opponent at the goal instead of into the corner', () => {
+    for (const keeper of [true, false]) for (let seed = 1; seed <= 5; seed++) {
+      const run = begin({ situation: 'open', own: 1, opponents: 1, keeper }, seed), { match } = run;
+      let spell = 0, longest = 0, tick = 0;
+      // One shot, and then the player only watches.
+      play(run, () => ({ ...EMPTY_MATCH_COMMAND, aimX: 1, shoot: ++tick > 20 && tick < 40 }), 60, () => {
+        const owner = match.actors.find((actor) => actor.player.id === match.ball.ownerId);
+        spell = owner?.side === 'away' && owner.player.positionGroup !== 'GK' ? spell + 1 : 0;
+        longest = Math.max(longest, spell);
+        return false;
+      });
+      expect(longest / 60, `keeper ${keeper}, seed ${seed}`).toBeLessThan(15);
+      expect(match.stats('away').shots, `keeper ${keeper}, seed ${seed}`).toBeGreaterThan(0);
+    }
+  }, 30_000);
+
   it('goes on by itself when the ball is out, or waits for the player if he wants that', () => {
     const away: MatchCommand = { ...EMPTY_MATCH_COMMAND, moveX: -0.2, moveY: -1, aimX: -0.2, aimY: -1, sprint: true };
     const itself = begin({ situation: 'finishing', opponents: 3 }), asked = begin({ situation: 'finishing', opponents: 3, autoRepeat: false });

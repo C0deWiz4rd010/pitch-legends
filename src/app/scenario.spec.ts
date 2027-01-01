@@ -56,6 +56,39 @@ describe('Scenarios: the base of challenges, tutorial and training', () => {
     }
   });
 
+  it('lets an opponent take a pass that has been touched or has come to rest, in a drill and in a match', () => {
+    for (const drill of [true, false]) for (const pace of [0, 4]) {
+      const match = newMatch({ controllerMode: 'auto' });
+      match.setupScenario({ home: [{ index: 9, x: 30, y: 34 }], away: [{ index: 2, x: 66, y: 34 }], ball: { x: 66.3, y: 34 } });
+      match.scenarioActive = drill;
+      const passer = match.actors.find((actor) => actor.active && actor.side === 'home')!, opponent = match.actors.find((actor) => actor.active && actor.side === 'away')!;
+      // He has had his try and only got a toe to it, or the pass has died at his feet.
+      Object.assign(match.ball, { vx: pace, lastTouch: pace ? 'away' : 'home', lastTouchPlayerId: (pace ? opponent : passer).player.id, controlledTouch: 0 });
+      match.lastPasser = { id: passer.player.id, side: 'home', at: match.elapsed };
+      match.football.interceptTried = [opponent.player.id];
+      let ticks = 0;
+      while (match.ball.ownerId !== opponent.player.id && ticks < 180) { match.step(MATCH_TICK); ticks++; }
+      expect(ticks, `drill ${drill}, pace ${pace}`).toBeLessThan(90);
+      // After a deflection he has to find his feet first.
+      if (pace) expect(ticks / 60).toBeGreaterThanOrEqual(0.34);
+    }
+  });
+
+  it('never leaves an opponent beside a pass nobody wants', () => {
+    for (const hold of [6, 12, 20, 30]) {
+      const match = newMatch();
+      match.setupScenario({ home: [{ index: 9, x: 56, y: 34 }], away: [{ index: 2, x: 66, y: 34 }], ball: { x: 56.6, y: 34, owner: { side: 'home', index: 9 } } });
+      const opponent = match.actors.find((actor) => actor.active && actor.side === 'away')!;
+      let beside = 0, longest = 0;
+      for (let tick = 0; tick < 15 * 60; tick++) {
+        match.step(MATCH_TICK, { ...EMPTY_MATCH_COMMAND, aimX: 1, pass: tick > 30 && tick < 30 + hold });
+        beside = match.rule.phase === 'playing' && !match.ball.ownerId && Math.hypot(opponent.x - match.ball.x, opponent.y - match.ball.y) < 1.5 ? beside + 1 : 0;
+        longest = Math.max(longest, beside);
+      }
+      expect(longest / 60, `held for ${hold}`).toBeLessThan(1.5);
+    }
+  });
+
   it('still blows for half-time in a normal match', () => {
     const match = newMatch({ controllerMode: 'auto' });
     for (let tick = 0; tick < 60 * 60 * 10 && !match.halftimeReached; tick++) {

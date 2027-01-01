@@ -31,13 +31,17 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
     // Shooting range and lane were tuned on 105 × 68 m and shrink with the five-a-side cage (factor 1 on the full pitch).
     const shootingLane = Math.abs(actor.y - FIELD_WIDTH / 2) < 18 * FIELD_WIDTH / 68;
     const strengths = strengthsOf(actor.player, team), plan = styleOf(team), breaking = shapeContext(m, actor.side).breaking ?? 0;
-    const duel = strengths.dribbler ? loneDefender(m, actor, direction) : undefined;
+    const duel = strengths.dribbler ? loneDefender(m, actor, direction) : undefined, alone = onHisOwn(m, actor);
     const openLane = [-0.65, 0, 0.65].map(lateral => {
       const target = { x: clamp(actor.x + direction * 8,1,FIELD_LENGTH - 1), y:clamp(actor.y + lateral * 8,2,FIELD_WIDTH - 2) };
       const clearance = Math.min(...m.actors.filter(other=>other.active && other.side!==actor.side).map(other=>distance(other,target)));
       // A dribbler does not go where nobody is, he goes at the man who has no help.
       const towards = duel ? ((target.x - actor.x) * (duel.x - actor.x) + (target.y - actor.y) * (duel.y - actor.y)) / (distance(target, actor) * distance(duel, actor) || 1) : 0;
-      return { ...target, score: clearance - Math.abs(target.y-FIELD_WIDTH/2)*0.09 + (towards > 0.9 ? strengths.dribbler * T.star.duelLane : 0) };
+      // Without a team-mate the emptiest part of the pitch is no use to him: he would wait in the corner for a pass nobody can take. Room enough
+      // is enough, and then he goes for goal.
+      const lane = alone ? Math.min(clearance, T.ai.alone.room) - len2(target.x - (direction > 0 ? FIELD_LENGTH : 0), target.y - FIELD_WIDTH / 2) * T.ai.alone.toGoal
+        : clearance - Math.abs(target.y-FIELD_WIDTH/2)*0.09;
+      return { ...target, score: lane + (towards > 0.9 ? strengths.dribbler * T.star.duelLane : 0) };
     }).sort((a,b)=>b.score-a.score)[0];
     actor.intentX = openLane.x;
     actor.intentY = openLane.y;
@@ -101,7 +105,7 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
             m.football.oneTwoUntilTick = m.tick + 150;
             m.football.oneTwoReturn = { receiverId: target.player.id, runnerId: actor.player.id, untilTick: m.tick + 150 };
           }
-        } else if (!onHisOwn(m, actor)) {
+        } else if (!alone) {
           const through = team.tactics.counterAttack && m.rng.bool(.25);
           const long = team.tactics.buildUp === 'long-ball' && m.rng.bool(.3);
           const aimY = m.rng.float(-.4,.4);

@@ -362,6 +362,11 @@ export function releasedAim(m: ArcadeMatch, button: PassButton, aimX: number, ai
   return neutral && shown?.charging && shown.kind === button && m.tick - shown.tick <= 1 ? { aimX: shown.aimX, aimY: shown.aimY } : { aimX, aimY };
 }
 
+/** How much of the error of a pass is left: the same for everybody, and the assistance of a player takes some more of it away. */
+export function passSpread(m: ArcadeMatch, byHand: boolean): number {
+  return byHand ? T.pass.spread * T.pass.steadies[m.config.assist] : T.pass.spread;
+}
+
 export function pass(m: ArcadeMatch, actor: ArcadeActor, through: boolean, lob: boolean, power: number, aimX: number, aimY: number, forced?: ArcadeActor, sharp = false, curl = 0, accuracy = 1): void {
   if (m.ball.ownerId !== actor.player.id) return;
   const humanPass = m.isHumanControlled(actor);
@@ -372,17 +377,14 @@ export function pass(m: ArcadeMatch, actor: ArcadeActor, through: boolean, lob: 
   const lateral = actor.facingX * dy - actor.facingY * dx;
   const weakFoot = actor.player.foot !== 'Both' && ((actor.player.foot === 'Right' && lateral < -1) || (actor.player.foot === 'Left' && lateral > 1)) ? 1 : 0;
   const fatigue = actor.stamina < 30 ? (30 - actor.stamina) / 30 : 0;
-  const manualFactor = humanPass
-    ? m.config.assist === 'manual' ? 1.2 : m.config.assist === 'assisted' ? 0.55 : 0.82
-    : T.ai.passError;
   // A sharp pass is hit harder and flatter; the shorter flight leaves less room for the receiver and the error is larger.
   const flat = sharp && !lob;
   // A duo partner at the other end: the bond makes the pass a little cleaner (managed club only).
   // The trivela pass: bent with the outside of the boot, it finds its man through traffic a little more often.
   const trivela = !flat && pressure > 0.25 && canUse(m.statsOf(actor), 'trivela-pass') ? 0.88 : 1;
   const partnerPass = (target ? partnerBonus(m.partnerStrength(actor, target)).passErrorMul : 1) * trivela;
-  const error = m.hook(actor, HK.passError, ((100 - m.stat(actor,'passing')) / 100 * 0.075 + pressure * 0.045 + weakFoot * 0.018 + fatigue * 0.04) * (humanPass ? 1 : T.ai.passSkill) * (flat ? 1.3 : 1) * accuracy * partnerPass);
-  const angleError = m.rng.normal(0, error * manualFactor * m.composure(actor.side) * T.pass.errorDeviation);
+  const error = m.hook(actor, HK.passError, ((100 - m.stat(actor,'passing')) / 100 * 0.075 + pressure * 0.045 + weakFoot * 0.018 + fatigue * 0.04) * T.pass.skill * (flat ? 1.3 : 1) * accuracy * partnerPass);
+  const angleError = m.rng.normal(0, error * passSpread(m, humanPass) * m.composure(actor.side) * T.pass.errorDeviation);
   const cos = Math.cos(angleError);
   const sin = Math.sin(angleError);
   const px = dx / length * cos - dy / length * sin;

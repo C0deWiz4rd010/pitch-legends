@@ -14,10 +14,8 @@ export const ARCADE_MATCH_TUNING = {
   acceleration: 18,
   braking: 30,
   maxCatchUpSteps: 8,
-  aiFirstTouchAssist: 10,
-  aiIntendedReceiverBonus: 8,
   /** Crowd-backed composure: slightly tighter passing/finishing, cleaner touches and tackles at home. */
-  homeComposure: 0.18,
+  homeComposure: 0.22,
   intendedReceiverControlBias: 0.12,
 } as const;
 
@@ -31,10 +29,6 @@ export const MATCH_TUNING = {
     offsideRiskPenalty: 0.2,
     /** How strongly AI passers avoid crowded passing lanes; higher means safer, shorter passing. */
     laneCaution: 1.8,
-    /** Scales the execution error of AI passes (below 1 means cleaner passing); human passes keep their full error. */
-    passSkill: 0.86,
-    /** The spread of AI passes against that of a player without any help. The same on every level: the difficulty is in what they see and choose. */
-    passError: 0.30,
     /**
      * What a carrier makes of the picture when he looks for a pass, per level: how long it takes him to see the men behind his back (s; 0: at once),
      * with how many opponents in the lane he still plays it and how much each of them worries him, and how much he makes of a ball forward.
@@ -49,6 +43,8 @@ export const MATCH_TUNING = {
     aimNoise: 0.2,
     /** Whoever closes the ball down aims at it anew every so many ticks. */
     pressLookTicks: { easy: 6, normal: 1, hard: 1 } as Record<Difficulty, number>,
+    /** A carrier without an outfield team-mate: how much room (m) is enough for him, and what every metre nearer to the goal is worth to him. */
+    alone: { room: 8, toGoal: 0.5 },
     /** Value an AI passer subtracts from a team-mate who may be offside. */
     offsidePassCost: 0.006,
     /** Share of AI aerial chances (volley, diving header, scissor kick) that are taken instead of controlling the ball. */
@@ -62,8 +58,17 @@ export const MATCH_TUNING = {
     firstTimeValue: 0.11,
   },
   reception: {
-    /** Interception attempts on a pass in flight happen every this many ticks per defender. */
+    /** The highest ball that is played on with the first touch (m). */
     directHeight: 0.38,
+    /** A pass counts as one for this long (s), and slower than this (m/s) it is no longer on its way to anybody: whoever gets there has it. */
+    passSeconds: 5,
+    freeBelow: 2.5,
+    /** How long a man who has only deflected a pass needs until he can play the ball again (s). */
+    recoverSeconds: 0.35,
+    /** What every first touch gets on top of technique, pace and weather, how much more the man the ball is meant for, and what the assistance adds for the steered man. */
+    ease: 10,
+    expected: 8,
+    help: { assisted: 8, balanced: 4, manual: 0 } as Record<AssistPreset, number>,
     /** How strongly the home side's composure helps its first touch. */
     homeTouch: 18,
     /** Shots faster than this (m/s) hit the body of the man in their way instead of his foot. */
@@ -644,6 +649,13 @@ export const MATCH_TUNING = {
     /** Side spin a full curl input puts on a lofted and on a flat ball. */
     curlLob: 3.5,
     curlFlat: 2.2,
+    /**
+     * Scales what technique, pressure and the weaker foot do to a pass, and the spread that comes of it. Both hold for the computer and for the
+     * player, and on every level: the difficulty is in what the computer sees and chooses. The assistance takes a share off the player's passes.
+     */
+    skill: 0.86,
+    spread: 0.30,
+    steadies: { assisted: 0.6, balanced: 0.8, manual: 1 } as Record<AssistPreset, number>,
     /** Standard deviation of the pass angle per unit of error: the spread of the old bounded generator, now with real tails. */
     errorDeviation: 0.34,
   },

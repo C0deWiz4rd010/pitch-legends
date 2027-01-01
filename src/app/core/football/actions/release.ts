@@ -7,7 +7,7 @@ import { BALL_RADIUS } from '../ball-physics';
 import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, distance, len2 } from '../match-types';
 import { closestOpponentDistance, passLanePressure } from '../pitch-analysis';
 import { MATCH_TUNING as T } from '../tuning';
-import { PassButton, aidOf, chargeOf, keptTarget } from './pass';
+import { PassButton, aidOf, chargeOf, keptTarget, passSpread } from './pass';
 
 /**
  * The ball out of the keeper's hands: rolled to a man close by, thrown over the first opponents, or kicked out of the hands. Each has its own
@@ -121,9 +121,8 @@ export function scheduleRelease(m: ArcadeMatch, keeper: ArcadeActor, button: Pas
 export function playRelease(m: ArcadeMatch, keeper: ArcadeActor, button: PassButton, power: number, aimX: number, aimY: number, kind: KeeperRelease, forced?: ArcadeActor): void {
   if (m.ball.ownerId !== keeper.player.id) return;
   const plan = planRelease(m, keeper, button, power, aimX, aimY, forced, kind), human = m.isHumanControlled(keeper);
-  const assist = human ? { assisted: 0.55, balanced: 0.82, manual: 1.2 }[m.config.assist] : 0.3;
   const skill = m.stat(keeper, 'passing') * 0.5 + m.stat(keeper, 'goalkeeping') * 0.5, curve = T.keeper.release[kind];
-  const error = m.rng.normal(0, m.hook(keeper, HK.passError, (0.02 + (100 - skill) / 100 * 0.075) * curve.error) * assist * m.composure(keeper.side) * T.pass.errorDeviation);
+  const error = m.rng.normal(0, m.hook(keeper, HK.passError, (0.02 + (100 - skill) / 100 * 0.075) * curve.error) * passSpread(m, human) * m.composure(keeper.side) * T.pass.errorDeviation);
   const cos = Math.cos(error), sin = Math.sin(error), nx = plan.dx / plan.length, ny = plan.dy / plan.length;
   // The hand lets go beside the body: the short way from the chest there belongs to the swing.
   m.ball.z = plan.height;

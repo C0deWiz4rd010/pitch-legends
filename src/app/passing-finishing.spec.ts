@@ -143,29 +143,33 @@ describe('The receiver stays the same man', () => {
     }
   });
 
-  it('in a whole match, where he hardly ever jumps away and back within half a second', () => {
-    const { home, away } = createPracticeTeams();
-    const match = new ArcadeMatch(home, away, { mode: 'play', controllerMode: 'human', seed: 77, fixtureId: 'steady', controlledTeamId: home.id, halfMinutes: 3, difficulty: 'normal',
-      assist: 'balanced', playerLockId: null, weather: 'clear', inputDevice: 'gamepad', camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true } });
-    const changes: { tick: number; from: string }[] = [];
-    let previous = '', carrier = '', back = 0, lost = 0, aimed = 0;
-    for (let i = 0; i < 9000 && !match.finished; i++) {
-      if (match.phase === 'halftime') match.resumeSecondHalf();
-      if (match.phase === 'goalReplay') match.endReplay();
-      const mine = match.ball.ownerId === match.selectedPlayerId, playing = match.rule.phase === 'playing';
-      tick(match, playing && mine ? { moveX: 0.6, aimX: 1, aimY: Math.sin(i / 400) * 0.6, pass: i % 150 > 110 } : { pass: i % 60 < 10, aimX: 1 });
-      const shown = match.passPreview()?.actor.player.id ?? '';
-      if (carrier !== match.selectedPlayerId || !mine) { changes.length = 0; carrier = match.selectedPlayerId ?? ''; } else if (shown !== previous) {
-        // Between two men it must not flicker, and nobody may drop out at the edge of reach and come back.
-        if (changes.some((change) => change.from === shown && i - change.tick <= 30)) { if (shown && previous) back++; else lost++; }
-        changes.push({ tick: i, from: previous });
+  it('in whole matches, where he hardly ever jumps away and back within half a second', () => {
+    // One match alone says little: in some it never happens, in others four times.
+    let back = 0, lost = 0, aimed = 0;
+    for (let seed = 77; seed < 83; seed++) {
+      const { home, away } = createPracticeTeams();
+      const match = new ArcadeMatch(home, away, { mode: 'play', controllerMode: 'human', seed, fixtureId: 'steady', controlledTeamId: home.id, halfMinutes: 3, difficulty: 'normal',
+        assist: 'balanced', playerLockId: null, weather: 'clear', inputDevice: 'gamepad', camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true } });
+      const changes: { tick: number; from: string }[] = [];
+      let previous = '', carrier = '';
+      for (let i = 0; i < 9000 && !match.finished; i++) {
+        if (match.phase === 'halftime') match.resumeSecondHalf();
+        if (match.phase === 'goalReplay') match.endReplay();
+        const mine = match.ball.ownerId === match.selectedPlayerId, playing = match.rule.phase === 'playing';
+        tick(match, playing && mine ? { moveX: 0.6, aimX: 1, aimY: Math.sin(i / 400) * 0.6, pass: i % 150 > 110 } : { pass: i % 60 < 10, aimX: 1 });
+        const shown = match.passPreview()?.actor.player.id ?? '';
+        if (carrier !== match.selectedPlayerId || !mine) { changes.length = 0; carrier = match.selectedPlayerId ?? ''; } else if (shown !== previous) {
+          // Between two men it must not flicker, and nobody may drop out at the edge of reach and come back.
+          if (changes.some((change) => change.from === shown && i - change.tick <= 30)) { if (shown && previous) back++; else lost++; }
+          changes.push({ tick: i, from: previous });
+        }
+        if (mine && shown) aimed++;
+        previous = shown;
       }
-      if (mine && shown) aimed++;
-      previous = shown;
     }
-    expect(aimed).toBeGreaterThan(300);
-    expect(back).toBeLessThanOrEqual(1);
-    expect(lost).toBeLessThanOrEqual(1);
+    expect(aimed).toBeGreaterThan(1800);
+    expect(back).toBeLessThanOrEqual(2);
+    expect(lost).toBeLessThanOrEqual(9);
   }, 60_000);
 
   it('for a moment more when he slips out of reach by a little, but not when the ball cannot get to him', () => {
