@@ -1,26 +1,27 @@
-import { ChangeDetectionStrategy, Component, ElementRef, effect, input, output, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, input, output, viewChild } from '@angular/core';
+import { KitTape } from '../kit/band';
+import { KitPocket } from '../kit/pocket';
+import { KitDialog } from '../kit/sheet';
+import { KitChalk } from '../kit/thing';
 
-/** Modal confirmation built on the native dialog: focus is trapped and Escape cancels. */
+/** Modal confirmation built on the native dialog: focus is trapped and Escape cancels. What hurts is a red card, the rest a note. */
 @Component({
   selector: 'app-confirm-dialog',
+  imports: [KitChalk, KitDialog, KitPocket, KitTape],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <dialog #dialog class="confirm" (cancel)="onCancel($event)" (close)="closedByBrowser()">
-      <h2>{{ title() }}</h2>
+    <dialog #dialog class="confirm" [appSheet]="danger() ? 'redcard' : 'note'" aria-labelledby="confirm-title" (cancel)="onCancel($event)" (close)="closedByBrowser()">
+      <h2 id="confirm-title">{{ title() }}</h2>
       <p>{{ message() }}</p>
-      <div class="actions">
-        <button type="button" class="btn btn--ghost" (click)="cancelled.emit()">{{ cancelLabel() }}</button>
-        <button type="button" class="btn" [class.btn--danger]="danger()" [class.btn--primary]="!danger()" (click)="confirmed.emit()" autofocus>{{ confirmLabel() }}</button>
+      <div class="kit-actions">
+        <button type="button" appChalk [attr.autofocus]="danger() ? '' : null" (click)="cancelled.emit()"><span>{{ cancelLabel() }}</span></button>
+        <!-- The question is the first press, so the card is drawn from the start; but nobody shall give up a match by pressing twice. -->
+        @if (danger()) { <button type="button" appPocket [armLabel]="confirmLabel()" [held]="true" (confirmed)="confirmed.emit()"></button> }
+        @else { <button type="button" appTape (click)="confirmed.emit()" autofocus><span>{{ confirmLabel() }}</span></button> }
       </div>
     </dialog>
   `,
-  styles: [`
-    .confirm { max-width: min(92vw, 440px); padding: 22px; color: var(--text); background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-2); }
-    .confirm::backdrop { background: rgba(3, 5, 14, 0.7); }
-    h2 { font-size: 16px; margin-bottom: 10px; }
-    p { margin: 0 0 18px; color: var(--text-dim); font-size: 14px; }
-    .actions { display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
-  `],
+  styles: '.confirm p { font-size: 16px; }',
 })
 export class ConfirmDialogComponent {
   readonly open = input(false);
@@ -34,7 +35,8 @@ export class ConfirmDialogComponent {
   private readonly dialog = viewChild.required<ElementRef<HTMLDialogElement>>('dialog');
 
   constructor() {
-    effect(() => {
+    // After rendering: opened any sooner, the focus would land on a button that is being replaced.
+    afterRenderEffect(() => {
       const element = this.dialog().nativeElement;
       if (this.open() && !element.open) element.showModal?.();
       else if (!this.open() && element.open) element.close();
