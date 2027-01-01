@@ -326,7 +326,7 @@ def band():
     # The stitches repeat every 8 pixels, so the tile between the ends is cut out and repeated; up and down it only stretches.
     a = np.concatenate([a[:, :left * SCALE], a[:, 70 * SCALE:(70 + tile) * SCALE], a[:, -right * SCALE:]], 1)
     a = calm(a, 0, 36, 58, 4)
-    save('band', a, 84, [36 * SCALE, right * SCALE, (height - 58) * SCALE, left * SCALE], None)
+    save('band', a, 84, [36 * SCALE, right * SCALE, (height - 58) * SCALE, left * SCALE])
 
 
 def torn(x, sign, height, rough=1.5, step=.75):
@@ -358,7 +358,7 @@ def tape():
     a[..., :3] *= (1 + crease)[..., None]
     a = shadowed(a, 1, 3, 1.6, .5)
     a = calm(calm(a, 1, 38, 108), 0, 24, 46)
-    save('tape', a, 84, [24 * SCALE, (width - 108) * SCALE, (height - 46) * SCALE, 38 * SCALE], None)
+    save('tape', a, 84, [24 * SCALE, (width - 108) * SCALE, (height - 46) * SCALE, 38 * SCALE])
 
 
 def card():
@@ -370,7 +370,7 @@ def card():
     a = tuned(render(), RED, (40, 34, 70, 56))
     a = shadowed(a, 2, 4, 2.4, .5)
     a = calm(calm(a, 1, 28, 78), 0, 28, 58)
-    save('card', a, 84, [28 * SCALE, 32 * SCALE, 32 * SCALE, 28 * SCALE], None)
+    save('card', a, 84, [28 * SCALE, 32 * SCALE, 32 * SCALE, 28 * SCALE])
 
 
 def plate(name, colour, rim):
@@ -395,7 +395,7 @@ def plate(name, colour, rim):
     a = tuned(render(), colour, (50, 40, 80, 56))
     a = shadowed(a, 2, 4, 2.2, .5)
     a = calm(calm(a, 1, 36, 94), 0, 42, 56)
-    save(name, a, 84, [42 * SCALE, 36 * SCALE, 32 * SCALE, 36 * SCALE], None)
+    save(name, a, 84, [42 * SCALE, 36 * SCALE, 32 * SCALE, 36 * SCALE])
 
 
 def board():
@@ -414,7 +414,7 @@ def board():
     a[..., :3] *= 1.15
     a = shadowed(a, 2, 4, 2.4, .5)
     a = calm(calm(a, 1, 30, 84), 0, 30, 60)
-    save('board', a, 84, [30 * SCALE, 36 * SCALE, 36 * SCALE, 30 * SCALE], None)
+    save('board', a, 84, [30 * SCALE, 36 * SCALE, 36 * SCALE, 30 * SCALE])
 
 
 def paper():
@@ -437,7 +437,7 @@ def paper():
     a = tuned(render(), PAPER, (50, 45, 90, 80))
     a = shadowed(a, 2, 4, 2.6, .45)
     a = calm(calm(a, 1, 30, 106), 0, 30, 88)
-    save('paper', a, 84, [30 * SCALE, (width - 106) * SCALE, (height - 88) * SCALE, 30 * SCALE], None)
+    save('paper', a, 84, [30 * SCALE, (width - 106) * SCALE, (height - 88) * SCALE, 30 * SCALE])
 
 
 def stitches(places, colour, z):
@@ -465,7 +465,7 @@ def pocket():
     a = shadowed(tuned(render(), CLOTH, (60, 36, 92, 52)), 2, 4, 2.2, .5)
     a = np.concatenate([a[:, :44 * SCALE], a[:, 60 * SCALE:(60 + tile) * SCALE], a[:, -44 * SCALE:]], 1)
     a = calm(a, 0, 34, 50)
-    save('pocket', a, 84, [34 * SCALE, 44 * SCALE, (height - 50) * SCALE, 44 * SCALE], None)
+    save('pocket', a, 84, [34 * SCALE, 44 * SCALE, (height - 50) * SCALE, 44 * SCALE])
 
 
 def name():
@@ -479,7 +479,7 @@ def name():
     stitches(places, '#3f7482', 1.3)
     a = shadowed(tuned(render(), '#eceadf', (50, 28, 100, 44)), 1, 2, 1.3, .5)
     a = np.concatenate([a[:, :32 * SCALE], a[:, 56 * SCALE:(56 + tile) * SCALE], a[:, -32 * SCALE:]], 1)
-    save('name', a, 84, [30 * SCALE, 32 * SCALE, 30 * SCALE, 32 * SCALE], None)
+    save('name', a, 84, [30 * SCALE, 32 * SCALE, 30 * SCALE, 32 * SCALE])
 
 
 def pin():
@@ -530,8 +530,8 @@ def ball():
         obj = grid('ball', q[..., 0], q[..., 1], q[..., 2], material('ball', CHALK, .35, .4, attribute='tint', coat=.35), tint)
         obj.rotation_euler.z = -2 * math.pi / 5 * f / frames
         strips.append(shadowed(render(), 1, 2, 1.4, .5))
-    save('ball', np.concatenate(strips, 1), 80, None, None)
-    save('kick', strips[1], 80, None, None)
+    save('ball', np.concatenate(strips, 1), 80)
+    save('kick', strips[1], 80)
 
 
 def relief(height, strength):
@@ -544,7 +544,7 @@ def relief(height, strength):
 def tile(name, grey, quality):
     rgba = np.repeat(grey[..., None], 4, -1)
     rgba[..., 3] = 1
-    save(name, rgba, quality, None, None, straight=True)
+    save(name, rgba, quality, straight=True)
 
 
 def tiles():
