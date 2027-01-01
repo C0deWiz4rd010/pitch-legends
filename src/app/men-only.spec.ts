@@ -5,12 +5,16 @@ import { academyIntake } from './core/career/lifecycle';
 import { createCard } from './core/legends/cards';
 import { createLegendsState } from './core/legends/legends-engine';
 import { createPlayerLook, diversifySquadLooks, rollPlayerLook } from './core/player-appearance';
+import { renameInCheckpoint } from './core/career/men-only';
+import { playerName } from './core/ratings';
+import { ArcadeMatch, MATCH_TICK } from './core/services/arcade-match';
 import { renameFemaleCards } from './core/services/legends.service';
 import { SaveService } from './core/services/save.service';
 import { createPlayerVisualIdentity } from './core/visual-identity';
 import { createNewGame } from './data/generators';
 import { HAIR_CATALOG } from './data/player-look-catalog';
 import { generatePersonName, isFemaleName, maleNameFor } from './data/world-generator';
+import { MatchCheckpoint } from './models/match.model';
 import { STAFF_ROLES } from './models/staff.model';
 import { PLAYER_HAIR_STYLES } from './models/visual.model';
 
@@ -74,6 +78,38 @@ describe('Names in old saves', () => {
     expect(saves.parseImport(JSON.stringify(loaded)).teams).toEqual(loaded.teams);
     // Skin, hair, beard and everything else stay as they were.
     for (const team of game.teams) for (const { firstName: _, ...player } of team.players) expect(find(player.id)).toMatchObject(player);
+  });
+
+  it('puts the new names into a match that was broken off before', () => {
+    const game = createNewGame({ managerName: 'Petra Voss', clubName: 'Old FC', seed: 8125 }), women: Record<string, string> = { Germany: 'Anna', England: 'Abigail', France: 'Constance', Spain: 'Lucia', Italy: 'Giulia', Brazil: 'Mariana', Netherlands: 'Sanne', Poland: 'Agnieszka' };
+    for (const team of game.teams.slice(0, 2)) for (const player of team.players) player.firstName = women[player.nationality];
+    const raw = JSON.stringify(game), squads = (state: typeof game) => state.teams.slice(0, 2).flatMap((team) => team.players);
+    const session = ([home, away]: typeof game.teams) => new ArcadeMatch(home, away, { mode: 'play', controllerMode: 'auto', seed: 9, fixtureId: 'old', controlledTeamId: home.id, halfMinutes: 3, difficulty: 'normal', assist: 'balanced',
+      playerLockId: null, weather: 'clear', inputDevice: 'ai', camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true } });
+    const before = session(game.teams);
+    for (let tick = 0; tick < 9000; tick++) {
+      if (before.phase === 'halftime') before.resumeSecondHalf();
+      if (before.phase === 'goalReplay') before.endReplay();
+      before.step(MATCH_TICK);
+    }
+    const checkpoint = JSON.parse(JSON.stringify(before.checkpoint())) as MatchCheckpoint, kai = squads(game)[3];
+    checkpoint.events.push({ minute: 40, type: 'goal', side: 'home', playerId: squads(game)[2].id, messageKey: 'match.goal', params: { player: playerName(squads(game)[2]), assist: playerName(kai) } },
+      { minute: 41, type: 'commentary', side: null, playerId: null, messageKey: 'match.throwIn', params: { team: 'Old FC' } });
+    checkpoint.runtime.effects!.signatureStats.push({ playerId: kai.id, playerName: playerName(kai), side: 'home', signatureId: 'x', name: ['X', 'X'], activations: 1, shots: 0, xG: 0, goals: 0 });
+
+    const loaded = TestBed.inject(SaveService).parseImport(raw), now = new Set(squads(loaded).map(playerName));
+    const mentions = () => checkpoint.events.flatMap((event) => ['player', 'assist', 'by', 'keeper', 'incoming', 'outgoing'].map((key) => event.params?.[key])).filter((name) => typeof name === 'string' && name.includes(' ')) as string[];
+    expect(mentions().length).toBeGreaterThan(20);
+    expect(mentions().some((name) => !now.has(name))).toBe(true);
+    renameInCheckpoint(checkpoint, squads(loaded));
+    expect(mentions().filter((name) => !now.has(name))).toEqual([]);
+    const of = (id: string) => playerName(squads(loaded).find((player) => player.id === id)!);
+    expect(checkpoint.events.at(-2)!.params).toEqual({ player: of(squads(game)[2].id), assist: of(kai.id) });
+    expect(checkpoint.events.at(-1)!.params).toEqual({ team: 'Old FC' });
+    expect(checkpoint.runtime.effects!.signatureStats.at(-1)!.playerName).toBe(of(kai.id));
+    // He is meant himself, not a namesake.
+    for (const event of checkpoint.events) if (event.playerId && event.params?.['player']) expect(event.params['player']).toBe(of(event.playerId));
+    expect(session(loaded.teams).restore(checkpoint)).toBe(true);
   });
 
   it('gives an old card the name the same player bears when he is drawn again', () => {

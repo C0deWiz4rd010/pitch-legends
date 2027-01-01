@@ -18,6 +18,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GameStateService } from '../../core/services/game-state.service';
 import { SeasonService } from '../../core/services/season.service';
 import { MatchEngineService } from '../../core/services/match-engine.service';
+import { renameInCheckpoint } from '../../core/career/men-only';
 import { MatchCheckpointService } from '../../core/services/match-checkpoint.service';
 import {
   AssistPreset,
@@ -839,6 +840,7 @@ export class MatchPage implements OnDestroy {
     if (!checkpoint || !home || !away) return;
     this.arcade = this.engine.createSession(home, away, checkpoint.config, this.gs.manager()?.perks.tactics ?? 0);
     this.arcade.config.camera.reducedMotion = this.reducedMotion();
+    renameInCheckpoint(checkpoint, [...home.players, ...away.players]);
     if (!this.arcade.restore(checkpoint)) {
       this.checkpoints.clear();
       this.resumeOffer.set(null);
