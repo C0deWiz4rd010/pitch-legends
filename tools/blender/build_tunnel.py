@@ -6,7 +6,7 @@ The title picture: the players' tunnel two minutes before kick-off, rendered wit
 
 Formats: wide (1920x1080), phone (844x390 at 2x), upright (390x844 at 2x). Live players stand between two pictures:
     <format>-back    the place without players, club colours left neutral
-    <format>-front   what stands in front of them, with alpha
+    <format>-front   what stands in front of them, with alpha (upright only: the others have nothing there)
     <format>-club    how much of every pixel belongs to the club colour: multiply the picture by it (front-club likewise)
     <format>-floor   red and blue: share of each floodlight, which a shadow takes away; green: how smooth and wet the floor is
     <format>-probe.hdr  the light around the players without the floodlights, as an environment map
@@ -37,9 +37,9 @@ LAYERS = OPTIONS.get('layers', 'back,front,club,floor,probe').split(',')
 
 # position, yaw to the right in degrees, and the picture's edges as tangents seen from the camera (the horizon is 0).
 FORMATS = {
-    'wide': dict(size=(1920, 1080), at=(-1.60, -10.0, 1.50), yaw=4.0, half=.4880, top=.283, outside=12.0),
-    'phone': dict(size=(1688, 780), at=(-1.60, -10.0, 1.50), yaw=4.0, half=.5000, top=.245, outside=12.0),
-    'upright': dict(size=(780, 1688), at=(-.15, -9.20, 1.62), yaw=1.5, half=.2450, top=.369, outside=1.5),
+    'wide': dict(size=(1920, 1080), at=(-1.60, -10.0, 1.50), yaw=4.0, half=.4880, top=.283, outside=7.6),
+    'phone': dict(size=(1688, 780), at=(-1.60, -10.0, 1.50), yaw=4.0, half=.5000, top=.245, outside=7.6),
+    'upright': dict(size=(780, 1688), at=(-.15, -9.20, 1.62), yaw=1.5, half=.2450, top=.369, outside=.8),
 }
 VIEW = FORMATS[FORMAT]
 WIDTH, HEIGHT = VIEW['size']
@@ -53,6 +53,10 @@ WARM = (1.0, .69, .38)
 # The sign lamps on the left, as far as they reach the players' faces.
 KEY = np.array([-.62, -.62, .48])
 MOUTH, SPRING, RISE, DEPTH = 1.85, 2.35, 1.0, 2.6
+# A short pitch: nobody counts the metres, but everybody wants to see the faces on the far stand.
+GOAL, STAND = 55.0, 60.5
+# Top of the club's broad stripe along the hall; the explanation of the chosen entry is written on it.
+STRIPE = {'wide': .42, 'phone': .50, 'upright': .34}.get(FORMAT, .34)
 WALL_LEFT, WALL_RIGHT, CEILING = -9.0, 3.1, 5.2 if FORMAT == 'upright' else 4.6
 RNG = np.random.default_rng(1923)
 
@@ -137,11 +141,32 @@ CREAM = srgb('#f2ead8')
 CONCRETE = (.30, .28, .25)
 
 
+# Where the menu is lettered: left, right, bottom, top in metres on the wall. Somebody gave it a fresh coat first.
+FRESH = {'wide': (-5.30, -2.12, .44, 2.36), 'phone': (-5.42, -2.03, .52, 2.96)}
+
+
+def whitewash(wall):
+    """A roller, two coats, no masking tape: bright and calm in the middle, single strokes running out at the edge."""
+    if FORMAT not in FRESH:
+        return
+    x0, x1, z0, z1 = FRESH[FORMAT]
+    strokes = np.floor((wall.u - x0) / .235)
+    ends = np.random.default_rng(8).uniform(-.045, .045, (2, 64))
+    pick = np.clip(strokes, 0, 63).astype(int)
+    rough = .012 * (fbm(wall.shape, (120, 200), 2) - .5)
+    inside = smooth(x0 - .006, x0 + .006, wall.u + rough) * smooth(x1 + .006, x1 - .006, wall.u + rough)
+    inside = inside * smooth(-.004, .010, wall.v + rough - z0 - ends[0][pick]) * smooth(-.004, .010, z1 + ends[1][pick] - wall.v + rough)
+    seam = np.abs((wall.u - x0) / .235 - strokes - .5) * 2
+    dry = smooth(.30, .62, fbm(wall.shape, (70, 260), 3) + .30 * smooth(.16, .02, np.minimum(np.minimum(wall.u - x0, x1 - wall.u), np.minimum(wall.v - z0, z1 - wall.v))))
+    cover = inside * (.95 - .30 * dry * smooth(.16, .0, np.minimum(np.minimum(wall.u - x0, x1 - wall.u), np.minimum(wall.v - z0, z1 - wall.v))))
+    wall.over(np.array(srgb('#fffaf0')) * 1.0, cover * (.80 - .06 * smooth(.9, 1, seam)), .55)
+
+
 def paint_wall():
     """Cream over old concrete: rolled by hand, kicked at, knocked about near the floor, calm where the menu is written."""
     wall = Painting((WALL_LEFT, 0), (WALL_RIGHT + .1, CEILING), 190, CREAM, .62)
     broad, fine = fbm(wall.shape, (5, 12)), fbm(wall.shape, (60, 150), 3)
-    wall.rgb *= (.94 + .10 * broad + .03 * fine)[..., None]
+    wall.rgb *= (.86 + .10 * broad + .03 * fine)[..., None]
     # Damp from the floor and dust under the pipes.
     wall.over((.42, .36, .27), .42 * smooth(.75, 0, wall.v + .35 * (broad - .5)))
     wall.over((.45, .40, .32), .22 * smooth(4.0, 4.5, wall.v + .3 * (broad - .5)))
@@ -150,25 +175,22 @@ def paint_wall():
         a = RNG.normal(0, .25)
         length = RNG.uniform(.08, .45)
         wall.line((x, z), (x + length * math.cos(a), z + length * math.sin(a)), RNG.uniform(.004, .014), (.10, .09, .08), RNG.uniform(.2, .6))
-    # A goal drawn in charcoal, and where the ball went instead. Low on the wall, the menu stands above it.
-    chalk = (.13, .14, .15)
-    for a, b in [((-2.98, .46), (-2.98, .66)), ((-2.98, .66), (-2.64, .67)), ((-2.64, .67), (-2.65, .46))] if FORMAT == 'wide' else []:
-        for _ in range(2):
-            j = RNG.normal(0, .005, 4)
-            wall.line((a[0] + j[0], a[1] - .03 + j[1]), (b[0] + j[2], b[1] + .03 + j[3]), .010, chalk, 1.3, .04)
-        for at, strength in [((-3.14, .55), .16), ((-2.50, .62), .14)]:
-            wall.ball_print(at, .068, strength)
+    whitewash(wall)
     # Chips: concrete shows at the edge of the mouth, along the foot and here and there.
     edge = np.abs(np.abs(wall.u) - MOUTH - .18) + np.where(wall.v > SPRING, 1, 0)
     likely = .30 * smooth(.5, 0, wall.v) + .09 * smooth(.28, 0, edge)
     chips = smooth(.02, .05, likely + fbm(wall.shape, (26, 68), 4) - .86 - .2 * smooth(.9, 1.3, wall.v) * smooth(.1, .3, edge))
+    if FORMAT in FRESH:
+        x0, x1, z0, z1 = FRESH[FORMAT]
+        chips *= 1 - smooth(x0 - .05, x0, wall.u) * smooth(x1 + .05, x1, wall.u) * smooth(z0 - .05, z0, wall.v)
     wall.over(CONCRETE, chips, .9)
     wall.h = .0035 * (1 - chips) + .0011 * fine + .002 * broad
     return wall
 
 
 FLOOR = srgb('#a06a50')
-SPOTS = [(-1.41, -3.6), (-.15, -2.6), (.62, -3.9), (1.00, -2.60), (.05, -.9)]
+# Where the men stand, and one place in the middle of the light that is still free: it belongs to whoever looks at the picture.
+SPOTS, FREE = [(-1.50, -3.6), (.74, -2.60), (.03, .70), (.98, 1.15)], (-.22, -3.85)
 
 
 def paint_floor():
@@ -183,15 +205,15 @@ def paint_floor():
         x, y, a = RNG.uniform(-5, 3), RNG.uniform(-6, -.2), RNG.normal(1.5, .7)
         length = RNG.uniform(.05, .35)
         floor.line((x, y), (x + length * math.cos(a), y + length * math.sin(a)), RNG.uniform(.004, .012), (.05, .05, .05), RNG.uniform(.25, .6))
-    # A small cross of tape for everybody, so that the line-up looks as if nobody had to think about it.
-    for x, y in SPOTS:
+    # A cross of tape for the one who is still missing.
+    for x, y in (FREE,):
         for a in (.75, -.85):
             c, s = .10 * math.cos(a), .10 * math.sin(a)
             floor.over((.80, .78, .68), .9 * smooth(.021, .016, np.abs((floor.u - x) * -s + (floor.v - y) * c) / .10) * smooth(.105, .10, np.abs((floor.u - x) * c + (floor.v - y) * s) / .10))
     wet = np.zeros(floor.shape)
-    for x, y, w, d in [(1.75, -3.6, .45, .18)]:
+    for x, y, w, d in [(-2.15, -2.05, .50, .17)]:
         wet = np.maximum(wet, 1 - np.hypot((floor.u - x) / w, (floor.v - y) / d))
-    puddle = smooth(-.02, .14, wet + .5 * (fbm(floor.shape, (14, 16), 4) - .60))
+    puddle = smooth(-.02, .14, wet + .5 * (fbm(floor.shape, (14, 16), 4) - .60)) * smooth(0, .05, wet)
     damp = np.maximum(smooth(-.45, .1, wet + .5 * (broad - .5)) * .7, .45 * smooth(2.0, .4, np.abs(floor.u + .16 * floor.v)))
     floor.rgb *= (1 - .24 * damp - .22 * puddle)[..., None]
     # Never a mirror: what the floor shows melts away from the threshold to the viewer.
@@ -285,14 +307,27 @@ def brick(name, color):
 
 
 def turf():
+    """Mown in bands, worn and wet: fine blades near the threshold, a sheen where the floodlight comes towards the eye."""
     g = Nodes('turf')
     place = g.add('TexCoord').outputs['Object']
     y = g.add('SeparateXYZ', {0: place}).outputs[1]
-    stripe = g.add('Math', {0: g.add('Math', {0: g.add('Math', {0: y, 1: 5.6}, operation='DIVIDE').outputs[0], 1: 2}, operation='FLOORED_MODULO').outputs[0], 1: 1}, operation='GREATER_THAN').outputs[0]
-    blades = g.add('TexNoise', {'Vector': place, 'Scale': 7, 'Detail': 6}).outputs['Fac']
-    mown = g.add('Mix', {0: stripe, 6: rgba(srgb('#3a7048')), 7: rgba(srgb('#5d8f50'))}, data_type='RGBA').outputs[2]
-    shade = g.add('MapRange', {'Value': blades, 'From Min': .3, 'From Max': .7, 'To Min': .78, 'To Max': 1.1}).outputs[0]
-    return g.finish(g.add('BsdfPrincipled', {'Base Color': g.add('VectorMath', {0: mown, 1: shade}, operation='MULTIPLY').outputs[0], 'Roughness': 1, 'Specular IOR Level': 0}).outputs[0])
+    math_ = lambda kind, a, b: g.add('Math', {0: a, 1: b}, operation=kind).outputs[0]
+    stripe = math_('GREATER_THAN', math_('FLOORED_MODULO', math_('DIVIDE', y, 4.6), 2), 1)
+    broad = g.add('TexNoise', {'Vector': place, 'Scale': .55, 'Detail': 5}).outputs['Fac']
+    blades = g.add('TexNoise', {'Vector': g.add('VectorMath', {0: place, 1: (46, 9, 1)}, operation='MULTIPLY').outputs[0], 'Scale': 1, 'Detail': 4}).outputs['Fac']
+    mown = g.add('Mix', {0: stripe, 6: rgba(srgb('#2f6a3c')), 7: rgba(srgb('#6fa04e'))}, data_type='RGBA').outputs[2]
+    worn = g.add('MapRange', {'Value': broad, 'From Min': .35, 'From Max': .68, 'To Min': .74, 'To Max': 1.18}).outputs[0]
+    fine = g.add('MapRange', {'Value': blades, 'From Min': .32, 'From Max': .68, 'To Min': .55, 'To Max': 1.25}).outputs[0]
+    color = g.add('VectorMath', {0: mown, 1: math_('MULTIPLY', worn, fine)}, operation='MULTIPLY').outputs[0]
+    bump = g.add('Bump', {'Height': blades, 'Distance': .02, 'Strength': .7}).outputs[0]
+    return g.finish(g.add('BsdfPrincipled', {'Base Color': color, 'Roughness': .8, 'Specular IOR Level': .02, 'Normal': bump}).outputs[0])
+
+
+def blade():
+    g = Nodes('blade')
+    tone_ = g.add('Attribute', attribute_name='tone').outputs['Fac']
+    color = g.add('Mix', {0: tone_, 6: rgba(srgb('#2c6a35')), 7: rgba(srgb('#a4c860'))}, data_type='RGBA').outputs[2]
+    return g.finish(g.add('BsdfPrincipled', {'Base Color': color, 'Roughness': .8, 'Specular IOR Level': .02}).outputs[0])
 
 
 def leather(name='leather', shade=1.0):
@@ -309,7 +344,7 @@ def shirts():
     g = Nodes('crowd')
     pick = g.add('ObjectInfo').outputs['Random']
     ramp = g.add('ValToRGB', {0: pick})
-    colors = ['#a9a294', '#22313c', '#a5803a', '#857f76', '#7e3f35', '#34506a', '#bdb7a8', '#4b3329', '#5c6b72']
+    colors = ['#efe6d2', '#16232e', '#e0a63a', '#f6f1e4', '#8c3a2e', '#1f3a52', '#e8dfcb', '#33241d', '#46565e']
     while len(ramp.color_ramp.elements) < len(colors):
         ramp.color_ramp.elements.new(.5)
     ramp.color_ramp.interpolation = 'CONSTANT'
@@ -439,8 +474,8 @@ def materials():
         concrete=plain('concrete', CONCRETE, .85, wear=.35, scale=4, bump=.004), dark=plain('dark', (.03, .035, .035), .5), rubber=plain('rubber', (.030, .034, .034), .9, wear=.4, scale=30),
         steel=plain('steel', (.42, .43, .42), .32, 1, wear=.25, scale=14), enamel=plain('enamel', srgb('#1f4a4d'), .28, coat=.5, wear=.1), inside=plain('enamel inside', (.9, .86, .78), .4),
         locker=plain('locker', srgb('#7397aa'), .38, .0, wear=.18, scale=6, coat=.2), wood=plain('wood', srgb('#b07a45'), .45, wear=.35, scale=12), brass=plain('brass', (.80, .55, .22), .28, 1, wear=.2),
-        yellow=plain('yellow', srgb('#f4b92c'), .38, wear=.1), black=plain('black', (.012, .014, .016), .45), leather=leather(), oldLeather=leather('old leather', .42), skin=plain('skin', srgb('#e2a27c'), .5), red=plain('red', srgb('#c8402c'), .45), blue=plain('blue', srgb('#2f5f8a'), .5), white=plain('white', srgb('#f4f1e8'), .6),
-        pipe=plain('pipe', srgb('#b9ad93'), .4, wear=.08, scale=2), stand=plain('stand', (.17, .185, .19), .8), roof=plain('roof', (.06, .075, .085), .6), turf=turf(), crowd=shirts(),
+        yellow=plain('yellow', srgb('#f4b92c'), .38, wear=.1), black=plain('black', (.012, .014, .016), .45), leather=leather(), skin=plain('skin', srgb('#e2a27c'), .5), red=plain('red', srgb('#c8402c'), .45), blue=plain('blue', srgb('#2f5f8a'), .5), white=plain('white', srgb('#f4f1e8'), .6),
+        pipe=plain('pipe', srgb('#b9ad93'), .4, wear=.08, scale=2), stand=plain('stand', (.17, .185, .19), .8), roof=plain('roof', (.06, .075, .085), .6), turf=turf(), blade=blade(), crowd=shirts(),
         line=plain('line', (.9, .93, .9), .7, wear=.05), apron=plain('apron', (.20, .19, .18), .7, wear=.3), paper=plain('paper', srgb('#e9dfc4'), .7), photo=plain('photo', srgb('#6f8f6a'), .5),
         bulb=glow('bulb', WARM, 60), lampGlass=glow('lamp glass', WARM, 22), flood=glow('flood', (.86, .94, 1), 150), ceilingLight=glow('ceiling light', (1, .88, .74), 13),
         led=plain('led', CREAM, .5, emission=.35), ledClub=plain('led club', club, .5, club=True, emission=.35), tape=plain('tape', srgb('#f0e7cf'), .6, wear=.1),
@@ -461,10 +496,10 @@ def hall(s):
         s.box('beam', (WALL_LEFT, y - .18, CEILING - .32), (WALL_RIGHT, y + .18, CEILING), M['concrete'], .02)
     # The club's stripe runs along the wall, through the mouth and out to the light.
     for x0, x1 in ((WALL_LEFT, -MOUTH - .17), (MOUTH + .17, WALL_RIGHT)):
-        s.box('stripe', (x0, -.008, .10), (x1, .01, .34), M['club'], .002)
-        s.box('fine stripe', (x0, -.007, .368), (x1, .01, .390), M['club'], .002)
+        s.box('stripe', (x0, -.008, .10), (x1, .01, STRIPE), M['club'], .002)
+        s.box('fine stripe', (x0, -.007, STRIPE + .028), (x1, .01, STRIPE + .050), M['club'], .002)
         s.box('skirting', (x0, -.022, 0), (x1, .01, .08), M['dark'], .006)
-    s.box('stripe right', (WALL_RIGHT - .008, -14, .10), (WALL_RIGHT + .01, 0, .34), M['club'], .002)
+    s.box('stripe right', (WALL_RIGHT - .008, -14, .10), (WALL_RIGHT + .01, 0, STRIPE), M['club'], .002)
     # Frame of the mouth, with a keystone and the horseshoe that nobody believes in and everybody touches.
     inner, outer = arch(MOUTH), arch(MOUTH, .17)
     outer[0][1] = outer[-1][1] = 0
@@ -549,12 +584,31 @@ def things(s):
         wet_sign(s, (-2.45, -1.35), .5)
         bunting(s)
         return
+    trophy(s, *{'wide': (-2.985, -2.155, 1.80, 2.01, 1.9), 'phone': (-2.985, -2.050, 2.565, 2.835, 1.3)}[FORMAT])
     gooseneck(s, 2.52, 3.16 if FORMAT == 'wide' else 2.84, .5, 1.25)
     pier(s)
     lockers(s)
     bench(s)
-    wet_sign(s, (-2.45, -1.35), .5)
+    wet_sign(s, (-2.45, -1.35) if FORMAT == 'wide' else (-2.10, -1.20), .5)
     bunting(s)
+
+
+def pot(s, at, size):
+    """The cup of ninety-six. Nobody may dust it."""
+    s.lathe('cup', [(r * size, z * size) for r, z in ((0, 0), (.055, 0), (.055, .02), (.02, .035), (.014, .08), (.03, .10), (.062, .14), (.072, .21), (.066, .21), (.05, .14), (0, .11))], at, M['brass'])
+    for side in (-1, 1):
+        s.tube('ear', [(at[0] + side * (.062 + .035 * math.sin(a)) * size, at[1], at[2] + (.165 + .035 * math.cos(a)) * size) for a in np.linspace(0, math.pi, 12)], .006 * size, M['brass'], 8)
+    s.tube('ribbon', [(at[0] - .060 * size, at[1] - .05 * size, at[2] + .135 * size), (at[0] - .075 * size, at[1] - .07 * size, at[2] + .07 * size), (at[0] - .055 * size, at[1] - .075 * size, at[2] + .01 * size)], .007 * size, M['clubCloth'], 6)
+
+
+def trophy(s, x0, x1, z0, z1, size):
+    """A shelf of its own for what has been won; its front is a white board, the page letters it."""
+    s.box('shelf', (x0 - .02, -.24, z1), (x1 + .02, 0, z1 + .035), M['wood'], .008)
+    s.box('shelf front', (x0, -.225, z0), (x1, -.195, z1), M['white'], .008)
+    for x in (x0 + .10, x1 - .10):
+        s.box('bracket', (x - .012, -.19, z0 + .02), (x + .012, 0, z1), M['brass'], .003)
+    mid = (x0 + x1) / 2
+    pot(s, (mid, -.12, z1 + .035), size)
 
 
 def pier(s):
@@ -715,28 +769,51 @@ def bunting(s):
 def outside(s):
     ox = VIEW['outside']
     s.box('apron', (-20, DEPTH + .2, -.05), (40, 3.7, .0), M['apron'], 0)
-    s.box('turf', (-90 + ox, 3.7, -.05), (90 + ox, 84, .012), M['turf'], 0)
+    s.box('turf', (-90 + ox, 3.7, -.05), (90 + ox, STAND, .012), M['turf'], 0)
+    fringe(s)
     lines(s, ox)
-    goal(s, ox, 78)
+    goal(s, ox, GOAL)
     stand(s, ox)
+
+
+def fringe(s):
+    """Real blades for the first metres of grass, so that it has an edge one can step over."""
+    rng = np.random.default_rng(77)
+    count = 52000
+    y = 3.66 + 5.5 * rng.random(count) ** 1.5
+    x = rng.uniform(-3.4, 4.6, count) + .12 * (y - 3.7)
+    high = rng.uniform(.016, .034, count) * (1 + .6 * (rng.random(count) > .985)) * smooth(9.3, 5.5, y)
+    a, lean = rng.uniform(0, math.tau, count), rng.uniform(.1, .7, count)
+    half = .0032 + .0011 * (y - 3.7)
+    c, d = np.cos(a), np.sin(a)
+    foot, tip = np.stack([x, y, np.full(count, .010)], 1), np.stack([x + d * lean * high, y + c * lean * high, .010 + high], 1)
+    side = np.stack([half * np.abs(c).clip(.5), np.zeros(count), np.zeros(count)], 1)
+    verts = np.stack([foot - side, foot + side, tip], 1).reshape(-1, 3)
+    data = bpy.data.meshes.new('fringe')
+    data.from_pydata(verts, [], np.arange(count * 3).reshape(-1, 3))
+    data.materials.append(M['blade'])
+    shade = np.stack([rng.random(count) * .35, rng.random(count) * .35, .35 + .65 * rng.random(count)], 1).ravel()
+    data.attributes.new('tone', 'FLOAT', 'POINT').data.foreach_set('value', shade.astype(np.float32))
+    s.collection.objects.link(bpy.data.objects.new('fringe', data))
 
 
 def lines(s, ox):
     def strip(x0, x1, y0, y1):
         s.box('line', (x0 + ox, y0, .008), (x1 + ox, y1, .016), M['line'], 0)
-    near, far = 8.0, 78.0
-    for y in (near, far, 43):
-        strip(-34, 34, y - .06, y + .06)
-    for x in (-34, 34):
-        strip(x - .07, x + .07, near, far)
+    near, far = 7.0, GOAL
+    middle = (near + far) / 2
+    for y in (near, far, middle):
+        strip(-26, 26, y - .05, y + .05)
+    for x in (-26, 26):
+        strip(x - .06, x + .06, near, far)
     for end, way in ((near, 1), (far, -1)):
-        for half, deep in ((20.15, 16.5), (9.16, 5.5)):
+        for half, deep in ((13.5, 10.5), (6.4, 3.8)):
             y = end + way * deep
-            strip(-half, half, y - .09, y + .09)
+            strip(-half, half, y - .07, y + .07)
             for x in (-half, half):
-                strip(x - .07, x + .07, min(end, y), max(end, y))
+                strip(x - .06, x + .06, min(end, y), max(end, y))
     a = np.linspace(0, math.tau, 80)
-    s.grid('circle', [[(ox + r * math.cos(t), 43 + r * math.sin(t), .016) for t in a] for r in (9.05, 9.3)], M['line'])
+    s.grid('circle', [[(ox + r * math.cos(t), middle + r * math.sin(t), .016) for t in a] for r in (6.05, 6.25)], M['line'])
 
 
 def goal(s, ox, y):
@@ -785,86 +862,116 @@ def stand(s, ox):
     ramp = g.add('ValToRGB', {0: g.add('ObjectInfo').outputs['Random']})
     ramp.color_ramp.elements[0].color, ramp.color_ramp.elements[1].color = rgba(srgb('#f0bd98')), rgba(srgb('#6b4229'))
     PERSON_SKIN = g.finish(g.add('BsdfPrincipled', {'Base Color': ramp.outputs[0], 'Roughness': .7}).outputs[0])
-    poses = {'calm': ((.08, -.42), (.08, -.42)), 'cheer': ((.14, .48), (.14, .46)), 'one': ((.08, -.40), (.05, .54)), 'clap': ((-.12, -.12), (-.12, -.12))}
+    poses = {'calm': ((.08, -.42), (.08, -.42)), 'cheer': ((.14, .48), (.14, .46)), 'one': ((.08, -.40), (.05, .54)), 'clap': ((-.12, -.12), (-.12, -.12)), 'scarf': ((.20, .42), (.20, .42))}
     moulds = [(person(name, arms, M['crowd']), person(name + ' club', arms, M['clubCrowd'])) for name, arms in poses.items()]
-    y0, rows, wide = 84.5, 14, 52
+    y0, rows, wide = STAND, 11, 44
+    held = y0 + 3 * .95, y0 + 6.2 * .95
     for i in range(rows):
-        y, z = y0 + i * .95, 1.0 + i * .52
+        y, z = y0 + i * .95, 1.0 + i * .56
         s.box('row', (ox - wide, y, z - 1.2), (ox + wide, y + 1.0, z), M['stand'], 0)
-        for x in np.arange(-wide, wide, .66):
+        for x in np.arange(-wide, wide, .70):
             if abs((x + 200) % 15.5 - .6) < .62:
                 continue
             # Supporters stand in blocks.
-            fan = RNG.random() < .12 + .44 * smooth(.45, .6, math.sin(x * .16 + 1.2) * .5 + .5)
-            item = bpy.data.objects.new('fan', moulds[RNG.choice(4, p=(.34, .30, .18, .18))][int(fan)])
+            fan = RNG.random() < .40 + .45 * smooth(.40, .6, math.sin(x * .22 + 1.2) * .5 + .5)
+            pose = RNG.choice(5, p=(.20, .34, .18, .12, .16))
+            item = bpy.data.objects.new('fan', moulds[pose][int(fan)])
             item.location = (ox + x + RNG.normal(0, .07), y + .35, z + RNG.normal(0, .05))
-            item.scale = [RNG.uniform(.98, 1.22)] * 3
-            item.rotation_euler = (0, 0, RNG.normal(0, .25))
+            grow = RNG.uniform(1.04, 1.32)
+            item.scale = [grow] * 3
+            item.rotation_euler = (0, 0, RNG.normal(0, .22))
             s.collection.objects.link(item)
-    top = 1.0 + rows * .52
-    s.box('back', (ox - wide, y0 + rows * .95, 0), (ox + wide, y0 + rows * .95 + .4, top + 1.3), M['roof'], 0)
-    for x in np.arange(-wide, wide, 2.6):
-        s.box('pennant pole', (ox + x, y0 + rows * .95 + .1, top + 1.2), (ox + x + .07, y0 + rows * .95 + .17, top + 2.9), M['white'], 0)
-        s.grid('small flag', [[(ox + x + .07 + 1.15 * b, y0 + rows * .95 + .13 - .2 * math.sin(b * 5 + x), top + 2.9 - .75 * a - .12 * math.sin(b * 4 + x * 3)) for b in np.linspace(0, 1, 8)] for a in np.linspace(0, 1, 3)], M['club'] if int(round(x / 2.6)) % 2 else M['white'], angle=180)
-    for x in np.arange(-wide, wide, 7.0):
-        kind = int((x + wide) / 7) % 3
-        s.box('board', (ox + x + .05, y0 - 2.4, .0), (ox + x + 6.95, y0 - 2.25, 1.0), (M['roof'], M['led'], M['ledClub'])[kind], 0)
+            if pose == 4:
+                scarf(s, item.location, grow, M['club'] if not fan or RNG.random() < .4 else M['white'], M['white'] if not fan or RNG.random() < .4 else M['club'])
+    top = 1.0 + rows * .56
+    banner(s, ox)
+    s.box('back', (ox - wide, y0 + rows * .95, 0), (ox + wide, y0 + rows * .95 + .4, top + 1.1), M['roof'], 0)
+    for x in np.arange(-wide, wide, 2.2):
+        s.box('pennant pole', (ox + x, y0 + rows * .95 + .1, top + 1.0), (ox + x + .06, y0 + rows * .95 + .16, top + 2.5), M['white'], 0)
+        s.grid('small flag', [[(ox + x + .06 + 1.05 * b, y0 + rows * .95 + .13 - .2 * math.sin(b * 5 + x), top + 2.5 - .68 * a - .12 * math.sin(b * 4 + x * 3)) for b in np.linspace(0, 1, 8)] for a in np.linspace(0, 1, 3)], M['club'] if int(round(x / 2.2)) % 2 else M['white'], angle=180)
+    for x in np.arange(-wide - 1.2, wide, 6.0):
+        kind = int((x + wide + 1.2) / 6 + .5) % 3
+        s.box('board', (ox + x + .05, y0 - 2.0, .0), (ox + x + 5.95, y0 - 1.85, .95), (M['roof'], M['led'], M['ledClub'])[kind], 0)
         if kind == 1:
             for k in range(4):
-                s.box('board mark', (ox + x + 1 + k * 1.45, y0 - 2.42, .15), (ox + x + 1.7 + k * 1.45, y0 - 2.38, .85), M['club'], 0, tilt=.35)
-    for i, x in enumerate(np.linspace(-34, 34, 9)):
-        flag(s, (ox + x + RNG.normal(0, 1.5), y0 + 1.5 + 9 * RNG.random(), 0), M['club'] if i % 3 else M['white'], M['white'] if i % 3 else M['club'], RNG.uniform(1.7, 2.7), i)
+                s.box('board mark', (ox + x + .8 + k * 1.25, y0 - 2.02, .15), (ox + x + 1.4 + k * 1.25, y0 - 1.98, .80), M['club'], 0, tilt=.35)
+    for i, x in enumerate(np.linspace(-27, 27, 13)):
+        flag(s, (ox + x + RNG.normal(0, 1.0), y0 + 1.5 + 7 * RNG.random(), 0), M['club'] if i % 3 else M['white'], M['white'] if i % 3 else M['club'], RNG.uniform(1.7, 2.7), i)
     # Both masts stand free in the mouth, seen from where the viewer is.
-    eye, y = VIEW['at'], y0 + 20
+    eye, y = VIEW['at'], y0 + 18
     for side in (-1, 1):
         mast(s, (eye[0] + (y - eye[1]) * (-eye[0] / (DEPTH - eye[1]) + side * MAST), y))
 
 
+def scarf(s, at, size, one, two):
+    """Held up with both hands, in blocks of two colours, hanging a little in the middle."""
+    x, y, z = at
+    for k in range(5):
+        u = np.linspace(k / 5, (k + 1) / 5, 3) * 2 - 1
+        s.grid('scarf', [[(x + .62 * size * a, y - .14, z + size * (1.04 + .07 * a * a) - .17 * size * b) for a in u] for b in (0, 1)], two if k % 2 else one, angle=180)
+
+
+def banner(s, ox):
+    """The whole block holds it up: the club's shield on a field of its colour, as wide as a house."""
+    left = {'wide': -5.4, 'phone': -5.4, 'upright': -4.0}[FORMAT] + ox
+    wide, high = (7.6, 3.5) if FORMAT != 'upright' else (8.0, 3.4)
+    row = lambda v: (STAND + 1.2 + 4.4 * v, 2.55 + 2.75 * v)
+
+    def put(u, v, out=0.0):
+        y, z = row(v)
+        return (left + wide * u, y - .25 - out - .10 * math.sin(u * 9 + v * 2), z + .07 * math.sin(u * 6.5 + 1) + .05 * math.sin(v * 8 + u * 3))
+    sheet_ = lambda name, u0, u1, v0, v1, m, out=0.0: s.grid(name, [[put(u, v, out) for u in np.linspace(u0, u1, 24)] for v in np.linspace(v0, v1, 12)], m, angle=180)
+    sheet_('banner', 0, 1, 0, 1, M['clubCloth'])
+    for u0, u1 in ((.0, .10), (.90, 1.0)):
+        sheet_('banner stripe', u0, u1, 0, 1, M['white'], .03)
+    a = np.linspace(0, math.tau, 72, endpoint=False)
+    # Shield and ball, cut from bed sheets.
+    def shield(t, size):
+        x, z = math.sin(t), math.cos(t)
+        x, z = np.clip(x * 1.5, -1, 1) * (1 if z > -.1 else 1 - .75 * ((-.1 - z) / .9) ** 1.6), np.clip(z * 1.3, -1.12, .9)
+        return x * size, z * size
+    def cut(name, outline, m, out):
+        points = [put(.5 + px / wide, .5 + pz / high, out) for px, pz in outline]
+        s.mesh(name, [put(.5, .5, out), *points], [(0, 1 + i, 1 + (i + 1) % len(points)) for i in range(len(points))], m, 0)
+    cut('banner shield', [shield(t, 1.42) for t in a], M['white'], .08)
+    cut('banner shield', [shield(t, 1.20) for t in a], M['clubCloth'], .13)
+    cut('banner ball', [(.74 * math.cos(t), .74 * math.sin(t) + .08) for t in a], M['white'], .18)
+    five = lambda r, turn, x=0.0, z=0.0: [(x + r * math.cos(k * math.tau / 5 + turn), z + r * math.sin(k * math.tau / 5 + turn) + .08) for k in range(5)]
+    cut('banner spot', five(.27, math.pi / 2), M['dark'], .22)
+    for k in range(5):
+        t = math.pi / 2 + k * math.tau / 5
+        cut('banner spot', five(.17, t, .60 * math.cos(t), .60 * math.sin(t)), M['dark'], .22)
+
+
 def flag(s, at, main, second, size, seed):
     x, y = at[0], at[1]
-    z = 1.9 + (y - 84.5) / .95 * .52
+    z = 1.9 + (y - STAND) / .95 * .56
     lean = .35 * math.sin(seed * 2.1)
     s.tube('flag pole', [(x, y, z - .6), (x + lean * 2.4, y, z + 2.2 + size * .5)], .035, M['white'], 6)
     for part, (v0, v1, material) in enumerate(((0, .5, main), (.5, 1, second))):
         s.grid('flag', [[(x + lean * (1.2 + (1 - v) * size * .62) + size * 1.25 * u, y - .35 * math.sin(u * 7 + seed) * u, z + 2.1 - v * size * .72 + .16 * size * math.sin(u * 5 + seed * 1.3) * u) for u in np.linspace(0, 1, 16)] for v in np.linspace(v0, v1, 5)], material, angle=180)
 
 
-MAST, MAST_HIGH = .078, 13.0
+MAST, MAST_HIGH = .078, 10.2
 
 
 def mast(s, at):
     x, y = at
-    high = MAST_HIGH
+    high, k = MAST_HIGH, .78
     for d in (-.45, .45):
-        s.tube('mast', [(x + d, y, 0), (x + d * .6, y, high)], .16, M['roof'], 8)
-    for z in np.arange(3, high, 2.4):
-        s.tube('brace', [(x - .42, y, z), (x + .42, y, z + 1.6)], .06, M['roof'], 6)
-    s.box('lamp frame', (x - 2.7, y - .3, high - .4), (x + 2.7, y, high + 2.7), M['roof'], 0)
+        s.tube('mast', [(x + d, y, 0), (x + d * .6, y, high)], .13, M['roof'], 8)
+    for z in np.arange(3, high, 2.0):
+        s.tube('brace', [(x - .42, y, z), (x + .42, y, z + 1.3)], .05, M['roof'], 6)
+    s.box('lamp frame', (x - 2.7 * k, y - .3, high - .4 * k), (x + 2.7 * k, y, high + 2.7 * k), M['roof'], 0)
     for i in range(5):
         for j in range(3):
-            s.round('lamp', (x - 2.1 + i * 1.05, y - .42, high + .2 + j * .95), .34, M['flood'])
+            s.round('lamp', (x + (-2.1 + i * 1.05) * k, y - .42, high + (.2 + j * .95) * k), .34 * k, M['flood'])
 
 
 # ---------------------------------------------------------------- in front of the players
 def foreground(s):
     if FORMAT == 'upright':
         parapet(s)
-        return
-    if FORMAT == 'phone':
-        return
-    # Kit trunk with two old balls at the right edge, in the shade: it only gives depth.
-    x, y = .34, -6.05
-    high = .52
-    s.box('trunk', (x, y, 0), (x + 1.3, y + .62, high), M['wood'], .02)
-    for z in (.02, high - .05):
-        s.box('trunk edge', (x - .008, y - .008, z), (x + 1.308, y + .628, z + .03), M['steel'], .004)
-    for px in (x, x + .62):
-        s.box('trunk edge', (px - .009, y - .009, .02), (px + .03, y + .02, high - .02), M['steel'], .004)
-    s.box('trunk stripe', (x + .03, y - .006, .15), (x + 1.28, y + .01, .30), M['club'], .002)
-    for px, py, pz, turn in ((.13, .36, .0, .3), (.36, .22, .0, 1.1)):
-        s.ball('match ball', (x + px, y + py, high + .108 + pz), .11, turn, 7, 'oldLeather')
-    net = [(x + .02 + .18 * k, y + .05 + .1 * math.sin(k * 2), high + .005) for k in range(6)]
-    s.tube('net cord', net, .006, M['clubCloth'], 6)
 
 
 PARAPET_TOP, PARAPET_Y = 1.05, -6.90
@@ -875,25 +982,26 @@ def parapet(s):
     top, y = PARAPET_TOP, PARAPET_Y
     wall = Painting((-1.2, -.2), (1.2, top), 480, CREAM, .6)
     broad, fine = fbm(wall.shape, (4, 6)), fbm(wall.shape, (70, 110), 3)
-    wall.rgb *= (.95 + .07 * broad + .025 * fine)[..., None]
-    for x, z, length in ((-.50, .88, .1), (.36, .80, .13), (.42, .42, .1), (-.50, .33, .08), (.2, .24, .2)):
+    wall.rgb = (wall.rgb * .35 + np.array(srgb('#fffaf0')) * .65) * (.95 + .07 * broad + .025 * fine)[..., None]
+    for x, z, length in ((-.50, .88, .1), (.36, .80, .13), (.42, .42, .1), (-.50, .20, .08), (.2, .10, .2)):
         wall.line((x, z), (x + length, z + .02), .004, (.10, .09, .08), .35)
     chips = smooth(.02, .05, .06 * smooth(.10, 0, top - .02 - wall.v) + fbm(wall.shape, (22, 36), 4) - .87)
     wall.over(CONCRETE, chips, .9)
     wall.h = .0012 * (1 - chips) + .0004 * fine + .0008 * broad
     s.box('parapet', (-1.2, y, -.2), (1.2, y + .12, top - .045), painted('parapet', wall, (0, 2)), 0)
     s.box('parapet cap', (-1.2, y - .02, top - .045), (1.2, y + .14, top), M['clubGloss'], .012)
-    s.box('parapet stripe', (-1.2, y - .004, .03), (1.2, y + .01, .12), M['club'], 0)
+    s.box('parapet stripe', (-1.2, y - .004, .250), (1.2, y + .01, .385), M['club'], 0)
     s.lathe('mug', [(.0, 0), (.034, 0), (.038, .01), (.038, .088), (.034, .088), (.033, .07), (.0, .07)], (-.150, y + .06, top), M['clubGloss'])
     s.tube('ear', [(-.114 + .028 * math.sin(a), y + .06, top + .045 + .024 * math.cos(a)) for a in np.linspace(0, math.pi, 10)], .005, M['clubGloss'], 8)
-    s.tube('tape roll', [(.335 + .034 * math.cos(a), y + .06 + .034 * math.sin(a), top + .014) for a in np.linspace(0, math.tau, 40)], .0135, M['tape'], 12)
-    s.round('whistle', (.235, y + .055, top + .014), .014, M['brass'])
-    s.box('whistle', (.190, y + .048, top + .014), (.235, y + .062, top + .027), M['brass'], .003)
+    pot(s, (.302, y + .06, top), .80)
+    for x in (.219, .385):
+        s.tube('cord', [(x, y - .012, top + .004), (x, y - .030, top - .006), (x, y - .032, top - .030)], .0022, M['dark'], 6)
+    s.box('cup board', (.179, y - .036, top - .108), (.425, y - .026, top - .024), M['white'], .004)
 
 
 def dummies(s):
     """Stand-ins for the players while the light is tried out."""
-    for x, y in SPOTS[:5]:
+    for x, y in SPOTS:
         s.lathe('dummy', [(.0, 0), (.15, 0), (.11, .5), (.16, .95), (.22, 1.42), (.07, 1.53), (.07, 1.58), (.11, 1.68), (.07, 1.82), (0, 1.84)], (x, y, 0), M['club'], 24, .6)
 
 
@@ -1054,7 +1162,7 @@ def evening(light, depth):
     Only scales and blurs, so that it can be laid over the picture and over the club's share of it alike."""
     h, w = light.shape[:2]
     far = (np.where(depth <= 0, 999, depth) > DEPTH - VIEW['at'][1] + 1.2).astype(np.float32)[..., None]
-    lens = smooth(40, 92, depth)[..., None] * (depth > 0)[..., None] * far
+    lens = smooth(30, 74, depth)[..., None] * (depth > 0)[..., None] * far
     for sigma, mask in ((.00062, lens),):
         soft = blur(light * mask, sigma * w) / np.maximum(blur(mask, sigma * w), 1e-3)
         light = light + (soft - light) * mask
@@ -1063,7 +1171,7 @@ def evening(light, depth):
     middle = project((0, DEPTH, 0))[0] * 2 * VIEW['half'] - VIEW['half']
     side = np.exp(-((x - middle) / .105) ** 2)
     grass = smooth(.006, -.010, y)
-    pool = (.42 + 1.55 * side * (.72 + .28 * smooth(-.10, -.03, y))) * grass + (.34 + .30 * side) * (1 - grass)
+    pool = (.40 + .62 * side * (.72 + .28 * smooth(-.10, -.03, y))) * grass + (.74 + .42 * side) * (1 - grass)
     sky = (depth <= 0)[..., None]
     light = light * np.where(sky, 1, 1 + (pool[..., None] - 1) * far)
     # The wedge on the floor is brightest at the sill, takes the colour of the evening and runs out before the viewer.
@@ -1071,7 +1179,7 @@ def evening(light, depth):
     nearer = smooth(-.3, -5.2, VIEW['at'][1] + reach)[..., None]
     wedge = (light @ np.array((.3, .5, .2)))[..., None]
     wedge = smooth(.16, .55, wedge) * (1 - far) * (np.abs(depth - reach * np.sqrt(1 + x * x + y * y)) < .25)[..., None]
-    return light * (1 + (np.array((1.0, .90, .76)) * (.92 - .50 * nearer) - 1) * wedge)
+    return light * (1 + (np.array((1.0, .90, .76)) * (.42 - .17 * nearer) - 1) * wedge)
 
 
 def haze(light, depth):
@@ -1082,22 +1190,22 @@ def haze(light, depth):
     x = np.linspace(-VIEW['half'], VIEW['half'], w)[None]
     y = np.linspace(VIEW['top'], BOTTOM, h)[:, None]
     low = smooth(.10, .0, np.abs(y - .045))[..., None]
-    air = np.array((.50, .30, .27)) * low + np.array((.12, .17, .30)) * (1 - low)
-    veil = np.where(sky, .10, (1 - np.exp(-np.maximum(0, depth - 14) / 150))[..., None])
+    air = np.array((.30, .25, .33)) * low + np.array((.10, .16, .32)) * (1 - low)
+    veil = np.where(sky, .10, (1 - np.exp(-np.maximum(0, depth - 20) / 330))[..., None])
     out = light + (air - light) * veil
     # Each bank throws three beams down to the grass in front of the mouth; they fade on the way.
     beams = np.zeros((h, w))
     eye = VIEW['at']
-    far = 84.5 + 20 - eye[1]
+    far = STAND + 18 - eye[1]
     for side in (-1, 1):
         lx = project((eye[0] + far * (-eye[0] / (DEPTH - eye[1]) + side * MAST), eye[1] + far, 0))[0] * 2 * VIEW['half'] - VIEW['half']
-        lz = (MAST_HIGH + 1.2 - eye[2]) / far
+        lz = (MAST_HIGH + .95 - eye[2]) / far
         for lean, wide, strength in ((-side * .30, .10, .9), (-side * .75, .085, 1.0), (-side * 1.35, .10, .7), (side * .25, .08, .5)):
             dx, dy = x - lx, lz - y
             reach = np.hypot(dx, dy)
             angle = np.arctan2(dx, np.maximum(dy, 1e-4)) - math.atan(lean)
             beams += strength * np.exp(-(angle / wide) ** 2) * (dy > 0) * np.exp(-reach / .085) * smooth(0, .012, reach)
-    out = out + (beams[..., None] * outside_) * np.array((.62, .80, 1.0)) * .36
+    out = out + (beams[..., None] * outside_) * np.array((.62, .80, 1.0)) * .30
     bright = np.minimum(np.maximum(0, light - 2.2), 40)
     for sigma, share in ((.0022, .12), (.010, .07), (.045, .060), (.12, .040)):
         out = out + share * blur(bright, sigma * w) * np.array((.9, .97, 1.0))
@@ -1203,7 +1311,7 @@ def main():
             dull.append(render(f'back-dull-{i}', .5, max(16, SAMPLES // 2))[..., :3])
             flood.hide_render = False
         save(f'{FORMAT}-floor', floor_shares(full, dull, plainly, picture))
-    if 'front' in LAYERS:
+    if 'front' in LAYERS and front.collection.objects:
         show(front, True)
         for other in (room, lamps, field):
             for item in other.collection.objects:
