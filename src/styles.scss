@@ -1,6 +1,8 @@
 @use './styles/tokens';
 @use './styles/mixins' as *;
+@use './styles/kit-tokens';
 @use './styles/accessibility';
+@use './styles/kit';
 
 * { box-sizing: border-box; }
 
@@ -134,9 +136,9 @@ textarea {
 }
 
 // One look for every row of options: quiet until chosen, chalk when chosen.
-.segmented button,
-.mini-seg button,
-.tabs button {
+.segmented button:not([data-kit]),
+.mini-seg button:not([data-kit]),
+.tabs button:not([data-kit]) {
   border-radius: var(--r-sm) !important;
   font: 600 14px/1.2 var(--font-body) !important;
 }

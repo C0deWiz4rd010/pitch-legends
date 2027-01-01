@@ -1,0 +1,20 @@
+.kit-pocket {
+  --face: #2a3d44; --mx: 12px; --my: 13px; --ring-gap: -30px -9px -9px;
+  min-height: 50px; margin-top: 24px; padding: 15px 24px 9px 26px; font-size: 20px; color: #fff;
+  &::before { inset: -13px -12px; border-width: 34px 44px; border-image: url('../../../styles/kit/pocket.webp') 68 88 fill / 34px 44px / 0 round stretch; }
+  .kit-redcard { position: absolute; z-index: -2; left: 22px; top: -23px; width: 42px; height: 56px; border-radius: 4px; transform: rotate(-5deg); transform-origin: 50% 100%; background: linear-gradient(118deg, #e6596c, #cf3f55 32%, #c93a50 70%, #a92d41); box-shadow: 1px 2px 4px rgb(2 9 13 / 50%), inset 1px 1px 0 rgb(255 255 255 / 35%); }
+  &:hover .kit-redcard { transform: translateY(-10px) rotate(-9deg); }
+  &:active .kit-redcard { z-index: 1; transform: translate(-5px, -24px) rotate(-16deg) scale(1.1); }
+  &:is(:disabled, [aria-disabled='true']) { color: #a9b9b9; }
+  &:is(:disabled, [aria-disabled='true']) .kit-redcard { transform: translateY(15px); filter: saturate(.3) brightness(.7); }
+
+  // Drawn: the second press counts.
+  &.kit-armed { --face: #c93a50; --mx: 11px; --my: 11px; --ring-gap: -9px; padding: 10px 26px 11px; }
+  &.kit-armed::before { inset: -11px; border-width: 28px 32px 32px 28px; border-image: url('../../../styles/kit/card.webp') 56 64 64 56 fill / 28px 32px 32px 28px stretch; transform: rotate(calc(-1.2deg * var(--tilt))); }
+  &.kit-armed .kit-redcard { display: none; }
+}
+body.high-contrast .kit-pocket {
+  --face: #0a2a33;
+  &::before { inset: 0; border: 3px solid #fff; border-image: none; background: var(--face); transform: none; }
+  &.kit-armed { --face: #a81e36; }
+}

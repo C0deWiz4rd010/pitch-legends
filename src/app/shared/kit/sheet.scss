@@ -1,0 +1,64 @@
+%on-paper {
+  color-scheme: light; color: var(--paper-ink);
+  --on-wall: var(--paper-ink); --on-wall-dim: var(--paper-dim); --chalk: #16303a; --chalk-faint: rgb(7 20 27 / 24%); --money: #7a4f00; --ring: url('../../../styles/kit/ring-ink.svg');
+}
+%sheet-of-paper {
+  @extend %on-paper;
+  &::before {
+    content: ''; position: absolute; z-index: -1; inset: -13px; border: solid transparent; border-width: 30px 44px 42px 30px; border-image: url('../../../styles/kit/paper.webp') 60 88 84 60 fill / 30px 44px 42px 30px stretch; pointer-events: none;
+    background: linear-gradient(var(--paper), var(--paper)) 28px 15px / calc(100% - 70px) calc(100% - 30px) no-repeat border-box, linear-gradient(var(--paper), var(--paper)) 15px 28px / calc(100% - 30px) calc(100% - 68px) no-repeat border-box;
+  }
+}
+%strip-of-tape { content: ''; position: absolute; top: -20px; left: calc(50% - 56px); width: 112px; height: 50px; box-sizing: border-box; border: solid transparent; border-width: 20px 42px 22px 38px; border-image: url('../../../styles/kit/tape.webp') 48 84 52 76 fill / 20px 42px 22px 38px; transform: rotate(calc(-2deg * var(--tilt))); opacity: .93; pointer-events: none; }
+
+.kit-sheet {
+  position: relative; isolation: isolate; display: block; min-width: 0; padding: 24px 26px 28px; font: 400 15px/1.5 var(--font-read);
+  h2, h3 { margin: 0; font: 400 24px/1.06 var(--font-sign); letter-spacing: .012em; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+  p { margin: 8px 0 0; line-height: inherit; }
+  .kit-dim { color: var(--on-wall-dim); }
+  &[data-kind='paper'] { @extend %sheet-of-paper; }
+  &[data-kind='card'] { @extend %on-paper; background: linear-gradient(112deg, #ecdfbd, #d8c698 80%); --paper-dim: #4b4a36; box-shadow: 2px 4px 6px rgb(2 9 13 / 40%); border-radius: 3px 5px 4px 3px; }
+  // The tactics board: dark and calm.
+  &[data-kind='slate'] {
+    padding: 18px 20px 20px; color: #f3f6ec; color-scheme: dark; background: linear-gradient(150deg, #17453b, #10362f 60%, #0c2b26); border: 7px solid; border-color: #b9c6c5 #7f9193 #66787b #a5b4b4; border-radius: 3px; box-shadow: 2px 5px 9px rgb(2 9 13 / 50%), inset 2px 3px 8px rgb(0 0 0 / 45%);
+    --on-wall: #f3f6ec; --on-wall-dim: #c3d6cf; --chalk: #f3f6ec; --chalk-faint: rgb(243 246 236 / 26%); --money: #ffd06b; --ring: url('../../../styles/kit/ring.svg');
+  }
+  table { width: 100%; border-collapse: collapse; }
+  :is(td, th) { padding: 8px 6px; text-align: left; font-weight: 400; border: 0; background: linear-gradient(var(--chalk-faint), var(--chalk-faint)) bottom / 100% 1.5px no-repeat; }
+  td { overflow-wrap: anywhere; hyphens: auto; }
+  td.kit-num { white-space: nowrap; overflow-wrap: normal; }
+  th { font-size: 14px; color: var(--on-wall-dim); }
+  tr:last-child td { background: none; }
+  :is(td, th).kit-right { text-align: right; }
+  // The own club in a table: a strip of tape with the whole line on it.
+  .kit-own { color: #07141b; td { background: #f3f6ec; font-weight: 600; } td.kit-num { font-weight: 400; } }
+  &[data-held='pin']::after { content: ''; position: absolute; top: -9px; left: calc(50% - 17px); width: 34px; height: 34px; background: url('../../../styles/kit/pin.webp') center / contain; pointer-events: none; }
+  &[data-held='tape']::after { @extend %strip-of-tape; }
+}
+
+.kit-dialog {
+  box-sizing: border-box; width: fit-content; max-width: min(92vw, 560px); max-height: 92dvh; margin: auto; padding: 38px 40px 40px; border: 0; overflow: auto; font: 400 15px/1.5 var(--font-read);
+  :is(h2, h3) { margin: 0; font: 400 26px/1.06 var(--font-sign); letter-spacing: .012em; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+  p { margin: 8px 0 0; line-height: inherit; }
+  &::backdrop { background: rgb(2 9 13 / 76%); }
+  &[open] { animation: kit-laid .24s cubic-bezier(.2, 1.3, .5, 1); }
+  // A dialog scrolls, so its paper is the background itself and not a picture that would stick out.
+  &:is([data-kind='note'], [data-kind='contract']) { @extend %on-paper; background: none; border: solid transparent; border-width: 30px 44px 42px 30px; padding: 6px 12px 16px 12px; border-image: url('../../../styles/kit/paper.webp') 60 88 84 60 fill / 30px 44px 42px 30px stretch; }
+  &[data-kind='shoebox'] { @extend %on-paper; max-width: min(94vw, 880px); padding: 24px 26px 28px; background: linear-gradient(112deg, #ecdfbd, #d8c698 80%); border-radius: 4px; box-shadow: inset 0 0 0 6px rgb(120 82 30 / 18%), 0 18px 48px rgb(2 9 13 / 55%); --paper-dim: #4b4a36; }
+  &[data-kind='redcard'] {
+    max-width: min(90vw, 440px); padding: 20px 14px 16px; color: #fff; color-scheme: dark; background: none; border: solid transparent; border-width: 28px 32px 32px 28px; border-image: url('../../../styles/kit/card.webp') 56 64 64 56 fill / 28px 32px 32px 28px stretch;
+    --on-wall: #fff; --on-wall-dim: #fff; --chalk: #fff; --ring: url('../../../styles/kit/ring.svg');
+    :is(h2, h3) { font-size: 32px; }
+  }
+}
+@keyframes kit-laid { from { transform: translateY(-26px) rotate(-3deg); opacity: 0; } }
+// The row of answers under a question: the next step last, where the thumb is.
+.kit-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px 24px; margin-top: 26px; }
+
+body.high-contrast {
+  .kit-sheet:is([data-kind='paper'], [data-kind='card']), .kit-dialog:is([data-kind='note'], [data-kind='contract'], [data-kind='shoebox']) { background: #fff; border: 3px solid #000508; border-image: none; box-shadow: 0 0 0 2px var(--wall, #000508), 0 0 0 4px #fff; padding: 22px 24px 26px; }
+  .kit-sheet[data-kind='paper']::before { display: none; }
+  .kit-sheet[data-kind='slate'] { background: #000508; border-color: #fff; box-shadow: none; }
+  .kit-dialog[data-kind='redcard'] { background: #a81e36; border: 3px solid #fff; border-image: none; padding: 28px; }
+  .kit-sheet .kit-own td { background: #fff; color: #000508; }
+}

@@ -1,0 +1,18 @@
+.kit-care {
+  position: relative; display: inline-flex; vertical-align: middle;
+  // 44 px for the thumb around a mark of 24.
+  > .kit-object { --ring-gap: 1px; margin: -8px -6px; font-size: 17px; color: #07141b; }
+  > .kit-object::before { content: ''; inset: 9px 10px; border: 0; background: linear-gradient(#cfd6ce, #f6f8f1 5px, #f3f6ec); border-radius: 2px; clip-path: polygon(0 0, 100% 3%, 96% 100%, 3% 97%); transform: rotate(calc(-3deg * var(--tilt))); }
+  > .kit-object:hover::before { transform: rotate(calc(3deg * var(--tilt))) scale(1.08); }
+}
+.kit-care-holder { position: absolute; z-index: 20; bottom: calc(100% + 8px); left: 50%; display: none; translate: calc(-50% + var(--shift, 0px)) 0; filter: drop-shadow(2px 4px 3px rgb(2 9 13 / 45%)); pointer-events: none; }
+.kit-care.kit-below .kit-care-holder { bottom: auto; top: calc(100% + 8px); }
+.kit-care-label {
+  display: block; box-sizing: border-box; width: max-content; max-width: min(270px, 80vw); padding: 15px 15px 11px; transform: rotate(calc(-.6deg * var(--tilt))); text-align: left; white-space: normal; font: 400 14px/1.4 var(--font-read); letter-spacing: 0; color: #16262b;
+  background: repeating-linear-gradient(90deg, #4f7480 0 6px, transparent 6px 10px) 8px 6px / calc(100% - 16px) 2px no-repeat, linear-gradient(#cfd6ce, #f6f8f1 7px, #f3f6ec); clip-path: polygon(0 0, 100% 0, 99.4% 50%, 100% 100%, 0 100%, .6% 40%); animation: kit-appear 110ms ease-out;
+}
+// Hidden it takes no room at all: an invisible label at the edge would make the page wider than the window.
+.kit-care:is(.kit-open, :hover, .kit-measured) .kit-care-holder, .kit-care:has(:focus-visible) .kit-care-holder { display: block; }
+@keyframes kit-appear { from { opacity: 0; } }
+body.high-contrast .kit-care { > .kit-object { color: #000508; } > .kit-object::before, .kit-care-label { background: #fff; clip-path: none; border: 2px solid #000508; color: #000508; } }
+@media (forced-colors: active) { .kit-care-label { border: 1px solid CanvasText; } }

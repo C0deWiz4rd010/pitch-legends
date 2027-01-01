@@ -18,6 +18,7 @@ import { I18nService } from './core/services/i18n.service';
 import { GamepadMenuService } from './core/services/gamepad-menu.service';
 import { HudPrefsService } from './core/services/hud-prefs.service';
 import { TextScaleService } from './core/services/text-scale.service';
+import { ClubColourService } from './core/services/club-colour.service';
 
 @Component({
   selector: 'app-root',
@@ -34,7 +35,7 @@ export class App {
   protected readonly version = APP_VERSION;
   protected readonly revision = signal('');
   private readonly router = inject(Router);
-  protected readonly standalonePage = signal(/\/(?:play|players|meta)(?:[/?#]|$)/.test(location.pathname));
+  protected readonly standalonePage = signal(/\/(?:play|players|meta|kit)(?:[/?#]|$)/.test(location.pathname));
 
   protected readonly mainMenu = signal(/\/menu(?:[/?#]|$)/.test(location.pathname));
 
@@ -60,10 +61,11 @@ export class App {
       text.set(prefs.textScale);
     });
     inject(GamepadMenuService).start();
+    inject(ClubColourService);
     const injector = inject(Injector);
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (!(event instanceof NavigationEnd)) return;
-      this.standalonePage.set(/^\/(?:play|players|legends|quick|challenges|tutorial|free-training|modes|controls|meta)(?:[/?#]|$)/.test(event.urlAfterRedirects));
+      this.standalonePage.set(/^\/(?:play|players|legends|quick|challenges|tutorial|free-training|modes|controls|meta|kit)(?:[/?#]|$)/.test(event.urlAfterRedirects));
       // The frame around the pages stays: without this a page begins as far down as the one before was scrolled.
       const path = (url: string) => url.split(/[?#]/)[0], frame = this.document.querySelector('.standalone-play, .content');
       const turned = path(this.url()) !== path(event.urlAfterRedirects);

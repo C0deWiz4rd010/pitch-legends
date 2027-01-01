@@ -1,0 +1,175 @@
+// The parts every page needs, loaded at the start: things to press, signs, the rail. What only some pages need has its sheet next to
+// its component in src/app/shared/kit. Everything here answers to `kit-` classes only, so a page that is not converted looks as before.
+
+// ---- one way to put a thing behind a text: the picture hangs on ::before, the chalk ring of the focus on ::after ----
+.kit-thing {
+  --s: 1;
+  position: relative; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: .5em;
+  min-width: var(--tap); max-width: 100%; min-height: var(--tap); margin: 0; border: 0; background: none; color: var(--on-wall);
+  font: 400 19px/1.08 var(--font-sign); letter-spacing: .018em; text-align: center; text-decoration: none; hyphens: auto; overflow-wrap: break-word;
+  cursor: pointer; user-select: none;
+
+  &::before {
+    content: ''; position: absolute; z-index: -1; pointer-events: none; border: solid transparent; transition: transform var(--snap), inset var(--snap), filter var(--soft);
+    // The face colour underneath hides hairlines between the nine parts of the picture.
+    background: linear-gradient(var(--face), var(--face)) center / calc(100% - var(--mx) * var(--s) * 2.6) calc(100% - var(--my) * var(--s) * 3.2) no-repeat border-box;
+  }
+  &::after { content: ''; position: absolute; z-index: 1; inset: var(--ring-gap, -9px); pointer-events: none; border: 24px solid transparent; border-image: var(--ring) 52 / 24px stretch; opacity: 0; transform: scale(1.05, 1.16); transition: opacity 90ms, transform var(--snap); }
+  &:focus-visible { outline: 3px solid transparent; outline-offset: 3px; }
+  &:focus-visible::after { opacity: 1; transform: none; }
+  &:is(:disabled, [aria-disabled='true']) { cursor: not-allowed; }
+  &[aria-busy='true'] { cursor: progress; }
+  > * { transition: transform var(--snap); }
+}
+
+// ---- the next step: the captain's armband. One on a screen, one more in an open dialog. ----
+.kit-band {
+  --face: #c8fc67; --mx: 12px; --my: 15px; --ring-gap: -8px -9px -10px;
+  min-height: 60px; padding: 17px 36px 9px 32px; font-size: 23px; color: var(--on-next);
+  &::before { inset: -15px -12px; border-width: calc(36px * var(--s)) calc(46px * var(--s)) calc(34px * var(--s)); border-image: url('./kit/band.webp') 72 92 68 92 fill / calc(36px * var(--s)) calc(46px * var(--s)) calc(34px * var(--s)) / 0 round stretch; }
+  &:hover { color: var(--on-next); }
+  &:hover::before { inset: -16px -14px; filter: brightness(1.06); }
+  &:active::before { inset: -9px -17px -15px; filter: brightness(.97); }
+  &:active > * { transform: scale(1.05, .95) translateY(1px); }
+  &.kit-small { --s: .78; min-height: 47px; padding: 13px 27px 7px 24px; font-size: 19px; }
+  &.kit-small::before { inset: -12px -9.5px; }
+  &:is(:disabled, [aria-disabled='true']) { color: #1c2b26; }
+  &:is(:disabled, [aria-disabled='true'])::before { inset: -11px -11px -15px; filter: saturate(.16) brightness(.86); }
+  &[aria-busy='true']::before { filter: saturate(.72) brightness(.94); }
+}
+
+// ---- second rank: a strip of sports tape; chosen it is fresh and white ----
+.kit-tape {
+  --face: #ddd0b3; --mx: 14px; --my: 11px; --ring-gap: -9px -8px;
+  min-height: 48px; padding: 8px 24px 9px; font-size: 20px; color: #16262b;
+  &::before { inset: -11px -14px; border-width: 24px 42px 26px 38px; border-image: url('./kit/tape.webp') 48 84 52 76 fill / 24px 42px 26px 38px stretch; }
+  &:hover::before { inset: -12px -18px -12px -16px; filter: brightness(1.06); }
+  &:active::before { inset: -10px -13px; filter: brightness(.88); }
+  &:active > * { transform: translateY(1px) scale(.985); }
+  &.kit-small { min-height: var(--tap); padding: 6px 17px 7px; font-size: 18px; }
+  &[aria-pressed='true'] { color: var(--on-chosen); }
+  &[aria-pressed='true']::before { --face: #f3f6ec; filter: saturate(0) brightness(1.19); }
+  &:is(:disabled, [aria-disabled='true']) { color: #33413f; }
+  &:is(:disabled, [aria-disabled='true'])::before { filter: saturate(.25) brightness(.84); }
+  &[aria-busy='true']::before { filter: saturate(.6) brightness(.9); }
+}
+
+// ---- third rank: a word on the wall, underlined by hand ----
+.kit-chalk {
+  --ring-gap: -4px -6px;
+  padding: 6px 6px 8px; color: var(--on-wall);
+  &::before { inset: auto 2px 7px; height: 4px; border: 0; background: var(--chalk); mask: url('./kit/chalk.svg') 0 0 / 180px 90px; clip-path: polygon(0 40%, 30% 10%, 100% 0, 99% 60%, 40% 80%, 1% 100%); transform: rotate(-.5deg); transform-origin: left; opacity: .55; }
+  &:hover::before { opacity: 1; transform: rotate(-.5deg) scaleY(1.7); }
+  &:active > * { transform: translateY(2px); }
+  &:is(:disabled, [aria-disabled='true']) { color: var(--on-wall-dim); }
+  &:is(:disabled, [aria-disabled='true'])::before { opacity: .22; }
+}
+
+// ---- enamel plates on a rail; the chosen one hangs in front ----
+.kit-rail {
+  position: relative; display: flex; gap: 2px; padding: 12px 10px 20px; overflow: auto hidden; scrollbar-width: none; overscroll-behavior-x: contain;
+  &::before { content: ''; position: absolute; left: 0; top: 10px; width: max(100%, var(--rail-length, 100%)); height: 5px; border-radius: 3px; background: linear-gradient(#dbe5e4, #7e9497 45%, #37494e); box-shadow: 1px 4px 4px rgb(2 9 13 / 40%); }
+  // What can be pushed sideways says so at its edges.
+  &.kit-more-left { mask: linear-gradient(90deg, transparent, #000 34px); }
+  &.kit-more-right { mask: linear-gradient(90deg, #000 calc(100% - 34px), transparent); }
+  &.kit-more-left.kit-more-right { mask: linear-gradient(90deg, transparent, #000 34px, #000 calc(100% - 34px), transparent); }
+}
+.kit-plate {
+  --face: var(--enamel); --ring-gap: -3px -4px -7px;
+  flex: none; min-height: 52px; margin-top: 11px; padding: 14px 20px 8px; color: #f3f6ec; transform-origin: 50% -6px; transition: transform var(--snap), margin var(--snap);
+  &::before {
+    inset: -21px -11px -15px; border-width: 42px 36px 32px; border-image: var(--plate, url('./kit/plate.webp')) 84 72 64 72 fill / 42px 36px 32px stretch;
+    background: linear-gradient(var(--face), var(--face)) 34px 23px / calc(100% - 68px) calc(100% - 40px) no-repeat border-box, linear-gradient(var(--face), var(--face)) 13px 40px / calc(100% - 26px) calc(100% - 70px) no-repeat border-box;
+  }
+  &:hover:not([aria-selected='true'], [aria-current]) { transform: rotate(calc(-1.2deg * var(--tilt))); }
+  &:hover::before { filter: brightness(1.14); }
+  &:active { transform: rotate(calc(1.4deg * var(--tilt))) translateY(1px); }
+  &:active::before { filter: brightness(.9); }
+  &:is([aria-selected='true'], [aria-current]) { z-index: 2; margin-inline: -3px; color: var(--on-chosen); animation: kit-hang .5s ease-out; }
+  &:is([aria-selected='true'], [aria-current])::before { --face: #f3f6ec; inset: -21px -14px -20px; border-image-source: url('./kit/plate-chosen.webp'); filter: none; }
+  &:is([aria-selected='true'], [aria-current]) > * { transform: translateY(2px); }
+  &:is(:disabled, [aria-disabled='true']) { color: #e6edea; }
+  &:is(:disabled, [aria-disabled='true'])::before { filter: saturate(.35) brightness(.72); }
+}
+@keyframes kit-hang { 0% { transform: rotate(-3.4deg); } 35% { transform: rotate(2.2deg); } 65% { transform: rotate(-1deg); } 100% { transform: none; } }
+
+// ---- a few choices side by side: a chalk swipe over the chosen word ----
+.kit-picks { display: inline-flex; flex-wrap: wrap; gap: 2px 4px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.kit-pick {
+  --ring-gap: -3px -4px;
+  padding: 7px 16px 8px; color: var(--on-wall-dim);
+  &::before { inset: 3px 0; border: 0; background: none; }
+  &:hover { color: var(--on-wall); }
+  &:hover::before { inset: auto 10px 7px; height: 3px; background: var(--chalk); opacity: .5; mask: url('./kit/chalk.svg') 0 0 / 180px 90px; }
+  &[aria-pressed='true'] { color: var(--on-chosen); }
+  &[aria-pressed='true']::before { inset: 3px 0; height: auto; opacity: 1; mask: none; background: none; border: 15px solid transparent; border-image: url('./kit/swipe.svg') 30 fill / 15px stretch; animation: kit-swipe .16s ease-out; }
+  .kit-bright &[aria-pressed='true'] { color: #f3f6ec; }
+  .kit-bright &[aria-pressed='true']::before { filter: invert(1) hue-rotate(160deg) brightness(.9); }
+  &:active > * { transform: translateY(1px) scale(.97); }
+  &:is(:disabled, [aria-disabled='true']) { color: var(--on-wall-dim); text-decoration: line-through; }
+}
+@keyframes kit-swipe { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+
+// ---- a snip of tape with one sign on it: less, more, close, back, next ----
+.kit-snip {
+  --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-width='4.2' stroke-linecap='round'%3E%3Cpath d='M4.5 15.2Q13 13.1 23.8 13.6'/%3E%3C/svg%3E");
+  position: relative; display: inline-grid; place-items: center; flex: none; width: 46px; height: var(--tap); min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 9px 7px 10px 8px; background: none; color: #16303a; cursor: pointer; transition: transform var(--snap);
+  &::before { content: ''; position: absolute; inset: 4px 3px; transform: rotate(calc(-3deg * var(--tilt))); background: repeating-linear-gradient(92deg, rgb(120 90 40 / 9%) 0 1px, transparent 1px 3px), linear-gradient(100deg, #f8f1dd, #e6d9b8); clip-path: polygon(3% 8%, 8% 0, 93% 3%, 100% 12%, 96% 30%, 100% 47%, 95% 66%, 99% 84%, 94% 100%, 9% 97%, 0 88%, 5% 70%, 0 52%, 4% 33%); }
+  &::after { content: ''; position: relative; width: 25px; height: 25px; background: currentcolor; mask: var(--sign) center / contain no-repeat; transform: rotate(calc(-3deg * var(--tilt))); }
+  &[data-sign='more'] { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-width='4.2' stroke-linecap='round'%3E%3Cpath d='M4.5 15.2Q13 13.1 23.8 13.6M14.8 4.2Q13.4 13 14.4 24'/%3E%3C/svg%3E"); }
+  &[data-sign='close'] { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-width='4.2' stroke-linecap='round'%3E%3Cpath d='M5.6 6.2Q13 12.4 22.6 22.4M21.8 5.2Q14.6 12.6 6 23'/%3E%3C/svg%3E"); }
+  &[data-sign='back'] { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17.8 4.8Q12.4 9.6 8.6 14.3Q13 18.8 18.2 23.2'/%3E%3C/svg%3E"); }
+  &[data-sign='next'] { --sign: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-width='4.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10.4 4.8Q15.6 9.4 19.6 13.9Q15.2 18.8 10.2 23.4'/%3E%3C/svg%3E"); }
+  &:hover { transform: scale(1.1); }
+  &:active { transform: scale(.92); }
+  &:focus-visible { outline: 3px solid var(--chalk); outline-offset: 2px; }
+  &:is(:disabled, [aria-disabled='true']) { transform: none; cursor: not-allowed; color: #6d6a5c; }
+  &:is(:disabled, [aria-disabled='true'])::before { filter: saturate(.3) brightness(.82); }
+}
+
+// ---- an object the page draws itself: the kit gives only press, ring and size ----
+.kit-object {
+  &::before { content: none; }
+  &[aria-pressed='true'] { z-index: 1; }
+}
+
+// ---- writing ----
+.kit-sign { margin: 0; font: 400 26px/1.04 var(--font-sign); letter-spacing: .012em; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+.kit-num { font-family: var(--font-sign); font-weight: 400; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
+.kit-read { font: 400 15px/1.5 var(--font-read); letter-spacing: 0; }
+// Worn paint. Under 20 px wear only looks like dirt and costs legibility, so this lettering cannot get smaller. Say its size in `--size`.
+.kit-worn { font-size: max(20px, var(--size, 28px)); mask: repeating-linear-gradient(103deg, #000 0 5px, rgb(0 0 0 / 72%) 6px 7px, #000 8px 13px); }
+.kit-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+// The ball rolls while something is being worked on.
+.kit-rolling { display: block; flex: none; width: 30px; height: 30px; margin: -5px 0; background: url('./kit/ball.webp') 0 0 / 240px 30px; animation: kit-roll .42s steps(8) infinite; }
+@keyframes kit-roll { to { background-position-x: -240px; } }
+
+// ---- high contrast: a thing keeps its outline, only the painting goes ----
+body.high-contrast {
+  .kit-thing:is(.kit-band, .kit-tape, .kit-plate)::before { background: none; filter: none; }
+  .kit-band { color: #000508; }
+  .kit-band::before { inset: -8px -7px; border-width: 22px 20px; border-image: url('./kit/line-band.svg') 32 24 24 fill / 22px 20px stretch; }
+  .kit-tape { color: #000508; }
+  .kit-tape::before { inset: -5px -7px; border-width: 22px 20px; border-image: url('./kit/line-tape.svg') 26 24 fill / 22px 20px stretch; }
+  .kit-tape[aria-pressed='true'] { text-decoration: underline 3px; text-underline-offset: 4px; }
+  .kit-plate { color: #fff; }
+  .kit-plate::before { inset: -18px -8px -8px; border-width: 30px 32px 16px; border-image: url('./kit/line-plate.svg') 38 40 18 40 fill / 30px 32px 16px stretch; }
+  .kit-plate:is([aria-selected='true'], [aria-current]) { color: #000508; }
+  .kit-plate:is([aria-selected='true'], [aria-current])::before { inset: -18px -8px -8px; border-image-source: url('./kit/line-plate-chosen.svg'); }
+  .kit-chalk::before, .kit-worn { mask: none; }
+  .kit-snip { color: #000508; }
+  .kit-snip::before { background: #fff; clip-path: none; border: 3px solid #000508; }
+  .kit-thing:focus-visible, .kit-snip:focus-visible { outline-color: var(--on-wall); outline-offset: 7px; }
+  .kit-thing::after { display: none; }
+  .kit-thing:is(:disabled, [aria-disabled='true']) { opacity: .75; }
+  .kit-thing:is(:disabled, [aria-disabled='true']):not(.kit-pick) { text-decoration: line-through 2px; }
+}
+
+@media (forced-colors: active) {
+  .kit-thing::before { inset: 0 !important; border: 2px solid ButtonText !important; border-image: none !important; }
+  .kit-thing:focus-visible, .kit-snip:focus-visible { outline-color: Highlight; }
+  .kit-thing:is([aria-selected='true'], [aria-current], [aria-pressed='true'])::before { border-color: Highlight !important; }
+  .kit-snip { border: 2px solid ButtonText; }
+  .kit-snip::after { background: ButtonText; }
+}

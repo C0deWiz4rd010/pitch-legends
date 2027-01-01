@@ -1,0 +1,31 @@
+.kit-peg {
+  --ring-gap: -2px -4px;
+  display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 14px; justify-content: stretch; width: 100%; min-height: 78px; padding: 8px 14px 8px 4px; text-align: left; font: 400 15px/1.4 var(--font-read); letter-spacing: 0;
+  &::before { inset: auto 0 0; height: 4px; border: 0; background: var(--chalk); mask: url('../../../styles/kit/chalk.svg') 0 0 / 200px 110px; opacity: .34; clip-path: polygon(0 20%, 50% 0, 100% 30%, 100% 75%, 50% 100%, 0 80%); }
+  &:is(:hover, [aria-pressed='true'])::before { opacity: 1; }
+  &[aria-pressed='true']::before { height: 6px; }
+  .kit-hang { position: relative; width: 58px; height: 62px; transform-origin: 50% 2px; }
+  &:hover .kit-hang { transform: rotate(calc(-4deg * var(--tilt))); }
+  &:active .kit-hang { transform: rotate(calc(3deg * var(--tilt))); }
+  .kit-label { position: relative; isolation: isolate; display: inline-block; max-width: 100%; margin-left: -3px; padding: 4px 18px 4px 16px; color: #16262b; font: 400 20px/1.12 var(--font-sign); letter-spacing: .018em; overflow-wrap: anywhere; }
+  .kit-label::before { content: ''; position: absolute; z-index: -1; inset: -8px -11px; border: solid transparent; border-width: 16px 30px 18px 28px; border-image: url('../../../styles/kit/tape.webp') 48 84 52 76 fill / 16px 30px 18px 28px; }
+  &[aria-pressed='true'] .kit-label::before { filter: saturate(0) brightness(1.19); }
+  .kit-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 8px; color: var(--on-wall-dim); }
+}
+.kit-fold {
+  position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 7px 16px 6px 44px; list-style: none; cursor: pointer; color: #16262b; font: 400 19px/1.1 var(--font-sign); letter-spacing: .018em;
+  background: linear-gradient(112deg, #ecdfbd, #d8c698 80%); clip-path: polygon(0 5px, 3px 0, 46% 2px, 48.5% 7px, 100% 6px, 100% 100%, 0 100%);
+  &::-webkit-details-marker { display: none; }
+  &::before { content: ''; position: absolute; left: 17px; top: calc(50% - 6px); width: 9px; height: 13px; background: currentcolor; clip-path: polygon(0 0, 100% 46%, 6% 100%, 16% 50%); transition: transform var(--snap); }
+  &:hover::before { transform: translateX(3px); }
+  details[open] > &::before { transform: rotate(90deg); }
+  &:active { filter: brightness(.94); }
+  // The cut edge would cut a ring outside as well, so it lies inside.
+  &:focus-visible { outline: 3px solid #16303a; outline-offset: -7px; }
+}
+body.high-contrast {
+  .kit-peg::before { mask: none; }
+  .kit-peg .kit-label { color: #000508; }
+  .kit-peg .kit-label::before { inset: -3px; border: 3px solid #000508; border-image: none; background: #fff; box-shadow: 0 0 0 2px #fff; }
+  .kit-fold { color: #000508; background: #fff; clip-path: none; border: 3px solid #000508; }
+}

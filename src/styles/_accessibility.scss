@@ -22,14 +22,15 @@ body.high-contrast {
   --focus-width: 3px;
 }
 
-body.high-contrast :focus-visible {
+// The parts of the kit draw their own ring and their own switched-off state.
+body.high-contrast :focus-visible:not([data-kit]) {
   outline: var(--focus-width) solid var(--accent) !important;
   outline-offset: 2px !important;
 }
 
 // Nothing shines through a panel, and switched-off controls stay readable.
 body.high-contrast :is(dialog, .card, .btn, header, footer, aside) { backdrop-filter: none !important; }
-body.high-contrast :disabled { opacity: .7 !important; }
+body.high-contrast :disabled:not([data-kit]) { opacity: .7 !important; }
 
 // Font sizes are fixed pixels, so the menus are zoomed as a whole; TextScaleService moves the breakpoints along.
 // The live match keeps its own display size.

@@ -3,7 +3,11 @@ import { Routes } from '@angular/router';
 import { GameStateService } from './core/services/game-state.service';
 import { StartComponent } from './features/start/start.component';
 
+declare const ngDevMode: unknown;
+
 export const routes: Routes = [
+  // All parts of the menu kit on one page, for whoever builds with them. The build for players leaves it out.
+  ...(typeof ngDevMode === 'undefined' || ngDevMode ? [{ path: 'kit', loadComponent: () => import('./features/kit/kit.page').then((m) => m.KitPage) }] : []),
   { path: 'players', loadComponent: () => import('./features/match/player-lab.page').then(m => m.PlayerLabPage) },
   { path: 'play', loadComponent: () => import('./features/match/match.page').then((m) => m.MatchPage) },
   { path: '', pathMatch: 'full', canMatch: [() => inject(GameStateService).hasGame()],

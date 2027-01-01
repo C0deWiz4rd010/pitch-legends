@@ -1,0 +1,74 @@
+// Tokens of the menu kit "from the dressing room". The older names in _tokens.scss stay until the last page is converted.
+
+// Both faces are drawn by tools/menu-kit. Never edit the files, change the letters there.
+@font-face { font-family: 'Choreo PL'; src: url('./kit/choreo.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'Kabine PL'; src: url('./kit/kabine.woff2') format('woff2'); font-weight: 100 549; font-display: swap; }
+@font-face { font-family: 'Kabine PL'; src: url('./kit/kabine-bold.woff2') format('woff2'); font-weight: 550 900; font-display: swap; }
+
+:root {
+  /** Meaning. Fixed, never the colour of a club. `--chosen` and `--on-chosen` come from _tokens.scss. */
+  --next: #c8fc67;
+  --on-next: #12231a;
+  --money: #ffd06b;
+
+  /** Material. A bright room or a sheet of paper sets these again for everything that lies on it. */
+  --wall: #17404c;
+  --on-wall: #f3f6ec;
+  --on-wall-dim: #b9ccc8;
+  --chalk: #f3f6ec;
+  --chalk-faint: rgb(243 246 236 / 26%);
+  --paper: #ece2cb;
+  --paper-ink: #16262b;
+  --paper-dim: #4a5650;
+  --enamel: #356670;
+  --ring: url('./kit/ring.svg');
+  /** The plate as it was painted; enamel.ts gives it the colour of the club and writes that to `--plate`. */
+  --plate-drawn: url('./kit/plate.webp');
+
+  /** Club. Written by ClubColourService; until then the colours of the house. */
+  --club: #27a48c;
+  --club-2: #f3f6ec;
+  --club-deep: #16635b;
+  --on-club: #07141b;
+  --on-club-2: #07141b;
+  --on-club-deep: #f3f6ec;
+
+  /** Movement. Calm mode takes the tilt away; its durations are cut in styles.scss. */
+  --snap: 130ms cubic-bezier(.3, 1.7, .5, 1);
+  --soft: 200ms ease-out;
+  --tilt: 1;
+
+  /** Sizes. */
+  --tap: 44px;
+
+  /** Type: the cut letters for signs, buttons and numbers, the other face for everything that is read. Its bold only from 15 px on. */
+  --font-sign: 'Choreo PL', 'Bahnschrift', 'Roboto Condensed', sans-serif;
+  --font-read: 'Kabine PL', 'Segoe UI', system-ui, -apple-system, 'Roboto', sans-serif;
+}
+
+/** Dark writing on a light ground: bright rooms, paper, cardboard. */
+.kit-bright {
+  color-scheme: light;
+  --wall: #e4dcc9;
+  --on-wall: #07141b;
+  --on-wall-dim: #3c4f52;
+  --chalk: #16303a;
+  --chalk-faint: rgb(7 20 27 / 24%);
+  --money: #7a4f00;
+  --ring: url('./kit/ring-ink.svg');
+}
+
+body.reduce-motion { --tilt: 0; }
+@media (prefers-reduced-motion: reduce) { :root { --tilt: 0; } }
+
+body.high-contrast {
+  --wall: #000508;
+  --on-wall: #fff;
+  --on-wall-dim: #e4eeeb;
+  --chalk: #fff;
+  --chalk-faint: rgb(255 255 255 / 60%);
+  --paper: #fff;
+  --paper-ink: #000508;
+  --paper-dim: #1a2a2e;
+  .kit-bright { --wall: #fff; --on-wall: #000508; --on-wall-dim: #07141b; --chalk: #000508; --chalk-faint: #07141b; --money: #5c3b00; }
+}

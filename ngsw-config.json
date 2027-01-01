@@ -15,7 +15,7 @@
       "installMode": "prefetch",
       "updateMode": "prefetch",
       "resources": {
-        "files": ["/assets/**", "!/assets/figures/**", "/media/**", "/*.(svg|png|webp|woff|woff2)"]
+        "files": ["/assets/**", "!/assets/figures/**", "!/assets/menu/rooms/**", "!/assets/pixel/stadium-night.jpg", "/media/**", "/*.(svg|png|webp|woff|woff2)"]
       }
     },
     {
@@ -24,6 +24,14 @@
       "updateMode": "lazy",
       "resources": {
         "files": ["/assets/figures/**"]
+      }
+    },
+    {
+      "name": "rooms",
+      "installMode": "lazy",
+      "updateMode": "lazy",
+      "resources": {
+        "files": ["/assets/menu/rooms/**"]
       }
     }
   ],

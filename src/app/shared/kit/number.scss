@@ -1,0 +1,30 @@
+.kit-number { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; }
+.kit-number-board {
+  --card: 37px;
+  position: relative; display: block; width: calc(var(--digits, 2) * var(--card)); height: 56px; margin: 7px 5px 8px;
+  // The wood behind the cards and the rings they turn on.
+  &::before { content: ''; position: absolute; z-index: -1; inset: 12px -6px -9px; border-radius: 3px; background: linear-gradient(#a9702f, #7c4d1e); box-shadow: 0 4px 5px rgb(10 6 2 / 45%); }
+  &::after { content: ''; position: absolute; inset: -8px 0 auto; height: 15px; background: radial-gradient(ellipse 5px 7px at 50% 50%, transparent 62%, #c6ced0 64% 92%, transparent 96%) 0 0 / var(--card) 100%; pointer-events: none; }
+  isolation: isolate;
+  &:has(:focus-visible) { outline: 3px solid var(--chalk); outline-offset: 10px; border-radius: 6px 4px 7px 5px; }
+  &:has(:disabled) { filter: saturate(.4) brightness(.82); }
+}
+.kit-number-input {
+  appearance: textfield; display: block; box-sizing: border-box; width: 100%; height: 100%; min-height: 0; margin: 0; padding: 8px 0 0; border: 0; border-radius: 0; outline: 0; color: #10222a; color-scheme: light;
+  // Every digit has the same width, .45 of its size, so the gap puts one on each card.
+  background: linear-gradient(90deg, transparent calc(var(--card) - 3px), rgb(40 22 6 / 60%) calc(var(--card) - 3px)) 0 0 / var(--card) 100%, linear-gradient(#fffdf4, #f1ead8 60%, #ded3b8); box-shadow: 0 2px 0 #cbbd98, 0 4px 0 #b7a780, 0 5px 4px rgb(10 6 2 / 40%);
+  font: 400 42px/1 var(--font-sign); letter-spacing: calc(var(--card) - 18.9px); text-indent: calc((var(--card) - 18.9px) / 2); text-align: right;
+  &::-webkit-inner-spin-button { appearance: none; }
+  &:focus-visible { outline: 0; }
+}
+.kit-number-long .kit-number-board {
+  flex: 1; width: auto; min-width: 128px; height: 46px; margin: 3px 2px; border: 0 solid transparent; background: #eceadf; border-image: url('../../../styles/kit/name.webp') 60 64 fill / 30px 32px / 9px 8px round stretch;
+  &::before, &::after { display: none; }
+  .kit-number-input { padding: 5px 12px 2px; font-size: 22px; letter-spacing: .02em; text-indent: 0; background: none; box-shadow: none; }
+}
+body.high-contrast {
+  .kit-number-board, .kit-number-long .kit-number-board { background: #fff; border-image: none; box-shadow: 0 0 0 3px #000508, 0 0 0 5px #fff; }
+  .kit-number-board::before, .kit-number-board::after { display: none; }
+  .kit-number-input { color: #000508; background: none; box-shadow: none; }
+}
+@media (forced-colors: active) { .kit-number-board { border: 2px solid ButtonText; } }

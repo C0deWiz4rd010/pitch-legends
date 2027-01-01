@@ -1,0 +1,13 @@
+.kit-stroke { position: relative; display: block; height: 7px; min-width: 60px; }
+.kit-stroke::before, .kit-stroke::after { content: ''; position: absolute; inset: 0; background: var(--tone, var(--chalk)); mask: url('../../../styles/kit/chalk.svg') 0 0 / 200px 110px; clip-path: polygon(0 25%, 30% 0, 100% 15%, 99% 85%, 60% 100%, 1% 80%); }
+.kit-stroke::before { opacity: .24; background: var(--chalk); }
+.kit-stroke::after { right: calc(100% - var(--v) * 1%); transition: right var(--soft); }
+.kit-stroke[data-tone='good'] { --tone: #84e28d; }
+.kit-stroke[data-tone='middle'] { --tone: #ffd06b; }
+.kit-stroke[data-tone='poor'] { --tone: #ff7f8f; }
+// Light colours vanish on paper; there the line stays the colour of the pen.
+:is(.kit-bright, .kit-sheet:not([data-kind='slate']), .kit-dialog) .kit-stroke { --tone: var(--chalk); }
+body.high-contrast .kit-stroke { height: 10px; --tone: var(--on-wall); }
+body.high-contrast .kit-stroke::before { mask: none; opacity: .4; }
+body.high-contrast .kit-stroke::after { mask: none; }
+@media (forced-colors: active) { .kit-stroke { border: 1px solid CanvasText; } .kit-stroke::after { background: CanvasText; } }

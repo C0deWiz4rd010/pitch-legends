@@ -1,0 +1,19 @@
+.kit-room {
+  --at: 50% 0;
+  position: relative; isolation: isolate; display: block; min-height: 100%; color: var(--on-wall); font: 400 15px/1.5 var(--font-read);
+  background: url('../../../styles/kit/wall.webp') 0 0 / 192px 96px, var(--wall); background-blend-mode: soft-light;
+}
+// No height of its own, or a short page would scroll; it sticks, so the wall stands still behind a long one.
+.kit-room-stage {
+  position: sticky; top: 0; z-index: -1; height: 0; pointer-events: none;
+  > * { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; opacity: 0; transition: opacity 120ms; }
+  > img { object-fit: cover; object-position: var(--at); }
+  > i { background: var(--club); mix-blend-mode: multiply; mask-size: cover; mask-position: var(--at); mask-mode: luminance; }
+  > .kit-there { opacity: 1; }
+  > b { opacity: .78; background: linear-gradient(90deg, transparent, var(--wall) 18% 82%, transparent); }
+}
+body.high-contrast .kit-room { background: var(--wall); .kit-room-stage > img.kit-there { opacity: .22; } .kit-room-stage > i { display: none; } }
+
+// Inside a room small writing is never bold: the bold letters run together below 15 px.
+.kit-room :is(small, .kit-help, .kit-small-print) { font-weight: 400; }
+.kit-room code { font-family: var(--font-read); }

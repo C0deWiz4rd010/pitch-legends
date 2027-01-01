@@ -1,0 +1,141 @@
+<app-room [place]="place()" [bright]="bright()" [calm]="calm()">
+  <div class="parts">
+    <app-page-sign [title]="t('Zeugkammer', 'Kit room')" back="/"><app-money [value]="1250000" /></app-page-sign>
+
+    <section class="wide">
+      <div class="kit-picks" role="group" [attr.aria-label]="t('Ansicht', 'View')">
+        @for (one of places; track one.name) { <button type="button" appPick [chosen]="place() === one.value" (click)="place.set(one.value)"><span>{{ one.name }}</span></button> }
+        @for (one of switches(); track one.name) { <button type="button" appPick [chosen]="one.on" (click)="one.press()"><span>{{ one.name }}</span></button> }
+      </div>
+    </section>
+
+    <section data-testid="band">
+      <h2 class="kit-sign">{{ t('Kapitänsbinde', 'Armband') }}</h2>
+      <div class="row">
+        <button type="button" appBand (click)="pressed.set(pressed() + 1)"><app-icon name="ball" /><span>{{ t('Anpfiff', 'Kick-off') }}</span></button>
+        <button type="button" appBand="small"><span>{{ t('Spielen', 'Play') }}</span></button>
+        <button type="button" appBand disabled><span>{{ t('Gesperrt', 'Disabled') }}</span></button>
+        <button type="button" appBand [busy]="true" (click)="pressed.set(pressed() + 1)"><span>{{ t('Lädt', 'Loading') }}</span></button>
+        <button type="button" appBand class="narrow"><span>{{ t('Trainingslager in Südtirol bestätigen', 'Confirm the training camp in Scotland') }}</span></button>
+      </div>
+    </section>
+
+    <section data-testid="tape">
+      <h2 class="kit-sign">{{ t('Tape und Kreide', 'Tape and chalk') }}</h2>
+      <div class="row">
+        <button type="button" appTape><span>{{ t('Taktik', 'Tactics') }}</span></button>
+        <button type="button" appTape="small"><app-icon name="scout" /><span>{{ t('Beobachten', 'Scout') }}</span></button>
+        <button type="button" appTape [attr.aria-pressed]="kept()" (click)="kept.set(!kept())"><span>{{ t('Vergleichen', 'Compare') }}</span></button>
+        <button type="button" appTape disabled><span>{{ t('Zurück', 'Back') }}</span></button>
+        <button type="button" appTape [busy]="true"><span>{{ t('Sucht', 'Looking') }}</span></button>
+        <button type="button" appChalk><span>{{ t('Später entscheiden', 'Decide later') }}</span></button>
+        <button type="button" appChalk disabled><span>{{ t('Alle Spiele', 'All matches') }}</span></button>
+      </div>
+    </section>
+
+    <section data-testid="pocket">
+      <h2 class="kit-sign">{{ t('Brusttasche', 'Breast pocket') }}</h2>
+      <div class="row">
+        <button type="button" appPocket [armLabel]="t('Wirklich löschen?', 'Really delete?')" (confirmed)="deleted.set(deleted() + 1)">{{ t('Karriere löschen', 'Delete career') }}</button>
+        <button type="button" appPocket [armLabel]="t('Wirklich?', 'Sure?')" [held]="true">{{ t('Entlassen', 'Release') }}</button>
+        <button type="button" appPocket armLabel="" disabled>{{ t('Entlassen', 'Release') }}</button>
+        <output class="kit-num" data-testid="deleted">{{ deleted() }}</output>
+      </div>
+    </section>
+
+    <section class="wide" data-testid="rail">
+      <h2 class="kit-sign">{{ t('Spindschilder', 'Locker plates') }}</h2>
+      <div appRail role="tablist" [attr.aria-label]="t('Mannschaft', 'Team')">
+        @for (one of tabs(); track $index) { <button type="button" role="tab" appPlate [selected]="tab() === $index" (click)="tab.set($index)"><span>{{ one }}</span></button> }
+        <button type="button" role="tab" appPlate disabled><span>{{ t('Gesperrt', 'Disabled') }}</span></button>
+      </div>
+      <div class="row">
+        <div class="kit-picks" role="group" [attr.aria-label]="t('Position', 'Position')">
+          @for (one of picks(); track $index) { <button type="button" appPick [chosen]="pick() === $index" (click)="pick.set($index)"><span>{{ one }}</span></button> }
+        </div>
+        <button type="button" appSnip="back" [attr.aria-label]="t('Zurück', 'Back')"></button>
+        <button type="button" appSnip="next" [attr.aria-label]="t('Weiter', 'Next')"></button>
+        <button type="button" appSnip="less" [attr.aria-label]="t('Weniger', 'Less')"></button>
+        <button type="button" appSnip="more" [attr.aria-label]="t('Mehr', 'More')"></button>
+        <button type="button" appSnip="close" [attr.aria-label]="t('Schließen', 'Close')"></button>
+        <button type="button" appSnip="more" disabled [attr.aria-label]="t('Gesperrt', 'Disabled')"></button>
+        <button type="button" appThing class="shirt" [chosen]="kept()" [attr.aria-label]="t('Trikot 10', 'Shirt 10')" (click)="kept.set(!kept())"><app-icon name="shirt" /></button>
+      </div>
+    </section>
+
+    <section data-testid="forms">
+      <h2 class="kit-sign">{{ t('Formular', 'Form') }}</h2>
+      <div class="form">
+        <label class="kit-field"><span class="kit-caption">{{ t('Schwierigkeit', 'Difficulty') }}</span>
+          <span class="kit-list kit-wide"><select appList [ngModel]="level()" (ngModelChange)="level.set($event)">
+            <option value="easy">{{ t('Leicht', 'Easy') }}</option><option value="hard">{{ t('Schwer', 'Hard') }}</option>
+            <option value="legend">{{ t('Vereinslegende mit Auswärtsschwäche', 'Club legend with away trouble') }}</option>
+          </select></span></label>
+        <label class="kit-field"><span class="kit-caption">{{ t('Gesperrt', 'Disabled') }}</span><span class="kit-list kit-wide"><select appList disabled><option>{{ t('Leicht', 'Easy') }}</option></select></span></label>
+        <div class="kit-field"><span class="kit-caption">{{ t('Lautstärke', 'Volume') }}</span><app-slide unit=" %"><input type="range" appSlide min="0" max="100" step="5" [attr.aria-label]="t('Lautstärke', 'Volume')" [ngModel]="volume()" (ngModelChange)="volume.set($event)" /></app-slide></div>
+        <div class="kit-field"><span class="kit-caption">{{ t('Alter', 'Age') }}</span><app-number><input type="number" appNumber min="16" max="40" [attr.aria-label]="t('Alter', 'Age')" [ngModel]="age()" (ngModelChange)="age.set($event)" /></app-number></div>
+        <div class="kit-field"><span class="kit-caption">{{ t('Ablöse', 'Fee') }}</span><app-number><input type="number" appNumber min="0" max="90000000" step="50000" [attr.aria-label]="t('Ablöse', 'Fee')" [ngModel]="price()" (ngModelChange)="price.set($event)" /></app-number></div>
+        <label class="kit-field"><span class="kit-caption">{{ t('Vereinsname', 'Club name') }}</span><input appStrip [ngModel]="name()" (ngModelChange)="name.set($event)" /></label>
+        <label class="kit-field"><span class="kit-caption">{{ t('Kürzel', 'Short name') }}</span><input appStrip value="H4" aria-invalid="true" aria-describedby="short-fault" /><span class="kit-fault" id="short-fault">{{ t('Drei Buchstaben, bitte.', 'Three letters, please.') }}</span></label>
+        <div class="row">
+          <label><input type="checkbox" appTick [ngModel]="ticked()" (ngModelChange)="ticked.set($event)" /><span>{{ t('Ton an', 'Sound on') }}</span></label>
+          <label><input type="checkbox" appTick /><span>{{ t('Regen', 'Rain') }}</span></label>
+          <input type="color" appPatch [attr.aria-label]="t('Trikot', 'Shirt')" [ngModel]="shirt()" (ngModelChange)="shirt.set($event)" />
+          <input type="color" appPatch [attr.aria-label]="t('Zweite Farbe', 'Second colour')" [ngModel]="second()" (ngModelChange)="second.set($event)" />
+        </div>
+        <button type="button" appSwitch [chosen]="on()" (click)="on.set(!on())">{{ t('Ruhige Bewegung', 'Calm movement') }}</button>
+        <label><input type="checkbox" appSwitch [ngModel]="off()" (ngModelChange)="off.set($event)" /><span>{{ t('Starker Kontrast', 'High contrast') }}</span></label>
+      </div>
+    </section>
+
+    <section data-testid="sheets">
+      <h2 class="kit-sign">{{ t('Aushang', 'Notices') }}</h2>
+      <div class="stack">
+        <app-sheet held="pin" [label]="t('Nachricht', 'News')"><h3>{{ t('Kapitän verlängert', 'Captain signs on') }}</h3><p>{{ t('Seine einzige Bedingung: Der Zeugwart muss endlich die Dusche reparieren.', 'His only condition: the kit man must finally repair the shower.') }}</p><p class="kit-dim">{{ t('Woche 12', 'Week 12') }}</p><app-money [value]="-45000" /><button type="button" appChalk><span>{{ t('Lesen', 'Read') }}</span></button></app-sheet>
+        <app-sheet kind="card" held="tape"><h3>{{ t('Scouting', 'Scouting') }}</h3><p>{{ t('Ein Karton mit Notizen.', 'A box of notes.') }}</p></app-sheet>
+        <app-sheet kind="slate"><h3>{{ t('Tabelle', 'Table') }}</h3>
+          <table><thead><tr><th>{{ t('Platz', 'Rank') }}</th><th>{{ t('Verein', 'Club') }}</th><th class="kit-right">{{ t('Punkte', 'Points') }}</th></tr></thead>
+            <tbody>@for (club of table; track club.rank) { <tr [class.kit-own]="club.own"><td class="kit-num">{{ club.rank }}</td><td>{{ club.name }}</td><td class="kit-num kit-right">{{ club.points }}</td></tr> }</tbody></table>
+        </app-sheet>
+        <details class="file" open><summary appFold>{{ t('Ältere Saisons', 'Earlier seasons') }}</summary><app-sheet><p>{{ t('2029 und 2028', '2029 and 2028') }}</p></app-sheet></details>
+      </div>
+    </section>
+
+    <section data-testid="small">
+      <h2 class="kit-sign">{{ t('Kleinkram', 'Small things') }}</h2>
+      @for (one of [0, 1]; track one) {
+        <button type="button" appPeg [chosen]="row() === one" (click)="row.set(one)"><span class="kit-hang"><app-icon name="shirt" /></span><span><span class="kit-label">{{ one ? 'André Çelik' : 'Łukasz Núñez' }}</span><span class="kit-facts">{{ t('Mittelfeld, 23 Jahre', 'Midfield, 23 years') }}</span></span><app-rate [value]="one ? 64 : 87" /></button>
+      }
+      <div class="row"><span>{{ t('Form', 'Form') }}</span><b class="kit-num">88</b><app-stroke [value]="88" tone="good" [label]="t('Form', 'Form')" /><app-care [label]="t('Was ist Form?', 'What is form?')" [text]="t('Steigt mit guten Spielen und fällt, wenn jemand zu lange auf der Bank sitzt.', 'Rises with good matches and falls when somebody sits on the bench for too long.')" /></div>
+      <div class="row"><app-stroke [value]="23" tone="poor" [label]="t('Vorstand', 'Board')" /><app-tally [value]="7" [of]="12" [label]="t('Punkte', 'Points')" /><app-money [value]="45000" [signed]="true" [short]="true" /><app-key key="Enter" /><app-key key="A" /></div>
+      <app-empty [text]="t('Hier hängt noch niemand.', 'Nobody hangs here yet.')"><button type="button" appTape="small"><span>{{ t('Scout losschicken', 'Send the scout') }}</span></button></app-empty>
+      <app-empty picture="net" [text]="t('Noch kein Spiel gespielt.', 'No match played yet.')" />
+    </section>
+
+    <section data-testid="dialogs">
+      <h2 class="kit-sign">{{ t('Dialoge', 'Dialogs') }}</h2>
+      <div class="row">@for (one of dialogs; track one) { <button type="button" appTape (click)="open.set(one)"><span>{{ one }}</span></button> }</div>
+      <p class="club" [style.background]="club().club" [style.color]="club().onClub">{{ t('Vereinsfarbe', 'Club colour') }}</p>
+      <p class="club" [style.background]="club().club2" [style.color]="club().onClub2">{{ t('Zweite Farbe', 'Second colour') }}</p>
+      <p class="club" [style.background]="club().deep" [style.color]="club().onDeep">{{ t('Dunkle Farbe', 'Dark colour') }}</p>
+      <p class="numbers kit-num">{{ digits }}</p>
+      <p class="signs">@for (one of signs; track one) { <app-icon [name]="one" [label]="one" /> }</p>
+    </section>
+  </div>
+</app-room>
+
+@for (one of dialogs; track one) {
+  <dialog [appSheet]="one" appModal [appModalOpen]="open() === one" (dismiss)="open.set('')" [attr.aria-label]="one">
+    <h2>{{ t('Kurz zur Taktik', 'A word on tactics') }}</h2>
+    <p>{{ t('Du änderst alles zehn Minuten vor Anpfiff. Mutig. Soll ich es der Mannschaft sagen?', 'You are changing everything ten minutes before kick-off. Brave. Shall I tell the team?') }}</p>
+    <div class="kit-actions">
+      @if (one === 'redcard') {
+        <button type="button" appTape (click)="open.set('')"><span>{{ t('Behalten', 'Keep it') }}</span></button>
+        <button type="button" appPocket [armLabel]="t('Wirklich?', 'Sure?')" (confirmed)="open.set('')">{{ t('Löschen', 'Delete') }}</button>
+      } @else {
+        <button type="button" appChalk (click)="open.set('')"><span>{{ t('Lieber nicht', 'Rather not') }}</span></button>
+        <button type="button" appBand="small" (click)="open.set('')"><span>{{ t('Sag es ihnen', 'Tell them') }}</span></button>
+      }
+    </div>
+  </dialog>
+}

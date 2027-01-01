@@ -1,0 +1,4 @@
+.kit-key { display: inline-flex; color: var(--chalk); }
+.kit-key kbd { position: relative; display: inline-grid; place-items: center; box-sizing: border-box; min-width: 29px; height: 29px; padding: 2px 8px 0; font: 400 16px/1 var(--font-sign); }
+.kit-key kbd::before { content: ''; position: absolute; inset: 0; border: 2.2px solid currentcolor; border-radius: 47% 53% 50% 50% / 52% 48% 54% 46%; transform: rotate(calc(-4deg * var(--tilt))); mask: url('../../../styles/kit/chalk.svg') 0 0 / 110px 60px; }
+body.high-contrast .kit-key kbd::before { mask: none; }
