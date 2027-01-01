@@ -42,7 +42,7 @@ h1.area-name { font-size: clamp(20px, 3.3vh, 38px); text-wrap: balance; }
 .no-tabs .content { margin-top: 16px; }
 /* The old pages keep their parts, but those are mixed from the green of the slate, so that nothing looks borrowed from another game. */
 :host-context(body:not(.high-contrast, .match-immersive)) .content:not(:has([data-room])) {
-  --ink-950: #0a211e; --ink-900: #0e2926; --ink-850: #12322d; --ink-800: #183d37; --ink-750: #1f4942; --ink-700: #28574f; --panel-hi: #356a60;
+  --ink-950: #0a211e; --ink-900: #0e2926; --ink-850: #12322d; --ink-800: #183d37; --ink-750: #1c433c; --ink-700: #224c45; --panel-hi: #356a60;
   --bg-900: var(--ink-950); --bg-850: var(--ink-900); --bg-800: var(--ink-850); --bg-750: var(--ink-800); --bg-700: var(--ink-750);
   --surface: var(--ink-850); --surface-2: var(--ink-800); --surface-3: var(--ink-700); --border: #3d6c62; --border-soft: #28514a; --text-mute: #a6beb9;
 }

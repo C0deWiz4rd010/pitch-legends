@@ -227,6 +227,7 @@ td:last-child { text-align: right; }
 
 /* 360 px wide, or a phone with large text. */
 @container office (max-width: 340px) {
+  .side h2 { font-size: min(27px, 190px / var(--long)); }
   .face { padding-right: 8px; }
   .form { gap: 2px; }
   .form b { width: 19px; font-size: 14px; }
