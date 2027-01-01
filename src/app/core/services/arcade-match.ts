@@ -336,7 +336,7 @@ export class ArcadeMatch {
       const locked = this.config.playerLockId
         ? this.actors.find((actor) => actor.active && actor.player.id === this.config.playerLockId)
         : undefined;
-      this.selectedPlayerId = (locked ?? this.bestControlledActor()).player.id;
+      this.selectedPlayerId = (locked ?? this.bestControlledActor())?.player.id ?? this.selectedPlayerId;
     }
   }
 
@@ -933,10 +933,11 @@ export class ArcadeMatch {
     const locked = this.config.playerLockId
       ? this.actors.find((actor) => actor.player.id === this.config.playerLockId && actor.side === this.controlledSide && actor.active)
       : undefined;
-    return locked ?? this.bestControlledActor();
+    // The line-up has just been built, somebody is there.
+    return locked ?? this.bestControlledActor()!;
   }
 
-  bestControlledActor(): ArcadeActor { return bestControlledActor(this); }
+  bestControlledActor(): ArcadeActor | undefined { return bestControlledActor(this); }
 
   /** The two men the switch button would take now and after that, for the marks on the grass. Presentation only. */
   switchTargets(): { first: string | null; second: string | null } { return switchTargets(this); }

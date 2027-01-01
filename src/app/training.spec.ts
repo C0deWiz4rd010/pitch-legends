@@ -111,6 +111,57 @@ describe('Free training', () => {
     expect([run.match.ball.x, run.match.ball.y]).toEqual([placed.ball.x, placed.ball.y]);
   });
 
+  for (const keeper of [true, false]) for (const autoRepeat of [true, false]) describe(`with his only man sent off (keeper: ${keeper}, by itself: ${autoRepeat})`, () => {
+    const sentOff = (moving: boolean) => {
+      const run = begin({ situation: 'open', own: 1, opponents: 1, keeper, autoRepeat }), { match } = run;
+      play(run, still, 1);
+      const own = match.actors.find((actor) => actor.active && actor.side === 'home' && actor.player.positionGroup !== 'GK')!, opponent = match.actors.find((actor) => actor.active && actor.side === 'away' && actor.player.positionGroup !== 'GK')!;
+      own.card = 'yellow';
+      // On the move the advantage is played, standing it is a free kick at once.
+      opponent.vx = moving ? -5 : 0;
+      opponent.vy = 0;
+      match.callFoul(own, opponent, true, 12);
+      expect(own).toMatchObject({ card: 'red', active: false });
+      return { run, own };
+    };
+
+    it('says so and places the next try', () => {
+      for (const moving of [true, false]) {
+        const { run, own } = sentOff(moving);
+        const flashes = new Set<string>();
+        play(run, still, 2, () => { const { flash } = run.drill.hud(); if (flash) flashes.add(flash.en); return run.drill.hud().attempt > 1; });
+        expect([...flashes], `moving ${moving}`).toContain('Red card, sent off');
+        expect(run.drill.hud().attempt).toBe(2);
+        const back = run.match.actors.filter((actor) => actor.active && actor.side === 'home' && actor.player.positionGroup !== 'GK');
+        expect(back.map((actor) => actor.player.id)).toEqual([run.match.selectedPlayerId]);
+        expect(own.card).toBe('none');
+      }
+    });
+
+    it('survives it when the keeper goes as well before the next try', () => {
+      const { run } = sentOff(true), { match } = run;
+      play(run, still, 0.2);
+      const other = match.actors.find((actor) => actor.active && actor.side === 'home'), opponent = match.actors.find((actor) => actor.active && actor.side === 'away')!;
+      expect(!!other).toBe(keeper);
+      if (other) { other.card = 'yellow'; match.callFoul(other, opponent, true, 12); }
+      expect(match.actors.some((actor) => actor.active && actor.side === 'home')).toBe(false);
+      play(run, restlessPlayer(5), 3);
+      expect(run.drill.hud().attempt).toBeGreaterThan(1);
+      expect(match.actors.some((actor) => actor.active && actor.player.id === match.selectedPlayerId)).toBe(true);
+    });
+  });
+
+  it('plays on a man down when there is another one left', () => {
+    const run = begin({ situation: 'open', own: 2, opponents: 2, autoRepeat: false }), { match } = run;
+    play(run, still, 1);
+    const own = match.actors.find((actor) => actor.active && actor.side === 'home' && actor.player.positionGroup !== 'GK')!, opponent = match.actors.find((actor) => actor.active && actor.side === 'away')!;
+    own.card = 'yellow';
+    match.callFoul(own, opponent, true, 12);
+    play(run, still, 3);
+    expect(run.drill.hud().attempt).toBe(1);
+    expect(own.active).toBe(false);
+  });
+
   it('goes on by itself when the ball is out, or waits for the player if he wants that', () => {
     const away: MatchCommand = { ...EMPTY_MATCH_COMMAND, moveX: -0.2, moveY: -1, aimX: -0.2, aimY: -1, sprint: true };
     const itself = begin({ situation: 'finishing', opponents: 3 }), asked = begin({ situation: 'finishing', opponents: 3, autoRepeat: false });

@@ -157,6 +157,7 @@ const FLASH_TICKS = 75;
 const WORDS = {
   goal: { de: 'Tor!', en: 'Goal!', good: true }, conceded: { de: 'Gegentor', en: 'Goal against you' }, saved: { de: 'Gehalten', en: 'Saved' },
   lost: { de: 'Ball verloren', en: 'Lost the ball' }, out: { de: 'Im Aus', en: 'Out of play' }, foul: { de: 'Foul', en: 'Foul' }, offside: { de: 'Abseits', en: 'Offside' },
+  sentOff: { de: 'Rote Karte, Platzverweis', en: 'Red card, sent off' },
 } as const satisfies Record<string, Text & { good?: boolean }>;
 
 /**
@@ -211,7 +212,7 @@ export class TrainingController implements DrillController {
     }
     const abandoned = this.abandoned();
     if (this.over && !abandoned) return;
-    const end = abandoned ? WORDS.out : this.ending();
+    const end = abandoned ?? this.ending();
     if (!end) return;
     this.over = true;
     if (!this.settings.autoRepeat && !abandoned) return;
@@ -237,10 +238,11 @@ export class TrainingController implements DrillController {
     return this.lostFor < LOST_TICKS ? undefined : owner?.player.positionGroup === 'GK' ? WORDS.saved : WORDS.lost;
   }
 
-  /** A goal kick or a throw-in for a side without a single player would never be taken. */
-  private abandoned(): boolean {
+  /** What has ended the try so that nobody could play on, whatever the settings: the player's last man is off, or a side without a single player would have to restart. */
+  private abandoned(): Text | undefined {
     const { match } = this, side = match.rule.restartSide;
-    return !!side && match.rule.phase !== 'playing' && match.rule.phase !== 'advantage' && !match.actors.some((actor) => actor.active && actor.side === side);
+    if (!match.actors.some((actor) => actor.active && actor.side === match.controlledSide && actor.player.positionGroup !== 'GK')) return WORDS.sentOff;
+    return side && match.rule.phase !== 'playing' && match.rule.phase !== 'advantage' && !match.actors.some((actor) => actor.active && actor.side === side) ? WORDS.out : undefined;
   }
 
   private say(flash: Text & { good?: boolean }): void {

@@ -39,6 +39,23 @@ describe('Scenarios: the base of challenges, tutorial and training', () => {
     expect(match.events.some((event) => event.type === 'halftime' || event.type === 'fulltime' || event.type === 'sub')).toBe(false);
   }, 60_000);
 
+  it('stands still without a man to control instead of breaking', () => {
+    for (const phase of ['playing', 'advantage'] as const) for (const playerLockId of [null, 'nobody']) {
+      const match = newMatch({ playerLockId });
+      match.setupScenario(PLAY);
+      for (let tick = 0; tick < 30; tick++) match.step(MATCH_TICK);
+      for (const actor of match.actors) if (actor.side === match.controlledSide) actor.active = false;
+      match.rule = { ...match.rule, phase, advantageSide: phase === 'advantage' ? 'away' : undefined } as typeof match.rule;
+      const selected = match.selectedPlayerId, hands = restlessPlayer(3);
+      for (let tick = 0; tick < 120; tick++) match.step(MATCH_TICK, hands());
+      match.setControllerMode('auto');
+      match.setControllerMode('human');
+      for (let tick = 0; tick < 60; tick++) match.step(MATCH_TICK, hands());
+      expect(match.selectedPlayerId).toBe(selected);
+      expect(match.isFiniteState()).toBe(true);
+    }
+  });
+
   it('still blows for half-time in a normal match', () => {
     const match = newMatch({ controllerMode: 'auto' });
     for (let tick = 0; tick < 60 * 60 * 10 && !match.halftimeReached; tick++) {

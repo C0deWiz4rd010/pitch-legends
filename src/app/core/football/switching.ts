@@ -166,15 +166,18 @@ export function switchOrder(m: ArcadeMatch, wish: SwitchWish): ArcadeActor[] {
   return options.map((option) => option.actor);
 }
 
-/** The earliest man of the controlled side at the ball, without the keeper; those on the ground only when nobody else is left. */
-export function bestControlledActor(m: ArcadeMatch): ArcadeActor {
+/**
+ * The earliest man of the controlled side at the ball, without the keeper; those on the ground only when nobody else is left. In a drill the last
+ * man can be sent off: then there is nobody, and whoever was selected stays it until the next try is placed.
+ */
+export function bestControlledActor(m: ArcadeMatch): ArcadeActor | undefined {
   let best: ArcadeActor | undefined, bestTime = Infinity;
   for (const actor of m.actors) {
     if (!actor.active || actor.side !== m.controlledSide || actor.player.positionGroup === 'GK') continue;
     const time = worth(m, actor) + (isBusy(m, actor) ? 100 : 0);
     if (time < bestTime) { best = actor; bestTime = time; }
   }
-  return best ?? m.actors.find((actor) => actor.active && actor.side === m.controlledSide)!;
+  return best ?? m.actors.find((actor) => actor.active && actor.side === m.controlledSide);
 }
 
 /** The two men the next presses would take, first and second; null while there is nothing to switch to. */
@@ -202,11 +205,15 @@ function afterAutomatic(m: ArcadeMatch): ArcadeActor | 'confirms' | undefined {
 export function handleSelection(m: ArcadeMatch, input: MatchCommand): void {
   if (m.config.playerLockId) {
     const locked = m.actors.find((actor) => actor.player.id === m.config.playerLockId && actor.active);
-    m.selectedPlayerId = locked?.player.id ?? bestControlledActor(m).player.id;
+    m.selectedPlayerId = (locked ?? bestControlledActor(m))?.player.id ?? m.selectedPlayerId;
     return;
   }
   const human = m.config.controllerMode === 'human';
-  if (!m.actors.some((actor) => actor.player.id === m.selectedPlayerId && actor.active)) m.selectedPlayerId = bestControlledActor(m).player.id;
+  if (!m.actors.some((actor) => actor.player.id === m.selectedPlayerId && actor.active)) {
+    const next = bestControlledActor(m);
+    if (!next) { m.football.switchMarks = null; return; }
+    m.selectedPlayerId = next.player.id;
+  }
   automatic(m, input);
   if (!human) return;
   const wish = { x: input.aimX * m.currentAttackDirection, y: input.aimY, pointed: false };
@@ -329,5 +336,5 @@ function automaticChoice(m: ArcadeMatch, input: MatchCommand, eager: boolean): A
   if (m.tick - (m.football.manualTick ?? -100_000) < T.switching.defendHoldTicks || input.jockey || m.football.pendingTackles?.some((tackle) => tackle.actorId === selected.player.id)) return undefined;
   const best = bestControlledActor(m), own = worth(m, selected);
   const lead = eager ? T.switching.eagerLead : T.switching.lead;
-  return own > T.switching.nearSeconds && own - worth(m, best) > lead ? best : undefined;
+  return best && own > T.switching.nearSeconds && own - worth(m, best) > lead ? best : undefined;
 }

@@ -55,7 +55,7 @@ export function callFoul(m: ArcadeMatch, defender: ArcadeActor, victim: ArcadeAc
   } else {
     m.setRestart(inBox ? 'penalty' : 'freeKick', victim.side, victim.x, victim.y);
   }
-  if (!defender.active && defender.player.id === m.selectedPlayerId) m.selectedPlayerId = m.bestControlledActor().player.id;
+  if (!defender.active && defender.player.id === m.selectedPlayerId) m.selectedPlayerId = m.bestControlledActor()?.player.id ?? m.selectedPlayerId;
 }
 
 /** The wall jumps when a direct free kick is struck at goal: a pose cue for the defenders standing 7 to 11.5 m away. */
