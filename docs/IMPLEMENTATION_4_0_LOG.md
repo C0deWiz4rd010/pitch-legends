@@ -1018,7 +1018,8 @@ Tore je Versuch in Prozent, rund 240 bis 400 Versuche je Feld mit den geskriptet
 - **Kein Absturz nach Rot.** Ist der letzte eigene Mann vom Platz, endet der Versuch mit „Rote Karte, Platzverweis“.
 - **Freier Ball**: Wer einen Pass nicht abfängt, ist für diesen Ball nur gesperrt, solange der Pass fliegt (`T.reception`). Vorher galt das, bis jemand den Ball annahm, also standen Gegner
   daneben. Wer allein ist, geht aufs Tor statt in die leerste Ecke.
-- **Eine Regel für alle 22**: Annahme und Streuung der Pässe haben dieselbe Grundlage für KI und Mensch. Die Hilfe legt nur beim gesteuerten Mann etwas drauf.
+- **Eine Regel für alle 22**: Annahme und Streuung der Pässe haben dieselbe Grundlage für KI und Mensch, auch ein Gegner in der Nähe und ein vom Ball abgewandter Körper kosten alle gleich viel. Die
+  Hilfe legt nur beim gesteuerten Mann etwas drauf.
 - **Nur Männer**: Alle Personen kommen aus männlichen Namenslisten, eindeutig weibliche Namen alter Spielstände werden beim Laden ersetzt. Sechs Frisuren vergibt der Zufall nicht mehr.
 - **Lektionen für echte Hände**: Markierte Männer stehen in Richtungen, die eine Tastatur kennt, und warten. Zwei Tasten zielen wie ein schräger Stick, die Richtung gilt nach dem Loslassen noch
   120 ms (in jedem Spiel). Jeder Fehlversuch nennt einen Grund, kein Schritt wartet ewig. Lektionen laufen nie ohne Zielhilfe.
@@ -1036,6 +1037,17 @@ Tore je Versuch in Prozent, rund 240 bis 400 Versuche je Feld mit den geskriptet
   Spiel stehen sie jetzt links oben und lassen Tipper durch, das Ergebnis rückt zur Seite.
 - **Sprache**: Ohne Karriere war nach dem Neuladen alles wieder deutsch. Die letzte Wahl bleibt jetzt auf dem Gerät (`pitch-legends:locale:v1`).
 
+### Bei der Prüfung gefunden und behoben
+
+- **Erster Kontakt**: Gegnerdruck und Körperstellung zählten nur beim gesteuerten Mann. Jetzt zählen sie bei allen 22 (`T.reception.pressed`, `facing`, `turned`), die Grundlage blieb dabei gleich.
+- **Zweikämpfe**: Die KI geht früher zum Ball (`T.tackle.readiness` 1,6), aber seltener durch den Mann (`behindCaution` 0,8 statt 1,1). `balance:check` hat jetzt Grenzen: 0,55 bis 0,9 Fouls, 1,2 bis 2,2
+  gewonnene Tacklings. Der Stand vor der Prüfung (0,49; 0,86) fiele durch.
+- **Alle vom Platz**: Fliegt der letzte Mann einer Seite, endet ein Spiel beim nächsten Stillstand mit dem Stand, den es hat („Spielabbruch“), statt ewig auf den Anstoß zu warten. Im Pokal entscheidet
+  bei Gleichstand das Elfmeterschießen, das nur noch die anderen schießen können.
+- **Pass-Lektion**: Zuerst zählt die Richtung, dann die Höhe, dann die Stärke. „Zu kurz“ heißt es nur, wenn der Ball wirklich im Feld liegen bleibt. Kommt er zum Passgeber zurück, endet der Versuch sofort.
+- **Frauennamen in einem unterbrochenen Spiel**: Ereignisse und Signaturen eines alten Zwischenstands bekommen beim Fortsetzen die neuen Namen.
+- **Test zum flackernden Passziel**: Er zählt je Minute statt je sechs Spiele und lässt nicht mehr zu als die alte Engine auf denselben Startwerten (12,8 je Minute, Grenze 12, jetzt 4,9; über 40 Spiele 8,7 und jetzt 5,2).
+
 ### Gemessen
 
 | | vorher | nachher |
@@ -1047,25 +1059,29 @@ Tore je Versuch in Prozent, rund 240 bis 400 Versuche je Feld mit den geskriptet
 | Kopfball, Anteil gelungener Versuche | 22 / 15 / 20 % | 88 / 88 / 81 % |
 | Kopfball, meiste Fehlversuche | 14 / 34 / 53 | 2 / 2 / 4 |
 | „Abschluss“: hineinsprinten und aus 3 m antippen, Gold | 100 % | 0 % |
-| 500 Spiele: Tore; Passquote; Fouls; gewonnene Tacklings | 2,83; 67,5 %; 0,63; 1,69 | 2,69; 68,0 %; 0,49; 0,86 |
-| Unentschieden; Heimsiege | 25; 47,2 % | 27,6; 45,8 % |
+| 500 Spiele: Tore; Passquote; Fouls; gewonnene Tacklings | 2,83; 67,5 %; 0,63; 1,69 | 2,64; 68,6 %; 0,74; 1,56 |
+| Unentschieden; Heimsiege | 25; 47,2 % | 25,4; 49,6 % |
+| Fünf gegen fünf, ständig grätschen, Torwart selbst gesteuert, 60 Spiele zu 2 x 6 min: alle vom Platz; davon nie zu Ende | vor der Prüfung 30; 29 | 38; 0 |
 
 - **Im Browser gespielt** (Chrome ohne Fenster, echte Tasten und Berührungen, nachgebildeter Controller, gespielt von ungenauen Skripten): alle sechs Lektionen nacheinander mit Tastatur, Controller, Touch
   844 x 390 und Touch im Hochformat (390 x 844, dann gedreht), je Deutsch und Englisch: 48 von 48 geschafft, 10 bis 33 s je Lektion, keine Fehlermeldung; am Ende zwei weitere Durchgänge, der zäheste mit 48 s im Dribbling. Dazu die fünf Herausforderungen und die sieben
   Situationen des freien Trainings, nicht jede in jeder Verbindung von Gerät und Sprache. Pause, Wiederholen, Neuladen, Zurück und Vor mit Tastatur, Controller und Touch, umbelegte Tasten und Knöpfe.
   Gezeichnet wurde auf dem Prozessor mit gedehnter Zeit: ein Bild je Simulationsschritt.
-- **Tests**: 1.569 Unit-Tests in 136 Dateien, Typen, Stile, Texte, Format. `lesson:check` 60 von 60 in jeder Lektion, genau und mit ungenauen Händen; `challenge:check`; `solo:check`. 23 e2e-Tests
-  in sechs Dateien nach den letzten Änderungen, davor 48 in 15 Dateien.
-- **Referenz-Hashes** zweimal mit Absicht erneuert: freier Ball und gemeinsame Grundlage (`007dc80`), Namen in den Ereignissen (`5803e10`, Spielverlauf in 40 Spielen gleich).
+- **Tests**: 1.587 Unit-Tests in 136 Dateien, Typen, Stile, Texte, Format. `lesson:check` 60 von 60 in jeder Lektion, genau und mit ungenauen Händen; `challenge:check`; `solo:check`. 20 e2e-Tests
+  in fünf Dateien nach den letzten Änderungen, davor 48 in 15 Dateien.
+- **Referenz-Hashes** mit Absicht erneuert: freier Ball und gemeinsame Grundlage (`007dc80`), Namen in den Ereignissen (`5803e10`, Spielverlauf in 40 Spielen gleich). Ein drittes Mal nach der Prüfung, für
+  gleichen Druck auf alle und mehr Zweikämpfe.
 
 ### Offen
 
 - **Kamera und Zeichen im Bild** (Befunde 3, 6, 11, 12, 14) kommen mit C2.
-- **Fouls und Tacklings**: 0,49 Fouls statt rund 0,7, Tacklings halbiert, weil Angreifer seltener neben einem wartenden Gegner an den Ball kommen. Für C3 und C4.
+- **Flügelspiel und Konter** bringen wenig Tore: 2,09 je Spiel in je 1.000 Spielen, die Grenze in `--styles` ist 2,1. Vor der Prüfung waren es 1,98 und 2,11. Der Lauf mit 240 Spielen ist deshalb mal grün,
+  mal rot, zuletzt rot (Flügelspiel 2,05). Für C4.
+- **Führen und sich dann vom Platz stellen lassen** ist bei einem Abbruch ein Sieg. Im Schnellspiel ohne Folgen, für ein Kleinfeld mit Belohnung müsste es gewertet werden.
 - **Torwart**: Wer vorspielt und ihn umläuft, schießt auf „leicht“ rund 10 Tore je Spiel. Für C3.
-- **Dribbling, Schritt 3** gelingt nur in 41 bis 52 % der Versuche, im schlechtesten Fall nach 15 Fehlversuchen.
+- **Dribbling, Schritt 3** gelingt nur in 46 bis 57 % der Versuche, im schlechtesten Fall nach 13 Fehlversuchen.
 - Ein KI-Mann ohne Mitspieler, den man nur schiebt und nie angreift, hält den Ball noch bis zu 50 s.
-- `balance:check` endet rot, aber nur an der Rechenzeit: 718 und 983 ms je Spiel statt höchstens 600, während Blender lief. Ohne diese Last waren es einmal 525 ms. Auf ruhigem Rechner wiederholen.
+- `balance:check` endet rot, aber nur an der Rechenzeit: 718 bis 983 ms je Spiel statt höchstens 600, während Blender lief. Ohne diese Last waren es 394 bis 525 ms. Auf ruhigem Rechner wiederholen.
 - Der Dribbel-Parcours gibt weiter Gold fürs Geradeauslaufen durch die Mitte.
 - Schnelles Spiel, Legenden und Studio werden nach dem Neuladen weiter zum Übungsspiel.
 - Nicht geprüft: echte Menschen, Controller, Telefone und Vorleseprogramme, Firefox und WebKit, der volle e2e-Lauf, echte Bildzeiten, ein echter alter Spielstand.
