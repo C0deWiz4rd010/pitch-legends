@@ -104,10 +104,10 @@ export class GamepadMenuService {
     this.previous = pressed;
   }
 
-  /** The layer that has the focus: a native dialog lies above everything else. */
+  /** The layer that has the focus: a native dialog lies above everything else, and a closed one is no layer at all. */
   private modal(): HTMLElement | null {
     const dialogs = this.document.querySelectorAll<HTMLElement>('dialog[open]');
-    return dialogs[dialogs.length - 1] ?? this.document.querySelector<HTMLElement>('[aria-modal="true"]');
+    return dialogs[dialogs.length - 1] ?? this.document.querySelector<HTMLElement>('[aria-modal="true"]:not(dialog)');
   }
 
   private step(direction: MenuDirection): void {

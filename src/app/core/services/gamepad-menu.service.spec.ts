@@ -22,6 +22,21 @@ describe('The controller in menus', () => {
 
   afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
+  it('does not get stuck in a dialog that waits on the page to be opened', () => {
+    document.body.insertAdjacentHTML('beforeend', '<dialog aria-modal="true"><button id="inside">i</button></dialog>');
+    document.getElementById('a')!.focus();
+    pad.axes = [0, 1, 0, 0];
+    poll();
+    expect(document.activeElement?.closest('dialog')).toBeNull();
+    expect(document.activeElement).not.toBe(document.body);
+    pad.axes = [0, 0, 0, 0];
+    poll();
+    (document.activeElement as HTMLElement).blur();
+    pad.axes = [0, 1, 0, 0];
+    poll();
+    expect(document.activeElement?.id).toBe('outside');
+  });
+
   it('counts as the last device once it is used, not while it only lies there', () => {
     poll();
     expect(device()).toBe('keyboard');
