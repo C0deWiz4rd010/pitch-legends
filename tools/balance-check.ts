@@ -10,9 +10,11 @@ import { smallSidedTeam } from '../src/app/core/football/small-sided';
 import type { StyleName } from '../src/app/core/football/ai/style';
 import { Difficulty } from '../src/app/models/game.model';
 import { StyleSums, measureStyle, styleReport } from './balance-styles';
+import { GOAL_KINDS, GoalWatch, countKinds } from './goal-kinds';
 
 /**
  * node tmp/balance-check.mjs [matches] [--effects off]   the balance check: mirrored teams on the full pitch, with its limits.
+ * It also counts shots and goals by kind (see goal-kinds.ts) and goals per corner and free kick; those have no limits.
  *
  * With one of these it only measures, for both sides apart, and has no limits but those of a full --styles run. The side in question plays home and away in turn:
  *   --difficulty easy|normal|hard   that level against a side that plays at the normal one, as in a match of the player's club
@@ -49,14 +51,25 @@ const started = performance.now();
 
 interface ShotGroup { attempts: number; goals: number; xG: number }
 /** Sums over a block of matches; blocks add up to the same figures whichever thread played them. */
-interface Totals { sums: Record<string, number>; shotBreakdown: Record<string, ShotGroup> }
+interface Totals { sums: Record<string, number>; kinds: Record<string, number>; shotBreakdown: Record<string, ShotGroup> }
 type Job = { kind: 'matches'; from: number; to: number } | { kind: 'telemetry'; variant: Variant } | { kind: 'sides'; style: StyleName; from: number; to: number };
 type Variant = 'low' | 'high' | 'narrow' | 'wide';
 
-function playMatches(from: number, to: number): Totals {
+/** Plays a match just as `result()` does and watches how its goals come about. */
+function watched(match: ArcadeMatch): GoalWatch {
+  const watch = new GoalWatch(match);
+  for (let guard = 0; !match.finished && guard < 150_000; guard++) {
+    if (match.phase === 'halftime') match.resumeSecondHalf();
+    if (match.phase === 'goalReplay') match.endReplay();
+    watch.step(MATCH_TICK, EMPTY_MATCH_COMMAND);
+  }
+  return watch;
+}
+
+function playMatches(from: number, to: number, watching = true): Totals {
   let goals = 0, shots = 0, passAccuracy = 0, passAttempts = 0, passCompletions = 0, draws = 0, homeWins = 0;
   let onTarget = 0, saves = 0, xG = 0, offsides = 0, shotDistance = 0, recordedShots = 0, fouls = 0, tackles = 0;
-  const shotBreakdown: Record<string, ShotGroup> = {};
+  const shotBreakdown: Record<string, ShotGroup> = {}, watches: GoalWatch[] = [];
   const begin = performance.now();
   for (let index = from; index < to; index++) {
     const config: MatchConfig = {
@@ -65,7 +78,9 @@ function playMatches(from: number, to: number): Totals {
       playerLockId: null, weather: 'clear', effects, inputDevice: 'ai',
       camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true },
     };
-    const result = new ArcadeMatch(home, away, config).result();
+    const match = new ArcadeMatch(home, away, config);
+    if (watching) watches.push(watched(match));
+    const result = match.result();
     for (const shot of result.shots ?? []) {
       if (shot.distance === undefined || !shot.kind) continue;
       const range = shot.distance < 12 ? 'close' : shot.distance < 24 ? 'mid' : 'long';
@@ -89,7 +104,12 @@ function playMatches(from: number, to: number): Totals {
     if (result.homeScore === result.awayScore) draws++;
     if (result.homeScore > result.awayScore) homeWins++;
   }
+  const kinds = countKinds(watches), all = watches.flatMap((watch) => watch.goals), taken = (from: 'corner' | 'freeKick' | 'penalty') => watches.reduce((sum, watch) => sum + watch.taken[from], 0);
   return {
+    kinds: {
+      ...Object.fromEntries(GOAL_KINDS.flatMap((kind) => [[`${kind} shots`, kinds[kind].shots], [`${kind} goals`, kinds[kind].goals]])),
+      corners: taken('corner'), freeKicks: taken('freeKick'), penalties: taken('penalty'), aloneShots: watches.reduce((sum, watch) => sum + watch.shots.filter((shot) => shot.alone).length, 0), aloneGoals: all.filter((goal) => goal.alone).length, carried: all.filter((goal) => goal.carried).length, ownGoals: all.filter((goal) => goal.ownGoal).length,
+    },
     sums: { goals, shots, passAccuracy, passAttempts, passCompletions, draws, homeWins, onTarget, saves, xG, offsides, shotDistance, recordedShots, fouls, tackles, matchMs: performance.now() - begin },
     shotBreakdown,
   };
@@ -184,7 +204,7 @@ if (!isMainThread) {
 async function runJobs(jobs: Job[]): Promise<Outcome[]> {
   const results: Outcome[] = new Array(jobs.length);
   let next = 0;
-  const threads = Math.min(jobs.length, 12, Math.max(1, availableParallelism() - 3));
+  const threads = Math.min(jobs.length, 8, Math.max(1, availableParallelism() - 3));
   await Promise.all(Array.from({ length: threads }, () => new Promise<void>((resolve, reject) => {
     const worker = new Worker(new URL(import.meta.url), { argv: process.argv.slice(2) });
     let current = -1;
@@ -246,15 +266,16 @@ async function main(): Promise<void> {
   const block = 10;
   for (let from = 0; from < count; from += block) jobs.push({ kind: 'matches', from, to: Math.min(count, from + block) });
   // The time per match is taken alone on one thread, before the other cores get busy; the first match only warms up the engine.
-  playMatches(0, 1);
+  playMatches(0, 1, false);
   const timed = Math.min(count, 8);
-  const matchMs = playMatches(0, timed).sums['matchMs'];
+  const matchMs = playMatches(0, timed, false).sums['matchMs'];
   const results = await runJobs(jobs);
   const [low, high, narrow, wide] = results.slice(0, 4) as Telemetry[];
   const shotBreakdown: Record<string, ShotGroup> = {};
-  const sums: Record<string, number> = {};
+  const sums: Record<string, number> = {}, kinds: Record<string, number> = {};
   for (const part of results.slice(4) as Totals[]) {
     for (const [key, value] of Object.entries(part.sums)) sums[key] = (sums[key] ?? 0) + value;
+    for (const [key, value] of Object.entries(part.kinds)) kinds[key] = (kinds[key] ?? 0) + value;
     for (const [key, value] of Object.entries(part.shotBreakdown)) {
       const group = shotBreakdown[key] ??= { attempts: 0, goals: 0, xG: 0 };
       group.attempts += value.attempts; group.goals += value.goals; group.xG += value.xG;
@@ -286,6 +307,16 @@ async function main(): Promise<void> {
   console.log(JSON.stringify(report, null, 2));
   for (const group of Object.values(shotBreakdown)) group.xG = round(group.xG);
   console.log(JSON.stringify({ shotBreakdown }, null, 2));
+  console.log(JSON.stringify({
+    goalKinds: Object.fromEntries(GOAL_KINDS.map((kind) => [kind, { shots: kinds[`${kind} shots`], goals: kinds[`${kind} goals`], percentOfGoals: round(kinds[`${kind} goals`] / Math.max(1, goals) * 100), goalsPerMatch: round(kinds[`${kind} goals`] / count) }])),
+    setPieces: {
+      cornersPerMatch: round(kinds['corners'] / count), goalsPerCorner: share(kinds['corner goals'], kinds['corners']),
+      freeKicksPerMatch: round(kinds['freeKicks'] / count), goalsPerFreeKick: share(kinds['freeKick goals'], kinds['freeKicks']),
+      penaltiesPerMatch: round(kinds['penalties'] / count), goalsPerPenalty: share(kinds['penalty goals'], kinds['penalties']),
+    },
+    // From every distance, whatever kind of shot it was.
+    onlyKeeperLeft: { shots: kinds['aloneShots'], goals: kinds['aloneGoals'] }, carriedIn: kinds['carried'], ownGoals: kinds['ownGoals'],
+  }, null, 2));
   console.log(JSON.stringify({ tacticTelemetry: { matches: telemetryMatches, lowPress: low, highPress: high, narrow, wide } }, null, 2));
 
   const failures = [
@@ -324,6 +355,11 @@ function cloneAsOpponent(team: Team): Team {
 
 function round(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+/** With four places: only a few corners in a hundred lead to a goal. */
+function share(part: number, whole: number): number {
+  return Math.round(part / Math.max(1, whole) * 10_000) / 10_000;
 }
 
 function inRange(value: number, min: number, max: number): boolean {
