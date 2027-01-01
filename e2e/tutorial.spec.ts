@@ -4,6 +4,7 @@ import { readStore, resetStorage, seedStore, storeKeys } from './storage';
 
 const PROGRESS = 'pitch-legends:tutorial:v1';
 type Device = 'keyboard' | 'gamepad';
+const CANVAS = 'canvas[aria-label="Live football pitch"]';
 
 /** Hands that steer the first lesson from inside the page, where a slow picture does not make them late: by keys, or by a controller in the second place of the list. */
 async function installHands(page: Page, device: Device): Promise<void> {
@@ -42,6 +43,14 @@ async function installHands(page: Page, device: Device): Promise<void> {
   }, device);
 }
 
+/** A button of the controller, down long enough for a slow picture to see it. */
+async function tapButton(page: Page, index: number): Promise<void> {
+  const press = (down: boolean) => page.evaluate(([index, down]) => { (window as unknown as { hands: { press(index: number, down: boolean): void } }).hands.press(index as number, down as boolean); }, [index, down] as const);
+  await press(true);
+  await page.waitForTimeout(200);
+  await press(false);
+}
+
 const hands = (page: Page, playing: boolean) => page.evaluate((value) => { (window as unknown as { hands: { playing: boolean } }).hands.playing = value; }, playing);
 
 async function openLesson(page: Page, id: string): Promise<void> {
@@ -78,12 +87,15 @@ for (const device of ['keyboard', 'gamepad'] as const) {
     const result = page.locator('app-lesson-result');
     await expect(result).toBeVisible({ timeout: 90_000 });
     await expect(result).toContainText('1 von 6');
+    await expect(result.getByRole('button', { name: /^weiter/i })).toBeFocused();
     expect(await readStore(page, PROGRESS)).toEqual({ move: true });
     expect((await storeKeys(page)).filter((key) => /:(save|match-checkpoint|legends):/.test(key))).toEqual([]);
 
     // On to the next one, out again half-way, and the list knows what has been played.
     await hands(page, false);
-    await result.getByRole('button', { name: /^weiter/i }).click();
+    await page.waitForTimeout(500);
+    if (device === 'keyboard') await page.keyboard.press('Enter');
+    else await tapButton(page, 0);
     await expect(panel).toContainText('Schritt 1/2', { timeout: 40_000 });
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Aufgeben' })).toHaveCount(0);
@@ -113,6 +125,84 @@ for (const [hand, touch] of Object.entries({ right: { scale: 1, leftHanded: fals
     expect(apart, `${await button.getAttribute('aria-label') ?? await button.textContent()}`).toBe(true);
   }
   await context.close();
+});
+
+test('a lesson names the buttons of whatever opened it, and changes with the hands', async ({ page }) => {
+  test.setTimeout(120_000);
+  await installHands(page, 'gamepad');
+  await page.goto('/tutorial');
+  const open = page.locator('li[data-lesson="pass"]').getByRole('button'), name = page.locator('app-lesson-panel p kbd').last();
+  // The controller lies there, but the lesson is opened by key.
+  await open.press('Enter');
+  await expect(name).toHaveText('J', { timeout: 40_000 });
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Alle Lektionen' }).click();
+  await open.focus();
+  await tapButton(page, 0);
+  await expect(name).toHaveText('A', { timeout: 40_000 });
+  await page.keyboard.press('KeyW');
+  await expect(name).toHaveText('J');
+});
+
+test('reload, back and forward bring the lesson back and never turn it into a match', async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = collectErrors(page), panel = page.locator('app-lesson-panel .panel'), list = page.locator('li[data-lesson]');
+  const lesson = async () => {
+    await expect(panel).toBeVisible({ timeout: 40_000 });
+    await expect(panel).toContainText('Schritt 1/2');
+    await expect(panel).toHaveAttribute('aria-label', 'Pass und Steilpass');
+  };
+  await installHands(page, 'gamepad');
+  await page.goto('/');
+  await resetStorage(page);
+  await openLesson(page, 'pass');
+  await page.reload();
+  await lesson();
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Alle Lektionen' }).click();
+  await expect(list).toHaveCount(6);
+  await page.goBack();
+  await lesson();
+  await page.goBack();
+  await expect(list).toHaveCount(6);
+  await page.goForward();
+  await lesson();
+  // B on the controller goes back as well.
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Alle Lektionen' }).click();
+  await expect(list).toHaveCount(6);
+  await tapButton(page, 1);
+  await lesson();
+  // "Play now" is a match all the same.
+  await page.goto('/play');
+  await expect(page.locator(CANVAS)).toBeVisible({ timeout: 40_000 });
+  await expect(panel).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('a lesson goes by the keys the player has chosen', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  // V would pick the team-mate on the left.
+  await seedStore(page, 'pitch-legends:controls:v1', { version: 1, keyboard: { pass: 'KeyV', 'move-right': 'KeyM' }, gamepad: {} });
+  await openLesson(page, 'move');
+  await expect(page.locator('app-lesson-panel p kbd')).toHaveText('W A S M');
+  await openLesson(page, 'pass');
+  await expect(page.locator('app-lesson-panel p kbd')).toHaveText(['W A S M', 'V']);
+  for (const key of ['KeyM', 'KeyW', 'KeyV']) await page.keyboard.down(key);
+  await page.waitForTimeout(150);
+  await page.evaluate(() => { for (const code of ['KeyM', 'KeyW', 'KeyV']) document.body.dispatchEvent(new KeyboardEvent('keyup', { code, bubbles: true })); });
+  await expect(page.locator('app-lesson-panel .count .done')).toHaveCount(1, { timeout: 10_000 });
+  for (const key of ['KeyM', 'KeyW', 'KeyV']) await page.keyboard.up(key);
+});
+
+test('after the way into the tutorial Tab goes on inside the page', async ({ page }) => {
+  await page.goto('/modes');
+  await page.locator('a.tile[href="/tutorial"]').press('Enter');
+  await expect(page.locator('li[data-lesson]')).toHaveCount(6);
+  await expect(page.locator('main')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.locator('app-tutorial').getByRole('link').first()).toBeFocused();
 });
 
 test('the pass lesson can be done with the keys alone, however long somebody reads first', async ({ page }) => {

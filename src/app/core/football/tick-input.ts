@@ -12,6 +12,8 @@ export class TickInputBuffer {
   private readonly queues = new Map<BufferedButton, { active: boolean; at: number }[]>();
   private readonly consumed = new Map<BufferedButton, boolean>();
   private readonly blocked = new Set<BufferedButton>();
+  /** The same for the direction that picks a team-mate: it counts again once stick and keys have been at rest. */
+  private pickBlocked = false;
   private consumedAt = Infinity;
   private directionAt = Infinity;
   private moveX = 0;
@@ -56,11 +58,16 @@ export class TickInputBuffer {
       command[button] = !this.blocked.has(button) && (this.consumed.get(button) ?? false);
     }
     command.keeperRush = command.through;
+    if (this.pickBlocked) {
+      if (base.pickX || base.pickY) command.pickX = command.pickY = 0;
+      else this.pickBlocked = false;
+    }
     return command;
   }
 
   /** A new try has been placed: what is pressed now was meant for the one before and counts again once it has been let go. */
   holdBack(): void {
+    this.pickBlocked = true;
     for (const button of BUTTONS) {
       if (KEPT.has(button)) continue;
       this.queues.delete(button);
@@ -81,6 +88,7 @@ export class TickInputBuffer {
     this.queues.clear();
     this.consumed.clear();
     this.blocked.clear();
+    this.pickBlocked = false;
     this.consumedAt = this.directionAt = Infinity;
     this.moveX = this.moveY = 0;
   }

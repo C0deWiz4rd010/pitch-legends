@@ -202,6 +202,8 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: auto; touch
 
 // Training challenges, under the name of a restart that the drawn HUD shows below the score
 .challenge-hud { position: absolute; top: calc(62px + 46px * var(--hud-scale, 1)); left: 50%; transform: translateX(-50%); display: flex; gap: 14px; align-items: center; padding: 8px 14px; border: 1px solid var(--hud-line); border-radius: var(--r-xl); background: var(--hud-panel); color: var(--text); font: 600 15px var(--font-body); z-index: 4; }
+/* Always there for screen readers, but it takes no room while it is empty. */
+.challenge-hud [role=status]:empty { margin-left: -14px; }
 .challenge-hud b { font: 700 18px/1 var(--font-display); }
 .challenge-result { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
 .challenge-result .medal { font-size: 64px; line-height: 1; }

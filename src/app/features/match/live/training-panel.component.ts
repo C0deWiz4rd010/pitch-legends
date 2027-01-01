@@ -19,7 +19,8 @@ import { RepeatButtonComponent } from './repeat-button.component';
         <span>{{ i18n.pick('Tore', 'Goals') }} <b>{{ hud().score }}</b></span>
         <app-repeat-button [device]="device()" [button]="repeatButton()" (repeat)="repeat.emit()" />
       </section>
-      <p class="flash" role="status" [class.good]="hud().flash?.good">@if (hud().flash; as flash) { {{ i18n.pick(flash.de, flash.en) }} }</p>
+      <!-- Always there, empty or not: a screen reader only notices what changes inside an element it already knows. -->
+      <div role="status">@if (hud().flash; as flash) { <strong class="flash" [class.good]="flash.good">{{ i18n.pick(flash.de, flash.en) }}</strong> }</div>
     }
   `,
   styles: `
@@ -28,11 +29,10 @@ import { RepeatButtonComponent } from './repeat-button.component';
     :host(.touch) { top: auto; bottom: 8px; left: calc(50% - 45px * var(--touch-scale)); flex-direction: column-reverse; max-width: clamp(220px, 100% - 396px * var(--touch-scale), 430px); }
     :host(.touch.left-handed) { left: calc(50% + 45px * var(--touch-scale)); }
     .panel { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px 14px; padding: 6px 8px 6px 14px; border: 1px solid var(--hud-line); border-radius: var(--r-xl); background: var(--hud-panel); font: 600 calc(14px * var(--hud-scale, 1))/1.2 var(--font-body); }
-    strong { font: 700 calc(17px * var(--hud-scale, 1))/1.1 var(--font-display); }
+    .panel strong { font: 700 calc(17px * var(--hud-scale, 1))/1.1 var(--font-display); }
     span { color: var(--text-dim); white-space: nowrap; }
     b { color: var(--text); font: 700 calc(17px * var(--hud-scale, 1))/1 var(--font-display); font-variant-numeric: tabular-nums; }
-    .flash { margin: 0; padding: 7px 14px; border-radius: var(--r-xl); background: var(--hud-panel); font: 700 calc(18px * var(--hud-scale, 1))/1.2 var(--font-display); }
-    .flash:empty { visibility: hidden; }
+    .flash { display: block; padding: 7px 14px; border-radius: var(--r-xl); background: var(--hud-panel); font: 700 calc(18px * var(--hud-scale, 1))/1.2 var(--font-display); }
     .flash.good { background: var(--accent); color: var(--on-accent); }
   `,
 })

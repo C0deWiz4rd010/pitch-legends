@@ -4,13 +4,13 @@ import { I18nService } from '../../../core/services/i18n.service';
 import type { HumanInputDevice } from '../../../data/control-bindings';
 import { IconComponent } from '../../../shared/components/icon.component';
 
-/** Places the running try of a lesson or of free training again, and names the key that does the same. */
+/** Places the running try of a lesson or of free training again, and names the key that does the same. The mouse gives it no focus: Space, which changes the man, would press it again. */
 @Component({
   selector: 'app-repeat-button',
   imports: [IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.touch]': "device() === 'touch'" },
-  template: `<button type="button" (click)="repeat.emit()" [attr.aria-label]="i18n.pick('Noch mal von vorn', 'Start this try again')"><app-icon name="repeat" />@if (key(); as name) { <kbd>{{ name }}</kbd> }</button>`,
+  template: `<button type="button" (mousedown)="$event.preventDefault()" (click)="repeat.emit()" [attr.aria-label]="i18n.pick('Noch mal von vorn', 'Start this try again')"><app-icon name="repeat" />@if (key(); as name) { <kbd>{{ name }}</kbd> }</button>`,
   styles: `
     button { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 3px 8px; border: 0; border-radius: var(--r-md); background: none; color: var(--text); font: inherit; pointer-events: auto; cursor: pointer; }
     button:hover { background: var(--surface-2); }

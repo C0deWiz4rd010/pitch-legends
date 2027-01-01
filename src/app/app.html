@@ -50,7 +50,7 @@
         @if (!onMatchPage()) { <a routerLink="/match" class="btn btn--primary btn--sm play">{{ 'app.play' | t }}</a> }
       </header>
 
-      <main class="content scroll">
+      <main class="content scroll" tabindex="-1">
         <router-outlet />
       </main>
     </div>
@@ -61,7 +61,7 @@
     <app-control-handbook />
   </div>
 } @else if (standalonePage()) {
-  <main class="standalone-play"><router-outlet /></main>
+  <main class="standalone-play" tabindex="-1"><router-outlet /></main>
   <app-control-handbook />
 } @else {
   <app-start />

@@ -1,4 +1,6 @@
 :host { display: block; height: 100dvh; }
+/* It only holds the place from which Tab goes on. */
+main[tabindex]:focus-visible, main[tabindex]:focus { outline: none !important; }
 .layout { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); height: 100dvh; }
 
 .sidebar {

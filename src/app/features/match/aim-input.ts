@@ -27,6 +27,10 @@ const AIM_MEMORY_MS = 120;
 const oneKeyLess = (last: AimInput, aim: AimInput): boolean => !aim.aiming && !last.aiming
   && (aim.aimX === 0) !== (aim.aimY === 0) && last.aimX !== 0 && last.aimY !== 0 && (aim.aimX ? aim.aimX * last.aimX > 0 : aim.aimY * last.aimY > 0);
 
+/** The stick is springing back: it gives less and less of the direction it was held in. */
+const easing = (last: AimInput, aim: AimInput): boolean => !aim.aiming && !last.aiming
+  && aim.aimX * last.aimX + aim.aimY * last.aimY > 0 && Math.hypot(aim.aimX, aim.aimY) < Math.hypot(last.aimX, last.aimY) * 0.6;
+
 /**
  * Thumbs leave stick and button together, and a kick is struck when the button is let go: without this it would go straight on. The last
  * direction held while charging counts for a moment longer. An aim stick at rest must not hand the kick to the movement stick either.
@@ -38,7 +42,7 @@ export class AimMemory {
 
   hold(charging: boolean, aim: AimInput, now: number): AimInput {
     const { last } = this, resting = Math.abs(aim.aimX) + Math.abs(aim.aimY) <= 0.1;
-    if (charging && last && (resting || (last.aiming && !aim.aiming) || oneKeyLess(last, aim))) {
+    if (charging && last && (resting || (last.aiming && !aim.aiming) || oneKeyLess(last, aim) || easing(last, aim))) {
       this.goneAt ??= now;
       if (now - this.goneAt <= AIM_MEMORY_MS) return last;
     }

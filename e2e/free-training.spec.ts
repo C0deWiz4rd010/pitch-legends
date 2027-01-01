@@ -73,6 +73,42 @@ test('free training is set up, repeated by key, button and pause menu, and remem
   expect(errors).toEqual([]);
 });
 
+test('whoever holds a key runs on after a repeat and after a pause, and a reload brings the training back', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = collectErrors(page);
+  await page.goto('/free-training');
+  await situation(page, 'finishing').click();
+  await page.getByRole('button', { name: 'Auf Knopfdruck' }).click();
+  await onToThePitch(page);
+  const start = await state(page), x = async () => (await state(page)).x;
+  const runsOff = () => expect.poll(x, { timeout: 20_000 }).toBeLessThan(start.x - 4);
+  await page.keyboard.down('KeyA');
+  await runsOff();
+  await page.keyboard.press('Backspace');
+  await expect.poll(x, { timeout: 10_000, intervals: [100] }).toBeGreaterThan(start.x - 3);
+  await runsOff();
+  // The clock of the match stands still in the pause, and the key that is still down steers again afterwards.
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('button', { name: 'Weiterspielen' })).toBeFocused();
+  const { tick } = await state(page);
+  await page.waitForTimeout(1500);
+  expect((await state(page)).tick - tick).toBeLessThan(90);
+  const before = await x();
+  await page.keyboard.press('Escape');
+  await expect.poll(x, { timeout: 20_000 }).toBeLessThan(before - 4);
+  await page.keyboard.up('KeyA');
+
+  await page.reload();
+  await expect(page.locator('app-training-panel .panel')).toContainText('Abschluss', { timeout: 40_000 });
+  await expect(page.locator(CANVAS)).toHaveAttribute('data-match-state', /"activePlayers":2/, { timeout: 15_000 });
+  await page.keyboard.press('Escape');
+  await page.getByRole('link', { name: 'Training ändern' }).click();
+  await expect(situation(page, 'finishing')).toHaveAttribute('aria-pressed', 'true');
+  await page.goBack();
+  await expect(page.locator('app-training-panel .panel')).toContainText('Abschluss', { timeout: 40_000 });
+  expect(errors).toEqual([]);
+});
+
 test('a controller in the second place of the list repeats a try with the directional pad', async ({ page }) => {
   test.setTimeout(90_000);
   await page.addInitScript(() => {

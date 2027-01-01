@@ -3,18 +3,19 @@ import { RouterLink, type UrlTree } from '@angular/router';
 import { LESSONS, Lesson, TutorialProgress, nextLesson } from '../../../core/football/tutorial';
 import { I18nService } from '../../../core/services/i18n.service';
 import { IconComponent } from '../../../shared/components/icon.component';
+import { ResultFocusDirective } from './result-focus.directive';
 
 /** After a lesson: what has been done so far, and the next one as the next step. */
 @Component({
   selector: 'app-lesson-result',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, ResultFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="card fade-up">
+    <section class="card fade-up" aria-labelledby="lesson-done">
       <p class="eyebrow">{{ i18n.pick('Lektion geschafft', 'Lesson complete') }}</p>
-      <h1><app-icon name="check" />{{ i18n.pick(lesson().title.de, lesson().title.en) }}</h1>
+      <h1 id="lesson-done"><app-icon name="check" />{{ i18n.pick(lesson().title.de, lesson().title.en) }}</h1>
       <p class="done">{{ done() }} {{ i18n.pick('von', 'of') }} {{ all }} {{ i18n.pick('Lektionen gespielt', 'lessons played') }}</p>
-      <div class="actions">
+      <div class="actions" appResultFocus>
         @if (next(); as following) {
           <button type="button" class="btn btn--primary" (click)="play.emit(following)">{{ i18n.pick('Weiter', 'Next') }}: {{ i18n.pick(following.title.de, following.title.en) }}</button>
           <a class="btn btn--ghost" [routerLink]="leaveUrl()">{{ leaveLabel() }}</a>

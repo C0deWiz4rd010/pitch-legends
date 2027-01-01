@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { drillState } from '../../core/football/drill-link';
 import { LESSONS, Lesson, LessonId, lessonRequest, loadTutorialProgress, nextLesson } from '../../core/football/tutorial';
 import { ExhibitionService } from '../../core/services/exhibition.service';
 import { GameStateService } from '../../core/services/game-state.service';
@@ -74,7 +75,8 @@ export class TutorialPage {
   protected readonly done = computed(() => LESSONS.filter((lesson) => this.progress()[lesson.id]).length);
 
   protected play(lesson: Lesson): void {
-    this.exhibitions.start(lessonRequest(lesson));
-    void this.router.navigateByUrl('/play');
+    const request = lessonRequest(lesson);
+    this.exhibitions.start(request);
+    void this.router.navigateByUrl('/play', { state: drillState(request) });
   }
 }

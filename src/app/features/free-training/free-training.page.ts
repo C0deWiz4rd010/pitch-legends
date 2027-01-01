@@ -1,7 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
-import { REPEAT_BUTTON, buttonLabel } from '../../core/controls/control-prefs';
+import { buttonLabel, repeatButtonFor } from '../../core/controls/control-prefs';
+import { drillState } from '../../core/football/drill-link';
 import { SITUATIONS, TRAINING_SITUATIONS, TrainingSettings, TrainingSituation, loadTraining, saveTraining, trainingPlayers, trainingRequest, trainingSetup } from '../../core/football/training';
+import { ControlPrefsService } from '../../core/services/control-prefs.service';
 import { ExhibitionService } from '../../core/services/exhibition.service';
 import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
@@ -24,6 +26,7 @@ export class FreeTrainingPage {
   private readonly exhibitions = inject(ExhibitionService);
   private readonly router = inject(Router);
   private readonly store = inject(PersistentStore);
+  private readonly controls = inject(ControlPrefsService);
   protected readonly gs = inject(GameStateService);
   protected readonly i18n = inject(I18nService);
 
@@ -41,7 +44,11 @@ export class FreeTrainingPage {
     { key: 'opponents', de: 'Gegner', en: 'Opponents', lessDe: 'Ein Gegner weniger', lessEn: 'One opponent fewer', moreDe: 'Ein Gegner mehr', moreEn: 'One opponent more' },
   ] as const;
   protected readonly levels = [{ key: 'easy', de: 'Leicht', en: 'Easy' }, { key: 'normal', de: 'Normal', en: 'Normal' }, { key: 'hard', de: 'Schwer', en: 'Hard' }] as const;
-  protected readonly padButton = buttonLabel(REPEAT_BUTTON);
+  /** The ways to start a try again. The controller has none if the player uses its button for something else. */
+  protected readonly repeatWays = computed(() => {
+    const button = repeatButtonFor(this.controls.prefs()), pad = button === null ? '' : buttonLabel(button);
+    return this.i18n.pick(`Jederzeit von vorn: Rücktaste${pad && `, Steuerkreuz ${pad}`} oder der Knopf im Spiel.`, `Start again at any time: Backspace${pad && `, D-pad ${pad}`} or the button on screen.`);
+  });
 
   private changed(key: 'own' | 'opponents', step: 1 | -1) {
     const { situation, players } = this.settings();
@@ -63,7 +70,8 @@ export class FreeTrainingPage {
   }
 
   protected start(): void {
-    this.exhibitions.start(trainingRequest(this.settings(), (Math.random() * 0xffffffff) >>> 0));
-    void this.router.navigateByUrl('/play');
+    const request = trainingRequest(this.settings(), (Math.random() * 0xffffffff) >>> 0);
+    this.exhibitions.start(request);
+    void this.router.navigateByUrl('/play', { state: drillState(request) });
   }
 }

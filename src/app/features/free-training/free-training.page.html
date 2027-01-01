@@ -55,7 +55,7 @@
         </div>
         <p>{{ settings().autoRepeat ? i18n.pick('Nach Tor, Parade, Ballverlust oder Aus geht es gleich weiter.', 'After a goal, a save, a lost ball or a ball out of play it goes straight on.')
           : i18n.pick('Das Spiel läuft weiter, bis du neu aufstellst. Nur nach einem Tor geht es von vorn los.', 'Play goes on until you ask for a new try. Only a goal starts it again.') }}
-          {{ i18n.pick('Jederzeit von vorn: Rücktaste, Steuerkreuz', 'Start again at any time: Backspace, D-pad') }} {{ padButton }} {{ i18n.pick('oder der Knopf im Spiel.', 'or the button on screen.') }}</p>
+          {{ repeatWays() }}</p>
       </div>
     </div>
   </div>

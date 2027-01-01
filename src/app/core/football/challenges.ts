@@ -1,5 +1,6 @@
 import type { Team } from '../../models/team.model';
 import type { ArcadeMatch, ScenarioSetup } from '../services/arcade-match';
+import type { ExhibitionRequest } from '../services/exhibition.service';
 import { DrillController, DrillHud, DrillMarker, SHOOT_IT } from './drill';
 import { FIELD_LENGTH, FIELD_WIDTH, MATCH_TICK, len2 } from './match-types';
 import { createPracticeTeams, fixStrength } from './practice';
@@ -48,6 +49,18 @@ export function challengeTeams(definition: ChallengeDefinition): { home: Team; a
     fixStrength(teams.away, 0, 'goalkeeping', definition.strength.keeper);
   }
   return teams;
+}
+
+/** What the match page needs to play a challenge. */
+export function challengeRequest(definition: ChallengeDefinition): ExhibitionRequest {
+  const { home, away } = challengeTeams(definition);
+  return {
+    id: `challenge-${definition.id}`, home, away, controlledTeamId: home.id, seed: definition.seed,
+    title: { de: `Herausforderung · ${definition.de}`, en: `Challenge · ${definition.en}` },
+    returnUrl: '/challenges', returnLabel: { de: 'Herausforderungen', en: 'Challenges' },
+    // The medals are meant for this level, whatever the career is played on.
+    difficulty: 'normal', halfMinutes: 8, autoStart: true, rematch: true, challengeId: definition.id,
+  };
 }
 
 export interface ChallengeOutcome {

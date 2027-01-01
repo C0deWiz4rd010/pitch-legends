@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
 import { instructionParts } from '../../../core/controls/action-names';
 import type { DrillHud } from '../../../core/football/drill';
 import { ControlPrefsService } from '../../../core/services/control-prefs.service';
@@ -7,6 +7,9 @@ import type { HumanInputDevice } from '../../../data/control-bindings';
 import { IconComponent } from '../../../shared/components/icon.component';
 import { RepeatButtonComponent } from './repeat-button.component';
 
+/** How long the panel has been there before its sentence is spoken (ms). */
+const SPEAK_AFTER_MS = 200;
+
 /** What to do right now in a lesson, how far along the player is, and a button to be placed again. It lies where the key hints are otherwise. */
 @Component({
   selector: 'app-lesson-panel',
@@ -14,7 +17,9 @@ import { RepeatButtonComponent } from './repeat-button.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[class.touch]': "device() === 'touch'", '[class.left-handed]': 'controls.prefs().touch.leftHanded', '[style.--touch-scale]': 'controls.prefs().touch.scale' },
   template: `
-    @if (hud().flash; as flash) { <strong class="flash" role="status" [class.good]="flash.good">@if (flash.good) { <app-icon name="check" /> }{{ i18n.pick(flash.de, flash.en) }}</strong> }
+    <!-- A screen reader only notices what changes inside an element it already knows, so both places are there from the start. -->
+    <div role="status">@if (hud().flash; as flash) { <strong class="flash" [class.good]="flash.good">@if (flash.good) { <app-icon name="check" /> }{{ i18n.pick(flash.de, flash.en) }}</strong> }</div>
+    <div class="spoken" role="status">{{ spoken() }}</div>
     @if (hud().lesson; as lesson) {
       <section class="panel" [attr.aria-label]="i18n.pick(lesson.title.de, lesson.title.en)">
         <header>
@@ -26,12 +31,12 @@ import { RepeatButtonComponent } from './repeat-button.component';
           @if (hud().seconds) { <span class="time">{{ hud().seconds.toFixed(1).replace('.', i18n.pick(',', '.')) }} s</span> }
           <app-repeat-button [device]="device()" [button]="repeatButton()" (repeat)="repeat.emit()" />
         </header>
-        <p aria-live="polite">@for (part of parts(); track $index) { @if (part.key) {<kbd>{{ part.text }}</kbd>} @else {<span>{{ part.text }}</span>} }</p>
+        <p aria-hidden="true">@for (part of parts(); track $index) { @if (part.key) {<kbd>{{ part.text }}</kbd>} @else {<span>{{ part.text }}</span>} }</p>
       </section>
     }
   `,
   styles: `
-    :host { position: absolute; z-index: 4; left: 50%; bottom: 16px; display: grid; justify-items: center; gap: 8px; width: max-content; max-width: min(560px, calc(100% - 32px)); translate: -50% 0; color: var(--text); pointer-events: none; }
+    :host { position: absolute; z-index: 4; left: 50%; bottom: 16px; display: grid; justify-items: center; width: max-content; max-width: min(560px, calc(100% - 32px)); translate: -50% 0; color: var(--text); pointer-events: none; }
     /* Between the stick and the action buttons, which the player can enlarge. */
     :host(.touch) { bottom: 8px; left: calc(50% - 45px * var(--touch-scale)); max-width: clamp(220px, 100% - 396px * var(--touch-scale), 430px); }
     :host(.touch.left-handed) { left: calc(50% + 45px * var(--touch-scale)); }
@@ -48,7 +53,8 @@ import { RepeatButtonComponent } from './repeat-button.component';
     .bar i { display: block; height: 100%; background: var(--accent); }
     .time { color: var(--text); font-variant-numeric: tabular-nums; }
     app-repeat-button { margin-left: auto; }
-    .flash { display: flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: var(--r-xl); background: var(--hud-panel); font: 700 calc(18px * var(--hud-scale, 1))/1.2 var(--font-display); text-align: center; }
+    .spoken { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .flash { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; padding: 7px 14px; border-radius: var(--r-xl); background: var(--hud-panel); font: 700 calc(18px * var(--hud-scale, 1))/1.2 var(--font-display); text-align: center; }
     .flash.good { background: var(--accent); color: var(--on-accent); }
   `,
 })
@@ -67,5 +73,13 @@ export class LessonPanelComponent {
     const text = this.text();
     return text ? instructionParts(this.i18n.pick(text.de, text.en), { prefs: this.controls.prefs(), device: this.device(), locale: this.i18n.locale() }) : [];
   });
+  private readonly known = signal(false);
+  /** The sentence in one piece, for screen readers; every new step and every return from a pause says it anew. */
+  protected readonly spoken = computed(() => this.known() ? this.parts().map((part) => part.text).join('') : '');
   protected readonly goals = computed(() => Array.from({ length: this.hud().lesson?.goals ?? 0 }, (_, index) => index < this.hud().lesson!.count));
+
+  constructor() {
+    const timer = setTimeout(() => this.known.set(true), SPEAK_AFTER_MS);
+    inject(DestroyRef).onDestroy(() => clearTimeout(timer));
+  }
 }

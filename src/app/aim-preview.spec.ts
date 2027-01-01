@@ -80,6 +80,18 @@ describe('Aim of two keys and of thumbs that let go', () => {
     expect(memory.hold(true, down, 220)).toBe(down);
   });
 
+  it('keeps the full direction while the thumb stick springs back to the middle', () => {
+    const memory = new AimMemory(), held = aimFromSticks(true, 0, 0, 0.7, 0.7), half = aimFromSticks(true, 0, 0, 0.3, 0.2);
+    memory.hold(true, held, 0);
+    expect(memory.hold(true, half, 16)).toBe(held);
+    expect(memory.hold(true, aimFromSticks(true, 0, 0, 0.05, 0), 33)).toBe(held);
+    // Whoever really steers less gets less.
+    memory.clear();
+    memory.hold(true, held, 50);
+    memory.hold(true, half, 66);
+    expect(memory.hold(true, half, 200)).toBe(half);
+  });
+
   it('does not hand the kick to the movement when the aim stick springs back', () => {
     const memory = new AimMemory(), aimed = aimFromSticks(true, 0, 1, 1, 0), running = aimFromSticks(true, 0, 0, 1, 0);
     memory.hold(true, aimed, 0);

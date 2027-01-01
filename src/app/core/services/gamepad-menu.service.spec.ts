@@ -1,39 +1,78 @@
-import { MenuRect, nearestInDirection } from './gamepad-menu.service';
+import { TestBed } from '@angular/core/testing';
+import { ControlHelpService } from './control-help.service';
+import { GamepadMenuService } from './gamepad-menu.service';
+import { LastDeviceService } from './last-device.service';
 
-const box = (left: number, top: number, width = 100, height = 40): MenuRect => ({ left, top, right: left + width, bottom: top + height });
+describe('The controller in menus', () => {
+  const pad = { connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false })) };
+  let menu: { poll(time: number): void }, device: LastDeviceService['device'], time = 0;
+  const poll = () => menu.poll(time += 1000);
 
-describe('spatial menu navigation', () => {
-  // A rail on the left, a row of choices and a wide row below on the right.
-  const rail = [box(0, 0), box(0, 50), box(0, 100)];
-  const row = [box(200, 0), box(310, 0), box(420, 0)];
-  const wide = box(200, 50, 320);
-  const all = [...rail, ...row, wide];
-  const from = (rect: MenuRect, direction: 'up' | 'down' | 'left' | 'right') => {
-    const others = all.filter((candidate) => candidate !== rect);
-    return others[nearestInDirection(rect, others, direction)];
-  };
-
-  it('stays in the column when moving up and down', () => {
-    expect(from(rail[0], 'down')).toBe(rail[1]);
-    expect(from(rail[2], 'up')).toBe(rail[1]);
-    expect(from(row[1], 'down')).toBe(wide);
+  beforeEach(() => {
+    pad.axes = [0, 0, 0, 0];
+    for (const button of pad.buttons) button.pressed = false;
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { getGamepads: () => [null, pad] }));
+    // Nothing has a place on a page that is never laid out.
+    vi.spyOn(HTMLElement.prototype, 'offsetParent', 'get').mockReturnValue(document.body);
+    Element.prototype.scrollIntoView ??= () => undefined;
+    menu = TestBed.inject(GamepadMenuService) as unknown as typeof menu;
+    device = TestBed.inject(LastDeviceService).device;
+    document.body.innerHTML = '<button id="outside">o</button><main tabindex="-1"><button id="a">a</button><button id="b">b</button></main>';
   });
 
-  it('stays in the row when moving left and right', () => {
-    expect(from(rail[0], 'right')).toBe(row[0]);
-    expect(from(row[0], 'right')).toBe(row[1]);
-    expect(from(row[0], 'left')).toBe(rail[0]);
-    expect(from(rail[1], 'right')).toBe(wide);
+  afterEach(() => { document.body.innerHTML = ''; vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  it('counts as the last device once it is used, not while it only lies there', () => {
+    poll();
+    expect(device()).toBe('keyboard');
+    pad.buttons[0].pressed = true;
+    poll();
+    expect(device()).toBe('gamepad');
+    window.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'mouse' }));
+    expect(device()).toBe('keyboard');
+    // Still held: nobody has pressed it anew.
+    poll();
+    expect(device()).toBe('keyboard');
+    window.dispatchEvent(Object.assign(new Event('pointerdown'), { pointerType: 'touch' }));
+    expect(device()).toBe('touch');
+    pad.axes = [0, 1, 0, 0];
+    poll();
+    expect(device()).toBe('gamepad');
+    // The Escape that closes a layer for the controller is no key of the player.
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape' }));
+    expect(device()).toBe('gamepad');
   });
 
-  it('stops at the edge', () => {
-    expect(from(rail[0], 'up')).toBeUndefined();
-    expect(from(rail[0], 'left')).toBeUndefined();
-    expect(from(row[2], 'right')).toBeUndefined();
+  it('opens the guide with the buttons of that device', () => {
+    const help = TestBed.inject(ControlHelpService);
+    TestBed.inject(LastDeviceService).note('gamepad');
+    help.open();
+    expect(help.device()).toBe('gamepad');
+    help.open('basics', 'touch');
+    expect(help.device()).toBe('touch');
   });
 
-  it('takes the closest one when nothing is straight ahead', () => {
-    expect(from(rail[2], 'right')).toBe(wide);
-    expect(nearestInDirection(box(0, 0), [], 'down')).toBe(-1);
+  it('steps from the frame around the page to the first control inside it', () => {
+    document.querySelector('main')!.focus();
+    pad.axes = [0, 1, 0, 0];
+    poll();
+    expect(document.activeElement?.id).toBe('a');
+  });
+
+  it('does not move the focus with a stick that still steers the man on the pitch', () => {
+    document.body.insertAdjacentHTML('beforeend', '<div class="match-shell"><canvas aria-label="Live football pitch"></canvas></div>');
+    pad.axes = [1, 0, 0, 0];
+    poll();
+    document.querySelector('.match-shell')!.remove();
+    document.getElementById('b')!.focus();
+    poll();
+    poll();
+    expect(document.activeElement?.id).toBe('b');
+    pad.axes = [0, 0, 0, 0];
+    poll();
+    (document.activeElement as HTMLElement).blur();
+    pad.axes = [1, 0, 0, 0];
+    poll();
+    expect(document.activeElement?.id).toBe('outside');
   });
 });

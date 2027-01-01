@@ -1,13 +1,19 @@
+import { Location } from '@angular/common';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { bindButton, defaultControlPrefs, keysFor } from '../../core/controls/control-prefs';
+import { bindButton, bindKey, defaultControlPrefs, keysFor } from '../../core/controls/control-prefs';
+import { CHALLENGES, ChallengeController, challengeRequest } from '../../core/football/challenges';
+import { drillState } from '../../core/football/drill-link';
 import { LESSONS, TutorialController, lessonRequest } from '../../core/football/tutorial';
 import { DEFAULT_TRAINING, TrainingController, trainingRequest } from '../../core/football/training';
 import { ArcadeMatch, MATCH_TICK } from '../../core/services/arcade-match';
+import { ControlHelpService } from '../../core/services/control-help.service';
 import { ControlPrefsService } from '../../core/services/control-prefs.service';
 import { ExhibitionService } from '../../core/services/exhibition.service';
 import { GameStateService } from '../../core/services/game-state.service';
+import { I18nService } from '../../core/services/i18n.service';
+import { LastDeviceService } from '../../core/services/last-device.service';
 import { MatchCommand } from '../../models/match.model';
 import { MatchPage } from './match.page';
 
@@ -271,6 +277,125 @@ describe('Match page with a lesson of the tutorial', () => {
     expect([released.shoot, released.moveX, released.aimX, released.aimY]).toEqual([false, 0, held.aimX, held.aimY]);
   });
 
+  const input = () => page as unknown as { readInput(): MatchCommand; inputBuffer: { consume(base: MatchCommand, now: number): MatchCommand }; setTouchAction(action: string, active: boolean): void; moveTouch(at: [number, number]): void };
+  const press = (type: 'keydown' | 'keyup', code: string, repeat = false) => document.body.dispatchEvent(new KeyboardEvent(type, { code, repeat, bubbles: true }));
+  /** What a tick gets to see: for the buttons the buffer decides. */
+  const command = () => input().inputBuffer.consume(input().readInput(), performance.now());
+  const play = (ticks: number) => { page.lastTs ||= 1000; for (let tick = 0; tick < ticks; tick++) page.loop(page.lastTs + MATCH_TICK * 1000); };
+  const live = () => { page.phase.set('match'); page.playing.set(true); };
+
+  it('runs on with the keys that are still down when the try starts again, and kicks only with a new press', () => {
+    live();
+    for (const code of ['KeyD', 'ShiftLeft', 'KeyJ']) press('keydown', code);
+    expect(command()).toMatchObject({ moveX: 1, sprint: true, pass: true });
+    press('keydown', 'Backspace');
+    expect(command()).toMatchObject({ moveX: 1, sprint: true, pass: false });
+    // The keyboard goes on repeating the key.
+    press('keydown', 'KeyJ', true);
+    expect(command().pass).toBe(false);
+    press('keyup', 'KeyJ');
+    command();
+    press('keydown', 'KeyJ');
+    expect(command().pass).toBe(true);
+    for (const code of ['KeyD', 'ShiftLeft', 'KeyJ']) press('keyup', code);
+    expect(command()).toMatchObject({ moveX: 0, sprint: false, pass: false });
+  });
+
+  it('runs on with the thumb and with the stick that are still pushed', () => {
+    live();
+    input().moveTouch([1, 0]);
+    input().setTouchAction('sprint', true);
+    input().setTouchAction('shoot', true);
+    command();
+    (page as unknown as { repeatDrill(): void }).repeatDrill();
+    expect(command()).toMatchObject({ moveX: 1, sprint: true, shoot: false, device: 'touch' });
+    input().moveTouch([0, 0]);
+    for (const action of ['sprint', 'shoot']) input().setTouchAction(action, false);
+
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false }));
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { getGamepads: () => [{ connected: true, mapping: 'standard', axes: [1, 0, 0, 0], buttons }] }));
+    command();
+    buttons[7].pressed = buttons[1].pressed = true;
+    expect(command()).toMatchObject({ moveX: 1, sprint: true, shoot: true });
+    const epoch = page.arcade.placedEpoch;
+    buttons[12].pressed = true;
+    expect(command()).toMatchObject({ moveX: 1, sprint: true, shoot: false });
+    expect(page.arcade.placedEpoch).toBe(epoch + 1);
+    buttons[1].pressed = false;
+    command();
+    buttons[1].pressed = true;
+    expect(command().shoot).toBe(true);
+  });
+
+  it('a button held over every new try starts none of them', () => {
+    TestBed.inject(ExhibitionService).start(lessonRequest(LESSONS.find((lesson) => lesson.id === 'dribble')!));
+    (page as unknown as { exhibition: unknown }).exhibition = TestBed.inject(ExhibitionService).current();
+    (page as unknown as { kickOff(): void }).kickOff();
+    live();
+    play(2);
+    const drill = page.drill as unknown as { step: number; place(): void }, { arcade } = page;
+    drill.step = 1;
+    drill.place();
+    play(2);
+    const epoch = arcade.placedEpoch;
+    press('keydown', keysFor(defaultControlPrefs(), 'skill')[0]);
+    play(40);
+    // Too early, once: the try after that waits for a new press.
+    expect(arcade.placedEpoch - epoch).toBe(1);
+    press('keyup', keysFor(defaultControlPrefs(), 'skill')[0]);
+  });
+
+  it('a pause costs a lesson no time and no key, and its message waits as well', () => {
+    live();
+    press('keydown', 'KeyD');
+    play(30);
+    const drill = page.drill as unknown as { hud(): { seconds: number; flash: unknown; lesson: { step: number } }; say(text: unknown): void };
+    drill.say({ de: 'Warte', en: 'Wait' });
+    const before = drill.hud(), { tick } = page.arcade;
+    press('keydown', 'Escape');
+    expect(page.playing()).toBe(false);
+    play(300);
+    expect(page.arcade.tick).toBe(tick);
+    expect(drill.hud()).toEqual(before);
+    press('keydown', 'Escape');
+    expect(page.playing()).toBe(true);
+    expect(command().moveX).toBe(1);
+    // Let go during the pause, the key is up afterwards.
+    press('keydown', 'Escape');
+    press('keyup', 'KeyD');
+    press('keydown', 'Escape');
+    expect(command().moveX).toBe(0);
+  });
+
+  it('follows the keys the player has chosen, and no key does two things', () => {
+    live();
+    const bound = bindKey(defaultControlPrefs(), 'pass', 'KeyV');
+    if (bound.ok) TestBed.inject(ControlPrefsService).prefs.set(bound.prefs);
+    press('keydown', 'KeyV');
+    expect(input().readInput()).toMatchObject({ pass: true, pickX: 0 });
+    press('keyup', 'KeyV');
+    press('keydown', 'KeyB');
+    expect(input().readInput()).toMatchObject({ pass: false, pickX: 1 });
+    press('keyup', 'KeyB');
+  });
+
+  it('starts with the names of the device that was used in the menu', () => {
+    const device = TestBed.inject(LastDeviceService), names = page as unknown as { lessonDevice(): string };
+    expect(names.lessonDevice()).toBe('keyboard');
+    device.note('gamepad');
+    fixture.destroy();
+    TestBed.inject(ExhibitionService).start(lessonRequest(LESSONS[1]));
+    fixture = TestBed.createComponent(MatchPage);
+    page = fixture.componentInstance as unknown as LessonPage;
+    page.startAnimation = () => Promise.resolve();
+    expect((page as unknown as typeof names).lessonDevice()).toBe('gamepad');
+    live();
+    press('keydown', 'KeyD');
+    input().readInput();
+    expect((page as unknown as typeof names).lessonDevice()).toBe('keyboard');
+    press('keyup', 'KeyD');
+  });
+
   it('never plays a lesson without help in aiming, whatever is set for matches', () => {
     expect(page.arcade.config.assist).toBe('balanced');
     (page as unknown as { assist: WritableSignal<string> }).assist.set('manual');
@@ -278,7 +403,7 @@ describe('Match page with a lesson of the tutorial', () => {
     expect(page.arcade.config.assist).toBe('balanced');
   });
 
-  it('writes down a lesson that is done and shows the way on instead of a result', () => {
+  it('writes down a lesson that is done and shows the way on instead of a result', async () => {
     page.phase.set('match');
     page.playing.set(true);
     page.drill!.done = true;
@@ -287,8 +412,68 @@ describe('Match page with a lesson of the tutorial', () => {
     expect(page.phase()).toBe('result');
     expect(page.lessonResult()?.progress).toEqual({ move: true });
     expect(page.drill).toBeNull();
+    document.body.append(fixture.nativeElement);
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).querySelector('app-lesson-result')?.textContent).toContain('1 von 6');
+    await fixture.whenStable();
+    const result = (fixture.nativeElement as HTMLElement).querySelector('app-lesson-result')!;
+    expect(result.textContent).toContain('1 von 6');
+    expect(document.activeElement).toBe(result.querySelector('.btn--primary'));
+    expect(document.activeElement?.textContent).toContain('Weiter');
+    (fixture.nativeElement as HTMLElement).remove();
+  });
+});
+
+describe('Match page opened from the browser history', () => {
+  let fixture: ComponentFixture<MatchPage>;
+  const open = async (state: unknown) => {
+    vi.spyOn(TestBed.inject(Location), 'getState').mockReturnValue(state);
+    fixture = TestBed.createComponent(MatchPage);
+    const page = fixture.componentInstance as unknown as PageInternals & { drill: unknown; leaveUrl: string; drillHud(): { lesson?: unknown } | null };
+    page.startAnimation = () => Promise.resolve();
+    await Promise.resolve();
+    return page;
+  };
+
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    TestBed.configureTestingModule({
+      providers: [provideRouter([]), { provide: ActivatedRoute, useValue: { snapshot: { routeConfig: { path: 'play' }, queryParamMap: convertToParamMap({}) } } }],
+    });
+  });
+
+  afterEach(() => {
+    fixture.destroy();
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('brings the lesson, the training or the challenge back instead of eleven against eleven', async () => {
+    const lesson = await open(drillState(lessonRequest(LESSONS[3], { returnUrl: '/match', returnLabel: { de: 'Zum ersten Spiel', en: 'To the first match' } })));
+    expect(lesson.drill).toBeInstanceOf(TutorialController);
+    expect(lesson.arcade.config.difficulty).toBe('easy');
+    expect(lesson.leaveUrl).toBe('/match');
+    fixture.destroy();
+    expect((await open(drillState(trainingRequest(DEFAULT_TRAINING, 3)))).drill).toBeInstanceOf(TrainingController);
+    fixture.destroy();
+    expect((await open(drillState(challengeRequest(CHALLENGES[1])))).drill).toBeInstanceOf(ChallengeController);
+    fixture.destroy();
+    expect((await open({ navigationId: 4 })).drill).toBeNull();
+  });
+
+  it('says what came of an attempt, not the clock', async () => {
+    const page = await open(drillState(challengeRequest(CHALLENGES[1]))), element = fixture.nativeElement as HTMLElement;
+    page.phase.set('match');
+    page.playing.set(true);
+    fixture.detectChanges();
+    const region = () => element.querySelector('.challenge-hud [role=status]')!, known = region(), clock = () => element.querySelector('.challenge-hud b')!.textContent, before = clock();
+    page.lastTs = 1000;
+    for (let tick = 0; tick < 40; tick++) page.loop(page.lastTs + 1000 / 60);
+    fixture.detectChanges();
+    expect(clock()).not.toBe(before);
+    expect(region()).toBe(known);
+    expect(known.textContent).toBe('');
+    expect(element.querySelector('.challenge-hud')!.getAttribute('role')).toBeNull();
   });
 });
 
@@ -390,13 +575,37 @@ describe('Match page before the first match of a career', () => {
   };
 
   it('offers the tutorial once, and not again after a no', () => {
-    const element = open();
+    const element = document.body.appendChild(open());
     expect(element.querySelector(OFFER)).not.toBeNull();
     [...element.querySelectorAll<HTMLButtonElement>(`${OFFER} button`)].find((button) => button.textContent?.includes('Nicht nötig'))!.click();
     fixture.detectChanges();
     expect(element.querySelector(OFFER)).toBeNull();
+    // The button that was pressed is gone; the next step has the focus.
+    expect(document.activeElement?.textContent).toContain('Anpfiff');
     fixture.destroy();
     expect(open().querySelector(OFFER)).toBeNull();
+  });
+
+  it('says in the language of the player what is wrong with the line-up', () => {
+    const gs = TestBed.inject(GameStateService), i18n = TestBed.inject(I18nService);
+    gs.mutate((draft) => {
+      const team = draft.teams.find((candidate) => candidate.id === draft.clubId)!;
+      team.players.find((player) => player.id === team.formation.slots[3].playerId)!.injuryWeeks = 2;
+    });
+    i18n.setLocale('en');
+    const message = () => open().querySelector('.validation')?.textContent;
+    expect(message()).toContain('Injured players have to leave the starting line-up.');
+    fixture.destroy();
+    i18n.setLocale('de');
+    expect(message()).toContain('Verletzte Spieler müssen');
+  });
+
+  it('tells the career what it is played with, also when that is clear from the start', () => {
+    TestBed.inject(LastDeviceService).note('gamepad');
+    open();
+    (fixture.componentInstance as unknown as { updateInputDevice(device: string): void }).updateInputDevice('gamepad');
+    TestBed.inject(ControlHelpService).flushProgress();
+    expect(TestBed.inject(GameStateService).game()!.settings.controlLearning.preferredDevice).toBe('gamepad');
   });
 
   it('does not offer it to somebody who has played a lesson', () => {

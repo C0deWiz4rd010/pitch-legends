@@ -13,7 +13,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { DOCUMENT, DecimalPipe } from '@angular/common';
+import { DOCUMENT, DecimalPipe, Location } from '@angular/common';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { GameStateService } from '../../core/services/game-state.service';
 import { SeasonService } from '../../core/services/season.service';
@@ -22,7 +22,6 @@ import { MatchCheckpointService } from '../../core/services/match-checkpoint.ser
 import {
   AssistPreset,
   EMPTY_MATCH_COMMAND,
-  InputDevice,
   MatchCheckpoint,
   MatchCommand,
   MatchEvent,
@@ -61,10 +60,11 @@ import { ARCADE_MATCH_TUNING, ArcadeMatch, FIELD_LENGTH, FIELD_WIDTH, MATCH_TICK
 import { AudioService } from '../../core/services/audio.service';
 import { GraphicsPrefsService } from '../../core/services/graphics-prefs.service';
 import { ControlHelpService } from '../../core/services/control-help.service';
+import { LastDeviceService } from '../../core/services/last-device.service';
 import { PortraitService } from '../../core/services/portrait.service';
-import { BINDABLE_ACTIONS, BUTTON_ACTIONS, ButtonAction, REPEAT_BUTTON, buttonFor, keysFor } from '../../core/controls/control-prefs';
+import { BINDABLE_ACTIONS, BUTTON_ACTIONS, ButtonAction, REPEAT_BUTTON, buttonFor, freePickKeys, keysFor, repeatButtonFor } from '../../core/controls/control-prefs';
 import { ControlPrefsService } from '../../core/services/control-prefs.service';
-import { PICK_KEYS, TouchAction, TouchRole } from '../../data/control-bindings';
+import { HumanInputDevice, TouchAction, TouchRole } from '../../data/control-bindings';
 import { TouchControlsComponent } from '../../shared/components/touch-controls.component';
 import { weatherFor } from '../../core/football/weather';
 import { ClubCrestComponent } from '../../shared/components/club-crest.component';
@@ -92,6 +92,7 @@ import { MetaService } from '../../core/services/meta.service';
 import { PersistentStore } from '../../core/storage/persistent-store';
 import { CHALLENGES, ChallengeController, ChallengeOutcome, loadChallengeRecords, saveChallengeResult } from '../../core/football/challenges';
 import { DrillController, DrillHud } from '../../core/football/drill';
+import { drillState, requestFromState } from '../../core/football/drill-link';
 import { LESSONS, Lesson, TutorialController, TutorialProgress, answerTutorialOffer, completeLesson, lessonById, lessonRequest, tutorialWanted } from '../../core/football/tutorial';
 import { TrainingController } from '../../core/football/training';
 import { connectedGamepad } from '../../core/controls/connected-gamepad';
@@ -113,6 +114,7 @@ import { CameraView, MatchPauseMenuComponent, PauseSection, SwitchPolicy } from 
 import { MatchScoreComponent } from './live/match-score.component';
 import { MatchTacticsComponent, TacticPreset } from './live/match-tactics.component';
 import { PressGate } from './live/press-gate';
+import { ResultFocusDirective } from './live/result-focus.directive';
 
 type PagePhase = 'preview' | 'intro' | 'simulating' | 'match' | 'halftime' | 'result';
 
@@ -141,7 +143,7 @@ const EMPTY_MATCH_VIEW: MatchViewState = {
 @Component({
   selector: 'app-match',
   host: { '[class.practice-mode]': 'practice', '[class.live-match]': "phase() === 'match' || phase() === 'intro'", '[class.high-contrast]': 'hud.prefs().highContrast', '[style.--hud-scale]': 'hud.prefs().scale' },
-  imports: [RouterLink, DecimalPipe, ClubCrestComponent, IconComponent, MiniKitComponent, ManagerPortraitComponent, SubstitutionPanelComponent, ConfirmDialogComponent, HeatmapComponent, ShootoutBoardComponent, ShootoutPanelComponent, ShotMapComponent, XgTimelineComponent, TouchControlsComponent, MatchBroadcastComponent, MatchComparisonComponent, LessonPanelComponent, LessonResultComponent, TrainingPanelComponent, TutorialOfferComponent, MatchHintsComponent, MatchPauseMenuComponent, MatchScoreComponent, MatchTacticsComponent],
+  imports: [RouterLink, DecimalPipe, ClubCrestComponent, IconComponent, MiniKitComponent, ManagerPortraitComponent, SubstitutionPanelComponent, ConfirmDialogComponent, HeatmapComponent, ShootoutBoardComponent, ShootoutPanelComponent, ShotMapComponent, XgTimelineComponent, TouchControlsComponent, MatchBroadcastComponent, MatchComparisonComponent, LessonPanelComponent, LessonResultComponent, TrainingPanelComponent, TutorialOfferComponent, MatchHintsComponent, MatchPauseMenuComponent, MatchScoreComponent, MatchTacticsComponent, ResultFocusDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './match.page.html',
   styleUrls: ['./match.page.scss', './live-match.scss', './mobile-match.scss', './match-development.scss'],
@@ -160,8 +162,8 @@ export class MatchPage implements OnDestroy {
   private readonly route = inject(ActivatedRoute);
   protected readonly practice = this.route.snapshot.routeConfig?.path === 'play';
   private readonly exhibitions = inject(ExhibitionService);
-  /** Legends Team, quick match, challenges: a match handed over without a career fixture. */
-  protected readonly exhibition = this.practice ? this.exhibitions.current() : null;
+  /** Legends Team, quick match, challenges: a match handed over without a career fixture. After a reload or a step back the history still knows a drill. */
+  protected readonly exhibition = this.practice ? this.exhibitions.current() ?? requestFromState(inject(Location).getState(), this.store, (Math.random() * 0xffffffff) >>> 0) : null;
   private readonly practiceTeams = this.practice ? (this.exhibition ? { home: this.exhibition.home, away: this.exhibition.away } : createPracticeTeams()) : null;
   private readonly matchFixture = computed(() => this.practice ? { id: this.exhibition?.id ?? 'practice-20260905', week: 1 } : this.gs.nextFixture());
   protected readonly graphicsLoading = signal(false);
@@ -236,9 +238,14 @@ export class MatchPage implements OnDestroy {
   private readonly lowerThirds = new LowerThirdQueue();
   private lowerThirdEvent = 0;
   protected readonly performanceMessage = signal('');
-  protected readonly inputDevice = signal<InputDevice>('keyboard');
+  private readonly lastDevice = inject(LastDeviceService);
+  protected readonly inputDevice = this.lastDevice.device;
+  /** The device the career has been told about. */
+  private toldDevice: HumanInputDevice | null = null;
+  /** The next lesson takes over the screen as it is. */
+  private goesOnPlaying = false;
   protected readonly autoEnabled = signal(false);
-  protected readonly fullscreenActive = signal(false);
+  protected readonly fullscreenActive = signal(!!inject(DOCUMENT).fullscreenElement);
   protected readonly cameraView = signal<CameraView>('ARCADE');
   protected readonly switchPolicy = signal<SwitchPolicy>('receivers');
   protected readonly matchView = signal<MatchViewState>(EMPTY_MATCH_VIEW);
@@ -379,10 +386,10 @@ export class MatchPage implements OnDestroy {
   /** The names a lesson uses for the buttons. A touch screen that has not been touched yet still says `keyboard`. */
   protected readonly lessonDevice = computed(() => {
     const device = this.inputDevice();
-    return device === 'gamepad' || device === 'touch' ? device : this.coarsePointer ? 'touch' : 'keyboard';
+    return device === 'keyboard' && this.coarsePointer ? 'touch' : device;
   });
   /** Up on the directional pad starts a try again, unless the player has bound it to something else. */
-  protected readonly repeatButton = computed(() => BUTTON_ACTIONS.some((action) => buttonFor(this.controlPrefs.prefs(), action) === REPEAT_BUTTON) ? null : REPEAT_BUTTON);
+  protected readonly repeatButton = computed(() => repeatButtonFor(this.controlPrefs.prefs()));
   private repeatHeld = false;
   /** Before the very first match of a career the lessons are offered, once. */
   protected readonly tutorialOffer = signal(false);
@@ -416,7 +423,7 @@ export class MatchPage implements OnDestroy {
     && !this.graphicsError() && !this.shootoutPrompt() && this.matchPhase() !== 'goalReplay');
   protected readonly hints = computed(() => {
     const device = this.inputDevice(), { situation, keeper, ultimate, locked } = this.hintState();
-    if (!this.livePlay() || !this.hud.prefs().hints || this.showTactics() || this.autoEnabled() || (this.drillHud() && !this.drillHud()!.training) || (device !== 'keyboard' && device !== 'gamepad')
+    if (!this.livePlay() || !this.hud.prefs().hints || this.showTactics() || this.autoEnabled() || (this.drillHud() && !this.drillHud()!.training) || device === 'touch'
       || (device === 'keyboard' && this.coarsePointer)) return [];
     return hintsFor(situation, { prefs: this.controlPrefs.prefs(), device, pick: (de, en) => this.i18n.pick(de, en), keeper, ultimate, locked });
   });
@@ -455,12 +462,12 @@ export class MatchPage implements OnDestroy {
     }
     if((event.target as HTMLElement | null)?.closest('input,textarea,select,[contenteditable="true"]')) return;
     // Any confirming key, or the pass key that takes the kick-off, cuts the walk-on short.
-    if (this.phase() === 'intro' && !event.repeat && ['Enter', 'NumpadEnter', 'Space', 'Escape', 'KeyJ'].includes(event.code)) {
+    if (this.phase() === 'intro' && !event.repeat && (event.code === 'Escape' || this.goesOn(event.code))) {
       event.preventDefault();
       this.skipIntro();
       return;
     }
-    if (this.substitutionShown() && !event.repeat && ['Enter', 'NumpadEnter', 'Space', 'KeyJ'].includes(event.code)) {
+    if (this.substitutionShown() && !event.repeat && this.goesOn(event.code)) {
       event.preventDefault();
       this.skipSubstitution();
       return;
@@ -561,6 +568,11 @@ export class MatchPage implements OnDestroy {
     if (this.autoStartRequested || this.instantStartRequested || practiceAutoStart) queueMicrotask(() => { this.kickOff(); if (this.practice) this.skipIntro(); });
   }
 
+  /** Cuts a scene short: the keys that confirm, and whichever one plays a pass. */
+  private goesOn(code: string): boolean {
+    return ['Enter', 'NumpadEnter', 'Space'].includes(code) || keysFor(this.controlPrefs.prefs(), 'pass').includes(code);
+  }
+
   private firstCareerMatch(): boolean {
     const game = this.gs.game(), club = this.gs.playerTeam()?.id;
     return !this.practice && !!game && this.gs.season() === 1 && !game.league.fixtures.some((fixture) => fixture.played && (fixture.homeTeamId === club || fixture.awayTeamId === club));
@@ -575,8 +587,9 @@ export class MatchPage implements OnDestroy {
   /** The lessons lead back here, where the match still waits. */
   protected async openTutorial(): Promise<void> {
     this.dismissTutorial();
-    this.exhibitions.start(lessonRequest(LESSONS[0], { returnUrl: '/match', returnLabel: { de: 'Zum ersten Spiel', en: 'To the first match' } }));
-    await this.router.navigateByUrl('/play');
+    const request = lessonRequest(LESSONS[0], { returnUrl: '/match', returnLabel: { de: 'Zum ersten Spiel', en: 'To the first match' } });
+    this.exhibitions.start(request);
+    await this.router.navigateByUrl('/play', { state: drillState(request) });
   }
 
   protected teamRating(team: Team | null): number {
@@ -869,8 +882,8 @@ export class MatchPage implements OnDestroy {
   protected openControls(event?: MouseEvent): void {
     const trigger = event?.currentTarget;
     if (trigger instanceof HTMLElement) trigger.focus({ preventScroll: true });
-    const device = this.inputDevice() === 'gamepad' ? 'gamepad' : this.isTouchDevice() ? 'touch' : undefined;
-    this.controlHelp.open('basics', device);
+    const device = this.lessonDevice();
+    this.controlHelp.open('basics', device === 'keyboard' ? undefined : device);
   }
 
   protected async toggleImmersive(): Promise<void> {
@@ -972,7 +985,7 @@ export class MatchPage implements OnDestroy {
       const state = this.currentRenderState ?? this.arcade.renderState(), gamepad = connectedGamepad();
       this.padGate.poll(gamepad?.buttons);
       if (!this.playing() || gamepad?.buttons[0]?.pressed && this.padGate.open(0)) this.skipSubstitution();
-      this.resetInputs();
+      this.settleInputs();
       this.syncMatch(timestamp);
       this.renderer?.render(this.arcade, { previous: state, current: state, alpha: 1, deltaSeconds: renderDelta });
       if (!this.renderer?.showsSubstitution) this.skipSubstitution();
@@ -993,7 +1006,7 @@ export class MatchPage implements OnDestroy {
         const spare = this.previousRenderState !== this.currentRenderState ? this.previousRenderState ?? undefined : undefined;
         this.previousRenderState = this.currentRenderState ?? this.arcade.renderState();
         // A new try: a button still down from the last one would kick, slide or trick again at once.
-        if (this.drill && this.heldFor !== this.arcade.placedEpoch) { this.heldFor = this.arcade.placedEpoch; this.inputBuffer.holdBack(); }
+        if (this.drill && this.heldFor !== this.arcade.placedEpoch) this.holdBack();
         const command = this.inputBuffer.consume(input, timestamp);
         const eventAt = this.inputBuffer.takeConsumedAt();
         if (eventAt !== null && eventAt < inputAt) {
@@ -1062,7 +1075,7 @@ export class MatchPage implements OnDestroy {
       }
     }
     if((this.arcade.phase as MatchPhase)==='goalReplay') {
-      this.resetInputs();
+      this.settleInputs();
       this.raf=requestAnimationFrame(time=>this.loop(time));
       return;
     }
@@ -1203,8 +1216,7 @@ export class MatchPage implements OnDestroy {
 
   /** Vibration for what the player does himself, on the device he plays with. */
   private vibrate(kind: HapticKind, strength?: number): void {
-    const device = this.inputDevice();
-    if (this.arcade?.controllerMode === 'human' && device !== 'ai') this.haptics.pulse(kind, device, strength, this.arcade.config.camera.reducedMotion);
+    if (this.arcade?.controllerMode === 'human') this.haptics.pulse(kind, this.inputDevice(), strength, this.arcade.config.camera.reducedMotion);
   }
 
   private initializeMatchProjection(): void {
@@ -1321,7 +1333,7 @@ export class MatchPage implements OnDestroy {
     if (!this.substitutionShown()) return;
     this.renderer?.skipSubstitution();
     this.padGate.close();
-    this.resetInputs();
+    this.settleInputs();
     this.substitutionShown.set(false);
   }
 
@@ -1363,7 +1375,7 @@ export class MatchPage implements OnDestroy {
     if (this.playing()) this.padGate.close();
     this.fixedAccumulator = 0;
     this.lastTs = 0;
-    this.resetInputs();
+    this.settleInputs();
     this.arcade.setPaused(!this.playing());
     this.matchView.set(this.projectMatchView());
     if (!this.playing()) { this.controlHelp.flushProgress(); this.saveCheckpoint(); }
@@ -1512,16 +1524,18 @@ export class MatchPage implements OnDestroy {
   /** Another lesson is another match: the page is opened afresh for it. */
   protected async playLesson(lesson: Lesson): Promise<void> {
     const { returnUrl = '/tutorial', returnLabel = { de: 'Alle Lektionen', en: 'All lessons' } } = this.exhibition ?? {};
-    this.exhibitions.start(lessonRequest(lesson, { returnUrl, returnLabel }));
+    const request = lessonRequest(lesson, { returnUrl, returnLabel });
+    this.goesOnPlaying = true;
+    this.exhibitions.start(request);
     await this.router.navigateByUrl('/tutorial', { skipLocationChange: true });
-    await this.router.navigateByUrl('/play');
+    await this.router.navigateByUrl('/play', { state: drillState(request) });
   }
 
   /** Places the running try again at once, where the drill knows such a thing. */
   protected repeatDrill(): void {
     if (!this.drill?.repeat || !this.livePlay()) return;
-    this.resetInputs();
     this.drill.repeat();
+    this.holdBack();
   }
 
   /** The same from the pause menu: play goes on with it. */
@@ -1647,10 +1661,10 @@ export class MatchPage implements OnDestroy {
     const [axisX, axisY] = radialAxes(gamepad?.axes[0] ?? 0, gamepad?.axes[1] ?? 0);
     const [pickX, pickY] = radialAxes(gamepad?.axes[2] ?? 0, gamepad?.axes[3] ?? 0);
     // Keyboard: T/G/V/B pick the team-mate up/down/left/right, the same as a flick of the right stick.
-    const pickHeld = (key: string) => (this.keys.has(key) || this.edgeKeys.has(key) ? 1 : 0);
-    const pickKeyX = pickHeld(PICK_KEYS.right) - pickHeld(PICK_KEYS.left);
-    const pickKeyY = pickHeld(PICK_KEYS.down) - pickHeld(PICK_KEYS.up);
-    const prefs = this.controlPrefs.prefs();
+    const pickHeld = (key: string | undefined) => (key && (this.keys.has(key) || this.edgeKeys.has(key)) ? 1 : 0);
+    const prefs = this.controlPrefs.prefs(), pickKeys = freePickKeys(prefs);
+    const pickKeyX = pickHeld(pickKeys.right) - pickHeld(pickKeys.left);
+    const pickKeyY = pickHeld(pickKeys.down) - pickHeld(pickKeys.up);
     const held = (direction: 'up' | 'down' | 'left' | 'right') => keysFor(prefs, `move-${direction}`).some((key) => this.keys.has(key)) ? 1 : 0;
     const keyboardX = held('right') - held('left');
     const keyboardY = held('down') - held('up');
@@ -1660,7 +1674,7 @@ export class MatchPage implements OnDestroy {
       this.gamepadSeen = true;
       this.updateInputDevice('gamepad');
     } else if (this.touchX() || this.touchY() || Object.values(touches).some(Boolean)) this.updateInputDevice('touch');
-    else if (keyboardX || keyboardY || [...this.keys].some((key) => key.startsWith('Key') || key.startsWith('Shift') || key === 'Space')) this.updateInputDevice('keyboard');
+    else if (this.keys.size) this.updateInputDevice('keyboard');
     const moveX = clampInput(keyboardX + axisX + this.touchX());
     const moveY = clampInput(keyboardY + axisY + this.touchY());
     const pressed = (action: ButtonAction): boolean => {
@@ -1719,29 +1733,51 @@ export class MatchPage implements OnDestroy {
     }
   }
 
-  private updateInputDevice(device: Exclude<InputDevice, 'ai'>): void {
-    if (this.inputDevice() === device) return;
-    this.inputDevice.set(device);
-    if (!this.practice) this.controlHelp.setDevice(device);
+  private updateInputDevice(device: HumanInputDevice): void {
+    this.lastDevice.note(device);
+    if (this.practice || this.toldDevice === device) return;
+    this.toldDevice = device;
+    this.controlHelp.setDevice(device);
   }
 
   private validateLineup(team: Team | null): string[] {
-    if (!team) return ['Kein kontrolliertes Team verfügbar.'];
+    if (!team) return [this.i18n.pick('Kein Team zum Steuern gefunden.', 'There is no team for you to control.')];
     const ids = team.formation.slots.map((slot) => slot.playerId).filter((id): id is string => !!id);
     const players = ids.map((id) => team.players.find((player) => player.id === id)).filter((player): player is Player => !!player);
     const errors: string[] = [];
     // Five-a-side lines up five, every other match eleven.
     const size = this.exhibition?.smallSided ? 5 : 11;
-    if (ids.length !== size || players.length !== size) errors.push(size === 11 ? 'Die Startelf muss exakt elf gültige Spieler enthalten.' : 'Fünf gegen fünf braucht genau fünf gültige Spieler.');
-    if (new Set(ids).size !== ids.length) errors.push('Ein Spieler ist mehrfach aufgestellt.');
-    if (players.filter((player) => player.positionGroup === 'GK').length !== 1) errors.push('Die Startelf benötigt genau einen Torwart.');
-    if (players.some((player) => player.injuryWeeks > 0)) errors.push('Verletzte Spieler müssen aus der Startelf entfernt werden.');
+    if (ids.length !== size || players.length !== size) errors.push(size === 11 ? this.i18n.pick('Die Startelf muss exakt elf gültige Spieler enthalten.', 'The starting line-up needs exactly eleven valid players.')
+      : this.i18n.pick('Fünf gegen fünf braucht genau fünf gültige Spieler.', 'Five-a-side needs exactly five valid players.'));
+    if (new Set(ids).size !== ids.length) errors.push(this.i18n.pick('Ein Spieler ist mehrfach aufgestellt.', 'A player has been picked more than once.'));
+    if (players.filter((player) => player.positionGroup === 'GK').length !== 1) errors.push(this.i18n.pick('Die Startelf benötigt genau einen Torwart.', 'The starting line-up needs exactly one goalkeeper.'));
+    if (players.some((player) => player.injuryWeeks > 0)) errors.push(this.i18n.pick('Verletzte Spieler müssen aus der Startelf entfernt werden.', 'Injured players have to leave the starting line-up.'));
     return errors;
   }
 
   /** The state is captured now; serialisation and storage wait for idle time outside the frame. */
   private saveCheckpoint(): void {
     if (!this.practice && this.arcade) this.checkpoints.saveWhenIdle(this.arcade.checkpoint());
+  }
+
+  /** A new try: a press from the one before no longer counts, but whoever is running runs on. Keys, sticks and thumbs stay where they are. */
+  private holdBack(): void {
+    this.heldFor = this.arcade?.placedEpoch ?? -1;
+    this.inputBuffer.holdBack();
+    this.aimMemory.clear();
+    this.edgeKeys.clear();
+    this.touchEdges.clear();
+    this.touchPick = null;
+    this.previousLearningPass = false;
+    this.pendingPassAttempt = -1;
+  }
+
+  /** Before and after a pause, a replay or a substitution: the keys that are still down go on steering, for the browser will not report them again. */
+  private settleInputs(): void {
+    const down = [...this.keys];
+    this.resetInputs();
+    for (const code of down) { this.keys.add(code); this.captureKeyboard(code, true); }
+    this.inputBuffer.holdBack();
   }
 
   private resetInputs(): void {
@@ -1866,7 +1902,7 @@ export class MatchPage implements OnDestroy {
     document.removeEventListener('visibilitychange', this.visibilityChange);
     document.removeEventListener('fullscreenchange', this.fullscreenChange);
     this.document.body.classList.remove('match-immersive');
-    void this.exitImmersiveMode();
+    if (!this.goesOnPlaying) void this.exitImmersiveMode();
     this.audio.stopMusic();
     this.audio.stopCrowd();
   }

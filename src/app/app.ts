@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal, isDevMode, DOCUMENT } from '@angular/core';
+import { Component, Injector, afterNextRender, computed, effect, inject, signal, isDevMode, DOCUMENT } from '@angular/core';
 import { Location } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -60,12 +60,15 @@ export class App {
       text.set(prefs.textScale);
     });
     inject(GamepadMenuService).start();
+    const injector = inject(Injector);
     this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
       if (!(event instanceof NavigationEnd)) return;
       this.standalonePage.set(/^\/(?:play|players|legends|quick|challenges|tutorial|free-training|modes|controls|meta)(?:[/?#]|$)/.test(event.urlAfterRedirects));
       // The frame around the pages stays: without this a page begins as far down as the one before was scrolled.
       const path = (url: string) => url.split(/[?#]/)[0], frame = this.document.querySelector('.standalone-play, .content');
-      if (frame && path(this.url()) !== path(event.urlAfterRedirects)) frame.scrollTop = 0;
+      const turned = path(this.url()) !== path(event.urlAfterRedirects);
+      if (frame && turned) frame.scrollTop = 0;
+      if (turned && event.id > 1) afterNextRender(() => this.catchFocus(), { injector });
       this.url.set(event.urlAfterRedirects);
       this.menuOpen.set(false);
       this.mainMenu.set(/^\/menu(?:[/?#]|$)/.test(event.urlAfterRedirects));
@@ -77,6 +80,12 @@ export class App {
       .then((build: { revision?: string } | null) => {
         if (build?.revision && /^[a-f0-9]{40}$/.test(build.revision)) this.revision.set(build.revision.slice(0, 8));
       }).catch(() => { /* Development and offline-first startup need no build metadata. */ });
+  }
+
+  /** The link that led here went with its page, and the focus with it: Tab and a screen reader go on inside the new one. A page that has chosen a place itself keeps it. */
+  private catchFocus(): void {
+    const active = this.document.activeElement;
+    if (!active || active === this.document.body) this.document.querySelector<HTMLElement>('main')?.focus({ preventScroll: true });
   }
 
   protected label(page: NavPage): string {

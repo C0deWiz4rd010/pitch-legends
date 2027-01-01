@@ -6,7 +6,7 @@ import { CAREER_KEY, CORRUPT_BACKUP_KEY, LAST_GOOD_BACKUP_KEY, SaveService, expo
 import { GameStateService } from './core/services/game-state.service';
 import { MATCH_CHECKPOINT_KEY, MatchCheckpointService } from './core/services/match-checkpoint.service';
 import { CONTROL_PREFS_KEY, ControlPrefsService } from './core/services/control-prefs.service';
-import { bindButton, bindKey, defaultControlPrefs, keysFor, normaliseControlPrefs, primaryKey } from './core/controls/control-prefs';
+import { bindButton, bindKey, defaultControlPrefs, freePickKeys, keysFor, normaliseControlPrefs, primaryKey, repeatButtonFor } from './core/controls/control-prefs';
 import { createNewGame } from './data/generators';
 import { GameState } from './models/game.model';
 
@@ -248,6 +248,14 @@ describe('Platform: control bindings and touch layout', () => {
     expect(moved.ok && keysFor(moved.prefs, 'move-up')).toEqual(['KeyI', 'ArrowUp']);
     expect(moved.ok && moved.swappedWith).toBe('skill');
     expect(moved.ok && primaryKey(moved.prefs, 'skill')).toBe('KeyW');
+  });
+
+  it('gives a key or a button of its own up when the player binds it to something else', () => {
+    const prefs = defaultControlPrefs(), bound = bindKey(prefs, 'pass', 'KeyV');
+    expect(freePickKeys(prefs)).toEqual({ up: 'KeyT', down: 'KeyG', left: 'KeyV', right: 'KeyB' });
+    expect(bound.ok && freePickKeys(bound.prefs)).toEqual({ up: 'KeyT', down: 'KeyG', right: 'KeyB' });
+    expect(repeatButtonFor(prefs)).toBe(12);
+    expect(repeatButtonFor(bindButton(prefs, 'request', 12).prefs)).toBeNull();
   });
 
   it('swaps gamepad buttons the same way', () => {

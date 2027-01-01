@@ -2,10 +2,12 @@ import { Injectable, inject, signal } from '@angular/core';
 import { InputAction } from '../../models/game.model';
 import { ControlChapter, HumanInputDevice } from '../../data/control-bindings';
 import { GameStateService } from './game-state.service';
+import { LastDeviceService } from './last-device.service';
 
 @Injectable({ providedIn: 'root' })
 export class ControlHelpService {
   private readonly gs = inject(GameStateService);
+  private readonly lastDevice = inject(LastDeviceService);
   readonly visible = signal(false);
   readonly chapter = signal<ControlChapter>('basics');
   readonly device = signal<HumanInputDevice>('keyboard');
@@ -39,8 +41,10 @@ export class ControlHelpService {
 
   open(chapter: ControlChapter = 'basics', device?: HumanInputDevice): void {
     this.flushProgress();
-    const preferred = this.gs.game()?.settings.controlLearning.preferredDevice;
+    const preferred = this.gs.game()?.settings.controlLearning.preferredDevice, used = this.lastDevice.device();
     if (device) this.device.set(device);
+    // A mouse click says little about what the matches are played with.
+    else if (used !== 'keyboard') this.device.set(used);
     else if (preferred && preferred !== 'ai') this.device.set(preferred);
     else if (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) this.device.set('touch');
     this.chapter.set(chapter);

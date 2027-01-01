@@ -1,5 +1,4 @@
-import { ButtonAction, ControlPrefs, buttonFor, buttonLabel, keyLabel, primaryKey } from '../../../core/controls/control-prefs';
-import { PICK_KEYS } from '../../../data/control-bindings';
+import { ButtonAction, ControlPrefs, buttonFor, buttonLabel, freePickKeys, keyLabel, primaryKey } from '../../../core/controls/control-prefs';
 import type { RulePhase, Side } from '../../../models/match.model';
 
 /** What the player can do right now; decides which keys are worth showing. */
@@ -90,8 +89,9 @@ export function hintsFor(situation: HintSituation | null, options: HintOptions):
       : (['move-up', 'move-left', 'move-down', 'move-right'] as const).map((action) => keyLabel(primaryKey(prefs, action))).join(' '),
     label: pick(de, en),
   });
+  const free = freePickKeys(prefs);
   const point: HintEntry = {
-    keys: device === 'gamepad' ? pick('Rechter Stick', 'Right stick') : (['up', 'left', 'down', 'right'] as const).map((side) => keyLabel(PICK_KEYS[side])).join(' '),
+    keys: device === 'gamepad' ? pick('Rechter Stick', 'Right stick') : (['up', 'left', 'down', 'right'] as const).flatMap((side) => free[side] ? [keyLabel(free[side])] : []).join(' '),
     label: pick('Mann wählen', 'Pick a man'),
   };
   const entries = ((): HintEntry[] => {
@@ -147,7 +147,7 @@ export function hintsFor(situation: HintSituation | null, options: HintOptions):
   // The choice by direction stays: near the own goal the right defender matters most.
   if (options.keeper && situation === 'chase') entries[2] = entry('through', 'Torwart raus', 'Rush keeper');
   if (options.ultimate && (situation === 'ball' || situation === 'finish')) entries[4] = entry('ultimate', 'Ultimate', 'Ultimate');
-  return (options.locked ? entries.filter((hint) => hint !== point && hint.keys !== key('switch')) : entries).slice(0, 5);
+  return (options.locked ? entries.filter((hint) => hint !== point && hint.keys !== key('switch')) : entries).filter((hint) => hint.keys).slice(0, 5);
 }
 
 /** Keeps a value for a minimum time, so that a line of hints can be read before the next one replaces it. */

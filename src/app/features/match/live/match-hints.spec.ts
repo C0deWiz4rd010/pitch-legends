@@ -74,6 +74,11 @@ describe('match hints', () => {
     expect(actsOnBall(state({ ballSide: 'home', lastTouch: 'away' }))).toBe(true);
   });
 
+  it('names only the picking keys that still pick', () => {
+    const bound = bindKey(defaultControlPrefs(), 'pass', 'KeyV');
+    expect(hintsFor('chase', { prefs: bound.ok ? bound.prefs : defaultControlPrefs(), device: 'keyboard', pick }).at(-1)).toEqual({ keys: 'T G B', label: 'Mann wählen' });
+  });
+
   it('uses the player\'s own keys and buttons', () => {
     const bound = bindKey(defaultControlPrefs(), 'pass', 'KeyN');
     const prefs = bindButton(bound.ok ? bound.prefs : defaultControlPrefs(), 'pass', 3).prefs;

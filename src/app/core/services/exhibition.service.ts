@@ -36,7 +36,7 @@ export interface ExhibitionRequest {
 
 /**
  * Hands a match to the match page without touching the career. The request lives in memory only;
- * a reload falls back to the standard practice match.
+ * a reload falls back to the standard practice match, except for lessons, free training and challenges (see `drill-link.ts`).
  */
 @Injectable({ providedIn: 'root' })
 export class ExhibitionService {

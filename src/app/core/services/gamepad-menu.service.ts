@@ -1,6 +1,7 @@
 import { Injectable, NgZone, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { connectedGamepad } from '../controls/connected-gamepad';
+import { LastDeviceService } from './last-device.service';
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -41,10 +42,13 @@ export function nearestInDirection(from: MenuRect, candidates: readonly MenuRect
 export class GamepadMenuService {
   private readonly document = inject(DOCUMENT);
   private readonly zone = inject(NgZone);
+  private readonly lastDevice = inject(LastDeviceService);
   private frame = 0;
   private previous: boolean[] = [];
   private repeatAt = 0;
   private held: MenuDirection | null = null;
+  /** The stick still steers the man on the pitch: it has to come to rest before it moves the focus. */
+  private fromPlay = false;
 
   start(): void {
     const view = this.document.defaultView;
@@ -76,24 +80,27 @@ export class GamepadMenuService {
     if (!pad) return;
     const pressed = pad.buttons.map(button => button.pressed);
     const edge = (index: number) => pressed[index] && !this.previous[index];
+    const direction = stickDirection(pad.axes[0] ?? 0, pad.axes[1] ?? 0, pressed);
+    if (!direction) this.fromPlay = false;
+    if ((direction && direction !== this.held) || pressed.some((_, index) => edge(index))) this.lastDevice.note('gamepad');
     // Half-time parks the picture behind a normal page.
     const live = !!this.document.querySelector('.match-shell:not(.match-shell--parked) canvas[aria-label="Live football pitch"]');
     const modal = this.modal();
     if (live && edge(9)) this.zone.run(() => this.back());
     else if (live && !modal) {
+      this.fromPlay = !!direction;
       if (edge(0)) this.zone.run(() => this.document.querySelector<HTMLElement>('.intro-skip')?.click());
     } else {
-      const direction = stickDirection(pad.axes[0] ?? 0, pad.axes[1] ?? 0, pressed);
-      if (direction && (direction !== this.held || time >= this.repeatAt)) {
+      if (direction && !this.fromPlay && (direction !== this.held || time >= this.repeatAt)) {
         this.zone.run(() => this.step(direction));
         this.repeatAt = time + (direction === this.held ? 120 : 300);
       }
-      this.held = direction;
       if (edge(0)) this.zone.run(() => (this.document.activeElement as HTMLElement | null)?.click());
       else if (edge(1)) this.zone.run(() => this.back());
       else if (edge(4)) this.zone.run(() => this.changeTab(-1));
       else if (edge(5)) this.zone.run(() => this.changeTab(1));
     }
+    this.held = direction;
     this.previous = pressed;
   }
 
@@ -110,8 +117,10 @@ export class GamepadMenuService {
     const items = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(element =>
       element.offsetParent !== null && getComputedStyle(element).visibility !== 'hidden');
     if (!items.length) return;
+    // The frame around the page has the focus after a page change: the way in is its first control.
+    const inside = active?.matches(FOCUSABLE) ? undefined : items.find(element => active?.contains(element));
     let next: HTMLElement | undefined;
-    if (!active || active === this.document.body || !scope.contains(active)) next = items[0];
+    if (inside || !active || !scope.contains(active)) next = inside ?? items[0];
     else {
       const others = items.filter(element => element !== active);
       next = others[nearestInDirection(active.getBoundingClientRect(), others.map(element => element.getBoundingClientRect()), direction)];

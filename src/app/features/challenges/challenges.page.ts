@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PersistentStore } from '../../core/storage/persistent-store';
-import { CHALLENGES, ChallengeDefinition, challengeTeams, loadChallengeRecords } from '../../core/football/challenges';
+import { CHALLENGES, ChallengeDefinition, challengeRequest, loadChallengeRecords } from '../../core/football/challenges';
+import { drillState } from '../../core/football/drill-link';
 import { ExhibitionService } from '../../core/services/exhibition.service';
 import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
@@ -62,15 +63,8 @@ export class ChallengesPage {
   protected text(de: string, en: string): string { return this.i18n.pick(de, en); }
 
   protected play(challenge: ChallengeDefinition): void {
-    const { home, away } = challengeTeams(challenge);
-    this.exhibitions.start({
-      id: `challenge-${challenge.id}`,
-      home, away, controlledTeamId: home.id, seed: challenge.seed,
-      title: { de: `Herausforderung · ${challenge.de}`, en: `Challenge · ${challenge.en}` },
-      returnUrl: '/challenges', returnLabel: { de: 'Herausforderungen', en: 'Challenges' },
-      // The medals are meant for this level, whatever the career is played on.
-      difficulty: 'normal', halfMinutes: 8, autoStart: true, rematch: true, challengeId: challenge.id,
-    });
-    void this.router.navigateByUrl('/play');
+    const request = challengeRequest(challenge);
+    this.exhibitions.start(request);
+    void this.router.navigateByUrl('/play', { state: drillState(request) });
   }
 }

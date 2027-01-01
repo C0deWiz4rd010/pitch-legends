@@ -1,4 +1,4 @@
-import { CONTROL_INPUT_MAP, MOVEMENT_KEYS } from '../../data/control-bindings';
+import { CONTROL_INPUT_MAP, MOVEMENT_KEYS, PICK_KEYS } from '../../data/control-bindings';
 
 /** Buttons that can be rebound. Movement keeps the arrow keys in addition to whatever is chosen. */
 export type ButtonAction = keyof typeof CONTROL_INPUT_MAP;
@@ -93,6 +93,17 @@ export function primaryKey(prefs: ControlPrefs, action: BindableAction): string 
 
 export function buttonFor(prefs: ControlPrefs, action: ButtonAction): number {
   return prefs.gamepad[action] ?? CONTROL_INPUT_MAP[action].gamepadButton;
+}
+
+/** The button that places a try again, or nothing if the player has bound it to something else. */
+export function repeatButtonFor(prefs: ControlPrefs): number | null {
+  return BUTTON_ACTIONS.some((action) => buttonFor(prefs, action) === REPEAT_BUTTON) ? null : REPEAT_BUTTON;
+}
+
+/** The keys that pick a team-mate by direction, without those the player has bound to something else: no key does two things. */
+export function freePickKeys(prefs: ControlPrefs): Partial<Record<keyof typeof PICK_KEYS, string>> {
+  const taken = new Set(BINDABLE_ACTIONS.flatMap((action) => keysFor(prefs, action)));
+  return Object.fromEntries(Object.entries(PICK_KEYS).filter(([, key]) => !taken.has(key)));
 }
 
 export type BindResult = { ok: true; prefs: ControlPrefs; swappedWith: BindableAction | null } | { ok: false; reason: 'reserved' | 'arrow' };
