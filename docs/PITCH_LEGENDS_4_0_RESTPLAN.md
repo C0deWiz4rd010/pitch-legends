@@ -1,6 +1,11 @@
 # Pitch Legends 4.0: Restplan und Übergabe
 
-Stand: 27.12.2026. O und T sind veröffentlicht, U1 ist gebaut, aber nicht fertig. Die Arbeit ruht, der Rechner wird gewechselt.
+Stand: 01.01.2027. O und T sind veröffentlicht, U1 ist gebaut und wird gerade repariert.
+
+**Neue Reihenfolge seit 01.01.2027, sie hat Vorrang vor der Reihenfolge weiter unten:** zuerst Spieler mit Charakter, Gameplay, RPG, Titelmenü und ein eigener Menüstil.
+
+- [Figuren, Titelmenü und eigener Menüstil](PITCH_LEGENDS_4_0_FIGUREN_TITEL_PLAN.md), mit Entscheidungen, Wellen und Arbeitsweise
+- [Gameplay, RPG und Extras](PITCH_LEGENDS_4_0_SPIEL_RPG_PLAN.md)
 
 - Ursprünglicher Plan mit allen Unterpunkten: [PITCH_LEGENDS_4_0_PLAN.md](PITCH_LEGENDS_4_0_PLAN.md)
 - Was gebaut und gemessen wurde: [IMPLEMENTATION_4_0_LOG.md](IMPLEMENTATION_4_0_LOG.md)
@@ -30,21 +35,21 @@ Stand: 27.12.2026. O und T sind veröffentlicht, U1 ist gebaut, aber nicht ferti
 |---|---|---|
 | 1 Fundament | A, B | |
 | 2 Gameplay-Kern | C, D, E, F, G, H | |
-| 3 Charaktermodelle | I, J, K, L, M, N, O, P | Vierte Stufe (Entscheidung in V), weibliche Körperbasis |
+| 3 Charaktermodelle | I, J, K, L, M, N, O, P | Vierte Stufe (Entscheidung in V), neuer Figurenstil (A1 bis A4) |
 | 4 Animation | Q, R, S | |
 | 5 Spieltiefe | T | U (Teil 1 gebaut, nicht veröffentlicht) |
 | 6 Grafik | Bank, Trainer und Ersatzspieler aus W3 | V, Rest von W |
 | 7 UI und UX | Hauptmenü, Karriere-Seiten, Y | Rest von X |
 | 8 Abschluss | | Z |
 
-**Reihenfolge:** Rest von U1, U2, U3, V, W, Rest von X, Z. Jeder Schritt ist einzeln auslieferbar.
+**Reihenfolge:** Wellen 1 bis 7 aus dem Figuren- und Titelplan. U1 steckt in C1, U2 in C7, V1 in C2, X in M. Jeder Schritt ist einzeln auslieferbar.
 
 ## O. Materialien und Detailstufen (erledigt)
 
 Oberflächen, Hautlicht, Tape, Tattoos, Narben und das Umschalten nach echten Gerätepixeln sind drin, siehe Umsetzungslog. Übrig:
 
 1. Vierte Stufe für die Taktikkamera (bis 900 Dreiecke): in V entscheiden, wenn die Kamera feststeht. Sie lässt sich im Code aus der fernen Stufe ableiten.
-2. Weibliche Körperbasis: zurückgestellt. Sie braucht eine Regel, wer sie bekommt, und als eigenes Modell mehr Platz als die freien 0,4 MB.
+2. Weibliche Körperbasis: gestrichen (Entscheidung vom 01.01.2027). Alle Spieler sind Männer, die Vornamen passen dazu.
 3. Bildzeit der nahen Stufe bei hoher Pixeldichte in V messen.
 
 ## T. KI mit erkennbarem Stil (erledigt)
