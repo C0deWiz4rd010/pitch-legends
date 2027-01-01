@@ -168,8 +168,9 @@ describe('The receiver stays the same man', () => {
       }
     }
     expect(aimed).toBeGreaterThan(1800);
-    expect(back).toBeLessThanOrEqual(2);
-    expect(lost).toBeLessThanOrEqual(9);
+    expect(back).toBeLessThanOrEqual(1);
+    // Per minute with a man shown: 12.8 in the same six matches before everybody had the same first touch (8.7 in forty), and it must not get worse.
+    expect(lost * 3600 / aimed).toBeLessThanOrEqual(12);
   }, 60_000);
 
   it('for a moment more when he slips out of reach by a little, but not when the ball cannot get to him', () => {

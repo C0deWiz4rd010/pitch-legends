@@ -69,6 +69,10 @@ export const MATCH_TUNING = {
     ease: 10,
     expected: 8,
     help: { assisted: 8, balanced: 4, manual: 0 } as Record<AssistPreset, number>,
+    /** What an opponent at his side costs, and what a body open to the ball gives and one turned away from it costs; for everybody. */
+    pressed: 9,
+    facing: 5,
+    turned: 8,
     /** How strongly the home side's composure helps its first touch. */
     homeTouch: 18,
     /** Shots faster than this (m/s) hit the body of the man in their way instead of his foot. */
@@ -347,8 +351,10 @@ export const MATCH_TUNING = {
     foulSpeed: 1.2,
     /** For this long after a standing tackle started it may still become a slide (a swipe takes up to 0.2 s). */
     slideOverTicks: 14,
+    /** How readily an AI man within reach of the carrier puts a foot in, over everything else that counts there. */
+    readiness: 1.6,
     /** How readily the AI goes in when the carrier's body is between it and the ball (1: as from the front); the impatient leg from behind is where fouls come from. */
-    behindCaution: 1.1,
+    behindCaution: 0.8,
     /** The same at the heels of a carrier who runs away from it at full pace. */
     heelsCaution: 0.4,
     /** A ball pushed ahead of a running carrier that a foot could meet in time: how much more readily the AI goes in, per level. */

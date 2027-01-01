@@ -33,7 +33,7 @@ export function resolvePressureTackles(m: ArcadeMatch, dt: number): void {
     // of a man who stands: they go round him.
     const pace = len2(owner.vx, owner.vy);
     const covered = !behind ? hunted?.includes(defender.player.id) ? T.settled.eager : 1 : pace > T.tackle.runnerPace && chasing(defender, owner) ? T.tackle.heelsCaution : pace < T.settled.pace ? T.settled.backCaution : T.tackle.behindCaution;
-    if (m.rng.bool(dt * covered * m.hook(defender, HK.pressTackle, 0.22 + m.stat(defender,'defending') / 115) * press * (exposed ? T.tackle.exposed[m.aiLevel(defender.side)] : 1))) {
+    if (m.rng.bool(dt * covered * m.hook(defender, HK.pressTackle, 0.22 + m.stat(defender,'defending') / 115) * press * T.tackle.readiness * (exposed ? T.tackle.exposed[m.aiLevel(defender.side)] : 1))) {
       if (runningAlongside(defender, owner)) { startShoulderDuel(m, defender, owner); continue; }
       const slideChance = pressing === 'gegenpress' ? 0.08 : pressing === 'high' ? 0.04 : pressing === 'medium' ? 0.01 : 0.004;
       m.attemptTackle(defender, m.rng.bool(slideChance));

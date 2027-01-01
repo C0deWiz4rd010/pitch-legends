@@ -97,12 +97,12 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
   const fromPartner = m.lastPasser && !m.lastPasser.received && m.lastPasser.side === candidate.side ? m.actors.find((other) => other.player.id === m.lastPasser!.id) : undefined;
   const partnerTouch = fromPartner ? partnerBonus(m.partnerStrength(fromPartner, candidate)).firstTouchAdd : 0;
   const controlled = m.isHumanControlled(candidate);
-  const pressure = controlled ? clamp((4 - m.closestOpponent(candidate)) / 3, 0, 1) : 0;
-  const incomingFacing = controlled && speed > 1 ? -(m.ball.vx * candidate.facingX + m.ball.vy * candidate.facingY) / speed : 0;
-  const body = incomingFacing >= 0 ? incomingFacing * 5 : incomingFacing * 8;
-  const firstTouch = m.hook(candidate, HK.firstTouch, m.stat(candidate,'dribbling') + candidate.stamina * 0.25 - speed * 1.4 - aerialPenalty + partnerTouch + body - pressure * 9);
+  const pressure = clamp((4 - m.closestOpponent(candidate)) / 3, 0, 1);
+  const incomingFacing = speed > 1 ? -(m.ball.vx * candidate.facingX + m.ball.vy * candidate.facingY) / speed : 0;
+  const body = incomingFacing * (incomingFacing >= 0 ? T.reception.facing : T.reception.turned);
+  const firstTouch = m.hook(candidate, HK.firstTouch, m.stat(candidate,'dribbling') + candidate.stamina * 0.25 - speed * 1.4 - aerialPenalty + partnerTouch + body - pressure * T.reception.pressed);
   const weatherPenalty = m.config.weather === 'rain' ? 8 : m.config.weather === 'storm' ? 11 : m.config.weather === 'snow' ? 9 : 0;
-  // The same for all 22. The help only adds to it, and only for the man the player steers: he alone pays for pressure and for a body turned the wrong way.
+  // The same for all 22, an opponent close by and a body turned the wrong way included. The help only adds to it, and only for the man the player steers.
   // A pass played by hand names nobody: it is meant for whoever of his side gets to it.
   const expected = m.intendedReceiverId ? candidate.player.id === m.intendedReceiverId : inFlight && candidate.side === m.lastPasser!.side;
   const ease = T.reception.ease + (expected ? T.reception.expected : 0) + (controlled ? T.reception.help[m.config.assist] : 0);

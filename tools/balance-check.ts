@@ -325,6 +325,8 @@ async function main(): Promise<void> {
     wide.spread > narrow.spread + 1 ? '' : 'a wide set-up must spread the team at least 1 m more across the pitch than a narrow one',
     inRange(report.averageGoals, 2.2, 3.4) ? '' : 'averageGoals must be 2.2-3.4',
     inRange(report.averageShotsPerTeam, 8, 18) ? '' : 'averageShotsPerTeam must be 8-18',
+    inRange(report.averageFouls, 0.55, 0.9) ? '' : 'averageFouls must be 0.55-0.9',
+    inRange(report.averageTacklesWon, 1.2, 2.2) ? '' : 'averageTacklesWon must be 1.2-2.2',
     inRange(report.averagePassAccuracy, 65, 88) ? '' : 'averagePassAccuracy must be 65-88',
     inRange(report.drawPercent, 20, 32) ? '' : 'drawPercent must be 20-32',
     inRange(report.homeWinPercent, 42, 52) ? '' : 'homeWinPercent must be 42-52',

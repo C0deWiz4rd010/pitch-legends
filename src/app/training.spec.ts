@@ -95,8 +95,9 @@ describe('Free training', () => {
 
   it('trains for ten minutes without half-time', () => {
     const run = begin({ situation: 'open', autoRepeat: false }), hands = restlessPlayer(2);
-    play(run, hands, 600);
-    expect(run.match.elapsed).toBeGreaterThan(590);
+    // Ten minutes of play: free kicks and throw-ins come on top, and how many there are is the referee's business.
+    play(run, hands, 660, () => run.match.elapsed > 600);
+    expect(run.match.elapsed).toBeGreaterThan(600);
     expect(run.match.halftimeReached).toBe(false);
     expect(run.match.finished).toBe(false);
     expect(run.drill.done).toBe(false);
