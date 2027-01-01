@@ -11,6 +11,7 @@ import { ManagerProfile } from '../../models/game.model';
 import { createSecondDivision } from '../../data/generators';
 import { emptyTeamFinance } from '../../models/career.model';
 import { createCup } from '../career/cup';
+import { replaceFemaleNames } from '../career/men-only';
 import { emptyDressingRoom } from '../../models/dressing-room.model';
 import { emptyStaffState } from '../../models/staff.model';
 import { takeRpgBaseline } from '../career/rpg-recap';
@@ -154,6 +155,8 @@ export class SaveService {
     game.settings = { ...defaultSettings(), ...game.settings };
     game.trainingWeek = this.normaliseTrainingWeek(game.trainingWeek);
     ensureGameDna(game);
+    // The own manager bears the name the player gave him.
+    replaceFemaleNames(game, ['manager', 'managerName', 'settings']);
     return ensureGameVisuals(game);
   }
 

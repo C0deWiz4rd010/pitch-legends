@@ -2,7 +2,7 @@ import { Player } from '../models/player.model';
 import { PlayerLook, PlayerVisualIdentity, PLAYER_HAIR_STYLES, RunStyle } from '../models/visual.model';
 import { createPlayerStyle } from './player-style';
 import { BOOT_LOOKS } from './rpg/equipment';
-import { createPlayerVisualIdentity, hash32 } from './visual-identity';
+import { createPlayerVisualIdentity, hairByChance, hash32 } from './visual-identity';
 import { HAIR_CATALOG, HairFamily } from '../data/player-look-catalog';
 
 export const SKIN_COLORS = ['#f5d0a9', '#e9b989', '#d99a68', '#bf7b50', '#9b5c3d', '#75422f', '#573126', '#35221f'];
@@ -111,9 +111,9 @@ export function rollPlayerLook(
   if (groups.includes('hair')) {
     const family = options.hairFamily;
     const choices = family ? HAIR_CATALOG.filter(cut => cut.family === family) : HAIR_CATALOG;
-    const index = hash32(`${seed}|all-hair`) % choices.length;
-    const cut = choices[index];
-    rolled.hair.style = vary && cut.id === current?.hair.style ? choices[(index + 1) % choices.length].id : cut.id;
+    const ids = choices.map(cut => cut.id), roll = hash32(`${seed}|all-hair`);
+    const style = hairByChance(ids[roll % ids.length], roll, ids);
+    rolled.hair.style = vary && style === current?.hair.style ? hairByChance(ids[(ids.indexOf(style) + 1) % ids.length], roll, ids.filter(id => id !== style)) : style;
     if (family && rolled.gear.headwear === 'protective-cap') rolled.gear.headwear = 'none';
   }
   if (!current) return rolled;
@@ -150,7 +150,7 @@ export function diversifySquadLooks(players: readonly Player[]): void {
       }
       const seed = hash32(`${player.visuals.seed}|squad-look|${attempt}`);
       player.visuals.headShape = seed % 8;
-      player.visuals.hairStyle = (seed >>> 5) % PLAYER_HAIR_STYLES.length;
+      player.visuals.hairStyle = hairByChance((seed >>> 5) % PLAYER_HAIR_STYLES.length, seed);
     }
   }
 }

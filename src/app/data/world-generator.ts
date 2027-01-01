@@ -2,6 +2,7 @@ import { Faker, base, de, en, es, fr, it, nl, pl, pt_BR } from '@faker-js/faker'
 import { Delaunay } from 'd3-delaunay';
 import { Rng } from '../core/util';
 import { hash32 } from '../core/visual-identity';
+import { UNFILED_FEMALE_NAMES } from './female-names';
 import { ClubIdentity } from './names';
 import { ClubRivalry, TravelRoute, WorldCity, WorldPoint, WorldRegion, WorldState } from '../models/world.model';
 
@@ -39,11 +40,35 @@ export function generatePersonName(seed: number, key: string | number): Generate
   const index = hash32(`${seed}|locale|${key}`) % PERSON_LOCALES.length;
   const faker = fakerForLocale(index);
   faker.seed(hash32(`${seed}|person|${key}`));
+  const firstName = faker.person.firstName(), lastName = faker.person.lastName();
   return {
-    firstName: faker.person.firstName(),
-    lastName: faker.person.lastName(),
+    // Everybody in the game is a man. Drawn after the rest, so that whoever already had a man's name keeps it in every world.
+    firstName: firstNames(index).male.includes(firstName) ? firstName : maleName(index),
+    lastName,
     nationality: NATIONALITIES[index],
   };
+}
+
+/** Straight from the list: asked for a man, the library still mixes in names it files under no sex. */
+const maleName = (index: number): string => fakerForLocale(index).helpers.arrayElement(firstNames(index).male);
+
+interface FirstNames { male: readonly string[]; female: readonly string[]; generic?: readonly string[] }
+const firstNames = (index: number): FirstNames => PERSON_LOCALES[index].person!.first_name as FirstNames;
+
+/** Whether a generated first name is clearly a woman's in the country of its bearer. Names of both sexes do not count. */
+export function isFemaleName(firstName: string, nationality: string): boolean {
+  const index = NATIONALITIES.findIndex((known) => known === nationality);
+  if (index >= 0) return !firstNames(index).male.includes(firstName) && (firstNames(index).female.includes(firstName) || UNFILED_FEMALE_NAMES.has(firstName));
+  const lists = PERSON_LOCALES.map((_, at) => firstNames(at));
+  return UNFILED_FEMALE_NAMES.has(firstName)
+    || lists.some((list) => list.female.includes(firstName)) && !lists.some((list) => list.male.includes(firstName) || list.generic?.includes(firstName));
+}
+
+/** A man's first name from the same country that always belongs to this id. */
+export function maleNameFor(id: string, nationality: string): string {
+  const known = NATIONALITIES.findIndex((name) => name === nationality), index = known < 0 ? hash32(id) % PERSON_LOCALES.length : known;
+  fakerForLocale(index).seed(hash32(`${id}|first-name`));
+  return maleName(index);
 }
 
 export function generateWorld(seed: number, teamIds: string[], playerClubName: string): WorldBlueprint {

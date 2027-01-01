@@ -93,7 +93,7 @@ export function createPlayerVisualIdentity(playerId: string, salt = 0): PlayerVi
     seed,
     skinTone: rng.int(0, 7),
     headShape: rng.int(0, 7),
-    hairStyle: legacyOrExtendedHair(rng.int(0, 17), extendedHair),
+    hairStyle: hairByChance(legacyOrExtendedHair(rng.int(0, 17), extendedHair), extendedHair),
     hairColor: rng.int(0, 7),
     facialHair: rng.int(0, 5),
     bodyBuild: rng.pick(['slim', 'average', 'average', 'strong'] as const),
@@ -105,6 +105,19 @@ export function createPlayerVisualIdentity(playerId: string, salt = 0): PlayerVi
     goalkeeperGloves: rng.int(0, 5),
     portraitSeed: `pitch-legends-${playerId}-${seed.toString(36)}`,
   };
+}
+
+/**
+ * Hair that reads as a woman's on these figures. It can still be chosen and everybody who wears it keeps it, but chance no longer hands it out.
+ */
+const CHOSEN_HAIR: readonly (typeof PLAYER_HAIR_STYLES)[number][] = ['bun', 'ponytail', 'long', 'twin-braids', 'double-buns', 'braided-ponytail'];
+const CHANCE_HAIR = PLAYER_HAIR_STYLES.flatMap((style, id) => CHOSEN_HAIR.includes(style) ? [] : [id]);
+
+/** Keeps a style chance may give and puts another one from `among` in the place of the rest. */
+export function hairByChance(style: number, roll: number, among: readonly number[] = PLAYER_HAIR_STYLES.map((_, id) => id)): number {
+  if (CHANCE_HAIR.includes(style)) return style;
+  const choices = among.filter((id) => CHANCE_HAIR.includes(id));
+  return choices[(roll >>> 9) % choices.length];
 }
 
 function legacyOrExtendedHair(legacy: number, roll: number): number {

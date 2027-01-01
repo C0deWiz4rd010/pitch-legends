@@ -8,6 +8,8 @@ import { LegendsCard, LegendsState, PackId } from '../../models/legends.model';
 import type { MetaEvent } from '../meta/meta-events';
 import { hash32 } from '../visual-identity';
 import { playerName } from '../ratings';
+import { replaceFemaleNames } from '../career/men-only';
+import { generatePersonName, maleNameFor } from '../../data/world-generator';
 import { MatchResult } from '../../models/match.model';
 import {
   DRAFT_ROUNDS, RivalsOutcome, applyDraftResult, applyRivalsResult, buyPack, claimDraftReward, claimTask, createLegendsState, draftOpponent,
@@ -40,6 +42,14 @@ export function ensureCardDna(state: LegendsState): void {
     if (card.player.dna?.rarity === rarity && card.player.dna.signatures && card.player.dna.quirks) continue;
     card.player.dna = dnaForRarity(card.player, rarity);
   }
+}
+
+/** The same pool slot drawn again gives the same man, so an old card takes the name a new one would bear. */
+export function renameFemaleCards(state: LegendsState): void {
+  replaceFemaleNames(state, ['clubName'], ({ id, nationality }) => {
+    const slot = /^lp-([a-z]+-\d+)/.exec(id)?.[1];
+    return slot ? generatePersonName(state.seed, `legends-${slot}`).firstName : maleNameFor(id, nationality);
+  });
 }
 
 @Injectable({ providedIn: 'root' })
@@ -77,6 +87,7 @@ export class LegendsService {
       ensureTasks(parsed);
       ensureCardDna(parsed);
       repairDraftPositions(parsed);
+      renameFemaleCards(parsed);
       return parsed;
     } catch {
       return null;
