@@ -4,16 +4,16 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { GameStateService } from './core/services/game-state.service';
 import { StartComponent } from './features/start/start.component';
-import { formatCoins } from './shared/rating-color';
-import { I18nPipe } from './shared/i18n.pipe';
-import { ClubCrestComponent } from './shared/components/club-crest.component';
-import { IconComponent } from './shared/components/icon.component';
+import { LockersComponent } from './shell/lockers.component';
+import { KitBand } from './shared/kit/band';
+import { KitPlate, KitRail } from './shared/kit/rail';
+import { KitChalk, KitThing } from './shared/kit/thing';
+import { MoneyComponent } from './shared/kit/small';
 import { ControlHandbookComponent } from './shared/components/control-handbook.component';
 import { SystemNoticesComponent } from './shared/components/system-notices.component';
 import { MetaToastsComponent } from './shared/components/meta-toasts.component';
 import { ControlHelpService } from './core/services/control-help.service';
-import { NAV_AREAS, NavPage, navAreaFor } from './app-navigation';
-import { APP_VERSION } from './core/version';
+import { NavPage, navAreaFor } from './app-navigation';
 import { I18nService } from './core/services/i18n.service';
 import { GamepadMenuService } from './core/services/gamepad-menu.service';
 import { HudPrefsService } from './core/services/hud-prefs.service';
@@ -22,9 +22,10 @@ import { ClubColourService } from './core/services/club-colour.service';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, StartComponent, I18nPipe, ClubCrestComponent, IconComponent, ControlHandbookComponent, SystemNoticesComponent, MetaToastsComponent],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, StartComponent, LockersComponent, KitBand, KitChalk, KitPlate, KitRail, KitThing, MoneyComponent, ControlHandbookComponent, SystemNoticesComponent, MetaToastsComponent],
   templateUrl: './app.html',
   styleUrl: './app.scss',
+  host: { '(window:resize)': 'outgrown()' },
 })
 export class App {
   protected readonly gs = inject(GameStateService);
@@ -32,23 +33,34 @@ export class App {
   protected readonly i18n = inject(I18nService);
   private readonly document = inject(DOCUMENT);
   protected readonly menuOpen = signal(false);
-  protected readonly version = APP_VERSION;
   protected readonly revision = signal('');
   private readonly router = inject(Router);
   protected readonly standalonePage = signal(/\/(?:play|players|meta|kit)(?:[/?#]|$)/.test(location.pathname));
 
   protected readonly mainMenu = signal(/\/menu(?:[/?#]|$)/.test(location.pathname));
 
-  protected readonly areas = NAV_AREAS;
   /** Path below the base href, so the right area is active before the first navigation ends. */
   private readonly url = signal(inject(Location).path());
   protected readonly area = computed(() => navAreaFor(this.url()));
   /** The match page has its own next step. */
   protected readonly onMatchPage = computed(() => /^\/match(?:[/?#]|$)/.test(this.url()));
 
+  /** The coach's office greets by itself; its ticket already carries the next step. */
+  protected readonly atHome = computed(() => this.area().id === 'home');
+  protected readonly greeting = computed(() => {
+    const name = this.gs.manager()?.firstName || this.gs.game()?.managerName || '';
+    if (this.gs.seasonOver()) return this.i18n.pick(`Feierabend, ${name}`, `Full time, ${name}`);
+    if (!this.gs.game()?.results.length && this.gs.currentWeek() === 1 && this.gs.season() === 1) return this.i18n.pick(`Willkommen, ${name}`, `Welcome, ${name}`);
+    return this.i18n.pick(`Guten Spieltag, ${name}`, `Matchday, ${name}`);
+  });
+
+  /** After the last match the career counts on into the summer. */
+  protected readonly week = computed(() => Math.min(this.gs.currentWeek(), this.gs.totalWeeks()));
+
   constructor() {
     // Resolved against the base href: root-relative URLs in stylesheets miss the deployed sub-path.
     this.document.documentElement.style.setProperty('--stadium-art', `url("${new URL('assets/menu/stadium.webp', this.document.baseURI).href}")`);
+    this.document.documentElement.style.setProperty('--wall-art', `url("${new URL('assets/menu/rooms/office.webp', this.document.baseURI).href}")`);
     // The device setting and an older career setting both calm the menus, not only the 3D camera.
     const hud = inject(HudPrefsService), text = inject(TextScaleService);
     effect(() => {
@@ -94,7 +106,8 @@ export class App {
     return this.i18n.pick(page.de, page.en);
   }
 
-  protected coins(): string {
-    return formatCoins(this.gs.coins());
+  /** A phone that was turned into a wide window has the lockers beside the page again. */
+  protected outgrown(): void {
+    if (this.menuOpen() && !this.document.querySelector<HTMLElement>('.cabinet')?.offsetParent) this.menuOpen.set(false);
   }
 }

@@ -1,0 +1,46 @@
+<div class="column">
+  <a appThing class="brand" routerLink="/">
+    @if (gs.playerTeam(); as club) { <app-club-crest class="logo" [cloth]="true" [team]="club" [size]="46" aria-hidden="true" /> }
+    <span class="brand-text"><strong>{{ gs.playerTeam()?.name }}</strong><small>{{ i18n.pick('Saison', 'Season') }} {{ gs.season() }}</small></span>
+  </a>
+  <nav [attr.aria-label]="i18n.pick('Bereiche', 'Areas')">
+    @for (item of areas; track item.id; let i = $index) {
+      <a appThing class="door" [style.--i]="i" [routerLink]="'/' + item.path" [attr.aria-current]="area().id === item.id ? 'true' : null">
+        @if (area().id === item.id) { <i></i><i class="paint"></i> }
+        <span>{{ label(item) }}</span>
+      </a>
+    }
+  </nav>
+  <div class="foot">
+    <button type="button" appChalk class="help-link" (click)="help.emit()"><span>{{ i18n.pick('Spielanleitung', 'How to play') }}</span></button>
+    <a appChalk routerLink="/menu"><span>{{ i18n.pick('Hauptmenü', 'Main menu') }}</span></a>
+    <small class="version">v{{ version }} @if (revision()) { <span>{{ revision() }}</span> }</small>
+  </div>
+</div>
+
+@if (open()) {
+  <section class="cabinet" role="dialog" appModal (dismiss)="closed.emit()" [attr.aria-label]="i18n.pick('Menü', 'Menu')">
+    <header>
+      @if (gs.playerTeam(); as club) { <app-club-crest [cloth]="true" [team]="club" [size]="36" aria-hidden="true" /> }
+      <strong>{{ gs.playerTeam()?.name }}</strong>
+      <button type="button" appSnip="close" [attr.aria-label]="i18n.pick('Menü schließen', 'Close menu')" (click)="closed.emit()"></button>
+    </header>
+    <nav class="ways" [attr.aria-label]="i18n.pick('Bereiche', 'Areas')">
+      @for (item of areas; track item.id; let i = $index) {
+        <a appThing class="way" [style.--i]="i" [routerLink]="'/' + item.path" [attr.aria-current]="area().id === item.id ? 'true' : null" (click)="closed.emit()"><i></i><i class="paint"></i><span>{{ label(item) }}</span></a>
+      }
+      <a appThing class="way" style="--i: 7" routerLink="/menu" (click)="closed.emit()"><i></i><i class="paint"></i><span>{{ i18n.pick('Hauptmenü', 'Main menu') }}</span></a>
+      <button type="button" appThing class="way" style="--i: 8" (click)="closed.emit(); help.emit()"><i></i><i class="paint"></i><span>{{ i18n.pick('Anleitung', 'Handbook') }}</span></button>
+    </nav>
+    <nav class="lists" [attr.aria-label]="i18n.pick('Seiten', 'Pages')">
+      @for (list of lists(); track list.area.id) {
+        <div><small>{{ label(list.area) }}</small>
+          @for (page of list.pages; track page.path) {
+            <a appChalk [routerLink]="'/' + page.path" routerLinkActive ariaCurrentWhenActive="page" (click)="closed.emit()"><span>{{ label(page) }}</span></a>
+          }
+        </div>
+      }
+    </nav>
+    <small class="version">v{{ version }} @if (revision()) { <span>{{ revision() }}</span> }</small>
+  </section>
+}

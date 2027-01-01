@@ -116,9 +116,6 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
   de: {
     ...TRANSFER_TRANSLATIONS.de,
     'app.title': 'Pitch Legends',
-    'app.play': 'Spielen',
-    'app.week': 'Woche',
-    'app.season': 'Saison',
     'nav.dashboard': 'Zentrale',
     'nav.squad': 'Kader',
     'nav.tactics': 'Taktik',
@@ -352,9 +349,6 @@ export const TRANSLATIONS: Record<Locale, Record<string, string>> = {
   en: {
     ...TRANSFER_TRANSLATIONS.en,
     'app.title': 'Pitch Legends',
-    'app.play': 'Play',
-    'app.week': 'Week',
-    'app.season': 'Season',
     'nav.dashboard': 'Dashboard',
     'nav.squad': 'Squad',
     'nav.tactics': 'Tactics',

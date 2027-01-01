@@ -1,63 +1,34 @@
 @if (mainMenu()) {
   <app-start />
 } @else if (gs.hasGame()) {
-  <div class="layout" [class.menu-open]="menuOpen()">
-    <aside class="sidebar">
-      <a class="brand" routerLink="/" (click)="menuOpen.set(false)">
-        @if (gs.playerTeam(); as brandTeam) { <app-club-crest class="logo" [team]="brandTeam" [size]="40" /> }
-        <span class="brand-text">
-          <strong>{{ gs.playerTeam()?.name }}</strong>
-          <small>{{ 'app.season' | t }} {{ gs.season() }}</small>
-        </span>
-      </a>
-      <nav [attr.aria-label]="i18n.pick('Bereiche', 'Areas')">
-        @for (item of areas; track item.id) {
-          <a [routerLink]="'/' + item.path" [class.active]="area().id === item.id" [attr.aria-current]="area().id === item.id ? 'true' : null" (click)="menuOpen.set(false)">
-            <app-icon [name]="item.icon" />
-            <span>{{ label(item) }}</span>
-          </a>
-          @if (menuOpen()) {
-            @for (page of item.pages.slice(1); track page.path) {
-              <a class="sub" [routerLink]="'/' + page.path" routerLinkActive="current" (click)="menuOpen.set(false)">{{ label(page) }}</a>
-            }
-          }
-        }
-      </nav>
-      <button type="button" class="to-menu help-link" (click)="menuOpen.set(false); controlHelp.open()">{{ i18n.pick('Spielanleitung', 'How to play') }}</button>
-      <a class="to-menu" routerLink="/menu" (click)="menuOpen.set(false)">{{ i18n.pick('Hauptmenü', 'Main menu') }}</a>
-      <small class="version">v{{ version }} @if (revision()) { <span title="Build">{{ revision() }}</span> }</small>
-    </aside>
+  <div class="layout" [class.menu-open]="menuOpen()" [class.no-tabs]="area().pages.length < 2">
+    <aside class="sidebar"><app-lockers [area]="area()" [open]="menuOpen()" [revision]="revision()" (closed)="menuOpen.set(false)" (help)="controlHelp.open()" /></aside>
 
     <div class="main">
-      <header class="topbar">
-        <button class="burger" (click)="menuOpen.set(!menuOpen())" [attr.aria-expanded]="menuOpen()" [attr.aria-label]="i18n.pick('Menü umschalten', 'Toggle menu')">☰</button>
-        <strong class="area-name">{{ label(area()) }}</strong>
-        <nav class="area-tabs" [attr.aria-label]="label(area())">
-          @for (page of area().pages; track page.path) {
-            <a [routerLink]="'/' + page.path" routerLinkActive="active" ariaCurrentWhenActive="page">{{ label(page) }}</a>
-          }
-        </nav>
-        <div class="spacer"></div>
-        <button class="control-help" (click)="controlHelp.open()">{{ i18n.pick('Steuerung', 'Controls') }}</button>
-        <div class="stat-pill">
-          <span class="k">{{ 'app.week' | t }}</span>
-          <span class="v tabular">{{ gs.currentWeek() }}<small>/{{ gs.totalWeeks() }}</small></span>
-        </div>
-        <div class="stat-pill coins">
-          <span class="k">{{ i18n.pick('Budget', 'Budget') }}</span>
-          <span class="v tabular">{{ coins() }}</span>
-        </div>
-        @if (!onMatchPage()) { <a routerLink="/match" class="btn btn--primary btn--sm play">{{ 'app.play' | t }}</a> }
+      <header class="topbar kit-bright">
+        <button type="button" appThing class="burger" (click)="menuOpen.set(true)" [attr.aria-expanded]="menuOpen()" [attr.aria-label]="i18n.pick('Menü öffnen', 'Open menu')"><i></i></button>
+        <i class="lamp-gap"></i>
+        @if (atHome()) { <h1 class="area-name">{{ greeting() }}</h1> } @else { <strong class="area-name">{{ label(area()) }}</strong> }
+        <i class="spacer"></i>
+        <button type="button" appChalk class="control-help" (click)="controlHelp.open()"><span>{{ i18n.pick('Steuerung', 'Controls') }}</span></button>
+        <p class="purse">
+          <span class="week">{{ i18n.pick('Woche', 'Week') }} {{ week() }}<span class="of"> {{ i18n.pick('von', 'of') }} {{ gs.totalWeeks() }}</span></span>
+          <app-money class="full" [value]="gs.coins()" /><app-money class="brief" [value]="gs.coins()" [short]="true" />
+        </p>
+        @if (!atHome() && !onMatchPage()) { <a appBand="small" routerLink="/match" class="play"><span>{{ i18n.pick('Spielen', 'Play') }}</span></a> }
+        @if (area().pages.length > 1) {
+          <nav class="area-tabs" appRail [attr.aria-label]="label(area())">
+            @for (page of area().pages; track page.path) {
+              <a appPlate [routerLink]="'/' + page.path" routerLinkActive ariaCurrentWhenActive="page"><span>{{ label(page) }}</span></a>
+            }
+          </nav>
+        }
       </header>
 
       <main class="content scroll" tabindex="-1">
         <router-outlet />
       </main>
     </div>
-
-    @if (menuOpen()) {
-      <div class="scrim" aria-hidden="true" (click)="menuOpen.set(false)"></div>
-    }
     <app-control-handbook />
   </div>
 } @else if (standalonePage()) {

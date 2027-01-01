@@ -37,3 +37,18 @@ test('the phone menu opens sub pages and closes on the current page too', async 
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 });
+
+test('the cabinet of a phone takes the focus, closes with Escape and goes away when the window grows', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const burger = page.getByRole('button', { name: 'Menü öffnen' }), cabinet = page.getByRole('dialog', { name: 'Menü' });
+  await burger.click();
+  await expect(cabinet.getByRole('link', { name: 'Zentrale' })).toHaveAttribute('aria-current', 'true');
+  expect(await cabinet.evaluate((element) => element.contains(document.activeElement))).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(cabinet).toBeHidden();
+  await expect(burger).toBeFocused();
+  await burger.click();
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(cabinet).toHaveCount(0);
+  await expect(page.locator('.sidebar nav a')).toHaveCount(7);
+});

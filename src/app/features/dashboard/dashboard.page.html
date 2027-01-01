@@ -1,204 +1,176 @@
 @if (gs.playerTeam(); as club) {
-  <header class="page-intro command-enter">
-    <div>
-      <h1>{{ text('Guten Spieltag,', 'Matchday ready,') }} {{ gs.game()?.managerName }}</h1>
+  <app-room place="office" [club]="false">
+    <div class="office" [style.--jersey]="picture('jersey')" [style.--jersey-club]="picture('jersey-club')">
+
+      <section class="tonight" data-testid="career" [attr.aria-label]="match() ? text('Nächstes Spiel', 'Next match') : rest().title">
+        @if (match(); as m) {
+          <article class="ticket" [class.cup]="m.cup">
+            <div class="face">
+              <p class="top"><span>{{ m.title }}</span><span>{{ m.place }}, {{ m.weather }}</span></p>
+              <div class="duel">
+                @for (side of m.sides; track side.team.id; let last = $last) {
+                  @if (last) { <span class="versus">{{ text('gegen', 'v') }}</span> }
+                  <div class="side" [style.--long]="side.longest">
+                    <app-pennant [team]="side.team" />
+                    <div>
+                      <h2>{{ side.team.name }}</h2>
+                      <span class="rank"><span>{{ side.place }},</span>{{ ' ' }}<span>{{ text('Stärke', 'rating') }} {{ side.rating }}</span></span>
+                      @if (side.form.length) {
+                        <span class="form" role="img" [attr.aria-label]="formText(side.form)">@for (result of side.form; track $index) { <b [attr.data-result]="result">{{ letter(result) }}</b> }</span>
+                      } @else { <span class="rank">{{ text('noch kein Spiel', 'no match yet') }}</span> }
+                    </div>
+                  </div>
+                }
+              </div>
+              @if (m.derby) { <span class="stamp">{{ text('Derby', 'Derby') }}</span> } @else if (m.cup) { <span class="stamp">{{ text('K.-o.-Spiel', 'Knockout') }}</span> }
+            </div>
+            <div class="stub"><span>{{ m.day }}</span><b class="kit-num">{{ m.time }}</b><span class="seat">{{ m.seat }}</span></div>
+          </article>
+          <div class="goes">
+            <a appBand class="big" routerLink="/match" data-testid="next-step"><span>{{ text('Spielen', 'Play') }}</span></a>
+            <a appTape routerLink="/match" [queryParams]="{ auto: 1 }"><span>{{ text('Auto-Match', 'Auto match') }}</span></a>
+            <a appTape routerLink="/match" [queryParams]="{ mode: 'instant' }"><span>{{ text('Nur Ergebnis', 'Result only') }}</span></a>
+          </div>
+        } @else {
+          <article class="ticket used">
+            <div class="face">
+              <p class="top"><span>{{ text('Saison', 'Season') }} {{ gs.season() }}</span><span>{{ club.name }}</span></p>
+              <div class="side">
+                <app-pennant [team]="club" />
+                <div><h2>{{ rest().title }}</h2><span class="rank">{{ rest().line }}</span></div>
+              </div>
+              @if (rest().over) { <span class="stamp">{{ text('Entwertet', 'Used') }}</span> }
+            </div>
+            <div class="stub"><span>{{ text('Platz', 'Place') }}</span><b class="kit-num">{{ rank() || '–' }}</b><span class="seat">{{ points() }} {{ text('Punkte', 'points') }}</span></div>
+          </article>
+          <div class="goes">
+            @if (rest().over) {
+              <a appBand class="big long" routerLink="/season-review" data-testid="next-step"><span>{{ text('Saisonabschluss', 'Season review') }}</span></a>
+              <a appTape routerLink="/league"><span>{{ text('Abschlusstabelle', 'Final table') }}</span></a>
+            } @else {
+              <a appBand class="big long" routerLink="/league" data-testid="next-step"><span>{{ text('Zur Liga', 'To the league') }}</span></a>
+            }
+          </div>
+        }
+      </section>
+
+      <div class="cork">
+        <section class="slip before">
+          <h2 class="kit-sign">{{ gs.seasonOver() ? text('Liegen geblieben', 'Left on the desk') : text('Vor dem Anpfiff', 'Before kick-off') }}</h2>
+          @if (todos().length) {
+            <ul class="todos" id="todos">
+              @for (todo of shownTodos(); track todo.id) {
+                <li><a appThing [routerLink]="todo.route" [queryParams]="todo.player ? { player: todo.player } : null" [class.urgent]="todo.urgent" [attr.data-testid]="todo.id === 'centre-back' ? 'centre-back-focus' : null">
+                  <app-icon [name]="todo.icon" /><span>{{ pick(todo.text) }}</span><app-icon name="next" />
+                </a></li>
+              }
+            </ul>
+            @if (folded()) {
+              <button type="button" appChalk class="more" aria-controls="todos" [attr.aria-expanded]="allTodos()" (click)="allTodos.set(!allTodos())"><span>{{ allTodos() ? text('Weniger', 'Fewer') : text('Alle ' + todos().length + ' zeigen', 'Show all ' + todos().length) }}</span></button>
+            }
+          } @else { <p class="done">{{ done() }}</p> }
+        </section>
+
+        <section class="slip yellow">
+          @if (week().length) {
+            <h2 class="kit-sign">{{ text('Diese Woche', 'This week') }}</h2>
+            <dl class="days">
+              @for (day of week(); track day.day[0]) { <div [class.now]="day.now" [class.past]="day.done"><dt>{{ pick(day.day) }}</dt><dd>{{ day.what }}@if (day.done) { <app-icon name="check" /><span class="kit-sr">{{ text('erledigt', 'done') }}</span> }</dd></div> }
+            </dl>
+          }
+          @if (missions().length) {
+            <div class="mission">
+              @if (nextMission(); as next) {
+                <p>{{ text('Auftrag', 'Mission') }}: {{ next.label }}</p><app-money [value]="next.one.rewardCoins" />
+              } @else { <p>{{ text('Alle Aufträge erfüllt. Rahmen kaufen.', 'All missions done. Buy a frame.') }}</p> }
+              <button type="button" appChalk class="more" aria-haspopup="dialog" (click)="dialog.set('missions')"><span>{{ text('Alle Aufträge', 'All missions') }}</span></button>
+            </div>
+          }
+        </section>
+      </div>
+
+      <section class="chalked standings">
+        <h2 class="kit-sign">{{ text('Tabelle', 'Table') }}</h2>
+        <table>
+          <thead class="kit-sr"><tr><th scope="col">{{ text('Platz', 'Place') }}</th><th scope="col">{{ text('Verein', 'Club') }}</th><th scope="col">{{ text('Punkte', 'Points') }}</th></tr></thead>
+          <tbody>
+            @for (row of table(); track row.teamId) {
+              <tr [class.own]="row.own" [class.far]="row.far" [attr.aria-current]="row.own || null"><td class="kit-num">{{ row.rank }}</td><td>{{ row.teamName }}</td><td class="kit-num">{{ row.points }}</td></tr>
+            }
+          </tbody>
+        </table>
+        <a appChalk routerLink="/league"><span>{{ text('Ganze Liga', 'Whole league') }}</span></a>
+      </section>
+
+      <section class="chalked">
+        <h2 class="kit-sign">{{ text('So geht es uns', 'How we are') }}</h2>
+        <div class="gauges">
+          @for (gauge of gauges(); track gauge.name) { <div><span>{{ gauge.name }}</span><b class="kit-num">{{ gauge.value }}</b><app-stroke [value]="gauge.value" [label]="gauge.name" [tone]="gauge.tone" /></div> }
+        </div>
+        <p class="aside">{{ mood() }}</p>
+      </section>
+
+      <figure class="window" aria-hidden="true"><i [style.background-image]="picture('office-window')"></i><i class="paint" [style.mask-image]="picture('office-window-club')"></i></figure>
+
+      <section class="nail" [attr.data-front]="front()" [attr.aria-label]="text('Star und Zeitung', 'Star and paper')">
+        @if (star(); as s) {
+          <div class="star">
+            <a appThing class="worn" routerLink="/squad" [queryParams]="{ player: s.player.id }" [attr.aria-label]="text('Spielerakte von ', 'Player file of ') + playerName(s.player)"><i></i><i class="paint"></i><span [class.long]="s.long" aria-hidden="true"><small>{{ s.back }}</small><b>{{ s.player.kitNumber }}</b></span></a>
+            <div class="tag">
+              <h2 class="kit-sign">{{ playerName(s.player) }}</h2><p>{{ s.line }}</p>
+              @if (s.many) { <p class="counted"><span class="kit-num">{{ tallied(s.goal) }} / {{ s.goal.target }}</span><app-stroke [value]="tallied(s.goal)" [max]="s.goal.target" [label]="s.label" /></p> } @else if (s.goal.type !== 'rating') { <app-tally [value]="tallied(s.goal)" [of]="s.goal.target" [label]="s.label" /> }
+              <button type="button" appChalk class="turn" (click)="show('paper')"><span>{{ text('Zeitung lesen', 'Read the paper') }}</span></button>
+            </div>
+          </div>
+        }
+        <div class="news">
+          <article class="cutting" aria-live="polite">
+            <p class="paper"><span>{{ paper() }}</span><span>{{ story().odd ? text('Vermischtes', 'Odds and ends') : text('Woche', 'Week') + ' ' + story().week }}</span></p>
+            <h2>{{ story().title }}</h2><p>{{ story().text }}</p>
+          </article>
+          <p class="leaves">
+            @if (paged()) {
+              <button type="button" appSnip="back" [attr.aria-label]="text('Vorige Meldung', 'Previous story')" (click)="turn(-1)"></button>
+              <span class="kit-num">{{ page() + 1 }}/{{ stories().length }}</span>
+              <button type="button" appSnip="next" [attr.aria-label]="text('Nächste Meldung', 'Next story')" (click)="turn(1)"></button>
+            }
+            <button type="button" appChalk class="turn" (click)="show('star')"><span>{{ text('Trikot', 'Shirt') }}</span></button>
+          </p>
+        </div>
+      </section>
+
+      <figure class="shelf" aria-hidden="true"><i [style.background-image]="picture('office-shelf')"></i><i class="paint" [style.mask-image]="picture('office-shelf-club')"></i></figure>
+
+      <div class="desk">
+        <i [style.background-image]="picture('office-desk')"></i><i class="paint" [style.mask-image]="picture('office-desk-club')"></i>
+        <button type="button" appTape="small" aria-haspopup="dialog" (click)="dialog.set('studio')"><app-icon name="shirt" /><span>{{ text('Club Studio', 'Club studio') }}</span></button>
+      </div>
     </div>
-    <button class="studio-link" (click)="studioOpen.set(true)">{{ text('Club Studio', 'Club studio') }}</button>
-  </header>
 
-  <div class="command-grid">
-    <section class="match-stage command-enter" data-testid="career" [style.--club]="club.visuals.kits.home.shirt" [style.--club-dark]="club.visuals.kits.home.secondary">
-      @if (nextOpponent(); as opponent) {
-        <div class="stage-top">
-          <div>
-            @if (cupLabel()) { <p class="eyebrow cup">{{ cupLabel() }}</p> } @else { <p class="eyebrow">{{ text('Nächster Spieltag', 'Next matchday') }}</p> }
-            <strong>{{ text('Woche', 'Week') }} {{ gs.currentWeek() }} {{ text('von', 'of') }} {{ gs.totalWeeks() }}</strong>
-          </div>
-          <div class="fixture-meta">
-            <span>{{ opponent.home ? text('Heimspiel', 'Home') : text('Auswärts', 'Away') }}</span>
-            <span>{{ weatherLabel(opponent.weather) }}</span>
-          </div>
-        </div>
-
-        <div class="versus">
-          <div class="team team-home">
-            <app-club-crest [team]="club" [size]="92" />
-            <div class="team-copy">
-              <strong>{{ club.name }}</strong>
-              <span>{{ text('Platz', 'Rank') }} {{ rank() }}, {{ text('Stärke', 'Rating') }} {{ squadRating() }}</span>
-              <div class="form-row">
-                @for (result of form(); track $index) { <i [class]="result.toLowerCase()">{{ formLetter(result) }}</i> }
-                @empty { <small>{{ text('Noch keine Form', 'No form yet') }}</small> }
-              </div>
-            </div>
-          </div>
-
-          <div class="versus-mark"><strong>{{ kickoffTime() }}</strong><small>{{ text('Anstoß', 'Kick-off') }}</small></div>
-
-          <div class="team team-away">
-            <app-club-crest [team]="opponent.team" [size]="92" />
-            <div class="team-copy">
-              <strong>{{ opponent.team.name }}</strong>
-              <span>{{ opponent.rank ? text('Platz', 'Rank') + ' ' + opponent.rank : opponent.tierLabel }}, {{ text('Stärke', 'Rating') }} {{ opponent.rating }}</span>
-              <div class="form-row">
-                @for (result of opponent.form; track $index) { <i [class]="result.toLowerCase()">{{ formLetter(result) }}</i> }
-                @empty { <small>{{ text('Unbekannte Form', 'Unknown form') }}</small> }
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="match-actions">
-          <a routerLink="/match" class="primary-action" data-testid="next-step">{{ text('Spielen', 'Play') }}</a>
-          <a routerLink="/match" [queryParams]="{ auto: 1 }" class="auto-action">{{ text('Auto-Match ansehen', 'Watch auto match') }}</a>
-          <a routerLink="/match" [queryParams]="{ mode: 'instant' }" class="sim-action">{{ text('Sofort simulieren', 'Instant sim') }}</a>
-        </div>
-      } @else {
-        <div class="season-complete">
-          <app-club-crest [team]="club" [size]="112" />
-          <h2>{{ text('Saison abgeschlossen', 'Season complete') }}</h2>
-          <p>{{ text('Meister, Auszeichnungen, Auf- und Abstieg: dein Saisonabschluss wartet.', 'Champions, awards, promotion and relegation: your season review is ready.') }}</p>
-          <div class="match-actions">
-            <a routerLink="/league" class="auto-action">{{ text('Finale Tabelle', 'Final table') }}</a>
-            <a routerLink="/season-review" class="primary-action" data-testid="next-step">{{ text('Saisonabschluss →', 'Season review →') }}</a>
-          </div>
-        </div>
-      }
-    </section>
-
-    <aside class="manager-rail command-enter">
-      <div class="manager-card">
-        @if (gs.manager(); as manager) { <app-manager-portrait [manager]="manager" [size]="58" /> }
-        <div>
-          <strong>{{ gs.game()?.managerName }}</strong>
-          <small>{{ philosophyLabel() }}, {{ text('Stufe', 'Level') }} {{ gs.manager()?.level }}</small>
-        </div>
-      </div>
-      <div class="xp-track"><i [style.width.%]="(gs.manager()?.xp ?? 0) / (gs.manager()?.xpToNext ?? 1) * 100"></i></div>
-      <div class="rail-title"><span>{{ text('Prioritäten', 'Priorities') }}</span><b>{{ alerts().length + (developmentFocus() ? 1 : 0) }}</b></div>
-      <div class="alerts">
-        @if (developmentFocus(); as prospect) {
-          <a routerLink="/squad" [queryParams]="{ player: prospect.id }" class="alert info" data-testid="centre-back-focus">
-            <span>{{ text('IV', 'CB') }}</span><strong>{{ playerName(prospect) }} · {{ prospect.centreBackDevelopment ? text('Antizipation', 'Anticipation') : text('Entwicklungsziel wählen', 'Choose development goal') }}</strong><i>›</i>
-          </a>
-        }
-        @for (alert of alerts(); track alert.label) {
-          <a [routerLink]="alert.route" class="alert" [class]="alert.tone">
-            <span>{{ alert.icon }}</span><strong>{{ alert.label }}</strong><i>›</i>
-          </a>
-        } @empty {
-          @if (!developmentFocus()) { <div class="all-clear">✓ {{ text('Alles bereit für den Spieltag', 'Everything is match-ready') }}</div> }
-        }
-      </div>
-      <div class="manager-stats">
-        <div><span>{{ text('Budget', 'Budget') }}</span><strong>{{ formatCoins(gs.coins()) }}</strong></div>
-        <div><span>{{ text('Ligaplatz', 'League') }}</span><strong>#{{ rank() }}</strong></div>
-      </div>
-      <div class="board-meter" role="meter" [attr.aria-valuenow]="boardConfidence()" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="text('Vertrauen des Vorstands', 'Board confidence')">
-        <span>{{ text('Vorstand', 'Board') }}</span><b>{{ boardConfidence() }}%</b>
-        <i><em [style.width.%]="boardConfidence()" [class.low]="boardConfidence() < 30"></em></i>
-      </div>
-    </aside>
-  </div>
-
-  <section class="club-pulse command-enter">
-    <h2 class="pulse-title">{{ text('Mannschaft', 'Team') }}</h2>
-    <div class="pulse-stat"><span>{{ text('Fitness', 'Fitness') }}</span><b>{{ avgFitness() }}</b><i><em [style.width.%]="avgFitness()"></em></i></div>
-    <div class="pulse-stat"><span>{{ text('Moral', 'Morale') }}</span><b>{{ avgMorale() }}</b><i><em [style.width.%]="avgMorale()"></em></i></div>
-    <div class="pulse-stat"><span>{{ text('Form', 'Form') }}</span><b>{{ form().length ? formLetter(form().at(-1)!) : '–' }}</b><i><em [style.width.%]="!form().length ? 0 : form().at(-1) === 'W' ? 90 : form().at(-1) === 'D' ? 55 : 25"></em></i></div>
-    <a routerLink="/squad" class="pulse-stat points"><span>{{ text('Freie Skillpunkte', 'Skill points to spend') }}</span><b>{{ skillPointsAvailable() }}</b></a>
-  </section>
-
-  <div class="lower-grid">
-    @if (starPlayer(); as star) {
-      <article class="locker card-rise">
-        <div class="section-head"><h2>{{ text('Umkleidekabine', 'Dressing room') }}</h2><a routerLink="/squad">{{ text('Kader', 'Squad') }} ›</a></div>
-        <div class="locker-scene">
-          <div class="portrait-frame"><app-player-portrait [player]="star" [team]="gs.playerTeam() ?? undefined" [size]="150" /></div>
-          <div class="locker-info">
-            <p class="eyebrow">{{ text('Star-Spieler', 'Star player') }}</p>
-            <h2>{{ playerName(star) }}</h2>
-            <span>{{ star.position }}, {{ text('Stärke', 'Rating') }} <b [style.color]="ratingColor(star.overall)">{{ star.overall }}</b></span>
-            <div class="personal-goal">
-              <small>{{ text('Persönliches Ziel', 'Personal target') }}</small>
-              <strong>{{ personalGoalLabel(star.personalGoal.type, i18n.locale()) }} · {{ personalGoalProgress(star.personalGoal, i18n.locale()) }}</strong>
-              <i><em [style.width.%]="goalPercent(star.personalGoal.progress, star.personalGoal.target)"></em></i>
-            </div>
-          </div>
-        </div>
-      </article>
-    }
-
-    <article class="league-card card-rise">
-      <div class="section-head"><h2>{{ text('Tabellenradar', 'Table radar') }}</h2><a routerLink="/league">{{ text('Liga', 'League') }} ›</a></div>
-      <ol>
-        @for (row of tableWindow(); track row.teamId) {
-          <li [class.own]="row.teamId === club.id">
-            <b>{{ gs.standings().indexOf(row) + 1 }}</b>
-            @if (teamById(row.teamId); as rowTeam) { <app-club-crest [team]="rowTeam" [size]="28" /> }
-            <span>{{ row.teamName }}</span><small>{{ row.played }} {{ text('Sp.', 'pl.') }}</small><strong>{{ row.points }}</strong>
+    <dialog appSheet="contract" appModal [appModalOpen]="dialog() === 'missions'" (dismiss)="dialog.set('')" aria-labelledby="missions-title">
+      <h2 id="missions-title">{{ text('Aufträge für diese Saison', 'Missions for this season') }}</h2>
+      <p>{{ missionsDone() }} {{ text('von', 'of') }} {{ missions().length }} {{ text('erfüllt. Unterschrieben ist schon.', 'done. You have already signed.') }}</p>
+      <ul class="missions">
+        @for (mission of missions(); track mission.one.id) {
+          <li [class.past]="mission.one.completed">
+            <strong>{{ mission.label }}</strong><span>@if (mission.one.completed) { <app-icon name="check" /><span class="kit-sr">{{ text('erfüllt', 'done') }}</span> }<app-money [value]="mission.one.rewardCoins" /> {{ mission.one.rewardXp }} XP</span>
+            <app-stroke [value]="mission.value" [label]="mission.label" />
           </li>
         }
-      </ol>
-    </article>
+      </ul>
+      <div class="kit-actions"><button type="button" appTape (click)="dialog.set('')"><span>{{ text('Zurück', 'Back') }}</span></button></div>
+    </dialog>
 
-    <article class="agenda card-rise">
-      <div class="section-head"><h2>{{ text('Wochenagenda', 'Week agenda') }}</h2><span>{{ text('Woche', 'Week') }} {{ gs.currentWeek() }}</span></div>
-      <div class="timeline">
-        @for (item of agenda(); track item.key) {
-          <a [routerLink]="item.route" [class.done]="item.state === 'done'" [class.active]="item.state === 'active'" [class.match]="item.key === 'match'">
-            <i>{{ item.day }}</i><b>{{ item.icon }}</b><span>{{ item.label }}</span>
-          </a>
-        }
+    <dialog appSheet="shoebox" appModal [appModalOpen]="dialog() === 'studio'" (dismiss)="dialog.set('')" aria-labelledby="studio-title">
+      <h2 id="studio-title">{{ text('Club Studio', 'Club studio') }}</h2>
+      <div class="studio">
+        <app-club-crest [team]="club" [size]="128" />
+        <app-mini-kit [kit]="club.visuals.kits.home" [size]="86" [label]="text('Heimtrikot', 'Home kit')" />
+        <app-mini-kit [kit]="club.visuals.kits.away" [size]="86" [label]="text('Auswärtstrikot', 'Away kit')" />
+        <app-mini-kit [kit]="club.visuals.kits.goalkeeper" [size]="86" [label]="text('Torwarttrikot', 'Goalkeeper kit')" />
       </div>
-    </article>
-
-    <article class="news-card card-rise">
-      <div class="section-head"><h2>{{ text('Vereinsnachrichten', 'Club news') }}</h2>
-        @if (newsPages() > 1) {
-          <span class="news-pager">
-            <button type="button" [disabled]="newsPage() === 0" (click)="newsPage.set(newsPage() - 1)" [attr.aria-label]="text('Neuere Nachrichten', 'Newer news')">‹</button>
-            {{ newsPage() + 1 }}/{{ newsPages() }}
-            <button type="button" [disabled]="newsPage() >= newsPages() - 1" (click)="newsPage.set(newsPage() + 1)" [attr.aria-label]="text('Ältere Nachrichten', 'Older news')">›</button>
-          </span>
-        } @else { <span>{{ gs.news().length }}</span> }
-      </div>
-      @if (gs.news().length) {
-        <ul class="news-feed" [attr.aria-label]="text('Neueste Nachrichten', 'Latest news')">
-          @for (item of pagedNews(); track $index) {
-            <li><span class="news-icon" aria-hidden="true">{{ item.icon }}</span><div><strong>{{ i18n.t(item.titleKey, item.params) }}</strong><p>{{ i18n.t(item.bodyKey, item.params) }}</p></div></li>
-          }
-        </ul>
-      } @else {
-        <p class="empty-news">{{ text('Spiele dein erstes Match – hier entsteht deine Clubgeschichte.', 'Play your first match and your club story will appear here.') }}</p>
-      }
-    </article>
-
-    <article class="objectives card-rise">
-      <div class="section-head"><h2>{{ text('Karriere-Missionen', 'Career quests') }}</h2><span>{{ gs.manager()?.skillPoints }} SP</span></div>
-      @for (objective of gs.game()?.objectives ?? []; track objective.id) {
-        <div class="objective" [class.done]="objective.completed">
-          <div><strong>{{ objectiveLabel(objective) }}</strong><span>{{ formatCoins(objective.rewardCoins) }} CR · {{ objective.rewardXp }} XP</span></div>
-          <i><em [style.width.%]="objectiveProgress(objective)"></em></i>
-        </div>
-      }
-    </article>
-  </div>
-
-  @if (studioOpen()) {
-    <div class="studio-backdrop" (click)="studioOpen.set(false)">
-      <section class="club-studio-modal" role="dialog" appModal (dismiss)="studioOpen.set(false)" aria-labelledby="studio-title" (click)="$event.stopPropagation()">
-        <button class="modal-close" (click)="studioOpen.set(false)" aria-label="Close">×</button>
-        <h2 id="studio-title">{{ text('Club Studio', 'Club studio') }}</h2>
-        <div class="studio-preview">
-          <app-club-crest [team]="club" [size]="128" />
-          <app-mini-kit [kit]="club.visuals.kits.home" [size]="86" />
-          <app-mini-kit [kit]="club.visuals.kits.away" [size]="86" />
-          <app-mini-kit [kit]="club.visuals.kits.goalkeeper" [size]="86" />
-        </div>
-        <p>{{ text('Kosmetisch, deterministisch und ohne Einfluss auf deine Werte.', 'Cosmetic, deterministic, and never changes your attributes.') }}</p>
-        <button class="primary-action" (click)="rollClubVisuals()">{{ text('Design neu würfeln', 'Reroll design') }}</button>
-      </section>
-    </div>
-  }
+      <p>{{ text('Neues Wappen, neue Trikots, gleiche Vereinsfarben. Deine Werte bleiben, wie sie sind.', 'New crest, new shirts, same club colours. Your numbers stay as they are.') }}</p>
+      <div class="kit-actions"><button type="button" appChalk (click)="dialog.set('')"><span>{{ text('Fertig', 'Done') }}</span></button><button type="button" appTape (click)="reroll()"><app-icon name="dice" /><span>{{ text('Neu würfeln', 'Roll again') }}</span></button></div>
+    </dialog>
+  </app-room>
 }

@@ -37,7 +37,7 @@
 }
 
 .kit-dialog {
-  box-sizing: border-box; width: fit-content; max-width: min(92vw, 560px); max-height: 92dvh; margin: auto; padding: 38px 40px 40px; border: 0; overflow: auto; font: 400 15px/1.5 var(--font-read);
+  box-sizing: border-box; width: fit-content; max-width: min(92vw, 560px); max-height: 92dvh; margin: auto; padding: 38px 40px 40px; border: 0; overflow: hidden auto; font: 400 15px/1.5 var(--font-read);
   :is(h2, h3) { margin: 0; font: 400 26px/1.06 var(--font-sign); letter-spacing: .012em; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
   p { margin: 8px 0 0; line-height: inherit; }
   &::backdrop { background: rgb(2 9 13 / 76%); }

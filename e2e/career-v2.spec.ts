@@ -36,7 +36,7 @@ test('second-division career: cup tie, season review, promotion table and archiv
       league.currentWeek = 3;
     }
   });
-  await expect(page.locator('.eyebrow.cup')).toContainText(/1\. Runde|Round 1/);
+  await expect(page.locator('.ticket')).toContainText(/1\. Runde|Round 1/);
   await page.goto('/match');
   await expect(page.locator('.cup-eyebrow')).toBeVisible();
   await page.getByRole('button', { name: 'Sim', exact: true }).click();

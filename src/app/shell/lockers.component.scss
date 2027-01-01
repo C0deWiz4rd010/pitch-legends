@@ -1,0 +1,75 @@
+:host { --chalk: currentcolor; display: block; height: 100%; color: var(--on-club-paint); }
+strong, small { font-weight: 400; }
+
+/* ---- the lockers beside every page: one picture, stretched to the height of the window ---- */
+.column { position: relative; isolation: isolate; height: 100%; min-height: 560px; background: url('../../styles/shell/lockers.webp') 0 0 / 100% 100%; }
+.column::before, .paint { background: var(--club); mix-blend-mode: multiply; mask-mode: luminance; }
+.column::before { content: ''; position: absolute; z-index: -1; inset: 0; mask-image: url('../../styles/shell/lockers-club.webp'); mask-size: 100% 100%; }
+.brand { position: absolute; top: 9.6%; left: 5%; width: 88%; height: 7.6%; min-height: 44px; display: flex; justify-content: flex-start; gap: 10px; padding: 0; color: inherit; text-align: left; }
+.brand .logo { filter: drop-shadow(0 2px 2px rgb(2 9 13 / 40%)); }
+.brand-text { min-width: 0; display: grid; gap: 2px; }
+.brand strong { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; font: 400 19px/1 var(--font-sign); overflow-wrap: anywhere; }
+.brand small { font: 400 15px/1 var(--font-read); }
+
+nav { position: static; }
+.door { position: absolute; top: calc(17.8% + 8.704% * var(--i)); left: 5.34%; width: 78.6%; height: 8.15%; min-height: 0; justify-content: flex-start; padding: 0; color: #fffdf4; --ring-gap: -3px; }
+.door span { position: relative; margin: 5px 0 0 12px; font: 400 19px/1 var(--font-sign); text-shadow: 0 1px 2px rgb(4 20 26 / 90%), 0 0 6px rgb(4 20 26 / 70%); transform: rotate(calc((var(--i) * .7deg - 1.9deg) * var(--tilt))); }
+.door:nth-child(even) span { transform: rotate(calc(.9deg * var(--tilt))); }
+.door:hover span { transform: translateX(6px) rotate(calc(-2deg * var(--tilt))); }
+.door:active span { transform: scale(.95); }
+.door i { position: absolute; inset: 0; background: url('../../styles/shell/lockers-open.webp') 46.67% calc(2.03% + 15.878% * var(--i)) / 114.56% 772.73%; }
+.door i.paint { background: var(--club); mask: url('../../styles/shell/lockers-open-club.webp') 46.67% calc(2.03% + 15.878% * var(--i)) / 114.56% 772.73%; mask-mode: luminance; }
+/* The name of the open locker is on fresh white tape. */
+.door[aria-current] span, .way[aria-current] span { color: #07141b; text-shadow: none; background: linear-gradient(115deg, #fff, #f3f6ec 50%, #dbe2d6); box-shadow: 1px 3px 4px rgb(20 8 0 / 55%); transform: rotate(calc(-2.4deg * var(--tilt))); }
+.door[aria-current] span { margin: 0 0 2px 7px; padding: 11px 9px 7px; }
+
+.foot { position: absolute; top: 79.6%; left: 7%; width: 86%; height: 18%; display: flex; flex-direction: column; align-items: flex-start; }
+.foot .kit-chalk { color: inherit; font-size: 18px; }
+.foot .version { margin-top: auto; padding-left: 6px; font: 400 13px/1.2 var(--font-read); color: #f3e8d2; text-shadow: 0 1px 2px rgb(0 0 0 / 80%); }
+.help-link { display: none; }
+
+/* ---- the cabinet of a phone ---- */
+.cabinet { display: none; }
+.way { position: relative; isolation: isolate; display: block; width: 100%; aspect-ratio: 190 / 228; padding: 0; overflow: hidden; --ring-gap: 2px; }
+.way i { position: absolute; z-index: -1; inset: 0; background: #285b58 var(--doors) calc(12.5% * var(--i)) 0 / 900% 100%; }
+.way i.paint { background: var(--club); mask: var(--doors-club) calc(12.5% * var(--i)) 0 / 900% 100%; mask-mode: luminance; }
+.way[aria-current] i { background-image: var(--doors-open); }
+.way[aria-current] i.paint { background-image: none; mask-image: var(--doors-open-club); }
+.way span { position: absolute; left: 3px; right: 3px; bottom: 9%; text-align: center; font: 400 17px/1 var(--font-sign); color: #fffdf4; text-shadow: 0 1px 2px rgb(4 20 26 / 95%), 0 0 5px rgb(4 20 26 / 80%), 0 0 2px rgb(4 20 26 / 90%); overflow-wrap: anywhere; }
+.way[aria-current] span { left: 8px; right: 8px; bottom: 7%; padding: 6px 0 2px; }
+.way:active span { transform: scale(.95); }
+
+@media (max-width: 1400px) { .help-link { display: inline-flex; } .foot .kit-chalk { min-height: 40px; } }
+@media (min-width: 1600px) and (min-height: 860px) { .door span { margin-left: 16px; font-size: 23px; } .brand strong { font-size: 23px; } .foot .kit-chalk { font-size: 20px; } }
+@media (min-width: 1900px) and (min-height: 1000px) { .door span { font-size: 24px; } .brand { gap: 12px; } .brand strong { font-size: 26px; } .brand small { font-size: 18px; } .door[aria-current] span { padding: 16px 11px 11px; } }
+
+@media (max-width: 1020px) {
+  .column { display: none; }
+  .cabinet {
+    box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; height: 100%; overflow: auto; overscroll-behavior: contain; padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left));
+    background: url('../../styles/kit/wall.webp') 0 0 / 192px 96px, linear-gradient(rgb(255 255 255 / 12%), transparent 120px), var(--club-deep); background-blend-mode: soft-light; color: var(--on-club-deep);
+  }
+  header { display: flex; align-items: center; gap: 12px; }
+  header strong { flex: 1; min-width: 0; font: 400 22px/1.05 var(--font-sign); overflow-wrap: anywhere; }
+  .ways { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 430px; box-shadow: 0 0 0 5px rgb(0 0 0 / 22%), 3px 8px 14px rgb(0 0 0 / 45%); }
+  .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 18px; }
+  .lists small { display: block; font: 400 14px/1.2 var(--font-read); opacity: .85; }
+  .lists .kit-chalk { display: flex; width: fit-content; color: inherit; font-size: 19px; text-align: left; }
+  .lists .kit-chalk[aria-current]::before { opacity: 1; transform: scaleY(1.9); }
+  .version { font: 400 13px/1.2 var(--font-read); opacity: .85; }
+}
+/* Sideways there is no height for three rows: all nine in one, the lists beneath. */
+@media (max-width: 1020px) and (orientation: landscape) { .ways { grid-template-columns: repeat(9, 1fr); max-width: none; } .way span { font-size: 15px; } }
+
+:host-context(body.high-contrast) {
+  .column, .cabinet { background: #000508; color: #fff; }
+  .column::before, .door i, .way i { display: none; }
+  .column { border-right: 2px solid #fff; }
+  .door { border: 2px solid #fff; background: #000508; }
+  .door span, .way span { text-shadow: none; transform: none; }
+  .way { border: 2px solid #fff; background: #000508; }
+  .ways { gap: 6px; box-shadow: none; }
+  .door[aria-current], .way[aria-current] { background: #fff; }
+  .door[aria-current] span, .way[aria-current] span { background: none; box-shadow: none; color: #000508; text-decoration: underline 3px; text-underline-offset: 4px; }
+  .foot .version { color: #fff; }
+}

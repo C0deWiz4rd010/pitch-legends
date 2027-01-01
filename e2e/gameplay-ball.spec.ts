@@ -14,7 +14,7 @@ test('redirects a buffered pass after resuming on the live 3D pitch', { tag: '@c
   await page.getByPlaceholder('Harbour City').fill('Passing City');
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
   await expect(page.getByTestId('career')).toBeVisible();
-  await page.locator('.topbar a[href="/match"]').click();
+  await page.getByTestId('next-step').click();
   await page.getByRole('button', { name: /anpfiff/i }).click();
   const pitch = page.locator('canvas[aria-label="Live football pitch"]');
   await expect(pitch).toHaveAttribute('data-renderer', 'three-webgl2', { timeout: 30_000 });

@@ -1,0 +1,6 @@
+// Pages that are not rebuilt yet hang as a board in the new frame (src/app/app.scss). It is lower than the window they were made for, so
+// what only just fitted gets room here. Every rule goes together with the page it is for.
+
+// The camp event had no row of its own and was written over the plan as soon as the page was low.
+app-training .training-page .week-schedule:has(.camp-event) { grid-template-rows: none; grid-auto-rows: max-content; overflow-y: auto; }
+@media (min-width: 1100px) and (min-height: 680px) { app-training .training-page { min-height: 590px; } }

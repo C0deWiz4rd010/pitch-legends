@@ -9,7 +9,7 @@ async function startMatch(page: Page): Promise<void> {
   await page.getByLabel(/Kürzel/).fill('SP2');
   await page.locator('button').filter({ hasText: /start|karriere|begin/i }).first().click();
   await expect(page.getByTestId('career')).toBeVisible();
-  await page.locator('.topbar a[href="/match"]').click();
+  await page.getByTestId('next-step').click();
   await page.getByRole('button', { name: /anpfiff/i }).click();
   await page.getByRole('button', { name: /intro/i }).click();
   const handbook = page.locator('dialog[open]');

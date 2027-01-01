@@ -1,12 +1,10 @@
 {
   "controls": {
-    "total": 540,
+    "total": 501,
     "files": {
-      "app.ts": 10,
       "features/academy/academy.page.ts": 13,
       "features/challenges/challenges.page.ts": 2,
       "features/controls/controls.page.ts": 17,
-      "features/dashboard/dashboard.page.ts": 18,
       "features/facilities/facilities.page.ts": 1,
       "features/free-training/free-training.page.ts": 11,
       "features/league/league.page.ts": 8,
@@ -31,24 +29,20 @@
       "features/transfer/transfer.page.ts": 57,
       "features/tutorial/tutorial.page.ts": 3,
       "shared/components/appearance-picker.component.ts": 6,
-      "shared/components/confirm-dialog.component.ts": 3,
       "shared/components/control-handbook.component.ts": 6,
       "shared/components/hud-settings.component.ts": 11,
-      "shared/components/meta-toasts.component.ts": 1,
       "shared/components/player-detail.component.ts": 18,
       "shared/components/player-sheet/talent-tree.component.ts": 2,
       "shared/components/shootout-board.component.ts": 1,
       "shared/components/shootout-panel.component.ts": 5,
-      "shared/components/substitution-panel.component.ts": 3,
-      "shared/components/system-notices.component.ts": 7
+      "shared/components/substitution-panel.component.ts": 3
     }
   },
   "dress": {
-    "total": 422,
+    "total": 417,
     "files": {
       "features/academy/academy.page.ts": 9,
       "features/controls/controls.page.ts": 7,
-      "features/dashboard/dashboard.page.ts": 5,
       "features/free-training/free-training.page.ts": 14,
       "features/league/league.page.ts": 20,
       "features/legends/legends.page.ts": 12,

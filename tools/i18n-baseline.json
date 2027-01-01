@@ -1,8 +1,7 @@
 {
-  "total": 25,
+  "total": 24,
   "files": {
     "features/challenges/challenges.page.ts": 1,
-    "features/dashboard/dashboard.page.html": 1,
     "features/finances/finances.page.html": 2,
     "features/legends/legends.page.html": 4,
     "features/match/match.page.html": 2,

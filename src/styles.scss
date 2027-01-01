@@ -1,6 +1,7 @@
 @use './styles/tokens';
 @use './styles/mixins' as *;
 @use './styles/kit-tokens';
+@use './styles/frame';
 @use './styles/accessibility';
 @use './styles/kit';
 
@@ -217,5 +218,5 @@ body.reduce-motion, body.reduce-motion *, body.reduce-motion *::before, body.red
 
 body.match-immersive app-root .layout { grid-template-columns:minmax(0,1fr); }
 body.match-immersive app-root .sidebar, body.match-immersive app-root .topbar { display:none; }
-body.match-immersive app-root .content { padding:0; max-width:none; overflow:hidden; scrollbar-gutter:auto; }
+body.match-immersive app-root .content { margin:0; padding:0; width:100%; border:0; max-width:none; overflow:hidden; scrollbar-gutter:auto; }
 body.match-immersive app-root .main { min-width:0; }

@@ -20,22 +20,37 @@ test('command centre stays responsive and keeps the primary match action visible
   }
 });
 
-test('mobile career objectives clamp progress without horizontal overflow', { tag: '@cross' }, async ({ page }) => {
+test('missions open on a phone as a sheet that holds every one of them and gives the focus back', { tag: '@cross' }, async ({ page }) => {
   await createCareer(page);
   await page.setViewportSize({ width: 390, height: 844 });
-  const objectives = page.locator('.objectives');
-  await objectives.scrollIntoViewIfNeeded();
-  await expect(objectives).toBeVisible();
-  const firstProgress = objectives.locator('.objective > i > em').first();
-  const dimensions = await firstProgress.evaluate((bar) => ({
-    bar: bar.getBoundingClientRect().width,
-    track: bar.parentElement!.getBoundingClientRect().width,
-    objectivesScroll: (bar.closest('.objectives') as HTMLElement).scrollWidth,
-    objectivesClient: (bar.closest('.objectives') as HTMLElement).clientWidth,
-  }));
-  expect(dimensions.bar).toBeLessThanOrEqual(dimensions.track);
-  expect(dimensions.objectivesScroll).toBeLessThanOrEqual(dimensions.objectivesClient);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(false);
+  const opener = page.getByRole('button', { name: 'Alle Aufträge' });
+  await opener.click();
+  const sheet = page.getByRole('dialog', { name: 'Aufträge für diese Saison' });
+  await expect(sheet.getByRole('listitem')).toHaveCount(5);
+  for (const meter of await sheet.getByRole('meter').all()) expect(Number(await meter.getAttribute('aria-valuenow'))).toBeLessThanOrEqual(100);
+  // The tilted tape may stick out by a hair, but nothing can be pushed sideways.
+  expect(await sheet.evaluate((dialog) => [dialog.scrollWidth - dialog.clientWidth <= 4, getComputedStyle(dialog).overflowX])).toEqual([true, 'hidden']);
+  await page.keyboard.press('Escape');
+  await expect(sheet).toBeHidden();
+  await expect(opener).toBeFocused();
+});
+
+test('the office fits the window, and the star and the paper share one nail', { tag: '@cross' }, async ({ page }) => {
+  await createCareer(page);
+  for (const viewport of [{ width: 1920, height: 1080 }, { width: 1366, height: 768 }, { width: 2560, height: 1080 }]) {
+    await page.setViewportSize(viewport);
+    expect(await page.locator('main.content').evaluate((content) => content.scrollHeight - content.clientHeight)).toBeLessThanOrEqual(0);
+  }
+  const star = page.getByRole('link', { name: /^Spielerakte von/ }), paper = page.getByRole('button', { name: 'Zeitung lesen' });
+  await expect(star).toBeVisible();
+  await paper.click();
+  await expect(star).toBeHidden();
+  await page.getByRole('button', { name: 'Trikot', exact: true }).click();
+  await expect(star).toBeVisible();
+  // A phone has room for both.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(star).toBeVisible();
+  await expect(page.locator('.cutting')).toBeVisible();
 });
 
 test('PWA manifest exposes branded regular and maskable install icons', { tag: '@cross' }, async ({ page, request }) => {

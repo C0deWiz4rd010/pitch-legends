@@ -20,7 +20,7 @@ test.describe('mobile landscape match chrome', () => {
   test('mobile match fills the landscape viewport and keeps touch controls usable', { tag: '@cross' }, async ({ page }, testInfo) => {
     test.setTimeout(110_000);
     await createCareer(page);
-    await page.locator('.topbar a[href="/match"]').click();
+    await page.getByTestId('next-step').click();
     await page.getByRole('button', { name: /anpfiff/i }).click();
     await page.getByRole('button', { name: /intro/i }).click();
 

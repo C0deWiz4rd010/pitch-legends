@@ -19,7 +19,7 @@ test('real match accepts the full keyboard flow and keeps smooth frame pacing', 
   test.setTimeout(60_000);
   const errors = collectErrors(page);
   await createCareer(page);
-  await page.locator('.topbar a[href="/match"]').click();
+  await page.getByTestId('next-step').click();
   await page.getByRole('button', { name: /anpfiff/i }).click();
   await page.getByRole('button', { name: /intro/i }).click();
   const handbook = page.locator('dialog[open]');

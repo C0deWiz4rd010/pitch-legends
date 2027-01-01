@@ -1,37 +1,39 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { GameStateService } from '../../core/services/game-state.service';
-import { createClubVisualIdentity, hash32 } from '../../core/visual-identity';
-import { weatherFor } from '../../core/football/weather';
-import { playerName } from '../../core/ratings';
-import { Player } from '../../models/player.model';
-import { Team } from '../../models/team.model';
-import { CareerObjective } from '../../models/game.model';
-import { I18nService } from '../../core/services/i18n.service';
-import { ClubCrestComponent } from '../../shared/components/club-crest.component';
-import { MiniKitComponent } from '../../shared/components/mini-kit.component';
-import { PlayerPortraitComponent } from '../../shared/components/player-portrait.component';
-import { ManagerPortraitComponent } from '../../shared/components/manager-portrait.component';
-import { formatCoins, moraleIcon, ratingColor } from '../../shared/rating-color';
-import { tacticLabel } from '../../shared/tactic-labels';
-import { ModalDirective } from '../../shared/modal.directive';
-import { objectiveLabel, objectiveProgress } from '../../shared/objective-labels';
 import { CUP_ROUND_LABELS } from '../../core/career/cup';
 import { tierOfTeam } from '../../core/career/finance';
+import { rivalryBetween } from '../../core/career/rivalry';
+import { weatherFor } from '../../core/football/weather';
+import { playerName } from '../../core/ratings';
+import { personalGoalLabel } from '../../core/rpg/personal-goal';
+import { GameStateService } from '../../core/services/game-state.service';
+import { I18nService } from '../../core/services/i18n.service';
+import { createClubVisualIdentity, hash32 } from '../../core/visual-identity';
 import { CupTie } from '../../models/career.model';
-import { centreBackFocus } from '../../core/rpg/centre-back-development';
-import { personalGoalLabel, personalGoalProgress } from '../../core/rpg/personal-goal';
+import { CareerObjective } from '../../models/game.model';
+import { Fixture } from '../../models/league.model';
+import { Player } from '../../models/player.model';
+import { ClubCrestComponent } from '../../shared/components/club-crest.component';
+import { IconComponent } from '../../shared/components/icon.component';
+import { MiniKitComponent } from '../../shared/components/mini-kit.component';
+import { KIT } from '../../shared/kit/kit';
+import { StrokeComponent, TallyComponent } from '../../shared/kit/progress';
+import { RoomComponent } from '../../shared/kit/room';
+import { KitDialog } from '../../shared/kit/sheet';
+import { MoneyComponent } from '../../shared/kit/small';
+import { ModalDirective } from '../../shared/modal.directive';
+import { objectiveLabel, objectiveProgress } from '../../shared/objective-labels';
+import { PennantComponent } from './pennant.component';
+import { ALL_DONE, Line, ODDS, PAPERS, SEASON_DONE, SEATS, WEEK_OFF, moodLines, remark, starLine } from './remarks';
+import { todosOf } from './todos';
 
-interface ManagerAlert {
-  icon: string;
-  label: string;
-  route: string;
-  tone: 'danger' | 'warning' | 'info';
-}
+type Result = 'W' | 'D' | 'L';
+const WEATHER = { clear: ['trocken', 'dry'], rain: ['Regen', 'rain'], storm: ['Sturm', 'storm'], snow: ['Schnee', 'snow'] } as const satisfies Record<string, Line>;
 
+/** The coach's office: tonight's ticket is the one big thing, everything else is told quietly around it. */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, ClubCrestComponent, MiniKitComponent, PlayerPortraitComponent, ManagerPortraitComponent, ModalDirective],
+  imports: [RouterLink, KIT, RoomComponent, StrokeComponent, TallyComponent, MoneyComponent, KitDialog, ModalDirective, IconComponent, ClubCrestComponent, MiniKitComponent, PennantComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',
@@ -39,197 +41,151 @@ interface ManagerAlert {
 export class DashboardPage {
   protected readonly gs = inject(GameStateService);
   protected readonly i18n = inject(I18nService);
+  private readonly base = inject(DOCUMENT).baseURI;
   protected readonly playerName = playerName;
-  protected readonly formatCoins = formatCoins;
-  protected readonly ratingColor = ratingColor;
-  protected readonly moraleIcon = moraleIcon;
-  protected readonly developmentFocus = computed(() => centreBackFocus(this.gs.squad()));
-  protected readonly personalGoalLabel = personalGoalLabel;
-  protected readonly personalGoalProgress = personalGoalProgress;
-  protected goalPercent(progress: number, target: number): number {
-    return Math.min(100, progress / Math.max(1, target) * 100);
-  }
-  protected readonly newsIndex = signal(0);
-  protected readonly newsPage = signal(0);
-  protected readonly newsPageSize = 6;
-  protected readonly newsPages = computed(() => Math.max(1, Math.ceil(this.gs.news().length / this.newsPageSize)));
-  protected readonly pagedNews = computed(() => {
-    const page = Math.min(this.newsPage(), this.newsPages() - 1);
-    return this.gs.news().slice(page * this.newsPageSize, (page + 1) * this.newsPageSize);
-  });
-  protected readonly boardConfidence = computed(() => Math.round(this.gs.game()?.board?.confidence ?? 60));
-  protected readonly cupLabel = computed(() => {
-    const fixture = this.gs.nextFixture();
-    const cup = this.gs.game()?.cup;
-    if (!fixture || fixture.competition !== 'cup' || !cup) return '';
-    const key = cup.rounds.find((round) => round.round === (fixture as CupTie).round)?.key;
-    return key ? `${cup.name} · ${this.text(CUP_ROUND_LABELS[key].de, CUP_ROUND_LABELS[key].en)}` : cup.name;
-  });
 
-  /** Kick-off is a stable property of the fixture, not a fixed clock. */
-  protected readonly kickoffTime = computed(() => {
-    const fixture = this.gs.nextFixture();
-    if (!fixture) return '';
-    return ['15:30', '18:30', '20:30', '13:30'][hash32(fixture.id) % 4];
-  });
+  /** The same club has the same line of thought every season anew. */
+  private readonly seed = computed(() => hash32(`${this.gs.game()?.clubId}|${this.gs.season()}`) % 9973);
+  private say(lines: readonly Line[]): string { return this.pick(remark(lines, this.seed(), this.gs.currentWeek())); }
+  protected pick(line: Line): string { return this.i18n.pick(line[0], line[1]); }
+  protected text(de: string, en: string): string { return this.i18n.pick(de, en); }
+  /** Not in the style sheet, or it would be fetched ahead with everything else. */
+  protected picture(name: string): string { return `url("${new URL(`assets/menu/rooms/${name}.webp`, this.base).href}")`; }
 
-  /** The real week: training slots, open offers, injuries and the next match. */
-  protected readonly agenda = computed(() => {
-    const game = this.gs.game();
-    const training = game?.trainingWeek;
-    const used = training?.slotsUsed ?? 0, max = training?.maxSlots ?? 0;
-    const clubId = game?.clubId;
-    const offers = (game?.transfers.negotiations ?? []).filter(n => n.fromTeamId === clubId && ['submitted', 'countered', 'fee-agreed', 'contract'].includes(n.status)).length;
-    const injured = this.gs.squad().filter(player => player.injuryWeeks > 0).length;
-    const opponent = this.nextOpponent();
-    return [
-      { key: 'training', day: this.text('MO', 'MON'), icon: used >= max ? '✓' : 'XP', route: '/training',
-        state: used >= max ? 'done' : 'active', label: this.text(`Training ${used}/${max}`, `Training ${used}/${max}`) },
-      { key: 'medical', day: this.text('DI', 'TUE'), icon: injured ? '+' : '✓', route: '/squad',
-        state: injured ? 'active' : 'done', label: injured ? this.text(`${injured} verletzt`, `${injured} injured`) : this.text('Alle fit', 'All fit') },
-      { key: 'transfers', day: this.text('DO', 'THU'), icon: '↔', route: '/transfer',
-        state: offers ? 'active' : 'idle', label: offers ? this.text(`${offers} Angebote offen`, `${offers} open offers`) : this.text('Transfermarkt', 'Transfers') },
-      { key: 'match', day: this.text('SA', 'SAT'), icon: '⚽', route: '/match',
-        state: 'idle', label: opponent ? `${opponent.home ? '' : '@ '}${opponent.team.shortName} · ${this.kickoffTime()}` : this.text('Spielfrei', 'No match') },
-    ];
-  });
-
-  protected philosophyLabel(): string {
-    return tacticLabel(this.gs.manager()?.tacticalPhilosophy, this.i18n.locale());
-  }
-
-  protected readonly studioOpen = signal(false);
-  private readonly studioNonce = signal(0);
-
-  protected readonly rank = computed(() => {
-    const team = this.gs.playerTeam();
-    return team ? this.gs.standings().findIndex((row) => row.teamId === team.id) + 1 : 0;
-  });
-
-  protected readonly squadRating = computed(() => this.teamRating(this.gs.squad()));
-  protected readonly avgMorale = computed(() => average(this.gs.squad().map((player) => player.morale)));
-  protected readonly avgFitness = computed(() => average(this.gs.squad().map((player) => player.fitness)));
-  protected readonly skillPointsAvailable = computed(() => this.gs.squad().reduce((total, player) => total + player.skillPoints, 0));
-
-  protected readonly form = computed<('W' | 'D' | 'L')[]>(() => this.formFor(this.gs.playerTeam()?.id ?? ''));
-
-  protected readonly nextOpponent = computed(() => {
-    const fixture = this.gs.nextFixture();
-    const team = this.gs.playerTeam();
-    if (!fixture || !team) return null;
-    const opponent = this.gs.teamById(fixture.homeTeamId === team.id ? fixture.awayTeamId : fixture.homeTeamId);
-    if (!opponent) return null;
+  // ---- the ticket ----
+  protected readonly match = computed(() => {
+    const game = this.gs.game(), club = this.gs.playerTeam(), fixture = this.gs.nextFixture();
+    const other = game && club && fixture ? this.gs.teamById(fixture.homeTeamId === club.id ? fixture.awayTeamId : fixture.homeTeamId) : undefined;
+    if (!game || !club || !fixture || !other) return null;
+    const home = fixture.homeTeamId === club.id, cup = fixture.competition === 'cup', weather = weatherFor(hash32(`${fixture.id}|weather`) % 10, fixture.week, game.league.totalWeeks);
+    const sides = [club, other].map((team) => {
+      const rank = this.gs.standings().findIndex((row) => row.teamId === team.id) + 1;
+      // The longest word decides how large the name can be painted.
+      const longest = Math.max(7, ...team.name.split(/[\s-]+/).map((word) => word.length));
+      return { team, longest, form: this.formFor(team.id), rating: strength(team.players), place: rank ? this.text(`Platz ${rank}`, ordinal(rank)) : this.text(`${tierOfTeam(game, team.id)}. Liga`, `Division ${tierOfTeam(game, team.id)}`) };
+    });
+    const ground = cup ? SEATS.cup : home ? SEATS.home : SEATS.away, sky = weather === 'snow' ? SEATS.snow : weather === 'clear' ? [] : SEATS.rain;
     return {
-      fixture,
-      team: opponent,
-      home: fixture.homeTeamId === team.id,
-      rating: this.teamRating(opponent.players),
-      rank: this.gs.standings().findIndex((row) => row.teamId === opponent.id) + 1,
-      tierLabel: this.text(`${tierOfTeam(this.gs.game()!, opponent.id)}. Liga`, `Div ${tierOfTeam(this.gs.game()!, opponent.id)}`),
-      form: this.formFor(opponent.id),
-      weather: weatherFor(hash32(`${fixture.id}|weather`) % 10, fixture.week, this.gs.game()?.league.totalWeeks ?? 0),
+      fixture, home, cup, sides, other,
+      title: cup ? this.cupLabel(fixture as CupTie) : this.text(`${fixture.week}. Spieltag`, `Matchday ${fixture.week}`),
+      place: home ? this.text('Heimspiel', 'At home') : this.text('Auswärts', 'Away'),
+      weather: this.pick(WEATHER[weather]),
+      // The cup is played in the middle of the week, before the league.
+      day: cup ? this.text('Mittwoch', 'Wednesday') : this.text('Samstag', 'Saturday'),
+      time: kickOff(fixture),
+      derby: !!rivalryBetween(game, club.id, other.id),
+      seat: this.say(sky.length && this.gs.currentWeek() % 2 ? sky : ground),
     };
   });
+  /** No match: either the season is over or only the others play. */
+  protected readonly rest = computed(() => (this.gs.seasonOver()
+    ? { over: true, title: this.text('Die Saison ist gespielt', 'The season is over'), line: this.say(SEASON_DONE) }
+    : { over: false, title: this.text('Spielfrei', 'No match this week'), line: this.say(WEEK_OFF) }));
+  protected readonly rank = computed(() => this.gs.standings().findIndex((row) => row.teamId === this.gs.playerTeam()?.id) + 1);
 
-  protected readonly starPlayer = computed<Player | null>(() => {
-    const squad = this.gs.squad();
-    return squad.length ? [...squad].sort((a, b) => b.overall + b.form * 1.5 - (a.overall + a.form * 1.5))[0] : null;
-  });
+  protected readonly points = computed(() => this.gs.standings()[this.rank() - 1]?.points ?? 0);
 
-  protected readonly alerts = computed<ManagerAlert[]>(() => {
-    const alerts: ManagerAlert[] = [];
-    const injured = this.gs.squad().filter((player) => player.injuryWeeks > 0).length;
-    const expiring = this.gs.squad().filter((player) => player.contractWeeks <= 12).length;
-    const formationIds = new Set(this.gs.playerTeam()?.formation.slots.map((slot) => slot.playerId).filter(Boolean));
-    const invalidStarters = this.gs.squad().filter((player) => formationIds.has(player.id) && player.injuryWeeks > 0).length;
-    if (invalidStarters) alerts.push({ icon: '!', label: this.text(`${invalidStarters} verletzte Starter ersetzen`, `Replace ${invalidStarters} injured starters`), route: '/tactics', tone: 'danger' });
-    else if (injured) alerts.push({ icon: '+', label: this.text(`${injured} Verletzte im Kader`, `${injured} players injured`), route: '/squad', tone: 'warning' });
-    if (expiring) alerts.push({ icon: '⌛', label: this.text(`${expiring} Verträge laufen bald aus`, `${expiring} contracts expiring`), route: '/transfer', tone: 'warning' });
-    if (this.gs.trainingSlotsRemaining() > 0) alerts.push({ icon: 'XP', label: this.text(`${this.gs.trainingSlotsRemaining()} Trainingsplätze frei`, `${this.gs.trainingSlotsRemaining()} training slots open`), route: '/training', tone: 'info' });
-    if (this.boardConfidence() < 30) alerts.push({ icon: '!', label: this.text(`Vorstand unruhig (${this.boardConfidence()} %)`, `Board restless (${this.boardConfidence()}%)`), route: '/season-review', tone: 'danger' });
-    if (this.gs.game()?.academy?.prospects.length) alerts.push({ icon: '✦', label: this.text(`${this.gs.game()!.academy.prospects.length} Talente in der Akademie`, `${this.gs.game()!.academy.prospects.length} academy prospects`), route: '/academy', tone: 'info' });
-    if (this.skillPointsAvailable() > 0) alerts.push({ icon: 'SP', label: this.text(`${this.skillPointsAvailable()} Skillpunkte verteilen`, `Spend ${this.skillPointsAvailable()} skill points`), route: '/squad', tone: 'info' });
-    return alerts.slice(0, 3);
-  });
-
-  protected readonly tableWindow = computed(() => {
-    const rows = this.gs.standings();
-    const own = rows.findIndex((row) => row.teamId === this.gs.playerTeam()?.id);
-    const start = Math.max(0, Math.min(rows.length - 5, own - 2));
-    return rows.slice(start, start + 5);
-  });
-
-  protected readonly activeNews = computed(() => {
-    const news = this.gs.news();
-    if (!news.length) return null;
-    return news[this.newsIndex() % news.length];
-  });
-
-  protected nextNews(direction: number): void {
-    const length = this.gs.news().length;
-    if (length) this.newsIndex.update((index) => (index + direction + length) % length);
+  private cupLabel(tie: CupTie): string {
+    const cup = this.gs.game()!.cup, key = cup.rounds.find((round) => round.round === tie.round)?.key;
+    return key ? `${cup.name}, ${this.text(CUP_ROUND_LABELS[key].de, CUP_ROUND_LABELS[key].en)}` : cup.name;
   }
 
-  protected rollClubVisuals(): void {
+  // ---- chalk on the wall ----
+  /** The own club in the middle; the two outer rows are only for pages with room for five. */
+  protected readonly table = computed(() => {
+    const rows = this.gs.standings(), own = this.rank() - 1, from = (count: number) => Math.max(0, Math.min(rows.length - count, own - Math.floor(count / 2))), first = from(5), inner = from(3);
+    return rows.slice(first, first + 5).map((row, i) => ({ ...row, rank: first + i + 1, own: first + i === own, far: first + i < inner || first + i >= inner + 3 }));
+  });
+  protected readonly gauges = computed(() => {
+    const squad = this.gs.squad(), value = (name: string, number: number) => ({ name, value: Math.round(number), tone: number >= 70 ? 'good' as const : number >= 45 ? 'middle' as const : 'poor' as const });
+    return [value(this.text('Fitness', 'Fitness'), average(squad.map((player) => player.fitness))), value(this.text('Moral', 'Morale'), average(squad.map((player) => player.morale))),
+      value(this.text('Teamgeist', 'Spirit'), this.gs.game()?.dressingRoom?.spirit ?? 60), value(this.text('Vorstand', 'Board'), this.gs.game()?.board?.confidence ?? 60)];
+  });
+  protected readonly mood = computed(() => {
+    const [fitness, morale, spirit, board] = this.gauges().map((gauge) => gauge.value);
+    return this.say(moodLines({ first: this.gs.season() === 1 && !this.gs.game()?.results.length, board, fitness, morale, spirit, injured: this.gs.squad().filter((player) => player.injuryWeeks > 0).length, form: this.formFor(this.gs.playerTeam()?.id ?? '') }));
+  });
+
+  // ---- one nail: the star of the team and the paper take turns where there is no room for both ----
+  protected readonly star = computed(() => {
+    const player = [...this.gs.squad()].sort((a, b) => b.overall + b.form * 1.5 - (a.overall + a.form * 1.5))[0] as Player | undefined;
+    if (!player) return null;
+    const goal = player.personalGoal;
+    // The back of a shirt has room for one word, and nobody counts more than three bundles of strokes.
+    const back = (player.lastName || playerName(player)).split(' ').at(-1)!;
+    return { player, goal, back, long: back.length > 9, many: goal.target > 15, line: this.pick(starLine(goal, this.seed(), this.gs.currentWeek())), label: `${personalGoalLabel(goal.type, this.i18n.locale())}: ${goal.progress} ${this.text('von', 'of')} ${goal.target}` };
+  });
+  protected readonly paper = computed(() => this.pick(PAPERS[hash32(`${this.gs.game()?.clubId}|paper`) % PAPERS.length]));
+  protected readonly stories = computed(() => {
+    const news = this.gs.news().map((item) => ({ week: item.week, title: this.i18n.t(item.titleKey, item.params), text: this.i18n.t(item.bodyKey, item.params), odd: false }));
+    const [title, text] = ODDS[(this.seed() + this.gs.currentWeek()) % ODDS.length];
+    return [...news, { week: this.gs.currentWeek(), title: this.pick(title), text: this.pick(text), odd: true }];
+  });
+  protected readonly paged = computed(() => this.stories().length > 1);
+  private readonly turned = signal<'star' | 'paper' | null>(null);
+  /** Every other week the paper hangs in front. */
+  protected readonly front = computed(() => this.turned() ?? (this.gs.news().length > 1 && this.gs.currentWeek() % 2 === 0 ? 'paper' : 'star'));
+  private readonly leaf = signal(0);
+  protected readonly page = computed(() => Math.min(this.leaf(), this.stories().length - 1));
+  protected readonly story = computed(() => this.stories()[this.page()]);
+  protected show(what: 'star' | 'paper'): void { this.turned.set(what); }
+  protected turn(by: number): void { this.turned.set('paper'); this.leaf.set((this.page() + by + this.stories().length) % this.stories().length); }
+
+  // ---- the cork board ----
+  protected readonly todos = computed(() => (this.gs.game() ? todosOf(this.gs.game()!) : []));
+  protected readonly allTodos = signal(false);
+  protected readonly shownTodos = computed(() => (this.allTodos() ? this.todos() : this.todos().slice(0, 3)));
+  protected readonly folded = computed(() => this.todos().length > 3);
+  protected readonly done = computed(() => this.say(ALL_DONE));
+  protected readonly week = computed(() => {
+    const game = this.gs.game(), club = this.gs.playerTeam();
+    if (!game || !club) return [];
+    const now = game.league.currentWeek, next = this.gs.nextFixture(), training = game.trainingWeek, press = game.press?.current;
+    const name = (fixture: Fixture) => this.gs.teamById(fixture.homeTeamId === club.id ? fixture.awayTeamId : fixture.homeTeamId)?.name ?? '';
+    const league = game.league.fixtures.find((one) => one.week === now && !one.played && (one.homeTeamId === club.id || one.awayTeamId === club.id));
+    const days: { day: Line; what: string; done?: boolean; now?: boolean }[] = [];
+    if (training && !this.gs.seasonOver()) days.push({ day: ['Mo', 'Mon'], what: `Training ${training.slotsUsed}/${training.maxSlots}`, done: training.slotsUsed >= training.maxSlots });
+    if (next?.competition === 'cup') days.push({ day: ['Mi', 'Wed'], what: this.text(`Pokal: ${name(next)}`, `Cup: ${name(next)}`), now: true });
+    if (press && press.week === now) days.push({ day: ['Do', 'Thu'], what: this.text('Presse', 'Press'), done: press.answer !== null });
+    if (league) days.push({ day: ['Sa', 'Sat'], what: name(league), now: next?.competition !== 'cup' });
+    else if (!this.gs.seasonOver()) days.push({ day: ['Sa', 'Sat'], what: this.text('frei', 'day off') });
+    return days;
+  });
+  protected readonly missions = computed(() => (this.gs.game()?.objectives ?? []).map((one) => ({ one, label: this.objective(one), value: objectiveProgress(one, this.rank()) })));
+  protected readonly missionsDone = computed(() => this.missions().filter(({ one }) => one.completed).length);
+  /** The one that is closest to its reward; what only has to be kept until the end comes last. */
+  protected readonly nextMission = computed(() => this.missions().filter(({ one }) => !one.completed).sort((a, b) => (b.value % 100) - (a.value % 100))[0]);
+  protected readonly dialog = signal<'' | 'missions' | 'studio'>('');
+  private objective(one: CareerObjective): string { return objectiveLabel(one, (de, en) => this.text(de, en)); }
+
+  // ---- crest and shirts ----
+  private rolled = 0;
+  protected reroll(): void {
     const team = this.gs.playerTeam();
     if (!team) return;
-    const nonce = this.studioNonce() + 1;
-    this.studioNonce.set(nonce);
-    const visuals = createClubVisualIdentity(team.name, team.shortName, team.kit.primary, team.kit.secondary, hash32(`${team.visuals.seed}|studio|${nonce}`));
+    const visuals = createClubVisualIdentity(team.name, team.shortName, team.kit.primary, team.kit.secondary, hash32(`${team.visuals.seed}|studio|${++this.rolled}`));
     this.gs.mutate((draft) => {
       const club = draft.teams.find((candidate) => candidate.id === draft.clubId);
       if (club) club.visuals = visuals;
     });
   }
 
-  protected teamById(id: string): Team | undefined {
-    return this.gs.teamById(id);
+  /** Some goals count halves; a stroke is only drawn for a whole one. */
+  protected tallied(goal: Player['personalGoal']): number { return Math.min(goal.target, Math.floor(goal.progress)); }
+  protected letter(result: Result): string { return { W: this.text('S', 'W'), D: this.text('U', 'D'), L: this.text('N', 'L') }[result]; }
+  protected formText(form: readonly Result[]): string {
+    const names = { W: this.text('Sieg', 'win'), D: this.text('Unentschieden', 'draw'), L: this.text('Niederlage', 'defeat') };
+    return `${this.text('Form', 'Form')}: ${form.map((result) => names[result]).join(', ')}`;
   }
 
-  protected text(de: string, en: string): string { return this.i18n.pick(de, en); }
-
-  protected formLetter(result: 'W' | 'D' | 'L'): string {
-    return { W: this.text('S', 'W'), D: this.text('U', 'D'), L: this.text('N', 'L') }[result];
-  }
-
-  protected weatherLabel(weather: 'clear' | 'rain' | 'storm' | 'snow'): string {
-    const labels = {
-      clear: this.text('Klar', 'Clear'),
-      rain: this.text('Regen', 'Rain'),
-      storm: this.text('Sturm', 'Storm'),
-      snow: this.text('Schnee', 'Snow'),
-    };
-    return labels[weather];
-  }
-
-  protected objectiveLabel(objective: CareerObjective): string {
-    return objectiveLabel(objective, (de, en) => this.text(de, en));
-  }
-
-  protected objectiveProgress(objective: CareerObjective): number {
-    return objectiveProgress(objective, this.rank());
-  }
-
-  private teamRating(players: Player[]): number {
-    const top = [...players].sort((a, b) => b.overall - a.overall).slice(0, 11);
-    return top.length ? Math.round(top.reduce((total, player) => total + player.overall, 0) / top.length) : 0;
-  }
-
-  private formFor(teamId: string): ('W' | 'D' | 'L')[] {
-    const game = this.gs.game();
-    if (!game || !teamId) return [];
-    return game.league.fixtures
-      .filter((fixture) => fixture.played && (fixture.homeTeamId === teamId || fixture.awayTeamId === teamId))
-      .sort((a, b) => a.week - b.week)
-      .slice(-5)
-      .map((fixture) => {
-        const goalsFor = fixture.homeTeamId === teamId ? fixture.homeScore! : fixture.awayScore!;
-        const goalsAgainst = fixture.homeTeamId === teamId ? fixture.awayScore! : fixture.homeScore!;
-        return goalsFor > goalsAgainst ? 'W' : goalsFor < goalsAgainst ? 'L' : 'D';
-      });
+  private formFor(teamId: string): Result[] {
+    return (this.gs.game()?.league.fixtures ?? []).filter((one) => one.played && (one.homeTeamId === teamId || one.awayTeamId === teamId)).sort((a, b) => a.week - b.week).slice(-5)
+      .map((one) => { const ahead = (one.homeScore! - one.awayScore!) * (one.homeTeamId === teamId ? 1 : -1); return ahead > 0 ? 'W' : ahead < 0 ? 'L' : 'D'; });
   }
 }
 
-function average(values: number[]): number {
-  return values.length ? Math.round(values.reduce((sum, value) => sum + value, 0) / values.length) : 0;
-}
+/** Kick-off is a fixed property of the match, not a clock. */
+const kickOff = (fixture: Fixture): string => (fixture.competition === 'cup' ? ['18:30', '20:45'] : ['15:30', '18:30', '20:30', '13:30'])[hash32(fixture.id) % (fixture.competition === 'cup' ? 2 : 4)];
+const ordinal = (rank: number): string => `${rank}${rank % 100 > 10 && rank % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][rank % 10] ?? 'th'}`;
+const average = (values: number[]): number => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : 0);
+const strength = (players: readonly Player[]): number => Math.round(average(players.map((player) => player.overall).sort((a, b) => b - a).slice(0, 11)));
