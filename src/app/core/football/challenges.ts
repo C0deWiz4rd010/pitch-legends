@@ -1,6 +1,6 @@
 import type { Team } from '../../models/team.model';
 import type { ArcadeMatch, ScenarioSetup } from '../services/arcade-match';
-import { DrillController, DrillHud, DrillMarker } from './drill';
+import { DrillController, DrillHud, DrillMarker, SHOOT_IT } from './drill';
 import { FIELD_LENGTH, FIELD_WIDTH, MATCH_TICK, len2 } from './match-types';
 import { createPracticeTeams, fixStrength } from './practice';
 
@@ -25,7 +25,7 @@ export interface ChallengeDefinition {
 export const CHALLENGES: ChallengeDefinition[] = [
   { id: 'slalom', de: 'Dribbel-Parcours', en: 'Dribble course', descriptionDe: 'Umdribble die sechs Hütchen abwechselnd links und rechts und schieb ins leere Tor ein. Falsche Seite kostet 2 Sekunden.', descriptionEn: 'Dribble round the six cones, alternating sides, and finish into the empty goal. A wrong side costs 2 seconds.', medals: [24, 18, 14], lowerIsBetter: true, unit: { de: 's', en: 's' }, seed: 70101 },
   { id: 'passing', de: 'Passkombination', en: 'Passing combination', descriptionDe: '60 Sekunden: Spiele so viele Pässe wie möglich, ohne dass die zwei Verteidiger den Ball erobern.', descriptionEn: '60 seconds: complete as many passes as you can while two defenders hunt the ball.', medals: [6, 10, 15], lowerIsBetter: false, unit: { de: 'Pässe', en: 'passes' }, seed: 70102 },
-  { id: 'finishing', de: 'Abschluss', en: 'Finishing', descriptionDe: '8 Versuche. Du startest 24 Meter vor dem Tor: Lauf näher heran und ziele neben den Torwart.', descriptionEn: '8 attempts. You start 24 metres out: get closer and aim past the keeper.', medals: [3, 5, 7], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, seed: 70103, strength: { shooter: 82, keeper: 56 } },
+  { id: 'finishing', de: 'Abschluss', en: 'Finishing', descriptionDe: '8 Versuche. Du startest 24 Meter vor dem Tor: Lauf näher heran und ziele neben den Torwart. Es zählen nur Schüsse vor den Hütchen.', descriptionEn: '8 attempts. You start 24 metres out: get closer and aim past the keeper. Only shots from before the cones count.', medals: [3, 5, 7], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, seed: 70103, strength: { shooter: 82, keeper: 56 } },
   { id: 'freekick', de: 'Freistöße', en: 'Free kicks', descriptionDe: '5 direkte Freistöße an der Mauer vorbei. Beim Schießen nach oben lenken: Dort lässt sie das Eck frei.', descriptionEn: '5 direct free kicks past the wall. Steer up as you shoot: that is the corner it leaves open.', medals: [1, 2, 3], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, seed: 70104, strength: { shooter: 92, keeper: 50 } },
   { id: 'penalty', de: 'Elfmeter', en: 'Penalties', descriptionDe: '5 Elfmeter. Der Torwart springt in eine Ecke oder bleibt in der Mitte.', descriptionEn: '5 penalties. The keeper dives to one side or stays in the middle.', medals: [3, 4, 5], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, seed: 70115 },
 ];
@@ -38,6 +38,8 @@ export function medalFor(definition: ChallengeDefinition, score: number): Medal 
 
 /** The man the attempts are set up for, by his place in the formation. */
 const SHOOTER = 9;
+/** Metres from the goal line to the cones in front of it: whoever runs on until he stands before the line has not finished, he has walked it in. */
+const SHOOTING_LINE = 8;
 
 export function challengeTeams(definition: ChallengeDefinition): { home: Team; away: Team } {
   const teams = createPracticeTeams(definition.seed);
@@ -66,6 +68,13 @@ export class ChallengeController implements DrillController {
   private startTick = 0;
   private goalsBefore = 0;
   private passesBefore = 0;
+  private shotsBefore = 0;
+  /** How many events there were when a shot of this try counted for the first time; null before that. */
+  private countedAt: number | null = null;
+  /** The ball is on its way from a shot that counts, and nobody of the own side has gathered it since. */
+  private struck = false;
+  /** Shot from behind the cones. */
+  private near = false;
   private flash: DrillHud['flash'] = null;
   private flashUntil = 0;
   private cones: DrillMarker[] = [];
@@ -91,6 +100,9 @@ export class ChallengeController implements DrillController {
     this.attemptStartTick = match.tick;
     this.kickedAt = null;
     this.goalsBefore = match.homeScore;
+    this.shotsBefore = match.shotLog.length;
+    this.countedAt = null;
+    this.struck = this.near = false;
     match.setupScenario(this.setup(this.attempt));
   }
 
@@ -109,6 +121,7 @@ export class ChallengeController implements DrillController {
           ball: { x: 40.6, y: mid - 8, owner: { side: 'home', index: 5 } },
         };
       case 'finishing': {
+        this.cones = [-10, -4, 4, 10].map((side) => ({ x: L - SHOOTING_LINE, y: mid + side, done: false }));
         const lateral = [-8, 6, -3, 9, 0, -10, 4, -6][attempt % 8];
         return { home: [{ index: 9, x: L - 24, y: mid + lateral }], away: [keeper], ball: { x: L - 23.4, y: mid + lateral, owner: { side: 'home', index: 9 } } };
       }
@@ -138,6 +151,7 @@ export class ChallengeController implements DrillController {
       case 'slalom': return this.slalom(scored);
       case 'passing': return this.passing();
       default: {
+        if (this.definition.id === 'finishing') this.watchShots(scored);
         const lost = this.attemptOver(seconds);
         if (scored || lost) this.endAttempt(scored);
       }
@@ -160,10 +174,23 @@ export class ChallengeController implements DrillController {
     return !match.ball.ownerId && len2(match.ball.vx, match.ball.vy) < 0.4 && sinceKick > 2;
   }
 
+  /** Only a shot from before the cones counts, and every one after it once the keeper has had to save that one. */
+  private watchShots(scored: boolean): void {
+    const { match } = this, shot = match.shotLog.at(-1);
+    if (shot && match.shotLog.length > this.shotsBefore) {
+      this.shotsBefore = match.shotLog.length;
+      const before = shot.x <= FIELD_LENGTH - SHOOTING_LINE;
+      this.struck ||= before || (this.countedAt !== null && match.events.slice(this.countedAt).some((event) => event.type === 'save'));
+      if (before) this.countedAt ??= match.events.length;
+      this.near = !this.struck;
+    } else if (!scored && match.ball.ownerId && match.ball.lastTouch === 'home') this.struck = this.near = false;
+  }
+
   private endAttempt(scored: boolean): void {
-    if (scored) this.score++;
-    this.flash = scored ? { de: 'Tor!', en: 'Goal!' } : { de: 'Vergeben', en: 'Missed' };
-    this.flashUntil = this.match.tick + 70;
+    const counts = scored && (this.definition.id !== 'finishing' || this.struck);
+    if (counts) this.score++;
+    this.flash = counts ? { de: 'Tor!', en: 'Goal!' } : !scored ? { de: 'Vergeben', en: 'Missed' } : this.near ? { de: 'Zu nah, schieß vor den Hütchen', en: 'Too close, shoot before the cones' } : SHOOT_IT;
+    this.flashUntil = this.match.tick + (scored && !counts ? 110 : 70);
     this.attempt++;
     if (this.attempt >= this.attempts) { this.done = true; return; }
     this.nextAttempt();
