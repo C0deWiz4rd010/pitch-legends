@@ -1668,6 +1668,13 @@ export class ArcadeMatch {
     }
   }
 
+  /** The last man of `side` has been sent off: the score stands. A cup tie still needs a winner, and only the others can take penalties. */
+  abandon(side: Side): void {
+    this.events.push({ minute: this.footballMinute, type: 'commentary', side, playerId: null, messageKey: 'match.abandoned', params: { team: this.teamOf(side).shortName } });
+    if (this.config.knockout && this.homeScore === this.awayScore) this.resolveShootout();
+    this.finish();
+  }
+
   finish(): void {
     if (this.finished) return;
     this.finished = true;

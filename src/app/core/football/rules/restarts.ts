@@ -44,6 +44,9 @@ export function setRestart(m: ArcadeMatch, phase: RuleState['phase'], side: Side
 
 export function updateRestart(m: ArcadeMatch, dt: number, input: MatchCommand): void {
   if (m.rule.phase === 'halftime' || m.rule.phase === 'fulltime') return;
+  // A drill places its next try itself; a match is over once the last man of a side has been sent off.
+  const gone = m.scenarioActive ? undefined : m.actors.find((actor) => actor.card === 'red' && !m.actors.some((other) => other.active && other.side === actor.side));
+  if (gone) { m.abandon(gone.side); return; }
   const phase = m.rule.phase;
   const side = m.rule.restartSide ?? 'home';
   const team = m.teamOf(side);

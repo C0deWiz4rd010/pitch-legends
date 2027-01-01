@@ -2,6 +2,7 @@ import { ArcadeMatch, MATCH_TICK, ScenarioSetup } from './core/services/arcade-m
 import { FIELD_LENGTH, FIELD_WIDTH, PITCH } from './core/football/match-types';
 import { createPracticeTeams } from './core/football/practice';
 import { freshFootball, serve, wake } from './core/football/scenario';
+import { smallSidedTeam } from './core/football/small-sided';
 import { EMPTY_MATCH_COMMAND, MatchConfig, Side } from './models/match.model';
 import { begin, restlessPlayer } from '../../tools/scenario-checks';
 
@@ -54,6 +55,41 @@ describe('Scenarios: the base of challenges, tutorial and training', () => {
       expect(match.selectedPlayerId).toBe(selected);
       expect(match.isFiniteState()).toBe(true);
     }
+  });
+
+  it('ends a match at its score once a side has nobody left, but not a drill', () => {
+    for (const drill of [true, false]) for (const knockout of [false, true]) for (const side of ['home', 'away'] as const) {
+      const match = newMatch({ knockout });
+      match.scenarioActive = drill;
+      for (let tick = 0; tick < 120; tick++) match.step(MATCH_TICK);
+      for (const actor of match.actors) if (actor.side === side) Object.assign(actor, { active: false, card: 'red' });
+      if (!knockout) match.homeScore = 2;
+      match.resetKickoff(side);
+      for (let tick = 0; tick < 60; tick++) match.step(MATCH_TICK);
+      expect(match.finished).toBe(!drill);
+      if (drill) continue;
+      const result = match.result();
+      expect([result.homeScore, result.awayScore]).toEqual([knockout ? 0 : 2, 0]);
+      expect(result.events.slice(-4).some((event) => event.messageKey === 'match.abandoned' && event.side === side)).toBe(!knockout);
+      expect(result.events.at(-1)?.type).toBe('fulltime');
+      expect(result.shootout?.winner).toBe(knockout ? (side === 'home' ? 'away' : 'home') : undefined);
+    }
+  });
+
+  it('finishes a five-a-side match in which every man of the player is sent off', () => {
+    const { home, away } = createPracticeTeams(4100), cage = smallSidedTeam(home);
+    const match = new ArcadeMatch(cage, smallSidedTeam(away), { ...newMatch().config, controlledTeamId: cage.id, smallSided: true, keeperControl: 'manual', seed: 4100 });
+    for (let tick = 0; tick < 300; tick++) match.step(MATCH_TICK);
+    // The referee has them all off one after the other; the last foul gives the free kick.
+    const victim = match.actors.find((actor) => actor.side === 'away' && actor.player.positionGroup !== 'GK')!;
+    for (const actor of match.actors.filter((candidate) => candidate.side === 'home')) { actor.card = 'yellow'; match.callFoul(actor, victim, true, 12); }
+    expect(match.actors.some((actor) => actor.active && actor.side === 'home')).toBe(false);
+    for (let tick = 0; tick < 60 * 60 * 8 && !match.finished; tick++) {
+      if (match.phase === 'halftime') match.resumeSecondHalf();
+      if (match.phase === 'goalReplay') match.endReplay();
+      match.step(MATCH_TICK);
+    }
+    expect(match.finished).toBe(true);
   });
 
   it('lets an opponent take a pass that has been touched or has come to rest, in a drill and in a match', () => {
