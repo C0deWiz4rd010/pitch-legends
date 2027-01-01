@@ -39,6 +39,8 @@ export class LessonWatch {
   /** The last kick of the player: which button, with how much power and from where. */
   kick: { type: KickType; power: number; x: number; y: number } | null = null;
   kickedAt = -1;
+  /** Which way the ball went when it left his foot; nothing while the kick is still coming. */
+  way: { x: number; y: number } | null = null;
   /** The first one of this try: after a corner the next kick is already somebody else's. */
   opening: { type: KickType; at: number } | null = null;
   /** Somebody of the own side has headed the ball. */
@@ -78,6 +80,8 @@ export class LessonWatch {
   }
 
   get sinceKick(): number { return this.kickedAt < 0 ? 0 : this.match.tick - this.kickedAt; }
+  /** The ball has been played and is back with the man who played it. */
+  get returned(): boolean { return !!this.way && !!this.owner && this.owner === this.starter; }
   get live(): boolean { return this.match.rule.phase === 'playing' || this.match.rule.phase === 'advantage'; }
 
   /** The keeper has had his hands on a shot of this try. */
@@ -109,6 +113,7 @@ export class LessonWatch {
     if (pending && (pending.type === 'pass' || pending.type === 'cross' || pending.type === 'shoot')) {
       this.struck(pending.type === 'shoot' ? 'shoot' : pending.through ? 'through' : pending.type === 'cross' || pending.lob ? 'lob' : 'pass', pending.power);
     }
+    if (this.kick && !this.way && !this.owner && len2(ball.vx, ball.vy) > 1) this.way = { x: ball.vx, y: ball.vy };
     // The taker is chosen with the first step, and the ball leaves a restart without a wind-up that could be seen.
     if (!this.live) this.starter = me;
     const { starter } = this;
@@ -127,6 +132,7 @@ export class LessonWatch {
     const { tick, ball } = this.match;
     this.kick = { type, power, x: ball.x, y: ball.y };
     this.kickedAt = tick;
+    this.way = null;
     this.opening ??= { type, at: tick };
   }
 
@@ -180,6 +186,10 @@ const PASS_IT: Text = { de: 'Nicht schießen, spiel ihn zum Mitspieler', en: 'Do
 const SHOOT_NOW: Text = { de: 'Schieß aufs Tor, statt zu laufen', en: 'Shoot at goal instead of running' };
 const PASSED: Text = { de: 'Das war ein Pass, bitte schießen', en: 'That was a pass, please shoot' };
 const WITHOUT_BUTTON: Text = { de: 'Halte den Knopf dabei gedrückt', en: 'Keep the button held down for this' };
+const PAST_HIM: Text = { de: 'Vorbei, lenke genauer zu ihm', en: 'Past him, steer straight at him' };
+const TOO_HIGH: Text = { de: 'Das war ein hoher Ball, spiel ihn flach', en: 'That was a high ball, play it along the ground' };
+/** A ball played further than about 15 degrees beside the line to its target was badly aimed (cosine). */
+const ON_LINE = 0.966;
 const PAST: Text = { de: 'Er ist vorbei, gleich noch mal', en: 'He got past, go again' };
 
 const zone = (x: number, y: number, radius: number, done = false): DrillMarker & { radius: number } => ({ kind: 'zone', x, y, radius, done });
@@ -221,13 +231,16 @@ function shotCheck(goal: (watch: LessonWatch) => true | Text) {
   };
 }
 
-/** What was wrong with a ball that did not get to `target`. */
-function astray({ kick, ball }: LessonWatch, target: { x: number; y: number }): Text {
+/** What was wrong with a ball that did not get to `target`, the place it was meant for: first the direction, then the height, then the strength. */
+function astray({ kick, way, headed, ball, live }: LessonWatch, target: { x: number; y: number }): Text {
   if (!kick) return LOST;
   if (kick.type === 'shoot') return PASS_IT;
-  const x = target.x - kick.x, y = target.y - kick.y, gap = len2(x, y) || 1, along = ((ball.x - kick.x) * x + (ball.y - kick.y) * y) / gap;
-  if (along < gap - 2 && len2(ball.vx, ball.vy) < 1.5) return { de: 'Zu kurz, halte etwas länger', en: 'Too short, hold it a little longer' };
-  return kick.power > 0.75 ? { de: 'Zu fest, drücke kürzer', en: 'Too hard, press for a shorter time' } : { de: 'Vorbei, lenke genauer zu ihm', en: 'Past him, steer straight at him' };
+  const x = target.x - kick.x, y = target.y - kick.y, gap = len2(x, y) || 1;
+  if (way && way.x * x + way.y * y < len2(way.x, way.y) * gap * ON_LINE) return PAST_HIM;
+  if (kick.type === 'lob' || headed) return TOO_HIGH;
+  // Only a ball that has come to rest on the pitch was too short: one that has gone out lies still as well, for the throw-in.
+  if (live && ((ball.x - kick.x) * x + (ball.y - kick.y) * y) / gap < gap - 2 && len2(ball.vx, ball.vy) < 1.5) return { de: 'Zu kurz, halte etwas länger', en: 'Too short, hold it a little longer' };
+  return kick.power > 0.75 ? { de: 'Zu fest, drücke kürzer', en: 'Too hard, press for a shorter time' } : PAST_HIM;
 }
 /** A pass nobody is going to get: it has come to rest, or has been on its way for too long. */
 const unmet = (watch: LessonWatch, ticks: number) => !!watch.kick && !watch.owner && (watch.sinceKick > ticks || (watch.sinceKick > 60 && len2(watch.ball.vx, watch.ball.vy) < 1));
@@ -308,11 +321,11 @@ export const LESSONS: readonly Lesson[] = [
         }),
         markers: (watch) => man(watch.actor('home', MATE)),
         check: (watch) => {
-          const { owner, starter, match } = watch, mate = watch.actor('home', MATE);
+          const { owner, starter, match } = watch, mate = watch.actor('home', MATE), [x, y] = PASS_SPOTS[watch.round % 3];
           if (watch.kick && !owner) wake(match);
           if (owner === mate) return true;
-          if (owner?.side === 'home' && owner !== starter) return { de: 'Das war der andere Mann', en: 'That was the other man' };
-          return lost(watch) || unmet(watch, 150) ? astray(watch, mate) : undefined;
+          if (owner?.side === 'home' && owner !== starter) return watch.headed ? TOO_HIGH : { de: 'Das war der andere Mann', en: 'That was the other man' };
+          return lost(watch) || watch.returned || unmet(watch, 150) ? astray(watch, { x, y }) : undefined;
         },
       },
       {
@@ -337,7 +350,7 @@ export const LESSONS: readonly Lesson[] = [
           const other: Text | undefined = kick?.type === 'pass' ? { de: 'Das war ein kurzer Pass, spiel ihn steil', en: 'That was a short pass, play it through' }
             : kick?.type === 'lob' ? { de: 'Das war ein hoher Ball, spiel ihn steil', en: 'That was a high ball, play it through' } : undefined;
           if (received) return kick?.type === 'through' || other;
-          return lost(watch) || unmet(watch, 180) ? other ?? astray(watch, circle) : undefined;
+          return lost(watch) || watch.returned || unmet(watch, 180) ? other ?? astray(watch, circle) : undefined;
         },
       },
     ],

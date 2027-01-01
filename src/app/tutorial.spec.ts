@@ -144,6 +144,27 @@ describe('Tutorial', () => {
       expect(result.seconds).toBeLessThan(3.5);
     });
 
+    it('blames the direction, not the strength, for a ball played past him, whichever way and however hard', () => {
+      for (const [step, button, fine] of [[0, 'pass', ['1,-1']], [0, 'lob', ['1,-1']], [1, 'through', ['1,-1', '1,0']]] as const) for (const x of [-1, 0, 1]) for (const y of [-1, 0, 1]) {
+        if ((!x && !y) || (fine as readonly string[]).includes(`${x},${y}`)) continue;
+        for (const ticks of [4, 24, 60]) {
+          const result = attempt('pass', step, (_, tick) => ({ aimX: x, aimY: y, [button]: tick < ticks })), name = `step ${step + 1}, ${button} to ${x},${y}, ${ticks} held`;
+          expect(['Vorbei, lenke genauer zu ihm', 'Das war der andere Mann', 'Das war ein hoher Ball, spiel ihn steil'], name).toContain(result.said);
+          // The other man stands on the other side.
+          if (result.said === 'Das war der andere Mann') expect(y, name).toBe(1);
+          expect(result.seconds, name).toBeLessThan(5);
+        }
+      }
+    });
+
+    it('asks for a flat ball at once when the marked man can only head it back', () => {
+      for (const round of [0, 1, 2]) for (const ticks of [20, 24, 30]) {
+        const aims = [[1, -1], [1, 1], [0, -1]][round], result = attempt('pass', 0, (_, tick) => ({ aimX: aims[0], aimY: aims[1], lob: tick < ticks }), { round });
+        expect(result.said, `place ${round}, ${ticks} held`).toBe('Das war ein hoher Ball, spiel ihn flach');
+        expect(result.seconds).toBeLessThan(4);
+      }
+    });
+
     it('asks for it when somebody only runs about', () => {
       expect(attempt('pass', 0, (_, tick) => ({ moveX: Math.cos(tick / 60), moveY: Math.sin(tick / 60) })).said).toBe('Spiel den Pass, statt zu laufen');
     });
