@@ -25,6 +25,8 @@ LEVEL = ARGS[1] if len(ARGS) > 1 else 'near'
 HEADS, GEAR = 'heads' in ARGS[2:], 'gear' in ARGS[2:]
 # only=quiff,goatee builds a few parts for a quick look; such a file is not complete.
 ONLY = next((arg[5:].split(',') for arg in ARGS if arg.startswith('only=')), None)
+# style=<file.py> replaces volumes and tables of this script before it builds: a style in the making. Without it nothing changes.
+STYLE = next((arg[6:] for arg in ARGS if arg.startswith('style=')), None)
 
 SLOTS = {name: i for i, name in enumerate(
     ['skin', 'shirt', 'shorts', 'sock', 'trim', 'boot', 'sole', 'hair', 'white', 'iris', 'pupil', 'lip', 'lace', 'fade', 'mouth', 'brow', 'beard', 'gear',
@@ -1390,4 +1392,7 @@ def build():
     print(f'TOTAL {len(p)} corners {len(tris)} triangles -> {OUT}')
 
 
+if STYLE:
+    with open(STYLE, encoding='utf-8') as style:
+        exec(compile(style.read(), STYLE, 'exec'), globals())
 build()
