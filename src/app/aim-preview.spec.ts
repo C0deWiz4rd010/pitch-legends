@@ -3,7 +3,7 @@ import { createPracticeTeams } from './core/football/practice';
 import { BALL_RADIUS } from './core/football/ball-physics';
 import { ArcadeActor } from './core/football/match-types';
 import { EMPTY_MATCH_COMMAND, MatchCommand, MatchConfig } from './models/match.model';
-import { aimFromSticks } from './features/match/aim-input';
+import { AimMemory, aimFromSticks } from './features/match/aim-input';
 
 function scene(assist: MatchConfig['assist'] = 'assisted') {
   const { home, away } = createPracticeTeams();
@@ -43,6 +43,48 @@ describe('Aim input', () => {
     expect(aimFromSticks(true, 1, 0, 0, -1).curl).toBeCloseTo(-1);
     // Pushing along the aim is no bend.
     expect(aimFromSticks(true, 1, 0, 1, 0).curl).toBe(0);
+  });
+});
+
+describe('Aim of two keys and of thumbs that let go', () => {
+  it('reaches no further with two keys than with a stick', () => {
+    const { aimX, aimY } = aimFromSticks(true, 0, 0, 1, -1);
+    expect([aimX, aimY]).toEqual([expect.closeTo(Math.SQRT1_2), expect.closeTo(-Math.SQRT1_2)]);
+  });
+
+  it('keeps the last direction for a moment, and only while a kick is charged', () => {
+    const memory = new AimMemory(), aimed = aimFromSticks(true, 0, 0, 0.6, 0.6), none = aimFromSticks(true, 0, 0, 0, 0);
+    memory.hold(false, aimed, 0);
+    expect(memory.hold(true, none, 10)).toBe(none);
+    memory.hold(true, aimed, 20);
+    expect(memory.hold(true, none, 100)).toBe(aimed);
+    expect(memory.hold(true, none, 230)).toBe(none);
+    memory.hold(true, aimed, 240);
+    memory.hold(false, none, 250);
+    expect(memory.hold(true, none, 260)).toBe(none);
+    memory.hold(true, aimed, 300);
+    memory.clear();
+    expect(memory.hold(true, none, 310)).toBe(none);
+  });
+
+  it('stays on the diagonal when one of its two keys comes up first, and follows a real change a moment later', () => {
+    const memory = new AimMemory(), diagonal = aimFromSticks(true, 0, 0, 1, -1), up = aimFromSticks(true, 0, 0, 0, -1), down = aimFromSticks(true, 0, 0, 0, 1);
+    memory.hold(true, diagonal, 0);
+    expect(memory.hold(true, up, 16)).toBe(diagonal);
+    expect(memory.hold(true, aimFromSticks(true, 0, 0, 0, 0), 33)).toBe(diagonal);
+    memory.clear();
+    memory.hold(true, diagonal, 50);
+    expect(memory.hold(true, up, 66)).toBe(diagonal);
+    expect(memory.hold(true, up, 200)).toBe(up);
+    memory.hold(true, diagonal, 210);
+    expect(memory.hold(true, down, 220)).toBe(down);
+  });
+
+  it('does not hand the kick to the movement when the aim stick springs back', () => {
+    const memory = new AimMemory(), aimed = aimFromSticks(true, 0, 1, 1, 0), running = aimFromSticks(true, 0, 0, 1, 0);
+    memory.hold(true, aimed, 0);
+    expect(memory.hold(true, running, 50)).toBe(aimed);
+    expect(memory.hold(true, running, 200)).toBe(running);
   });
 });
 

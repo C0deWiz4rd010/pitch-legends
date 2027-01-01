@@ -114,3 +114,30 @@ for (const [hand, touch] of Object.entries({ right: { scale: 1, leftHanded: fals
   }
   await context.close();
 });
+
+test('the pass lesson can be done with the keys alone, however long somebody reads first', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errors = collectErrors(page);
+  await page.goto('/');
+  await resetStorage(page);
+  await openLesson(page, 'pass');
+  const panel = page.locator('app-lesson-panel'), done = panel.locator('.count .done'), result = page.locator('app-lesson-result');
+  const directions = [['KeyD', 'KeyW'], ['KeyD', 'KeyS'], ['KeyW']];
+  /** Reads, charges with the direction held and lets go of everything together. */
+  const play = async (sides: number, button: string) => {
+    await page.waitForTimeout(2500);
+    if (await result.isVisible()) return;
+    const keys = [...directions[await done.count() % sides], button];
+    for (const key of keys) await page.keyboard.down(key);
+    await page.waitForTimeout(150);
+    await page.evaluate((codes) => { for (const code of codes) document.body.dispatchEvent(new KeyboardEvent('keyup', { code, key: code, bubbles: true })); }, keys);
+    for (const key of keys) await page.keyboard.up(key);
+  };
+  let tries = 0;
+  for (; tries < 8 && (await panel.textContent())?.includes('Schritt 1/2'); tries++) await play(3, 'KeyJ');
+  await expect(panel).toContainText('Schritt 2/2');
+  for (; tries < 14 && !(await result.isVisible()); tries++) await play(2, 'KeyK');
+  await expect(result).toBeVisible({ timeout: 10_000 });
+  expect(tries).toBeLessThanOrEqual(7);
+  expect(errors).toEqual([]);
+});

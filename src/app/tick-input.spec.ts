@@ -42,4 +42,23 @@ describe('tick-consumed football input', () => {
     buffer.clear();
     expect(buffer.consume(EMPTY_MATCH_COMMAND, 170).sprint).toBe(false);
   });
+  it('holds back what is still pressed from the last try until it has been let go, but not the running', () => {
+    const buffer = new TickInputBuffer();
+    buffer.set('j', 'shoot', true, 0);
+    buffer.set('shift', 'sprint', true, 0);
+    buffer.set('k', 'pass', true, 2);
+    buffer.set('k', 'pass', false, 10);
+    buffer.holdBack();
+    expect(buffer.consume(EMPTY_MATCH_COMMAND, 16)).toMatchObject({ shoot: false, pass: false, sprint: true });
+    buffer.set('j', 'shoot', true, 30);
+    expect(buffer.consume({ ...EMPTY_MATCH_COMMAND, shoot: true }, 33).shoot).toBe(false);
+    buffer.set('j', 'shoot', false, 40);
+    expect(buffer.consume(EMPTY_MATCH_COMMAND, 50).shoot).toBe(false);
+    buffer.set('j', 'shoot', true, 60);
+    expect(buffer.consume(EMPTY_MATCH_COMMAND, 66).shoot).toBe(true);
+    buffer.holdBack();
+    buffer.clear();
+    buffer.set('j', 'shoot', true, 80);
+    expect(buffer.consume(EMPTY_MATCH_COMMAND, 83).shoot).toBe(true);
+  });
 });

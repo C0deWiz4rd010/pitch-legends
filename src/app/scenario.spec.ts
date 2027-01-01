@@ -1,7 +1,7 @@
 import { ArcadeMatch, MATCH_TICK, ScenarioSetup } from './core/services/arcade-match';
 import { FIELD_LENGTH, FIELD_WIDTH, PITCH } from './core/football/match-types';
 import { createPracticeTeams } from './core/football/practice';
-import { freshFootball } from './core/football/scenario';
+import { freshFootball, serve, wake } from './core/football/scenario';
 import { EMPTY_MATCH_COMMAND, MatchConfig, Side } from './models/match.model';
 import { begin, restlessPlayer } from '../../tools/scenario-checks';
 
@@ -183,6 +183,30 @@ describe('Scenarios: the base of challenges, tutorial and training', () => {
       return JSON.stringify([match.ball, match.actors.map(({ x, y }) => [x, y]), match.rng.snapshot()]);
     };
     expect(played(9)).toBe(played(0));
+  });
+
+  it('keeps a man on hold on his spot until he is let go, and counts the tries it has placed', () => {
+    const match = newMatch({ difficulty: 'easy' }), before = match.placedEpoch, held = match.actors.filter((actor) => actor.side === 'home')[7];
+    const placed: ScenarioSetup = { home: [{ index: 5, x: 48, y: MIDDLE }, { index: 7, x: 60, y: MIDDLE - 12, hold: true }], away: [], ball: { x: 48.6, y: MIDDLE, owner: { side: 'home', index: 5 } } };
+    match.setupScenario(placed);
+    expect(match.placedEpoch).toBe(before + 1);
+    for (let tick = 0; tick < 60 * 20; tick++) match.step(MATCH_TICK);
+    expect(Math.hypot(held.x - 60, held.y - (MIDDLE - 12))).toBeLessThan(0.5);
+    wake(match);
+    for (let tick = 0; tick < 60 * 5; tick++) match.step(MATCH_TICK);
+    expect(Math.hypot(held.x - 60, held.y - (MIDDLE - 12))).toBeGreaterThan(0.5);
+    expect(match.placedEpoch).toBe(before + 1);
+  });
+
+  it('sends off a waiting ball', () => {
+    const match = newMatch();
+    match.setupScenario({ home: [{ index: 9, x: 95, y: MIDDLE }], away: [], ball: { x: 97, y: 6 } });
+    for (let tick = 0; tick < 30; tick++) match.step(MATCH_TICK);
+    expect(match.ball.y).toBeCloseTo(6, 1);
+    serve(match, { z: 0.5, vx: 0, vy: 13, vz: 10 });
+    for (let tick = 0; tick < 60; tick++) match.step(MATCH_TICK);
+    expect(match.ball.y).toBeGreaterThan(14);
+    expect(match.ball.z).toBeGreaterThan(2);
   });
 
   it('gives the same match for the same seed and the same inputs, repeats included', () => {

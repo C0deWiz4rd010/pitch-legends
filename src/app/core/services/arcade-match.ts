@@ -142,6 +142,8 @@ export class ArcadeMatch {
   readonly actors: ArcadeActor[] = [];
   /** Render-only: bumped when players or the ball are placed instead of moved, so frames are not interpolated across it. */
   teleportEpoch = 0;
+  /** How often a drill has placed a try; a restart or a kick-off does not count. */
+  placedEpoch = 0;
   /** A drill (see `football/scenario.ts`): nobody blows for half-time or full time, no restart is taken on the player's behalf, nobody is substituted, and the score changes nothing. */
   scenarioActive = false;
   ownerCache: ArcadeActor | undefined;

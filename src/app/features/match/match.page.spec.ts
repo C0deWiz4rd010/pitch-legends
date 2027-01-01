@@ -1,7 +1,7 @@
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { bindButton, defaultControlPrefs } from '../../core/controls/control-prefs';
+import { bindButton, defaultControlPrefs, keysFor } from '../../core/controls/control-prefs';
 import { LESSONS, TutorialController, lessonRequest } from '../../core/football/tutorial';
 import { DEFAULT_TRAINING, TrainingController, trainingRequest } from '../../core/football/training';
 import { ArcadeMatch, MATCH_TICK } from '../../core/services/arcade-match';
@@ -233,6 +233,49 @@ describe('Match page with a lesson of the tutorial', () => {
     const { prefs } = bindButton(defaultControlPrefs(), 'request', 12);
     TestBed.inject(ControlPrefsService).prefs.set(prefs);
     expect(page.repeatButton()).toBeNull();
+  });
+
+  it('does not take a button that is still down from the last try for a new press', () => {
+    page.phase.set('match');
+    page.playing.set(true);
+    page.lastTs = performance.now();
+    const play = (ticks: number) => { for (let tick = 0; tick < ticks; tick++) page.loop(page.lastTs + MATCH_TICK * 1000); };
+    const key = (type: 'keydown' | 'keyup') => document.body.dispatchEvent(new KeyboardEvent(type, { code: keysFor(defaultControlPrefs(), 'shoot')[0], bubbles: true }));
+    play(2);
+    key('keydown');
+    play(3);
+    const down = () => page.arcade.previousInput.shoot;
+    expect(down()).toBe(true);
+    page.drill!.repeat();
+    play(3);
+    expect(down()).toBe(false);
+    key('keyup');
+    play(2);
+    key('keydown');
+    play(3);
+    expect(down()).toBe(true);
+    key('keyup');
+  });
+
+  it('kicks where the keys pointed when keys and button are let go together', () => {
+    const input = page as unknown as { readInput(): MatchCommand }, key = (type: string, code: string) => document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+    page.phase.set('match');
+    page.playing.set(true);
+    const codes = (['shoot', 'move-up', 'move-right'] as const).map((action) => keysFor(defaultControlPrefs(), action)[0]);
+    for (const code of codes) key('keydown', code);
+    const held = input.readInput();
+    expect([held.shoot, held.aimX, held.aimY]).toEqual([true, expect.closeTo(Math.SQRT1_2), expect.closeTo(-Math.SQRT1_2)]);
+    page.arcade.previousInput = { ...page.arcade.previousInput, shoot: true };
+    for (const code of codes) key('keyup', code);
+    const released = input.readInput();
+    expect([released.shoot, released.moveX, released.aimX, released.aimY]).toEqual([false, 0, held.aimX, held.aimY]);
+  });
+
+  it('never plays a lesson without help in aiming, whatever is set for matches', () => {
+    expect(page.arcade.config.assist).toBe('balanced');
+    (page as unknown as { assist: WritableSignal<string> }).assist.set('manual');
+    (page as unknown as { kickOff(): void }).kickOff();
+    expect(page.arcade.config.assist).toBe('balanced');
   });
 
   it('writes down a lesson that is done and shows the way on instead of a result', () => {

@@ -3,7 +3,8 @@ import { defaultControlPrefs } from './core/controls/control-prefs';
 import { LESSONS, Lesson, TutorialController, completeLesson, lessonById, lessonRequest, lessonTeams, loadTutorialProgress, nextLesson } from './core/football/tutorial';
 import { ArcadeMatch, MATCH_TICK } from './core/services/arcade-match';
 import { EMPTY_MATCH_COMMAND, MatchCommand, MatchConfig } from './models/match.model';
-import { lessonPlayer } from '../../tools/lesson-players';
+import { HAND_DEVICES, handsPlayer, lessonPlayer } from '../../tools/lesson-players';
+import { restlessPlayer } from '../../tools/scenario-checks';
 
 function begin(lesson: Lesson, extra: Partial<MatchConfig> = {}) {
   const { home, away } = lessonTeams(lesson);
@@ -26,6 +27,20 @@ function play({ match, drill }: ReturnType<typeof begin>, player: (match: Arcade
   return tick / 60;
 }
 
+/** One try of a step: what is said at the end of it and after how many seconds. Counting starts when the player may begin. */
+function attempt(id: Lesson['id'], step: number, act: (match: ArcadeMatch, tick: number) => Partial<MatchCommand>, { round = 0, seconds = 40, extra = {} as Partial<MatchConfig> } = {}) {
+  const { match, drill } = begin(lessonById(id)!, extra);
+  Object.assign(drill, { step, count: round });
+  drill.repeat();
+  for (let tick = 0; tick < seconds * 60; tick++) {
+    match.step(MATCH_TICK, { ...EMPTY_MATCH_COMMAND, device: 'keyboard', ...act(match, tick) });
+    drill.afterStep();
+    const { flash } = drill.hud();
+    if (flash) return { said: flash.de, good: !!flash.good, seconds: tick / 60, match, drill };
+  }
+  return { said: '', good: false, seconds, match, drill };
+}
+
 function memory(start: Record<string, string> = {}) {
   const values = new Map(Object.entries(start));
   return { values, get: (key: string) => values.get(key) ?? null, set: (key: string, value: string) => { values.set(key, value); } };
@@ -42,6 +57,37 @@ describe('Tutorial', () => {
         expect(seconds).toBeGreaterThan(5);
       }
     });
+
+    for (const device of HAND_DEVICES) it(`can be done with real hands on ${device}, and every failed try says why`, () => {
+      for (const seed of [1, 2, 3, 4]) {
+        const run = begin(lesson, { inputDevice: device }), hands = handsPlayer(lesson.id, seed, device);
+        let quiet = 0, longest = 0;
+        const seconds = play(run, (match, step) => {
+          quiet = run.drill.hud().flash ? 0 : quiet + 1;
+          longest = Math.max(longest, quiet);
+          return hands(match, step, run.drill.markers());
+        }, 180);
+        expect(run.drill.done, `person ${seed}`).toBe(true);
+        expect(seconds).toBeLessThan(180);
+        expect(longest / 60, `person ${seed}`).toBeLessThan(21);
+      }
+    }, 60_000);
+
+    it('answers whatever somebody does and never ends in a replay', () => {
+      for (let step = 0; step < lesson.steps.length; step++) for (const seed of [1, 2]) {
+        const { match, drill } = begin(lesson), hands = restlessPlayer(seed * 31 + step);
+        Object.assign(drill, { step });
+        drill.repeat();
+        let quiet = 0;
+        for (let tick = 0; tick < 60 * 60 && !drill.done; tick++) {
+          match.step(MATCH_TICK, hands());
+          drill.afterStep();
+          quiet = drill.hud().flash ? 0 : quiet + 1;
+          expect(quiet / 60, `step ${drill.hud().lesson!.step}`).toBeLessThan(32);
+          if (!drill.done) expect(match.phase, `step ${drill.hud().lesson!.step}`).not.toBe('goalReplay');
+        }
+      }
+    }, 60_000);
 
     it('is not passed by doing nothing', () => {
       const run = begin(lesson);
@@ -75,6 +121,96 @@ describe('Tutorial', () => {
       play(run, (match, step) => { if (run.drill.markers().length) marked.add(step); return player(match, step); }, 120);
       expect(marked.size).toBe(lesson.steps.length);
     });
+  });
+
+  describe('the pass', () => {
+    it('gets to the marked man from each of the three places with a direction a keyboard knows', () => {
+      for (const round of [0, 1, 2]) for (const wait of [10, 60, 300, 600]) for (const ticks of [3, 10, 20]) {
+        const aims = [[1, -1], [1, 1], [0, -1]][round], result = attempt('pass', 0, (_, tick) => tick < wait ? {} : { aimX: aims[0], aimY: aims[1], pass: tick < wait + ticks }, { round });
+        expect(result, `place ${round}, ${wait} ticks of reading, ${ticks} held`).toMatchObject({ good: true });
+      }
+    });
+
+    it('gets through on both sides, however long somebody reads first', () => {
+      for (const round of [0, 1]) for (const wait of [10, 120, 800]) for (const ticks of [3, 12, 24]) {
+        const result = attempt('pass', 1, (_, tick) => tick < wait ? {} : { aimX: Math.SQRT1_2, aimY: (round ? 1 : -1) * Math.SQRT1_2, through: tick < wait + ticks }, { round });
+        expect(result, `side ${round}, ${wait} ticks of reading, ${ticks} held`).toMatchObject({ good: true });
+      }
+    });
+
+    it('says something within three seconds when nobody gets it', () => {
+      const result = attempt('pass', 0, (_, tick) => ({ aimX: -1, pass: tick < 10 }));
+      expect(result.said).toBe('Vorbei, lenke genauer zu ihm');
+      expect(result.seconds).toBeLessThan(3.5);
+    });
+
+    it('asks for it when somebody only runs about', () => {
+      expect(attempt('pass', 0, (_, tick) => ({ moveX: Math.cos(tick / 60), moveY: Math.sin(tick / 60) })).said).toBe('Spiel den Pass, statt zu laufen');
+    });
+  });
+
+  it('gives a reason for a corner that is shot, however long the button is held', () => {
+    for (const ticks of [5, 24, 45]) {
+      const result = attempt('setpiece', 0, (_, tick) => ({ aimY: 1, shoot: tick < ticks }));
+      expect(result.said).toBe('Nicht schießen, flanke hoch vor das Tor');
+      expect(result.seconds).toBeLessThan(ticks / 60 + 2);
+    }
+  });
+
+  it('counts a corner that comes down in front of goal, from both sides and for every short press', () => {
+    for (const round of [0, 1]) for (const ticks of [3, 15, 30, 45]) {
+      expect(attempt('setpiece', 0, (_, tick) => ({ lob: tick < ticks }), { round }), `side ${round}, ${ticks} ticks`).toMatchObject({ good: true });
+    }
+  });
+
+  describe('the header', () => {
+    /** Goes to the circle (or runs away from it) and presses shoot from `from` to `to` ticks before the ball is at head height. */
+    const header = (from: number, to: number, run = true) => {
+      let served = -1;
+      return attempt('setpiece', 1, (match, tick) => {
+        if (served < 0 && match.ball.vz > 0) served = tick;
+        const me = match.actors.find((actor) => actor.player.id === match.selectedPlayerId)!, circle = { x: 105 - 8.3, y: 34 - 5 }, gap = Math.hypot(circle.x - me.x, circle.y - me.y);
+        const left = served < 0 ? 999 : ARRIVAL - (tick - served);
+        return { aimX: 1, shoot: left <= from && left > to, ...(!run ? { moveX: -1 } : gap > 0.3 && { moveX: (circle.x - me.x) / gap, moveY: (circle.y - me.y) / gap }) };
+      });
+    };
+    /** Ticks from the cross to head height. */
+    const ARRIVAL = 108;
+
+    it('sends the ball through the circle at head height', () => {
+      const { match, drill } = begin(lessonById('setpiece')!);
+      Object.assign(drill, { step: 1 });
+      drill.repeat();
+      const [circle] = drill.markers();
+      for (const actor of match.actors) actor.active = actor.player.id === match.selectedPlayerId;
+      let at: { x: number; y: number } | undefined;
+      for (let tick = 0, high = false; tick < 600 && !at; tick++) {
+        match.step(MATCH_TICK, EMPTY_MATCH_COMMAND);
+        drill.afterStep();
+        high ||= match.ball.z > 2.2;
+        if (high && match.ball.z <= 2) at = { x: match.ball.x, y: match.ball.y };
+      }
+      expect(Math.hypot(at!.x - circle.x, at!.y - circle.y)).toBeLessThan(circle.radius!);
+    });
+
+    it('goes in with a tap shortly before', () => {
+      for (const from of [10, 14, 18]) expect(header(from, from - 4), `${from} ticks before`).toMatchObject({ good: true });
+    });
+
+    it('names the one thing that was wrong', () => {
+      expect(header(14, 10, false).said).toBe('Zu weit weg, lauf in den Kreis');
+      expect(header(0, 0).said).toBe('Drücke auf Schuss, bevor der Ball da ist');
+      expect(header(14, -40).said).toBe('Lass den Knopf los, bevor der Ball da ist');
+      expect(header(60, 55).said).toBe('Zu früh, warte noch kurz');
+    });
+  });
+
+  it('calls a saved shot saved and a carried goal carried', () => {
+    const shots = Array.from({ length: 12 }, (_, at) => attempt('shoot', 2, (_match, tick) => ({ moveX: 1, aimX: 1, shoot: tick >= 50 + at * 3 && tick < 68 + at * 3 })));
+    const saved = shots.filter(({ match }) => match.events.some((event) => event.type === 'save'));
+    expect(saved.length).toBeGreaterThan(0);
+    for (const shot of saved) if (!shot.good) expect(shot.said).toBe('Gehalten, ziel näher an den Pfosten');
+    expect(attempt('shoot', 0, () => ({ moveX: 1, aimX: 1, sprint: true })).said).toBe('Bitte schießen, nicht hineinlaufen');
   });
 
   it('places a failed try again at once and keeps what has already worked', () => {

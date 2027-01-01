@@ -48,7 +48,7 @@ import { matchRoleRating } from '../../core/rpg/stat-block';
 import { getRole } from '../../data/roles';
 import { I18nService } from '../../core/services/i18n.service';
 import { IMPACT_TIME, impactTimeScale } from './impact-time';
-import { aimFromSticks } from './aim-input';
+import { AimMemory, aimFromSticks } from './aim-input';
 import { pickReplayShot } from './replay-director';
 import { LowerThird, LowerThirdQueue, lowerThirdFor } from './lower-third';
 import { INTRO_SECONDS, INTRO_SECONDS_REDUCED } from './intro-director';
@@ -370,6 +370,9 @@ export class MatchPage implements OnDestroy {
   private readonly knockout = computed(() => this.isCupTie() || !!this.exhibition?.knockout);
   /** What is played on top of this match, if anything: a challenge, a lesson of the tutorial or free training. */
   private drill: DrillController | null = null;
+  /** The try the buttons belong to (see `placedEpoch`). */
+  private heldFor = -1;
+  private readonly aimMemory = new AimMemory();
   protected readonly drillHud = signal<DrillHud | null>(null);
   protected readonly repeatable = computed(() => !!(this.drillHud()?.lesson || this.drillHud()?.training));
   protected readonly lessonResult = signal<{ lesson: Lesson; progress: TutorialProgress } | null>(null);
@@ -773,7 +776,8 @@ export class MatchPage implements OnDestroy {
       seed: this.exhibition?.seed ?? this.stableSeed(fixture.id),
       difficulty: this.exhibition?.difficulty ?? settings?.difficulty ?? 'normal',
       teammateAi: settings?.teammateAi ?? 'normal',
-      assist: this.assist(),
+      // Without any help a keyboard cannot do the lessons: eight directions miss the man and the corner of the goal.
+      assist: this.exhibition?.lessonId && this.assist() === 'manual' ? 'balanced' : this.assist(),
       autoSwitch: this.switchPolicy(),
       keeperControl: this.hud.prefs().keeperByHand ? 'manual' : 'auto',
       playerLockId: lockId,
@@ -988,6 +992,8 @@ export class MatchPage implements OnDestroy {
         // Two alternating frames: the one no longer displayed is rewritten in place.
         const spare = this.previousRenderState !== this.currentRenderState ? this.previousRenderState ?? undefined : undefined;
         this.previousRenderState = this.currentRenderState ?? this.arcade.renderState();
+        // A new try: a button still down from the last one would kick, slide or trick again at once.
+        if (this.drill && this.heldFor !== this.arcade.placedEpoch) { this.heldFor = this.arcade.placedEpoch; this.inputBuffer.holdBack(); }
         const command = this.inputBuffer.consume(input, timestamp);
         const eventAt = this.inputBuffer.takeConsumedAt();
         if (eventAt !== null && eventAt < inputAt) {
@@ -1673,7 +1679,7 @@ export class MatchPage implements OnDestroy {
     // While a kick is charged the right stick aims it (and the left one bends it); otherwise it picks a team-mate.
     const previous = arcade?.previousInput;
     const charging = pass || through || lob || shoot || !!(previous?.pass || previous?.through || previous?.lob || previous?.shoot);
-    const aim = aimFromSticks(charging, pickX, pickY, moveX, moveY);
+    const aim = this.aimMemory.hold(charging, aimFromSticks(charging, pickX, pickY, moveX, moveY), performance.now());
     const command: MatchCommand = {
       moveX,
       moveY,
@@ -1740,6 +1746,7 @@ export class MatchPage implements OnDestroy {
 
   private resetInputs(): void {
     this.inputBuffer.clear();
+    this.aimMemory.clear();
     this.keys.clear();
     this.edgeKeys.clear();
     this.touchEdges.clear();

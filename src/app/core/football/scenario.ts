@@ -1,16 +1,21 @@
 import { EMPTY_MATCH_COMMAND, MatchCheckpoint, Side } from '../../models/match.model';
 import type { ArcadeMatch } from '../services/arcade-match';
-import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, PITCH, applyPitch } from './match-types';
+import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, PITCH, applyPitch, len2 } from './match-types';
 import { clamp } from '../util';
+
+/** One man on his spot. `hold`: he stays there, looking at the ball, until `wake` lets him go. */
+export interface ScenarioSpot { index: number; x: number; y: number; hold?: true }
 
 /** Who stands where (index in formation order per side) and how play begins. Everybody who is not listed is off the pitch. */
 export interface ScenarioSetup {
-  home: Array<{ index: number; x: number; y: number }>;
-  away: Array<{ index: number; x: number; y: number }>;
+  home: ScenarioSpot[];
+  away: ScenarioSpot[];
   /** `flight`: already on its way, struck by nobody in particular (m/s). */
   ball: { x: number; y: number; z?: number; owner?: { side: Side; index: number }; flight?: { vx: number; vy: number; vz: number } };
   restart?: { phase: ScenarioRestart; side: Side };
 }
+/** Seconds until a man on hold would have an idea of his own: longer than any try, and a number a snapshot can carry. */
+const ON_HOLD = 3600;
 export type ScenarioRestart = 'penalty' | 'freeKick' | 'corner' | 'throwIn' | 'goalKick';
 
 type FootballState = NonNullable<MatchCheckpoint['runtime']['football']>;
@@ -38,21 +43,27 @@ function restartSpot(m: ArcadeMatch, restart: NonNullable<ScenarioSetup['restart
  */
 export function setupScenario(m: ArcadeMatch, setup: ScenarioSetup): void {
   m.teleportEpoch++;
+  m.placedEpoch++;
   m.scenarioActive = true;
   applyPitch(m.pitch);
   forget(m);
-  const listed = new Map<ArcadeActor, { x: number; y: number }>();
+  const listed = new Map<ArcadeActor, ScenarioSpot>();
   for (const side of ['home', 'away'] as const) {
     const team = m.actors.filter((actor) => actor.side === side);
     for (const spot of setup[side]) if (team[spot.index]) listed.set(team[spot.index], spot);
   }
   for (const actor of m.actors) {
-    const spot = listed.get(actor) ?? { x: -20, y: -20 };
+    const spot = listed.get(actor) ?? { x: -20, y: -20, hold: undefined };
     actor.active = listed.has(actor);
     actor.x = actor.homeX = actor.intentX = spot.x;
     actor.y = actor.homeY = actor.intentY = spot.y;
     actor.facingX = m.attackDirection(actor.side);
     actor.facingY = 0;
+    if (!spot.hold) continue;
+    actor.decisionCooldown = ON_HOLD;
+    const x = setup.ball.x - spot.x, y = setup.ball.y - spot.y, gap = len2(x, y) || 1;
+    actor.facingX = x / gap;
+    actor.facingY = y / gap;
   }
   // After everybody has his place: this also works out which side has a Mythic on the pitch.
   for (const actor of m.actors) m.initAttrs(actor);
@@ -71,6 +82,16 @@ export function setupScenario(m: ArcadeMatch, setup: ScenarioSetup): void {
   if (setup.restart) m.setRestart(setup.restart.phase, setup.restart.side, ...restartSpot(m, setup.restart, setup.ball));
   // Otherwise a recovery from an invalid state would bring back the attempt before this one.
   m.safeSnapshot = m.snapshot();
+}
+
+/** Lets everybody go who was placed with `hold`. */
+export function wake(m: ArcadeMatch): void {
+  for (const actor of m.actors) if (actor.decisionCooldown > ON_HOLD / 2) actor.decisionCooldown = 0;
+}
+
+/** Sends the waiting ball on its way, struck by nobody in particular. */
+export function serve(m: ArcadeMatch, flight: { z: number; vx: number; vy: number; vz: number }): void {
+  Object.assign(m.ball, flight, { spin: 0, topspin: 0 });
 }
 
 /** Clears everything a player, a kick or a duel has left behind. */

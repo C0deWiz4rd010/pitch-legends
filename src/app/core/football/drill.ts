@@ -22,6 +22,9 @@ export interface LessonHud {
   progress?: number;
 }
 
+/** A ball carried over the line is no goal where shooting is the task: the same word in a lesson and in a challenge. */
+export const SHOOT_IT = { de: 'Bitte schießen, nicht hineinlaufen', en: 'Shoot it, do not walk it in' };
+
 /** What the screen shows of a running drill. */
 export interface DrillHud {
   attempt: number;
@@ -37,7 +40,8 @@ export interface DrillHud {
 
 /**
  * Something played on top of a normal match: a challenge, a lesson of the tutorial, free training. It places its attempts with
- * `setupScenario`, only watches the match in between and never gives it orders. Medals and records are a matter of challenges alone.
+ * `setupScenario` and only watches the match in between. All it may do there is to start what it has placed itself: let go a man on hold
+ * (`wake`) or a waiting ball (`serve`). Medals and records are a matter of challenges alone.
  */
 export interface DrillController {
   /** Over: the page stops the match and shows what comes next. */
