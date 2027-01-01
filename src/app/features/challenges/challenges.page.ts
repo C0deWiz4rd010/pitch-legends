@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { PersistentStore } from '../../core/storage/persistent-store';
-import { CHALLENGES, ChallengeDefinition, challengeRequest, loadChallengeRecords } from '../../core/football/challenges';
+import { CHALLENGES, ChallengeDefinition, challengeRequest, loadChallengeRecords, scoreText } from '../../core/football/challenges';
 import { drillState } from '../../core/football/drill-link';
 import { ExhibitionService } from '../../core/services/exhibition.service';
 import { GameStateService } from '../../core/services/game-state.service';
@@ -27,7 +27,7 @@ import { I18nService } from '../../core/services/i18n.service';
               <li>🥈 {{ challenge.lowerIsBetter ? '≤' : '≥' }} {{ challenge.medals[1] }}</li>
               <li>🥇 {{ challenge.lowerIsBetter ? '≤' : '≥' }} {{ challenge.medals[2] }}</li>
             </ul>
-            <p class="best">{{ text('Bestleistung', 'Personal best') }}: <b>{{ record ? record.best + ' ' + text(challenge.unit.de, challenge.unit.en) : '—' }}</b> {{ record?.medal === 'gold' ? '🥇' : record?.medal === 'silver' ? '🥈' : record?.medal === 'bronze' ? '🥉' : '' }}</p>
+            <p class="best">{{ text('Bestleistung', 'Personal best') }}: <b>{{ record ? best(challenge, record.best) : '—' }}</b> {{ record?.medal === 'gold' ? '🥇' : record?.medal === 'silver' ? '🥈' : record?.medal === 'bronze' ? '🥉' : '' }}</p>
             <button type="button" class="btn btn--primary" (click)="play(challenge)">{{ text('Starten', 'Start') }}</button>
           </article>
         }
@@ -61,6 +61,11 @@ export class ChallengesPage {
   protected readonly records = signal(loadChallengeRecords(inject(PersistentStore)));
 
   protected text(de: string, en: string): string { return this.i18n.pick(de, en); }
+
+  protected best(challenge: ChallengeDefinition, score: number): string {
+    const { de, en } = scoreText(challenge, score);
+    return this.text(de, en);
+  }
 
   protected play(challenge: ChallengeDefinition): void {
     const request = challengeRequest(challenge);

@@ -180,6 +180,28 @@ test('reload, back and forward bring the lesson back and never turn it into a ma
   expect(errors).toEqual([]);
 });
 
+test('a phone held upright waits until it is turned, and a reload keeps the language', async ({ browser, baseURL }) => {
+  test.setTimeout(120_000);
+  const context = await browser.newContext({ baseURL, viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage(), clock = page.locator('.challenge-hud b').first();
+  await page.goto('/');
+  await resetStorage(page);
+  await page.reload();
+  await page.getByRole('button', { name: 'EN', exact: true }).tap();
+  await page.goto('/challenges');
+  await page.locator('article.card').nth(1).getByRole('button', { name: 'Start' }).tap();
+  await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
+  await expect(page.locator('.rotate-notice')).toContainText('Rotate device');
+  await page.waitForTimeout(1500);
+  await expect(clock).toHaveText('60.0');
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('.rotate-notice')).toBeHidden();
+  await expect(clock).not.toHaveText('60.0', { timeout: 15_000 });
+  await page.reload();
+  await expect(page.locator('.challenge-hud')).toContainText('Passes', { timeout: 40_000 });
+  await context.close();
+});
+
 test('a lesson goes by the keys the player has chosen', async ({ page }) => {
   test.setTimeout(90_000);
   await page.goto('/');

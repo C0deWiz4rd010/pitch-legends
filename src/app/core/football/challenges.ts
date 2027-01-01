@@ -18,6 +18,8 @@ export interface ChallengeDefinition {
   medals: [number, number, number];
   lowerIsBetter: boolean;
   unit: { de: string; en: string };
+  /** For a single one of them. */
+  one?: { de: string; en: string };
   seed: number;
   /** How good the shooter and the keeper are, whoever the seed brings: the medals depend on it. */
   strength?: { shooter: number; keeper: number };
@@ -25,10 +27,10 @@ export interface ChallengeDefinition {
 
 export const CHALLENGES: ChallengeDefinition[] = [
   { id: 'slalom', de: 'Dribbel-Parcours', en: 'Dribble course', descriptionDe: 'Umdribble die sechs Hütchen abwechselnd links und rechts und schieb ins leere Tor ein. Falsche Seite kostet 2 Sekunden.', descriptionEn: 'Dribble round the six cones, alternating sides, and finish into the empty goal. A wrong side costs 2 seconds.', medals: [24, 18, 14], lowerIsBetter: true, unit: { de: 's', en: 's' }, seed: 70101 },
-  { id: 'passing', de: 'Passkombination', en: 'Passing combination', descriptionDe: '60 Sekunden: Spiele so viele Pässe wie möglich, ohne dass die zwei Verteidiger den Ball erobern.', descriptionEn: '60 seconds: complete as many passes as you can while two defenders hunt the ball.', medals: [6, 10, 15], lowerIsBetter: false, unit: { de: 'Pässe', en: 'passes' }, seed: 70102 },
-  { id: 'finishing', de: 'Abschluss', en: 'Finishing', descriptionDe: '8 Versuche. Du startest 24 Meter vor dem Tor: Lauf näher heran und ziele neben den Torwart. Es zählen nur Schüsse vor den Hütchen.', descriptionEn: '8 attempts. You start 24 metres out: get closer and aim past the keeper. Only shots from before the cones count.', medals: [3, 5, 7], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, seed: 70103, strength: { shooter: 82, keeper: 56 } },
-  { id: 'freekick', de: 'Freistöße', en: 'Free kicks', descriptionDe: '5 direkte Freistöße an der Mauer vorbei. Beim Schießen nach oben lenken: Dort lässt sie das Eck frei.', descriptionEn: '5 direct free kicks past the wall. Steer up as you shoot: that is the corner it leaves open.', medals: [1, 2, 3], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, seed: 70104, strength: { shooter: 92, keeper: 50 } },
-  { id: 'penalty', de: 'Elfmeter', en: 'Penalties', descriptionDe: '5 Elfmeter. Der Torwart springt in eine Ecke oder bleibt in der Mitte.', descriptionEn: '5 penalties. The keeper dives to one side or stays in the middle.', medals: [3, 4, 5], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, seed: 70115 },
+  { id: 'passing', de: 'Passkombination', en: 'Passing combination', descriptionDe: '60 Sekunden: Spiele so viele Pässe wie möglich, ohne dass die zwei Verteidiger den Ball erobern.', descriptionEn: '60 seconds: complete as many passes as you can while two defenders hunt the ball.', medals: [6, 10, 15], lowerIsBetter: false, unit: { de: 'Pässe', en: 'passes' }, one: { de: 'Pass', en: 'pass' }, seed: 70102 },
+  { id: 'finishing', de: 'Abschluss', en: 'Finishing', descriptionDe: '8 Versuche. Du startest 24 Meter vor dem Tor: Lauf näher heran und ziele neben den Torwart. Es zählen nur Schüsse vor den Hütchen.', descriptionEn: '8 attempts. You start 24 metres out: get closer and aim past the keeper. Only shots from before the cones count.', medals: [3, 5, 7], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, one: { de: 'Tor', en: 'goal' }, seed: 70103, strength: { shooter: 82, keeper: 56 } },
+  { id: 'freekick', de: 'Freistöße', en: 'Free kicks', descriptionDe: '5 direkte Freistöße an der Mauer vorbei. Beim Schießen nach oben lenken: Dort lässt sie das Eck frei.', descriptionEn: '5 direct free kicks past the wall. Steer up as you shoot: that is the corner it leaves open.', medals: [1, 2, 3], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, one: { de: 'Tor', en: 'goal' }, seed: 70104, strength: { shooter: 92, keeper: 50 } },
+  { id: 'penalty', de: 'Elfmeter', en: 'Penalties', descriptionDe: '5 Elfmeter. Der Torwart springt in eine Ecke oder bleibt in der Mitte.', descriptionEn: '5 penalties. The keeper dives to one side or stays in the middle.', medals: [3, 4, 5], lowerIsBetter: false, unit: { de: 'Tore', en: 'goals' }, one: { de: 'Tor', en: 'goal' }, seed: 70115 },
 ];
 
 export function medalFor(definition: ChallengeDefinition, score: number): Medal | null {
@@ -41,6 +43,8 @@ export function medalFor(definition: ChallengeDefinition, score: number): Medal 
 const SHOOTER = 9;
 /** Metres from the goal line to the cones in front of it: whoever runs on until he stands before the line has not finished, he has walked it in. */
 const SHOOTING_LINE = 8;
+/** What a run over the dribble course gets that never reached the goal (s). */
+const NOT_FINISHED = 99;
 
 export function challengeTeams(definition: ChallengeDefinition): { home: Team; away: Team } {
   const teams = createPracticeTeams(definition.seed);
@@ -63,10 +67,18 @@ export function challengeRequest(definition: ChallengeDefinition): ExhibitionReq
   };
 }
 
+/** A result in words: "1 Tor", "4 Tore", "14,2 s". */
+export function scoreText({ id, unit, one = unit }: ChallengeDefinition, score: number): { de: string; en: string } {
+  const figure = id === 'slalom' ? score.toFixed(1) : String(score), word = score === 1 ? one : unit;
+  return { de: `${figure.replace('.', ',')} ${word.de}`, en: `${figure} ${word.en}` };
+}
+
 export interface ChallengeOutcome {
   id: ChallengeId;
   score: number;
   medal: Medal | null;
+  /** Time ran out before the finish: nothing that could be a personal best. */
+  unfinished?: boolean;
 }
 
 /**
@@ -230,7 +242,7 @@ export class ChallengeController implements DrillController {
     }
     // Lost the ball or out: start again from the beginning, the clock keeps running.
     if (match.rule.phase !== 'playing' && match.rule.phase !== 'advantage' || elapsed > 60) {
-      if (elapsed > 60) { this.score = 99; this.done = true; return; }
+      if (elapsed > 60) { this.score = NOT_FINISHED; this.done = true; return; }
       this.nextAttempt();
     }
   }
@@ -263,7 +275,8 @@ export class ChallengeController implements DrillController {
   }
 
   outcome(): ChallengeOutcome {
-    return { id: this.definition.id, score: this.score, medal: medalFor(this.definition, this.score) };
+    const unfinished = this.definition.id === 'slalom' && this.score >= NOT_FINISHED;
+    return { id: this.definition.id, score: this.score, medal: medalFor(this.definition, this.score), ...(unfinished ? { unfinished } : {}) };
   }
 }
 
@@ -278,8 +291,9 @@ export function loadChallengeRecords(store: RecordStore): ChallengeRecords {
   try { return JSON.parse(store.get(RECORDS_KEY) ?? '{}') as ChallengeRecords; } catch { return {}; }
 }
 
-/** Stores a result and returns whether it is a new personal best. */
+/** Stores a result and returns whether it is a new personal best; nothing at all is none, even the first time. */
 export function saveChallengeResult(store: RecordStore, outcome: ChallengeOutcome): boolean {
+  if (outcome.unfinished) return false;
   const records = loadChallengeRecords(store);
   const definition = CHALLENGES.find((candidate) => candidate.id === outcome.id)!;
   const previous = records[outcome.id];
@@ -290,5 +304,5 @@ export function saveChallengeResult(store: RecordStore, outcome: ChallengeOutcom
     attempts: (previous?.attempts ?? 0) + 1,
   };
   void store.set(RECORDS_KEY, JSON.stringify(records));
-  return better;
+  return better && (definition.lowerIsBetter || outcome.score > 0);
 }

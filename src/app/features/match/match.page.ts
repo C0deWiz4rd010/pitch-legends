@@ -90,7 +90,7 @@ import { CUP_ROUND_LABELS } from '../../core/career/cup';
 import { ExhibitionService } from '../../core/services/exhibition.service';
 import { MetaService } from '../../core/services/meta.service';
 import { PersistentStore } from '../../core/storage/persistent-store';
-import { CHALLENGES, ChallengeController, ChallengeOutcome, loadChallengeRecords, saveChallengeResult } from '../../core/football/challenges';
+import { CHALLENGES, ChallengeController, ChallengeOutcome, loadChallengeRecords, saveChallengeResult, scoreText } from '../../core/football/challenges';
 import { DrillController, DrillHud } from '../../core/football/drill';
 import { drillState, requestFromState } from '../../core/football/drill-link';
 import { LESSONS, Lesson, TutorialController, TutorialProgress, answerTutorialOffer, completeLesson, lessonById, lessonRequest, tutorialWanted } from '../../core/football/tutorial';
@@ -393,7 +393,7 @@ export class MatchPage implements OnDestroy {
   private repeatHeld = false;
   /** Before the very first match of a career the lessons are offered, once. */
   protected readonly tutorialOffer = signal(false);
-  protected readonly challengeResult = signal<{ outcome: ChallengeOutcome; best: number; newBest: boolean; de: string; en: string; unitDe: string; unitEn: string } | null>(null);
+  protected readonly challengeResult = signal<{ outcome: ChallengeOutcome; title: { de: string; en: string }; score: { de: string; en: string }; best: { de: string; en: string } | null; newBest: boolean } | null>(null);
   protected readonly cupRoundName = computed(() => {
     const fixture = this.matchFixture();
     const cup = this.gs.game()?.cup;
@@ -940,6 +940,12 @@ export class MatchPage implements OnDestroy {
     const rawDelta = Math.max(0, (timestamp - this.lastTs) / 1000);
     const renderDelta = Math.min(rawDelta, 0.05);
     this.lastTs = timestamp;
+    if (this.turnMe?.matches) {
+      // The notice to turn the phone covers the pitch: nobody plays on unseen, and no clock runs.
+      this.settleInputs();
+      this.raf = requestAnimationFrame((time) => this.loop(time));
+      return;
+    }
     if (this.phase() === 'intro') {
       // The walk-on: nothing is simulated, the renderer stages the teams; at its end the referee blows for kick-off.
       this.introElapsed += renderDelta;
@@ -1517,8 +1523,8 @@ export class MatchPage implements OnDestroy {
     const outcome = challenge.outcome();
     const newBest = saveChallengeResult(this.store, outcome);
     this.meta.record({ type: 'challenge', id: outcome.id, medal: outcome.medal });
-    const definition = challenge.definition;
-    this.challengeResult.set({ outcome, newBest, best: loadChallengeRecords(this.store)[outcome.id]?.best ?? outcome.score, de: definition.de, en: definition.en, unitDe: definition.unit.de, unitEn: definition.unit.en });
+    const { definition } = challenge, best = loadChallengeRecords(this.store)[outcome.id]?.best;
+    this.challengeResult.set({ outcome, newBest, title: { de: definition.de, en: definition.en }, score: scoreText(definition, outcome.score), best: best === undefined ? null : scoreText(definition, best) });
   }
 
   /** Another lesson is another match: the page is opened afresh for it. */
@@ -1840,6 +1846,9 @@ export class MatchPage implements OnDestroy {
 
   /** Same question the stylesheets ask: thumbs on the picture or a mouse in front of it. */
   protected readonly coarsePointer = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+
+  /** The question with which mobile-match.scss shows `.rotate-notice`. */
+  private readonly turnMe = typeof matchMedia === 'function' ? matchMedia('(orientation: portrait) and (pointer: coarse)') : null;
 
   private isTouchDevice(): boolean {
     return navigator.maxTouchPoints > 0 || matchMedia('(pointer: coarse)').matches;

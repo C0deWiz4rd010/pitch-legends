@@ -205,7 +205,7 @@
         } @else {
           <div class="challenge-hud">
             @if (hud.attempts > 1) { <span>{{ i18n.pick('Versuch', 'Attempt') }} <b>{{ hud.attempt }}/{{ hud.attempts }}</b></span><span>{{ i18n.pick('Tore', 'Goals') }} <b>{{ hud.score }}</b></span> }
-            @else if (hud.seconds || hud.score) { <span><b>{{ hud.seconds }}</b> s</span>@if (exhibition?.challengeId === 'passing') { <span>{{ i18n.pick('Pässe', 'Passes') }} <b>{{ hud.score }}</b></span> } }
+            @else if (hud.seconds || hud.score) { <span><b>{{ hud.seconds.toFixed(1).replace('.', i18n.pick(',', '.')) }}</b> s</span>@if (exhibition?.challengeId === 'passing') { <span>{{ i18n.pick('Pässe', 'Passes') }} <b>{{ hud.score }}</b></span> } }
             <span role="status">@if (hud.flash) { <strong>{{ i18n.pick(hud.flash.de, hud.flash.en) }}</strong> }</span>
           </div>
         } }
@@ -285,10 +285,11 @@
   } @else if (challengeResult(); as challengeEnd) {
     <section class="card challenge-result fade-up" aria-labelledby="challenge-done">
       <p class="eyebrow">{{ i18n.pick('Herausforderung', 'Challenge') }}</p>
-      <h1 id="challenge-done">{{ i18n.pick(challengeEnd.de, challengeEnd.en) }}</h1>
+      <h1 id="challenge-done">{{ i18n.pick(challengeEnd.title.de, challengeEnd.title.en) }}</h1>
       <div class="medal" [attr.data-medal]="challengeEnd.outcome.medal ?? 'none'">{{ challengeEnd.outcome.medal === 'gold' ? '🥇' : challengeEnd.outcome.medal === 'silver' ? '🥈' : challengeEnd.outcome.medal === 'bronze' ? '🥉' : '—' }}</div>
-      <p class="score"><b>{{ challengeEnd.outcome.score }}</b> {{ i18n.pick(challengeEnd.unitDe, challengeEnd.unitEn) }}</p>
-      <p class="muted">{{ challengeEnd.newBest ? i18n.pick('Neue Bestleistung!', 'New personal best!') : i18n.pick('Bestleistung: ', 'Personal best: ') + challengeEnd.best }}</p>
+      <p class="score">@if (challengeEnd.outcome.unfinished) { {{ i18n.pick('Die Zeit ist um, der Ball war nicht im Tor.', 'Time is up, and the ball was not in the goal.') }} } @else { <b>{{ i18n.pick(challengeEnd.score.de, challengeEnd.score.en) }}</b> }</p>
+      @if (challengeEnd.newBest) { <p class="muted">{{ i18n.pick('Neue Bestleistung!', 'New personal best!') }}</p> }
+      @else if (challengeEnd.best; as best) { <p class="muted">{{ i18n.pick('Bestleistung', 'Personal best') }}: {{ i18n.pick(best.de, best.en) }}</p> }
       <div class="report-actions" appResultFocus>
         <a [routerLink]="exhibition?.returnUrl ?? '/'" class="btn btn--ghost">{{ i18n.pick('Alle Herausforderungen', 'All challenges') }}</a>
         <button type="button" class="btn btn--primary big" (click)="retryDrill()">{{ i18n.pick('Nochmal →', 'Try again →') }}</button>

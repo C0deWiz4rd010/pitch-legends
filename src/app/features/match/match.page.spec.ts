@@ -461,6 +461,22 @@ describe('Match page opened from the browser history', () => {
     expect((await open({ navigationId: 4 })).drill).toBeNull();
   });
 
+  it('waits while the notice to turn the phone covers the pitch', async () => {
+    const turn = { matches: true };
+    vi.stubGlobal('matchMedia', (query: string) => ({ get matches() { return query.includes('portrait') && turn.matches; }, addEventListener: () => undefined, removeEventListener: () => undefined }));
+    const page = await open(drillState(challengeRequest(CHALLENGES[1])));
+    page.phase.set('match');
+    page.playing.set(true);
+    page.lastTs = 1000;
+    const second = () => { for (let tick = 0; tick < 60; tick++) page.loop(page.lastTs + 1000 / 60); };
+    second();
+    expect(page.arcade.tick).toBe(0);
+    turn.matches = false;
+    second();
+    expect(page.arcade.tick).toBeGreaterThan(50);
+    expect(page.arcade.tick).toBeLessThan(62);
+  });
+
   it('says what came of an attempt, not the clock', async () => {
     const page = await open(drillState(challengeRequest(CHALLENGES[1]))), element = fixture.nativeElement as HTMLElement;
     page.phase.set('match');

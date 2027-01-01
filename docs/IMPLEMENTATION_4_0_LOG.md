@@ -1010,3 +1010,62 @@ Tore je Versuch in Prozent, rund 240 bis 400 Versuche je Feld mit den geskriptet
   - Bei Ecke, Freistoß und Elfmeter steht der Name kurz doppelt da: auf dem Schild der Regel und im Feld darunter.
   - Offenes Spiel, eins gegen eins, Flanke und Ecke sind nur auf Hänger geprüft, nicht auf ihre Schwierigkeit.
   - Nicht geprüft: echte Menschen, echter Controller, echtes Telefon, echte Bildzeiten.
+
+## C1. Sauberer Grund: Absturz, freier Ball, Lektionen, Eingaben
+
+### Was es jetzt gibt
+
+- **Kein Absturz nach Rot.** Ist der letzte eigene Mann vom Platz, endet der Versuch mit „Rote Karte, Platzverweis“.
+- **Freier Ball**: Wer einen Pass nicht abfängt, ist für diesen Ball nur gesperrt, solange der Pass fliegt (`T.reception`). Vorher galt das, bis jemand den Ball annahm, also standen Gegner
+  daneben. Wer allein ist, geht aufs Tor statt in die leerste Ecke.
+- **Eine Regel für alle 22**: Annahme und Streuung der Pässe haben dieselbe Grundlage für KI und Mensch. Die Hilfe legt nur beim gesteuerten Mann etwas drauf.
+- **Nur Männer**: Alle Personen kommen aus männlichen Namenslisten, eindeutig weibliche Namen alter Spielstände werden beim Laden ersetzt. Sechs Frisuren vergibt der Zufall nicht mehr.
+- **Lektionen für echte Hände**: Markierte Männer stehen in Richtungen, die eine Tastatur kennt, und warten. Zwei Tasten zielen wie ein schräger Stick, die Richtung gilt nach dem Loslassen noch
+  120 ms (in jedem Spiel). Jeder Fehlversuch nennt einen Grund, kein Schritt wartet ewig. Lektionen laufen nie ohne Zielhilfe.
+- **Herausforderung „Abschluss“**: Nur Schüsse vor den Hütchen, 8 m vor dem Tor, und Abpraller danach zählen.
+- **Eingaben**: Wer eine Taste hält, läuft nach Wiederholung und Pause weiter, ein gehaltener Schuss löst nichts aus. Das zuletzt benutzte Gerät bestimmt die Namen der Knöpfe. Nach Neuladen,
+  Zurück und Vor ist die Übung wieder da (`drill-link.ts`). Ergebnis und neue Seite haben den Fokus, Rückmeldungen stehen in festen Bereichen für Vorleseprogramme.
+- **Messwerkzeuge**: `goal-kinds.ts` (Tore nach Art), `duel-check.ts`, `red-card-check.ts`, in `solo-check` drei Spieler, die um den Torwart laufen, in `lesson-check` ungenaue Hände je Gerät.
+
+### Bei der Abnahme gefunden und behoben
+
+- **„Gerät drehen“**: Dahinter lief das Spiel weiter, in Herausforderungen auch die Uhr. Jetzt steht alles, bis das Telefon quer liegt.
+- **Dribbel-Parcours ohne Tor**: Nach 60 s stand da „99 s, Neue Bestleistung!“. Jetzt „Die Zeit ist um“, und es wird nichts gespeichert. Null Tore sind auch beim ersten Mal keine Bestleistung mehr.
+  Ergebnisse heißen „1 Tor“ statt „1 Tore“ und im Deutschen „15,2 s“ statt „15.2 s“.
+- **Telefon quer**: Das Ergebnis einer Herausforderung war 402 px hoch bei 390 px Platz, jetzt 340. Meldungen über Erfolge lagen auf „Nochmal“ und im Spiel auf den Knöpfen und fingen Tipper ab; im
+  Spiel stehen sie jetzt links oben und lassen Tipper durch, das Ergebnis rückt zur Seite.
+- **Sprache**: Ohne Karriere war nach dem Neuladen alles wieder deutsch. Die letzte Wahl bleibt jetzt auf dem Gerät (`pitch-legends:locale:v1`).
+
+### Gemessen
+
+| | vorher | nachher |
+|---|---|---|
+| Absturz, 1 gegen 1, ständig grätschen, je 40 Läufe (ohne Torwart an / aus, mit Torwart an / aus; an und aus: nächster Versuch von selbst) | 39 / 38 / 10 / 39 | 0 / 0 / 0 / 0 |
+| Männer länger als 1 s neben einem freien flachen Ball, je Spiel | 4,07 | 0,03 |
+| Pass-Lektion in 240 s geschafft, Tastatur / Controller / Touch | 0 / 0 / 0 % | 100 / 100 / 100 % |
+| Schuss, Schritt 2, Anteil gelungener Versuche | 54 / 85 / 58 % | 100 / 94 / 93 % |
+| Kopfball, Anteil gelungener Versuche | 22 / 15 / 20 % | 88 / 88 / 81 % |
+| Kopfball, meiste Fehlversuche | 14 / 34 / 53 | 2 / 2 / 4 |
+| „Abschluss“: hineinsprinten und aus 3 m antippen, Gold | 100 % | 0 % |
+| 500 Spiele: Tore; Passquote; Fouls; gewonnene Tacklings | 2,83; 67,5 %; 0,63; 1,69 | 2,69; 68,0 %; 0,49; 0,86 |
+| Unentschieden; Heimsiege | 25; 47,2 % | 27,6; 45,8 % |
+
+- **Im Browser gespielt** (Chrome ohne Fenster, echte Tasten und Berührungen, nachgebildeter Controller, gespielt von ungenauen Skripten): alle sechs Lektionen nacheinander mit Tastatur, Controller, Touch
+  844 x 390 und Touch im Hochformat (390 x 844, dann gedreht), je Deutsch und Englisch: 48 von 48 geschafft, 10 bis 33 s je Lektion, keine Fehlermeldung; am Ende zwei weitere Durchgänge, der zäheste mit 48 s im Dribbling. Dazu die fünf Herausforderungen und die sieben
+  Situationen des freien Trainings, nicht jede in jeder Verbindung von Gerät und Sprache. Pause, Wiederholen, Neuladen, Zurück und Vor mit Tastatur, Controller und Touch, umbelegte Tasten und Knöpfe.
+  Gezeichnet wurde auf dem Prozessor mit gedehnter Zeit: ein Bild je Simulationsschritt.
+- **Tests**: 1.569 Unit-Tests in 136 Dateien, Typen, Stile, Texte, Format. `lesson:check` 60 von 60 in jeder Lektion, genau und mit ungenauen Händen; `challenge:check`; `solo:check`. 23 e2e-Tests
+  in sechs Dateien nach den letzten Änderungen, davor 48 in 15 Dateien.
+- **Referenz-Hashes** zweimal mit Absicht erneuert: freier Ball und gemeinsame Grundlage (`007dc80`), Namen in den Ereignissen (`5803e10`, Spielverlauf in 40 Spielen gleich).
+
+### Offen
+
+- **Kamera und Zeichen im Bild** (Befunde 3, 6, 11, 12, 14) kommen mit C2.
+- **Fouls und Tacklings**: 0,49 Fouls statt rund 0,7, Tacklings halbiert, weil Angreifer seltener neben einem wartenden Gegner an den Ball kommen. Für C3 und C4.
+- **Torwart**: Wer vorspielt und ihn umläuft, schießt auf „leicht“ rund 10 Tore je Spiel. Für C3.
+- **Dribbling, Schritt 3** gelingt nur in 41 bis 52 % der Versuche, im schlechtesten Fall nach 15 Fehlversuchen.
+- Ein KI-Mann ohne Mitspieler, den man nur schiebt und nie angreift, hält den Ball noch bis zu 50 s.
+- `balance:check` endet rot, aber nur an der Rechenzeit: 718 und 983 ms je Spiel statt höchstens 600, während Blender lief. Ohne diese Last waren es einmal 525 ms. Auf ruhigem Rechner wiederholen.
+- Der Dribbel-Parcours gibt weiter Gold fürs Geradeauslaufen durch die Mitte.
+- Schnelles Spiel, Legenden und Studio werden nach dem Neuladen weiter zum Übungsspiel.
+- Nicht geprüft: echte Menschen, Controller, Telefone und Vorleseprogramme, Firefox und WebKit, der volle e2e-Lauf, echte Bildzeiten, ein echter alter Spielstand.

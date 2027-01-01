@@ -2,12 +2,17 @@ import { Injectable, computed, effect, inject, signal } from '@angular/core';
 import { TRANSLATIONS } from '../../data/translations';
 import { MessageParams } from '../../models/game.model';
 import { MatchEvent } from '../../models/match.model';
+import { PersistentStore } from '../storage/persistent-store';
 import { GameStateService } from './game-state.service';
+
+const LOCALE_KEY = 'pitch-legends:locale:v1';
 
 @Injectable({ providedIn: 'root' })
 export class I18nService {
   private readonly gs = inject(GameStateService);
-  private readonly startLocale = signal<'de' | 'en'>('de');
+  private readonly store = inject(PersistentStore);
+  /** Before there is a career, and for whoever only plays lessons and friendlies: the last choice made on this device. */
+  private readonly startLocale = signal<'de' | 'en'>(this.store.get(LOCALE_KEY) === 'en' ? 'en' : 'de');
   readonly locale = computed(() => this.gs.game()?.settings.locale ?? this.startLocale());
 
   constructor() {
@@ -22,7 +27,8 @@ export class I18nService {
 
   setLocale(locale: 'de' | 'en'): void {
     if (this.gs.game()) this.gs.patchSettings((settings) => (settings.locale = locale));
-    else this.startLocale.set(locale);
+    this.startLocale.set(locale);
+    void this.store.set(LOCALE_KEY, locale);
   }
 
   t(key: string, params?: MessageParams): string {

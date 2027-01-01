@@ -24,6 +24,11 @@ import { MetaService } from '../../core/services/meta.service';
     .toast.level strong { color: var(--accent); }
     .toast span { font-size: 13px; color: var(--text-dim); }
     :host-context(body.reduce-motion) .toast { animation: none; }
+    /* In a match the thumbs are at the lower corners: the messages move up to the left, and a tap goes through them. */
+    @media (pointer: coarse) {
+      :host-context(body.match-immersive) .toasts { top: 104px; right: auto; bottom: auto; left: max(8px, env(safe-area-inset-left)); max-width: 230px; }
+      :host-context(body.match-immersive) .toast { padding: 6px 10px; pointer-events: none; }
+    }
   `,
 })
 export class MetaToastsComponent {
