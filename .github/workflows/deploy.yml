@@ -56,6 +56,9 @@ jobs:
       - name: Template text check
         run: npm run i18n:check
 
+      - name: Menu kit check
+        run: npm run kit:check
+
       - name: Format check (RPG modules)
         run: npm run format:check
 

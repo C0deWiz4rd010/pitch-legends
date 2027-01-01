@@ -21,6 +21,7 @@
     "version:check": "node tools/check-version.mjs",
     "styles:check": "node tools/check-styles.mjs",
     "i18n:check": "node tools/check-i18n.mjs",
+    "kit:check": "node tools/check-kit.mjs",
     "format:check": "prettier --check \"src/app/core/rpg/*.ts\" \"src/app/data/{rarity,nicknames,quirks,signatures,evolutions,story,camp-events,training-drills,cond-labels,talents}.ts\" \"src/app/core/football/{shootout,penalty}.ts\" \"src/app/core/team-profile.ts\" \"src/app/shared/components/{player-sheet/*,rarity-gem.component,focus-meter.component,shootout-panel.component}.ts\" \"tools/check-i18n.mjs\""
   },
   "private": true,
@@ -49,6 +50,8 @@
     "@types/three": "0.185.4",
     "fake-indexeddb": "^6.2.5",
     "jsdom": "^28.0.0",
+    "postcss": "^8.5.25",
+    "postcss-safe-parser": "^7.0.1",
     "prettier": "^3.8.1",
     "typescript": "~6.0.2",
     "vitest": "^4.0.8"
