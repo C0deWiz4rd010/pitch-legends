@@ -152,12 +152,12 @@ def paint_wall():
     # A goal drawn in charcoal beside the way out: everybody misses it before the match.
     chalk = (.13, .14, .15)
     # On a phone the list needs that part of the wall.
-    drawn = [] if FORMAT == 'phone' else [((-2.98, .60), (-2.98, 1.16)), ((-2.98, 1.16), (-2.24, 1.18)), ((-2.24, 1.18), (-2.25, .60))]
+    drawn = [] if FORMAT == 'phone' else [((-2.74, .60), (-2.74, .95)), ((-2.74, .95), (-2.26, .97)), ((-2.26, .97), (-2.27, .60))]
     for a, b in drawn:
         for _ in range(2):
             j = RNG.normal(0, .006, 4)
             wall.line((a[0] + j[0], a[1] - .05 + j[1]), (b[0] + j[2], b[1] + .05 + j[3]), .014, chalk, 1.3, .04)
-    for at, strength in [((-3.18, 1.30), .55), ((-2.52, 1.02), .5), ((-3.34, .92), .40), ((-2.62, 1.36), .6), ((-5.3, .84), .25)] if drawn else []:
+    for at, strength in [((-2.88, .78), .5), ((-2.62, 1.10), .6), ((-2.40, 1.20), .4), ((-3.08, .68), .35), ((-5.3, .84), .25)] if drawn else []:
         wall.ball_print(at, .105, strength)
     # Chips: concrete shows at the edge of the mouth, along the foot and here and there.
     edge = np.abs(np.abs(wall.u) - MOUTH - .18) + np.where(wall.v > SPRING, 1, 0)
@@ -541,8 +541,9 @@ def things(s):
             s.box('clamp foot', (x, -.13, z - .012), (x + .03, .0, z + .012), M['steel'], .002)
     if FORMAT != 'upright':
         s.ball('stuck ball', (-1.55, -.30, 4.09), .11, .7)
+    # High enough for the logo and eight entries between the lamps and the stripe.
     for x in (-5.0, -3.35):
-        gooseneck(s, x, 3.42)
+        gooseneck(s, x, 3.74 if FORMAT == 'wide' else 3.42, power=1.25 if FORMAT == 'wide' else 1)
     gooseneck(s, 2.52, 3.34, .5, .8)
     # Tape marks: who has grown. The top one is the keeper's joke.
     for z, w in ((1.52, .13), (1.63, .12), (1.66, .14), (1.74, .11), (1.79, .15), (1.84, .12), (1.97, .13), (2.62, .2)):
