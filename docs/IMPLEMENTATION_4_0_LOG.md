@@ -1518,3 +1518,46 @@ Transfers (`/transfer`) und Training (`/training`) sind ganz in die Welt „Aus 
 ### Offen
 
 - Die Texte sollte noch jemand mit frischem Blick lesen, deutsch und englisch.
+
+## A2. Die neuen Männer stehen im Spiel
+
+### Was es jetzt gibt
+
+- **Dreizehn Köpfe, jeder Mann ein eigener:** Wer jemand ist, entscheidet sein Aussehen. Alter, Werte, Position und Charakter wählen Kopf, Statur, Blick und Ausrüstung (`core/player-casting.ts`, `footballer/casting.ts`). In einer Mannschaft sitzen ähnliche Männer weit auseinander.
+- **Laufende Karrieren:** Haut, Frisur, Haarfarbe und Bart bleiben, nur das Gesicht wird einmal neu verteilt. Gespeicherte Nummern von Frauenfrisuren werden als Männerschnitt gezeichnet, die Nummer selbst bleibt.
+- **Drei Stufen, neun gepackte Dateien:** Das Spiel lädt nur die Stufen, die ein Bildschirm braucht (`figure-assets.ts`).
+- **Handys bekommen die neuen Männer auch,** ohne die feinste Stufe. Wird es auf dem niedrigsten Profil noch zu langsam, sinkt die Zahl der Dreiecke weiter. Die Wahl „Neu/Klassisch“ steht in den Einstellungen und in der Werkstatt.
+- **Jeder steht anders:** zehn Haltungen beim Einlaufen und auf dem Ganzkörperbild (`animation/stance-pose.ts`).
+- **Ein Bild für alle Menüs:** `app-player-portrait` zeichnet jedes Gesicht aus der echten Figur, einmal und mit begrenztem Speicher. Ohne WebGL rechnet der Prozessor dasselbe Gesicht (`portrait-still.ts`).
+- **Schiedsrichter und Trainer** tragen nichts, was nur Spieler sich kleben oder malen: höchstens eine Brille.
+- **Werkstatt:** Sie zeigt den echten Mann auch dann, wenn ein Rechner ohne Grafikkarte zeichnet. Was eine Figur nicht tragen kann, lässt sich dort nicht wählen: Ein Stirnband geht nur mit kurzen Haaren, Cornrows oder Locken.
+
+### Was stimmen muss
+
+- Hände, Kopfball, Flasche und Umarmung messen am eigenen Kopf des Mannes (`headForm`), nicht an festen Zahlen.
+- Die Posen drehen um das Gelenk des Kopfes. Ein längerer Hals hebt nur die Haut.
+- Die Aufwärmphase vor dem Anpfiff gibt nach 24 ms an das Bild zurück, sonst steht die Anzeige.
+- Das Modell des letzten Porträts bleibt liegen, sonst wird der Shader für jedes Gesicht neu übersetzt.
+
+### Gemessen
+
+Alles auf einem Rechner ohne Grafikkarte, also Zeichenaufrufe, Speicher und Rechenzeit, keine Bildrate.
+
+| | vorher | jetzt | Grenze |
+|---|---|---|---|
+| Figurendateien | | 5,03 MB | 6 MB |
+| Speicher von 22 Mann mit Teilebibliothek | 49,2 MB | 57,4 MB (+17 %) | +33 % |
+| Zeichenaufrufe, ganzes Spiel bei Nacht und Regen | 84 (bei Tag) | 88 | 250 |
+| Zeichenaufrufe, alle in der feinsten Stufe | 124 | 134 | 250 |
+| Dreiecke je Mann, mittlere Stufe | 9.434 | 10.062 | |
+| 22 Mann bauen, mittlere Stufe, einmal vor dem Anpfiff | 0,13 bis 0,39 s | 1,0 bis 2,8 s | |
+
+- Bewegung von 22 Mann je Bild, abwechselnd alt und neu gemessen: 0,45 bis 0,54 ms alt, 0,46 bis 0,57 ms neu (jeweils beste Runde).
+- Handy nachgestellt (844 × 390): 66 Zeichenaufrufe, rund 138.000 Dreiecke.
+- Die Prüfwerte der Spiele hat dieser Umbau nicht verändert.
+
+### Offen
+
+- Bildrate auf einer echten Grafikkarte und auf einem echten Handy.
+- Das Bauen der 22 Figuren dauert vor dem Anpfiff deutlich länger als früher.
+- Die Männer im Titel sind gemalt und bleiben es: Es sind dieselben wie im Spiel (`footballer/men.ts`).
