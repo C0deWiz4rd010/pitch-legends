@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { I18nService } from '../../core/services/i18n.service';
 import { PlayerAttributes } from '../../models/player.model';
 import { ATTRIBUTE_KEYS, AttributeKey } from '../../models/enums';
 
@@ -12,15 +13,15 @@ interface Axis {
   value: number;
 }
 
-const SHORT: Record<AttributeKey, string> = {
-  pace: 'PAC',
-  shooting: 'SHO',
-  passing: 'PAS',
-  dribbling: 'DRI',
-  defending: 'DEF',
-  physical: 'PHY',
-  stamina: 'STA',
-  goalkeeping: 'GK',
+const SHORT: Record<AttributeKey, readonly [de: string, en: string]> = {
+  pace: ['TEM', 'PAC'],
+  shooting: ['SCH', 'SHO'],
+  passing: ['PAS', 'PAS'],
+  dribbling: ['DRI', 'DRI'],
+  defending: ['VER', 'DEF'],
+  physical: ['PHY', 'PHY'],
+  stamina: ['AUS', 'STA'],
+  goalkeeping: ['TW', 'GK'],
 };
 
 @Component({
@@ -66,7 +67,7 @@ const SHORT: Record<AttributeKey, string> = {
         dominant-baseline: middle;
       }
       .data {
-        fill: rgb(200 252 103 / 22%);
+        fill: var(--radar, rgb(200 252 103 / 22%));
         stroke: var(--accent);
         stroke-width: 2;
       }
@@ -82,6 +83,7 @@ const SHORT: Record<AttributeKey, string> = {
   ],
 })
 export class RadarChartComponent {
+  private readonly i18n = inject(I18nService);
   readonly attributes = input.required<PlayerAttributes>();
   readonly size = input(240);
   /** Optional second player drawn underneath for comparisons. */
@@ -109,7 +111,7 @@ export class RadarChartComponent {
       const angle = -Math.PI / 2 + (i * 2 * Math.PI) / ATTRIBUTE_KEYS.length;
       return {
         key,
-        short: SHORT[key],
+        short: this.i18n.pick(...SHORT[key]),
         x: c + Math.cos(angle) * r,
         y: c + Math.sin(angle) * r,
         lx: c + Math.cos(angle) * (r + 14),

@@ -27,9 +27,11 @@ export class KitSnip {
  */
 @Directive({
   selector: 'button[appThing], a[appThing]',
-  host: { class: 'kit-thing kit-object', 'data-kit': 'thing', '[attr.aria-pressed]': 'chosen() ?? null', '[class.kit-armed]': 'armed()' },
+  host: { class: 'kit-thing kit-object', 'data-kit': 'thing', '[class.kit-row]': 'appThing() === "row"', '[class.kit-card]': 'appThing() === "card"', '[attr.aria-pressed]': 'chosen() ?? null', '[class.kit-armed]': 'armed()' },
 })
 export class KitThing {
+  /** Row: a line of a list on a board or on paper, chalk lies over the chosen one. Card: a loose card with something on it. Empty: the page draws it. */
+  readonly appThing = input<'' | 'row' | 'card'>('');
   readonly chosen = input<boolean>();
   /** Taken in the hand and waiting for the place where it goes. */
   readonly armed = input(false);

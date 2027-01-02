@@ -53,7 +53,7 @@
 }
 @keyframes kit-laid { from { transform: translateY(-26px) rotate(-3deg); opacity: 0; } }
 // The row of answers under a question: the next step last, where the thumb is.
-.kit-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px 24px; margin-top: 26px; }
+.kit-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px 24px; margin-top: 26px; padding-inline: 4px; }
 
 body.high-contrast {
   .kit-sheet:is([data-kind='paper'], [data-kind='card']), .kit-dialog:is([data-kind='note'], [data-kind='contract'], [data-kind='shoebox']) { background: #fff; border: 3px solid #000508; border-image: none; box-shadow: 0 0 0 2px var(--wall, #000508), 0 0 0 4px #fff; padding: 22px 24px 26px; }

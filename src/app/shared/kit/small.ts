@@ -28,7 +28,7 @@ export class MoneyComponent {
   protected readonly text = computed(() => (this.short() ? this.sign() + formatCoins(Math.abs(this.value())) : this.full()));
 }
 
-/** A rating from 0 to 99, as the number on a patch of cloth. The number says it, the colour only repeats it. */
+/** A rating from 0 to 99, as the number on a patch of cloth; with `to` a guess, from one number to another. The number says it, the colour only repeats it. */
 @Component({
   selector: 'app-rate',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -42,8 +42,9 @@ export class MoneyComponent {
 })
 export class RateComponent {
   readonly value = input.required<number>();
-  protected readonly shown = computed(() => Math.round(this.value()));
-  protected readonly colour = computed(() => ratingColor(this.value()));
+  readonly to = input<number>();
+  protected readonly shown = computed(() => { const from = Math.round(this.value()), to = Math.round(this.to() ?? from); return to > from ? `${from}–${to}` : `${from}`; });
+  protected readonly colour = computed(() => ratingColor((this.value() + (this.to() ?? this.value())) / 2));
 }
 
 /** A key or button as a letter in a chalk ring: flat, so that nobody takes it for something to press. */

@@ -6,10 +6,10 @@ import { IconComponent } from '../components/icon.component';
 import { KIT, KIT_FORMS } from './kit';
 import { RoomComponent } from './room';
 import { TallyComponent, StrokeComponent } from './progress';
-import { CareComponent, MoneyComponent } from './small';
+import { CareComponent, MoneyComponent, RateComponent } from './small';
 
 @Component({
-  imports: [KIT, KIT_FORMS, FormsModule, RoomComponent, IconComponent, TallyComponent, StrokeComponent, CareComponent, MoneyComponent],
+  imports: [KIT, KIT_FORMS, FormsModule, RoomComponent, IconComponent, TallyComponent, StrokeComponent, CareComponent, MoneyComponent, RateComponent],
   template: `
     <button appBand id="band" [busy]="busy()" (click)="clicks.set(clicks() + 1)">Los</button>
     <a appTape id="tape" href="#there" [attr.aria-disabled]="waiting() || null" (click)="clicks.set(clicks() + 1)">Weiter</a>
@@ -29,7 +29,7 @@ import { CareComponent, MoneyComponent } from './small';
     <button appSwitch id="switch" [chosen]="on()" (click)="on.set(!on())">Ruhig</button>
     <label><input type="checkbox" appTick id="tick" [ngModel]="on()" (ngModelChange)="on.set($event)" />Ton</label>
     <app-stroke id="stroke" [value]="150" [max]="120" label="Form" /><app-tally id="tally" [value]="7" [of]="12" label="Punkte" />
-    <app-care id="care" text="Steigt mit guten Spielen." label="Was ist Form?" /><app-money id="money" [value]="-1250000" />
+    <app-care id="care" text="Steigt mit guten Spielen." label="Was ist Form?" /><app-money id="money" [value]="-1250000" /><app-rate id="guess" [value]="60" [to]="71" /><app-rate id="sure" [value]="66" [to]="66" />
     <app-icon id="old" name="check" />
     <app-room place="office" id="room"><app-icon id="new" name="check" /></app-room>
   `,
@@ -58,6 +58,10 @@ describe('The parts of the menu kit', () => {
     await settle();
   });
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); vi.unstubAllGlobals(); fixture.destroy(); });
+
+  it('shows a rating as one number and a guess as two', () => {
+    expect([at('guess').textContent, at('sure').textContent]).toEqual(['60–71', '66']);
+  });
 
   it('dress the native element and leave its text and role alone', () => {
     expect([at('band').className, at('band').dataset['kit'], at('band').textContent, at('band').getAttribute('role')]).toEqual(['kit-thing kit-band', 'band', 'Los', null]);
