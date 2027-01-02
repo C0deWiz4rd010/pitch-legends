@@ -6,8 +6,9 @@ import { BOOT_LOOKS } from './rpg/equipment';
 import { createPlayerVisualIdentity, hairByChance, hash32 } from './visual-identity';
 import { HAIR_CATALOG, HairFamily } from '../data/player-look-catalog';
 
-export const SKIN_COLORS = ['#f5d0a9', '#e9b989', '#d99a68', '#bf7b50', '#9b5c3d', '#75422f', '#573126', '#35221f'];
-export const HAIR_COLORS = ['#17141d', '#2c1b18', '#4b2e24', '#71462b', '#9b673d', '#c89b62', '#d9c6a2', '#702c32'];
+/** The paint of the figures; SKINS and HAIRS in player-casting.ts are the same (the modules import each other, so both are written out). */
+export const SKIN_COLORS = ['#f0bb9b', '#e6ae86', '#d39a70', '#b87b52', '#98623f', '#754a34', '#583528', '#3f2820'];
+export const HAIR_COLORS = ['#1b171c', '#2f1e1a', '#4b2f24', '#71462b', '#9a5f33', '#c8964f', '#dcc593', '#7c2f2a'];
 export const BODY_FRAMES = ['lean', 'balanced', 'powerful', 'compact'] as const;
 export const PLAYER_HEIGHT_MIN = 169;
 export const PLAYER_HEIGHT_MAX = 193;

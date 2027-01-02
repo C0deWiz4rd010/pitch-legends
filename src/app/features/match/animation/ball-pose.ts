@@ -28,6 +28,7 @@ const CUSHION = 9;
 const LEAP_AHEAD = 13, TOUCH_AHEAD = 9;
 /** Height of the middle of the forehead of a standing man of 1.82 m. */
 const FOREHEAD = 1.68;
+const foreheadOf = (model: ProceduralFootballer): number => model.headForm?.foreheadHeight ?? FOREHEAD * model.hipHeight / 0.95;
 
 interface BallMemory {
   action: string; started: number; tick: number;
@@ -725,7 +726,7 @@ function awaitHeader(ctx: PoseContext, m: BallMemory): void {
     if (at.y < 1.42 || at.y > 2.7 || hypot(at.x, at.z) > 0.72) continue;
     // Without the time for it he only stretches.
     if (m.leap < 0 && t < 3) return;
-    m.leap = tick + t; m.leapLift = clamp(at.y - FOREHEAD * model.hipHeight / 0.95 - 0.02, 0, 0.66);
+    m.leap = tick + t; m.leapLift = clamp(at.y - foreheadOf(model) - 0.02, 0, 0.66);
     return;
   }
 }
@@ -735,7 +736,7 @@ function poseHeader(ctx: PoseContext, m: BallMemory): void {
   if (header) {
     const struck = contact?.kind === 'head' && contact.tick >= state.actionStartedTick - 1 ? contact : undefined;
     m.leap = struck?.tick ?? state.actionStartedTick;
-    m.leapLift = clamp((struck?.z ?? 2.05) - FOREHEAD * model.hipHeight / 0.95 - 0.02, 0, 0.66);
+    m.leapLift = clamp((struck?.z ?? 2.05) - foreheadOf(model) - 0.02, 0, 0.66);
     ctx.blendSeconds = 0.05;
   } else awaitHeader(ctx, m);
   if (m.leap < 0) return;
@@ -793,7 +794,7 @@ function settleHeader(ctx: PoseContext, m: BallMemory): void {
 /** The forehead in figure space, into POINT. */
 function headPoint(model: ProceduralFootballer): void {
   const j = model.joints;
-  POINT.set(0, 0.11, 0.09).applyQuaternion(j.head.quaternion).add(j.head.position).applyQuaternion(j.chest.quaternion).add(j.chest.position)
+  (model.headForm?.on(0, 0.11, 0.09, POINT) ?? POINT.set(0, 0.11, 0.09)).applyQuaternion(j.head.quaternion).add(j.head.position).applyQuaternion(j.chest.quaternion).add(j.chest.position)
     .applyQuaternion(j.spine.quaternion).add(j.spine.position).applyQuaternion(j.hips.quaternion).add(j.hips.position);
 }
 

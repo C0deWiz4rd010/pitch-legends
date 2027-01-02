@@ -3,6 +3,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PlayerLook, PlayerVisualIdentity, KitDesign } from '../../models/visual.model';
 import { Player } from '../../models/player.model';
 import { HAIR_COLORS, SKIN_COLORS, resolvePlayerLook } from '../../core/player-appearance';
+import type { HeadForm } from './footballer/head-spots';
 import { formOf } from '../../core/player-casting';
 import { hash32 } from '../../core/visual-identity';
 import { blendJointSkin } from './joint-skinning';
@@ -69,6 +70,8 @@ export interface ProceduralFootballer {
   thighLength: number;
   shinLength: number;
   footedness: 1 | -1;
+  /** Where things are on his head (modelled figures only; the heads built in code are all alike). */
+  headForm?: HeadForm;
   /** Goalkeepers use the keeper poses; outfield players use the same action names for throw-ins. */
   goalkeeper: boolean;
   /** A cheer chosen by the player (Legends Path): the celebration number this figure always uses. */

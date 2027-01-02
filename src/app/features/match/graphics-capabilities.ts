@@ -25,9 +25,9 @@ export function graphicsAdapter(): GraphicsAdapter {
   return adapter;
 }
 
-/** Phones and software rendering keep the lighter figures built in code. */
+/** Software rendering keeps the lighter figures built in code; phones get the modelled men in their two lighter levels. */
 export function supportsModelledFigures(): boolean {
-  return !usesSoftwareGraphics() && !(typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches);
+  return !usesSoftwareGraphics();
 }
 
 /** One answer for match, studio and portraits, so a player looks the same everywhere. */

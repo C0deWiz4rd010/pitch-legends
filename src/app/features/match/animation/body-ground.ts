@@ -33,6 +33,8 @@ const FLESH: readonly (readonly [joint: number, x: number, y: number, z: number,
   [12, 0, -0.02, 0, 0.03], [15, 0, -0.02, 0, 0.03], [12, 0, -0.14, 0.02, 0.035], [15, 0, -0.14, 0.02, 0.035],
   [LEFT_FOOT, 0, -0.05, 0.12, 0.05], [RIGHT_FOOT, 0, -0.05, 0.12, 0.05],
 ];
+/** The heads of the modelled men are bigger and reach further back. */
+const COMIC_SKULL = [HEAD, 0, 0.14, -0.02, 0.155] as const, SKULL = FLESH.findIndex(([joint]) => joint === HEAD);
 const SPOT = new THREE.Vector3();
 
 /** Height of the lowest part of the body over the turf, in metres, below zero when it is in it. Measures the body itself. */
@@ -40,7 +42,7 @@ export function bodyClearance(model: ProceduralFootballer, arms = true): number 
   measureBody(model);
   let lowest = Infinity;
   for (let i = 0; i < FLESH.length; i++) {
-    const flesh = FLESH[i], joint = flesh[0];
+    const flesh = i === SKULL && model.headForm ? COMIC_SKULL : FLESH[i], joint = flesh[0];
     if (arms || joint < 11) lowest = Math.min(lowest, SPOT.set(flesh[1], flesh[2], flesh[3]).applyQuaternion(TURNS[joint]).y + POINTS[joint].y - flesh[4]);
   }
   return Math.min(lowest, bootClearance(LEFT_FOOT), bootClearance(RIGHT_FOOT));

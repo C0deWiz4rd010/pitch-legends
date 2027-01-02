@@ -10,7 +10,7 @@ import { ARM_OF, FOREARM_OF, HAND_OF } from './pose-math';
 export interface Person { x: number; z: number; yaw: number; model: ProceduralFootballer }
 
 /** How far an embracing pair stands apart, and how far each of them turns to his left: the heads pass beside each other. */
-export const HUG_APART = 0.39, HUG_TURN = 0.36;
+export const HUG_APART = 0.42, HUG_TURN = 0.4;
 
 const AT = new THREE.Vector3(), FINGERS = new THREE.Vector3(), PALM = new THREE.Vector3(), X = new THREE.Vector3(), Y = new THREE.Vector3(), Z = new THREE.Vector3();
 const BASIS = new THREE.Matrix4(), CHAIN = new THREE.Quaternion(), WANTED = new THREE.Quaternion(), STRAIGHT = new THREE.Quaternion();

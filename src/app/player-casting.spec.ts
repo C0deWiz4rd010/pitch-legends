@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { AS_MEN, APART, BANDED, BEARD_FROM, calmStyle, dealIdentity, describes, difference, FACES, factsOf, featuresOf, HAIRS, HEAD_BASE, HEAD_SHAPES, HEAD_YEARS, headOf, Impression, impressionOf, isLong, MOODS, MOST_ALIKE, MOST_HAIRS, MOST_HEADS, MOST_LONG, recastSquad, restingMood, SKINS, STYLES, TITLE_HAIR, uglyOf } from './core/player-casting';
-import { createPlayerLook, resolvePlayerLook } from './core/player-appearance';
+import { createPlayerLook, HAIR_COLORS, resolvePlayerLook, SKIN_COLORS } from './core/player-appearance';
 import { createPlayerStyle } from './core/player-style';
 import { Rng } from './core/util';
 import { createClubVisualIdentity, createPlayerVisualIdentity, ensureGameVisuals } from './core/visual-identity';
@@ -71,7 +71,7 @@ describe('The casting of players', () => {
     for (const p of squads.slice(0, 40).flat()) {
       const a = castPlayer(p.visuals, factsOf(p)), look = resolvePlayerLook(p.visuals);
       expect(castPlayer(structuredClone(p.visuals), factsOf(p))).toEqual(a);
-      expect(a.skin).toBe(SKINS[p.visuals.skinTone]); expect(a.hair).toBe(HAIRS[p.visuals.hairColor]); expect(a.style ?? 'bald').toBe(STYLES[p.visuals.hairStyle]); expect(a.heightCm).toBe(look.body.heightCm);
+      expect(SKIN_COLORS).toEqual([...SKINS]); expect(HAIR_COLORS).toEqual([...HAIRS]); expect(a.skin).toBe(SKINS[p.visuals.skinTone]); expect(a.hair).toBe(HAIRS[p.visuals.hairColor]); expect(a.style ?? 'bald').toBe(STYLES[p.visuals.hairStyle]); expect(a.heightCm).toBe(look.body.heightCm);
       const boy = p.age < BEARD_FROM && p.visuals.facialHair > 1;
       // A stored beard of a boy is down or a close shadow until he is a man; what is stored does not change.
       if (boy) { expect(a.whiskers?.beard).toBeUndefined(); expect(a.whiskers?.tache).toBeUndefined(); expect(!!a.whiskers?.fluff || !!a.whiskers?.stubble).toBe(true); }

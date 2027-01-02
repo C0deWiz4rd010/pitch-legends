@@ -13,10 +13,10 @@ test('builds a player, preserves locked face, reuses a preset in the different m
   const errors = collectErrors(page);
   await page.goto('/players');
   await expect(page.locator('canvas[data-ready="true"]')).toBeVisible();
-  await page.getByLabel('Gesichtsform').selectOption('6');
+  await page.getByLabel('Kopf', { exact: true }).selectOption('6');
   await page.getByRole('button', { name: 'Beim Würfeln sperren' }).first().click();
   await page.getByRole('button', { name: 'Neue Figur würfeln' }).click();
-  await expect(page.getByLabel('Gesichtsform')).toHaveValue('6');
+  await expect(page.getByLabel('Kopf', { exact: true })).toHaveValue('6');
   await page.getByLabel('Frisur', { exact: true }).selectOption(String(BRAIDED_PONYTAIL));
   await page.getByText('Körper', { exact: true }).click();
   await page.getByLabel('Körpergröße', { exact: true }).selectOption({ label: '193 cm' });
@@ -36,7 +36,7 @@ test('builds a player, preserves locked face, reuses a preset in the different m
   await page.reload();
   await expect(page.getByText('Noa Verne')).toBeVisible();
   await page.getByRole('button', { name: 'Bearbeiten', exact: true }).click();
-  await expect(page.getByLabel('Gesichtsform')).toHaveValue('6');
+  await expect(page.getByLabel('Kopf', { exact: true })).toHaveValue('6');
   await expect(page.getByLabel('Frisur', { exact: true })).toHaveValue(String(BRAIDED_PONYTAIL));
 
   await page.getByRole('button', { name: 'Im Trainingsspiel aufstellen' }).click();

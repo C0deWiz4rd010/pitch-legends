@@ -59,7 +59,7 @@ describe('Modelled footballer', () => {
       expect(checkWeights(model)).toMatchObject({ badWeights: 0, invalid: 0 });
       model.destroy();
     }
-  });
+  }, 60_000);
 
   it('gives every player his own height and stands him on the turf', () => {
     const heights = new Set<number>();

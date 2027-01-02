@@ -149,7 +149,7 @@ describe('Marks on the skin', () => {
     const marks = newSkinMarks(), bare = { armsCovered: false, trousers: false };
     const recipe = createAppearanceRecipe(createPlayerVisualIdentity('marks'));
     const look = (change: Partial<PlayerStyle>, cover = bare, detail: FootballerDetail = 'near') => {
-      setSkinMarks(marks, { ...recipe, style: { ...recipe.style, socks: 'high', underShorts: false, thighTape: 'none', tattoo: 'none', scar: 'none', ...change } }, cover, detail);
+      setSkinMarks(marks, { ...recipe, style: { ...recipe.style, socks: 'high', underShorts: false, thighTape: 'none', tattoo: 'none', scar: 'none', ...change } }, cover, detail, 'captain');
       return { tape: marks.tape.w, ink: marks.ink.x, scar: marks.scar.w };
     };
     expect(look({})).toEqual({ tape: 0, ink: 0, scar: 0 });

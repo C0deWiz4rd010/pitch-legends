@@ -588,7 +588,7 @@ export class Touchline {
         const hand = model.joints.rightHand;
         hand.updateWorldMatrix(true, false); model.joints.head.updateWorldMatrix(true, false);
         HAND.set(0.01, -0.075, 0.03).applyMatrix4(hand.matrixWorld);
-        MOUTH.set(0, 0.05, 0.12).applyMatrix4(model.joints.head.matrixWorld);
+        MOUTH.copy(model.headForm?.mouth ?? LIPS).applyMatrix4(model.joints.head.matrixWorld);
         AXIS.subVectors(MOUTH, HAND);
         const near = 1 - THREE.MathUtils.smoothstep(AXIS.length(), 0.22, 0.45);
         AXIS.normalize().lerp(UP, 1 - near).normalize();
@@ -682,4 +682,4 @@ function bottleGeometry(): THREE.BufferGeometry {
 }
 
 const SPHERE = new THREE.Sphere(new THREE.Vector3(), 1.4), MATRIX = new THREE.Matrix4(), BLOB = new THREE.Vector3(1, 0.66, 1), UP = new THREE.Vector3(0, 1, 0);
-const HAND = new THREE.Vector3(), MOUTH = new THREE.Vector3(), AXIS = new THREE.Vector3(), ROLL = new THREE.Quaternion();
+const LIPS = new THREE.Vector3(0, 0.05, 0.12), HAND = new THREE.Vector3(), MOUTH = new THREE.Vector3(), AXIS = new THREE.Vector3(), ROLL = new THREE.Quaternion();

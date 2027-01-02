@@ -210,7 +210,8 @@ export function playEmotion(model: ProceduralFootballer, emotion: Emotion, ticks
     const share = holdAt(reach.hold, time) * weight;
     if (share <= 0) continue;
     const side = mirror ? OTHER[reach.side] : reach.side, scale = model.recipe.height / 1.82;
-    bodyPoint(model, mirror ? otherJoint(reach.joint) : reach.joint, reach.at[0] * scale * (mirror ? -1 : 1), reach.at[1] * scale, reach.at[2] * scale, PLACE);
+    if (reach.joint === 'head' && model.headForm) { const on = model.headForm.on(reach.at[0] * (mirror ? -1 : 1), reach.at[1], reach.at[2], PLACE); bodyPoint(model, 'head', on.x, on.y, on.z, PLACE); }
+    else bodyPoint(model, mirror ? otherJoint(reach.joint) : reach.joint, reach.at[0] * scale * (mirror ? -1 : 1), reach.at[1] * scale, reach.at[2] * scale, PLACE);
     reachFor(model, side, PLACE.x, PLACE.y, PLACE.z, share);
   }
 }

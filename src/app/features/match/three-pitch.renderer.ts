@@ -273,6 +273,9 @@ export class ThreePitchRenderer {
   private readonly mirroredPlayer = {} as PlayerRuntimeSnapshot;
   /** Highest profile this device started with; recovery never exceeds it. */
   private ceilingQuality: PitchQuality = 'high';
+  /** A phone draws the players in the two lighter levels only: on its screen the full one cannot be told from the middle one. */
+  private get fullFigures(): boolean { return this.ceilingQuality !== 'low' && !this.software && !this.mobile; }
+  private sparse = false;
   private stableSamples = 0;
   private downgrades = 0;
   private readonly software: boolean;
@@ -556,7 +559,9 @@ export class ThreePitchRenderer {
   async prepare(match: ArcadeMatch, intro = false): Promise<void> {
     if (this.disposed) return;
     // The baked animation clips are optional: without them the procedural poses carry on.
-    await Promise.all([loadClipSet(), this.modelled ? loadFigureAssets() : null]);
+    const levels: FootballerDetail[] = ['far', 'medium'];
+    if (this.fullFigures) levels.push('near');
+    await Promise.all([loadClipSet(), this.modelled ? loadFigureAssets(levels) : null]);
     if (this.disposed) return;
     this.ensureMatch(match);
     for (const side of ['home', 'away'] as const) {
@@ -572,8 +577,6 @@ export class ThreePitchRenderer {
     warmCamera.position.set(0,130,0);warmCamera.lookAt(0,0,0);
     const culling=new Map<THREE.Object3D,boolean>();
     this.scene.traverse(object=>{culling.set(object,object.frustumCulled);object.frustumCulled=false;});
-    const levels: FootballerDetail[] = ['far', 'medium'];
-    if (this.ceilingQuality !== 'low' && !this.software) levels.push('near');
     const shadows = this.renderer.shadowMap;
     const { autoUpdate, needsUpdate } = shadows;
     shadows.autoUpdate = false;
@@ -582,13 +585,15 @@ export class ThreePitchRenderer {
     shadows.needsUpdate = shadows.enabled && this.sun.shadow.map === null;
     try {
       for (const level of levels) {
-        let warmed = 0;
+        let slice = performance.now();
         for (const model of this.models.values()) {
           model.mesh.visible = true;
           model.setDetail(level);
-          if (level !== 'medium' && ++warmed % 8 === 0) {
+          // A figure takes tens of milliseconds: the kickoff screen keeps moving between two of them.
+          if (performance.now() - slice > 24) {
             await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
             if (this.disposed) return;
+            slice = performance.now();
           }
         }
         this.renderer.setRenderTarget(warmTarget);
@@ -752,13 +757,13 @@ export class ThreePitchRenderer {
       model.mesh.rotation.y = Math.atan2(player.facingX * mirror, player.facingY);
       // The small picture of the software path is enlarged afterwards: its figures keep the numbers they have at full size.
       const pixels = figurePixels(model.recipe.height, this.camera.position.distanceTo(this.cullSphere.center), this.camera.fov, this.height, this.software ? 1 : this.pixelRatio);
-      fitDetail(model, pixels, this.quality !== 'low' && !this.software, this.time);
+      fitDetail(model, this.sparse ? pixels * SPARSE_SHARE : pixels, this.quality !== 'low' && this.fullFigures, this.time);
       if (!this.software) {
         this.replayMarks.seed = marks.seed;
         model.setTraces(replay ? marks.history.sample(state.tick, this.replayMarks) : marks);
       }
       if (!replay && traceDt > 0) {
-        if (cold && breathDue(marks, traceDt, Math.hypot(player.vx, player.vy))) this.spawnBreath(model.mesh.position.x + player.facingX * mirror * 0.22, model.recipe.height - 0.14, model.mesh.position.z + player.facingY * 0.22);
+        if (cold && breathDue(marks, traceDt, Math.hypot(player.vx, player.vy))) this.spawnBreath(model.mesh.position.x + player.facingX * mirror * 0.22, model.headForm?.mouthHeight ?? model.recipe.height - 0.14, model.mesh.position.z + player.facingY * 0.22);
       }
       // A slide on knees or belly after a goal leaves its track in the grass.
       if (player.action === 'celebrate' && (!replay || this.celebration) && simDt > 0 && slidesOnTurf(celebrationVariant(model), state.tick - player.actionStartedTick) && Math.hypot(player.vx, player.vy) > 0.6) { stampScuff(this.scuff, player.x, player.y, FIELD_LENGTH, FIELD_WIDTH, 7); this.scuffDirty = true; }
@@ -854,7 +859,7 @@ export class ThreePitchRenderer {
     }
     touchline?.update({
       match, players: state.players, seconds: touchline.showing ? dt : simDt, ballX: (state.ball.x - FIELD_LENGTH / 2) * mirror, ballZ: state.ball.y - FIELD_WIDTH / 2,
-      goalBy: this.goalBy, goalAge: this.time - this.goalTime, replay: !!replay && !this.celebration && !this.intro, reduced: match.config.camera.reducedMotion, few: this.quality === 'balanced',
+      goalBy: this.goalBy, goalAge: this.time - this.goalTime, replay: !!replay && !this.celebration && !this.intro, reduced: match.config.camera.reducedMotion, few: this.quality === 'balanced' || !this.fullFigures,
       camera: this.camera, frustum: this.cullFrustum, height: this.height, pixelRatio: this.pixelRatio, now: this.time,
     });
     this.updateAtmosphere(match, dt);
@@ -1796,7 +1801,7 @@ export class ThreePitchRenderer {
     for (const player of state.players) {
       const model = this.models.get(player.id), info = this.hudInfo.get(player.id);
       if (!model || !info || !player.active || player.action !== 'idle') continue;
-      this.tagPoint.set(model.mesh.position.x, model.recipe.height + 0.16, model.mesh.position.z).project(this.camera);
+      this.tagPoint.set(model.mesh.position.x, model.recipe.height + (model.headForm ? 0.24 : 0.16), model.mesh.position.z).project(this.camera);
       if (this.tagPoint.z > 1 || Math.abs(this.tagPoint.x) > 1.05 || Math.abs(this.tagPoint.y) > 1.05) continue;
       // Plates far from the camera would only be clutter.
       const distance = this.camera.position.distanceTo(model.mesh.position);
@@ -2153,6 +2158,8 @@ export class ThreePitchRenderer {
       cooldown: this.qualityCooldown, stable: this.stableSamples, downgrades: this.downgrades, software: this.software,
     });
     this.stableSamples = outcome.stable;
+    // Still too slow on the lowest profile: from here on only the men close to the camera get the middle model.
+    if (this.quality === 'low' && !this.software && this.sampleTime / this.sampleFrames > 1.25 / Math.min(50, this.prefs.frameCap || 50)) this.sparse = true;
     if (outcome.action === 'down') this.stepDownQuality();
     else if (outcome.action === 'up') {
       this.setQuality(this.quality === 'low' ? 'balanced' : 'high');
@@ -2164,6 +2171,8 @@ export class ThreePitchRenderer {
   }
 }
 
+/** On a device that cannot keep up a figure counts as so much smaller for its level of detail. */
+const SPARSE_SHARE = 0.4;
 /** Team-mates farther from the ball than this (metres) get no marker at the edge of the picture. */
 export const MATE_ARROW_RANGE = 40;
 const VIEW_POINT = new THREE.Vector3();

@@ -6,6 +6,7 @@ import { acquirePrint, createFootballerMaterial, KIT_PATTERN_ID, setBibColor, Sh
 import { createAppearanceRecipe, createPlayerFootballer, createProceduralFootballer, FootballerDetail, PlayerAppearanceRecipe, ProceduralFootballer } from '../three-player.factory';
 import { availableDetail, FigureAssets, figureAssets, FigureLevel } from './figure-assets';
 import { composeComic, gearPartsOf } from './figure-shape';
+import { headForm } from './head-spots';
 import type { ArmWear } from './opening';
 import { Expression, HEAD, measuresOf, mouthShape, toHead } from './face-features';
 import { aroundLips, greyOf, PAINT_ON, setFacePaint } from './face-paint';
@@ -305,12 +306,12 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
   mesh.frustumCulled = false;
   let mouth = 0, shown = options.detail ?? 'near';
   const cover = { armsCovered: sleeveColor(recipe, kit, goalkeeper) !== null, trousers: !!options.trousers };
-  const mark = () => { setSkinMarks(own.marks, recipe, cover, shown); if (own.marks.tape.w) { const c = tapeColor(recipe.style.accent, skinTone, kit); own.marks.tape.set(c.r, c.g, c.b, own.marks.tape.w); } };
+  const mark = () => { setSkinMarks(own.marks, recipe, cover, shown, man.face); if (own.marks.tape.w) { const c = tapeColor(recipe.style.accent, skinTone, kit); own.marks.tape.set(c.r, c.g, c.b, own.marks.tape.w); } };
   mark(); setFacePaint(own.paint, man, options.mood ?? 'calm', !!options.bald);
   if (options.black || options.ids) own.paint[0].w = own.paint[3].w = own.paint[6].x = own.paint[7].w = 0;
   return {
     mesh, joints, recipe, hipHeight: joints.hips.position.y, thighLength: -joints.leftShin.position.y, shinLength: -joints.leftFoot.position.y,
-    footedness: options.leftFooted ? -1 : 1, goalkeeper,
+    footedness: options.leftFooted ? -1 : 1, goalkeeper, headForm: headForm(assets, man, at[assets.bones.findIndex((bone) => bone.name === 'head')].y),
     get detail() { return shown; },
     setDetail(level) { shown = typeof level === 'boolean' ? level ? 'near' : 'far' : level; mesh.geometry = build(shown); mark(); },
     setTraces(traces) { own.traces.set(traces.mud, traces.wet, traces.sweat, traces.seed); },
