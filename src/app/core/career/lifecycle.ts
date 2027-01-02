@@ -5,6 +5,7 @@ import { GameState } from '../../models/game.model';
 import { clubPolicy, squadCoverage } from './ai-club';
 import { youthWorkBonus } from './manager-effects';
 import { staffEffect } from './staff';
+import { announcedFarewell } from './story-arcs';
 import { Player, emptySeasonStats } from '../../models/player.model';
 import { Team } from '../../models/team.model';
 import { createPersonalGoal } from '../rpg/personal-goal';
@@ -12,6 +13,7 @@ import { applyAttributeGrowth, refreshBaseRating } from '../rpg/attribute-growth
 import { OVERALL_WEIGHTS, computeOverall, groupForPosition, marketValueFor, playerName, weeklySalaryFor } from '../ratings';
 import { MAX_SQUAD_SIZE, MIN_SQUAD_SIZE } from '../transfer-engine';
 import { Rng, clamp } from '../util';
+import { dealNewcomer } from '../player-casting';
 import { createPlayerVisualIdentity, hash32 } from '../visual-identity';
 
 const YOUTH_POSITIONS: Position[] = ['GK', 'CB', 'RB', 'LB', 'CDM', 'CM', 'CAM', 'RW', 'LW', 'ST'];
@@ -32,7 +34,8 @@ export function retiringPlayers(game: GameState): Array<{ player: Player; team: 
   const result: Array<{ player: Player; team: Team }> = [];
   for (const team of game.teams) {
     for (const player of team.players) {
-      if (roll(game.world.seed, 'retire', game.league.season, player.id) < retirementChance(player)) result.push({ player, team });
+      // Whoever has said goodbye goes, even if he got so much better since that he would stay.
+      if (announcedFarewell(game.arcs, player.id, game.league.season) || roll(game.world.seed, 'retire', game.league.season, player.id) < retirementChance(player)) result.push({ player, team });
     }
   }
   return result;
@@ -190,6 +193,7 @@ export function prospectFor(game: GameState, team: Team, rng: Rng, index: number
   prospect.marketValue = marketValueFor(prospect.overall, prospect.age, prospect.potential);
   prospect.salary = weeklySalaryFor(prospect);
   prospect.contractWeeks = 156;
+  dealNewcomer(prospect, team.players);
   return prospect;
 }
 

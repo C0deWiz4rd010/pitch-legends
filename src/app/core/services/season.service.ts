@@ -50,6 +50,8 @@ import { addPositionExperience } from '../rpg/youth-development';
 import { addMatchLoad } from '../rpg/training-rules';
 import { recordPlayingTime } from '../career/playing-time';
 import { recordClubResult } from '../career/club-season';
+import { ensureRivalries } from '../career/club-rivals';
+import { PeopleNews, leavePeople, peopleAfterMatch, peopleNextWeek } from '../career/people';
 import { prepareAiLineups, rotateAiLineup } from '../career/ai-club';
 import type { LoanDeal } from '../../models/transfer.model';
 
@@ -136,6 +138,7 @@ export class SeasonService {
       prepareAiLineups(draft);
       enforceMythicCap(draft);
       this.weeklyStories(draft);
+      this.peopleNews(draft, peopleNextWeek(draft));
       for (const assignment of processScoutAssignments(draft)) {
         const region = draft.world.regions.find((candidate) => candidate.id === assignment.regionId);
         this.pushNews(draft, 'scout', 'news.scout.title', 'news.scout.body', { region: region?.name ?? '—', count: assignment.playerIds.length });
@@ -281,7 +284,7 @@ export class SeasonService {
     const rivalry = rivalryBetween(draft, home.id, away.id);
     if (rivalry && home.rivalTeamIds.includes(away.id)) warmRivalry(draft, home.id, away.id, derbyHeat(result.homeScore, result.awayScore));
     if (competition === 'league') {
-      book(draft, home, 'gate', gateIncome(home, tierOfTeam(draft, home.id)) * gateFactor(rivalry));
+      book(draft, home, 'gate', gateIncome(home, tierOfTeam(draft, home.id)) * gateFactor(rivalry?.found && !isPlayerMatch ? undefined : rivalry));
       book(draft, home, 'prizes', matchPrize(result.homeScore, result.awayScore, tierOfTeam(draft, home.id)));
       book(draft, away, 'prizes', matchPrize(result.awayScore, result.homeScore, tierOfTeam(draft, away.id)));
     }
@@ -301,6 +304,7 @@ export class SeasonService {
       for (const beat of recordMatchStory(draft, own, result)) this.storyNews(draft, beat);
       this.updateObjectives(draft, result, home.id === draft.clubId ? homeGrowth : awayGrowth);
       this.matchStories(draft, result, own, opponent, goalsFor, goalsAgainst);
+      this.peopleNews(draft, peopleAfterMatch(draft, result, own, opponent, competition));
     }
   }
 
@@ -526,6 +530,11 @@ export class SeasonService {
     if (report.expired) this.pushNews(draft, 'warning', 'news.room.expired.title', 'news.room.expired.body', { event: en ? report.expired.title[1] : report.expired.title[0] });
   }
 
+  /** Rivals and the men of the squad bring their own words; the paper only prints them. */
+  private peopleNews(draft: GameState, news: readonly PeopleNews[]): void {
+    for (const { title, text } of news) this.pushNews(draft, 'flag', '{title}', '{text}', { titleDe: title[0], titleEn: title[1], textDe: text[0], textEn: text[1] });
+  }
+
   /** Streaks, derbies and big wins of the player's club. */
   private matchStories(draft: GameState, result: MatchResult, own: Team, opponent: Team, goalsFor: number, goalsAgainst: number): void {
     if (own.rivalTeamIds.includes(opponent.id)) {
@@ -635,6 +644,8 @@ export class SeasonService {
       enforceMythicCap(draft);
       applyPromotionRelegation(draft, { promoted: review.promotedIds, relegated: review.relegatedIds });
       selectPlayerLeague(draft);
+      // A new division or a new club: there has to be a derby there, too.
+      ensureRivalries(draft);
       const finalTopTable = review.leagues.find((league) => league.tier === 1)?.table.map((row) => row.teamId) ?? [];
 
       const season = draft.league.season + 1;
@@ -655,6 +666,7 @@ export class SeasonService {
         draft.chemistry = { links: {} };
         draft.press = emptyPress();
         delete draft.supplier;
+        leavePeople(draft);
       } else if (draft.chemistry) {
         const present = new Set((draft.teams.find((team) => team.id === draft.clubId)?.players ?? []).map((player) => player.id));
         draft.chemistry.links = coolLinks(draft.chemistry.links, present);
@@ -689,6 +701,7 @@ export class SeasonService {
       processTransferWeek(draft);
       prepareAiLineups(draft);
       prepareTravelEvent(draft);
+      this.peopleNews(draft, peopleNextWeek(draft));
     });
     void this.persistProgress(previousSeason, 'season-end', events);
   }

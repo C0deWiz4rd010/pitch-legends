@@ -31,9 +31,10 @@ export class I18nService {
     void this.store.set(LOCALE_KEY, locale);
   }
 
+  /** A message may bring its own words: `{text}` also finds `textDe` or `textEn`, so the key `{text}` shows just them. */
   t(key: string, params?: MessageParams): string {
-    const template = TRANSLATIONS[this.locale()][key] ?? TRANSLATIONS.en[key] ?? key;
-    return template.replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? `{${name}}`));
+    const language = this.locale(), template = TRANSLATIONS[language][key] ?? TRANSLATIONS.en[key] ?? key;
+    return template.replace(/\{(\w+)\}/g, (_, name: string) => String(params?.[name] ?? params?.[name + (language === 'de' ? 'De' : 'En')] ?? `{${name}}`));
   }
 
   event(event: MatchEvent): string {

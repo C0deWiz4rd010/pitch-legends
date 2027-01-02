@@ -220,4 +220,9 @@ export interface GameState {
   chemistry?: ChemistryState;
   /** Version 8: the press conference before a big match and the weeks of the last ones. */
   press?: PressState;
+  /** Men of other clubs who have hurt ours, and the stories with the men of the own squad. Both belong to the managed club; absent means none yet. */
+  personalRivals?: import('../core/career/personal-rivals').PersonalRival[];
+  arcs?: import('../core/career/story-arcs').CareerArc[];
+  /** What these people have said already, so that nobody repeats himself. */
+  peopleLog?: import('../core/career/people-log').PeopleLog;
 }

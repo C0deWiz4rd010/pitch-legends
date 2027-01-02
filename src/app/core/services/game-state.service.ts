@@ -6,6 +6,7 @@ import { GameState } from '../../models/game.model';
 import { Team } from '../../models/team.model';
 import { Player } from '../../models/player.model';
 import { Fixture, StandingRow } from '../../models/league.model';
+import { ensureRivalries } from '../career/club-rivals';
 import { createNewGame, NewGameOptions } from '../../data/generators';
 import { playerName } from '../ratings';
 import { LoadResult, SaveService } from './save.service';
@@ -105,6 +106,7 @@ export class GameStateService {
     const g = createNewGame(opts);
     this.discardPendingSave();
     prepareTravelEvent(g);
+    ensureRivalries(g);
     this.state.set(g);
     this.loadIssue.set(null);
     void this.saves.save(g);

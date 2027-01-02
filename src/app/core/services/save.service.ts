@@ -11,6 +11,7 @@ import { ManagerProfile } from '../../models/game.model';
 import { createSecondDivision } from '../../data/generators';
 import { emptyTeamFinance } from '../../models/career.model';
 import { createCup } from '../career/cup';
+import { ensureRivalries } from '../career/club-rivals';
 import { replaceFemaleNames } from '../career/men-only';
 import { emptyDressingRoom } from '../../models/dressing-room.model';
 import { emptyStaffState } from '../../models/staff.model';
@@ -157,6 +158,9 @@ export class SaveService {
     ensureGameDna(game);
     // The own manager bears the name the player gave him.
     replaceFemaleNames(game, ['manager', 'managerName', 'settings']);
+    // Careers from before every club had a rival get the missing ones; those there are keep their heat.
+    ensureRivalries(game);
+    for (const key of ['personalRivals', 'arcs'] as const) if (!Array.isArray(game[key])) delete game[key];
     return ensureGameVisuals(game);
   }
 

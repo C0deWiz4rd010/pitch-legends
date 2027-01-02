@@ -44,6 +44,8 @@ export interface ClubRivalry {
   reason: 'derby' | 'historic' | 'title';
   /** Version 8: how hot the rivalry is, 0 to 100 (see core/career/rivalry.ts); `intensity` follows it. */
   heat?: number;
+  /** Found later for a club that had no rival. Between two computer clubs it brings no extra gate money, or the rich ones would run away with the league. */
+  found?: true;
 }
 
 export interface TravelEffect {
