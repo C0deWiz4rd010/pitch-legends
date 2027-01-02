@@ -1192,8 +1192,8 @@ Plan mit Begründung: `docs/PITCH_LEGENDS_4_0_GESCHICHTE_PLAN.md`. Eigener Modus
 ### Offen
 
 - Im Strafraum sind es im Mittel 11 statt 12 %, weil Tor und Torwart mit ins Bild müssen.
-- Hochkant sind die Figuren etwas kleiner als vorher, und das Bild geht dort deutlich öfter auf und zu (Höhe 0,4 auf 2,1 m/s).
-- Ecken zeigen den Schützen kleiner als früher (PC 4,5 bis 9,5 %), dafür mit dem Strafraum.
+- Hochkant liegen Übungsziele oft außerhalb des Bildes (Pass, Schritt 2: 88 % der Zeit), dort hilft nur der Pfeil. Die Figuren sind etwas kleiner als vorher, und das Bild geht dort deutlich öfter auf und zu (Höhe 0,4 auf 2,1 m/s).
+- Ecken zeigen den Schützen kleiner als früher (PC 5 bis 9,5 statt 8,5 bis 15,5 %), dafür mit dem Strafraum.
 - Vor einer Flanke in der Kopfball-Übung ist am PC der nahe Pfosten noch angeschnitten (28,9 % der Zeit).
 - Seitwärts und beim Drehen rutschen die Füße immer noch mehr als 3 cm.
 - Ob die Kamera beim Spielen ruhig wirkt, hat noch niemand mit eigenen Augen an einer echten Grafikkarte beurteilt. Echte Telefone und Controller sind nicht geprüft.
