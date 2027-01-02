@@ -1,238 +1,195 @@
-<section class="training-page">
-  <header class="camp-head">
-    <div>
-      <p class="eyebrow">{{ text('Trainingscamp · Stufe', 'Training camp · Level') }} {{ trainingGround() }}</p>
-      <h1>{{ text('Wochenentwicklung', 'Weekly development') }}</h1>
+<app-room place="shed">
+  <div class="shed training-page" [attr.data-mobile-tab]="mobileTab()">
+    <h1 class="kit-sr">{{ text('Training', 'Training') }}</h1>
+
+    <app-week-line class="session-track" role="group" [attr.aria-label]="text('Wochenplan', 'Weekly schedule')" [days]="line()" [selected]="selectedSlot()" [dragging]="dragging() !== null" (chosen)="chooseSlot($event)" (dropped)="dropOnSlot($event.event, $event.slot)" />
+
+    <div appRail class="training-mobile-tabs" role="tablist" [attr.aria-label]="text('Trainingsansicht', 'Training view')">
+      <button type="button" appPlate role="tab" [selected]="mobileTab() === 'programs'" (click)="mobileTab.set('programs')"><span>{{ text('Programme', 'Programs') }}</span></button>
+      <button type="button" appPlate role="tab" [selected]="mobileTab() === 'schedule'" (click)="mobileTab.set('schedule')"><span>{{ text('Wochenplan', 'Schedule') }}</span></button>
+      <button type="button" appPlate role="tab" [selected]="mobileTab() === 'players'" (click)="mobileTab.set('players')"><span>{{ text('Spieler', 'Players') }}</span></button>
     </div>
-    <div class="camp-status">
-      <div><span>{{ text('Woche', 'Week') }}</span><b>{{ gs.currentWeek() }}</b></div>
-      <div><span>{{ text('Freie Slots', 'Open slots') }}</span><b>{{ gs.trainingSlotsRemaining() }}</b></div>
-      <div><span>{{ text('Entwurf', 'Draft') }}</span><b>{{ plans().length }}</b></div>
-    </div>
-    <button class="execute-button" [disabled]="!preview().valid" (click)="execute()">
-      <b>{{ text('Plan ausführen', 'Execute plan') }}</b><small>{{ plans().length }}/{{ gs.trainingSlotsRemaining() }} {{ text('Einheiten', 'sessions') }}</small>
-    </button>
-  </header>
 
-  <nav class="training-mobile-tabs" role="tablist" [attr.aria-label]="text('Trainingsansicht', 'Training view')">
-    <button role="tab" [attr.aria-selected]="mobileTab() === 'programs'" [class.active]="mobileTab() === 'programs'" (click)="mobileTab.set('programs')">{{ text('Programme', 'Programs') }}</button>
-    <button role="tab" [attr.aria-selected]="mobileTab() === 'schedule'" [class.active]="mobileTab() === 'schedule'" (click)="mobileTab.set('schedule')">{{ text('Wochenplan', 'Schedule') }}</button>
-    <button role="tab" [attr.aria-selected]="mobileTab() === 'players'" [class.active]="mobileTab() === 'players'" (click)="mobileTab.set('players')">{{ text('Spieler', 'Players') }}</button>
-  </nav>
-
-  @if (feedback()) {
-    <div class="training-feedback" [class.success]="!plans().length && completed().length"><span>{{ !plans().length && completed().length ? '✓' : '!' }}</span>{{ feedback() }}</div>
-  }
-
-  <div class="training-workspace" [attr.data-mobile-tab]="mobileTab()">
-    <aside class="program-library training-panel">
-      <div class="panel-heading"><div><p class="eyebrow">01 · {{ text('Programmbibliothek', 'Program library') }}</p><h2>{{ text('Fokus wählen', 'Choose focus') }}</h2></div><span>{{ drills.length }}</span></div>
-      <div class="program-list">
-        @for (drill of drills; track drill.id) {
-          <button class="program-card" draggable="true" [class.active]="activeDrillId() === drill.id" [class.recovery]="drill.focus === 'recovery'" (click)="selectDrill(drill)" (dragstart)="startDrag($event, drill)" (dragend)="endDrag()">
-            <i>{{ drill.icon }}</i>
-            <span><b>{{ drillName(drill) }}</b><small>{{ drillDescription(drill) }}</small>@if (drill.buff) { <small class="buff">★ {{ buffText(drill) }}</small> }</span>
-            <em>{{ drill.focus === 'recovery' ? '+30' : drill.group }}</em>
-          </button>
-        }
+    <header class="camp-head">
+      <div class="word">
+        <div role="status" class="notice">@if (feedback()) { <p class="training-feedback" [class.success]="!plans().length && completed().length">@if (!plans().length && completed().length) { <app-icon name="check" /> }<span>{{ feedback() }}</span></p> }</div>
+        @if (!feedback()) { <p class="said"><q>{{ kitman() }}</q><span>{{ text('sagt der Zeugwart', 'says the kit man') }}</span></p> }
+        <div class="training-templates" role="group" [attr.aria-label]="text('Wochenvorlagen', 'Weekly templates')">
+          <span>{{ text('Vorlagen:', 'Templates:') }}</span>
+          <button type="button" appChalk [disabled]="free() <= 0" (click)="applyTemplate('development')">{{ text('Entwicklung', 'Development') }}</button>
+          <button type="button" appChalk [disabled]="free() <= 0" (click)="applyTemplate('preparation')">{{ text('Spielvorbereitung', 'Match preparation') }}</button>
+          <button type="button" appChalk [disabled]="free() <= 0" (click)="applyTemplate('recovery')">{{ text('Erholung', 'Recovery') }}</button>
+        </div>
       </div>
-      <div class="program-action">
-        <div><span>{{ activeDrill().icon }}</span><p><b>{{ drillName(activeDrill()) }}</b><small>{{ activeDrill().focus === 'recovery' ? text('Kein Risiko', 'No risk') : text('Attribut: ', 'Attribute: ') + attributeName(activeDrill().focus) }}</small><small class="match-effect">{{ text('Im Spiel: ', 'In matches: ') }}{{ matchEffect() }}</small>@if (activeDrill().secondary) { <small>{{ text('Nebeneffekt: ', 'Side effect: ') }}{{ attributeName(activeDrill().secondary!) }}</small> }@if (activeDrill().buff) { <small class="buff">★ {{ buffText(activeDrill()) }}</small> }</p></div>
-        <button class="btn btn--primary" [disabled]="gs.trainingSlotsRemaining() <= plans().length" (click)="addSession()">+ {{ text('Zum Plan', 'Add to plan') }}</button>
-      </div>
-    </aside>
+      <dl class="camp-status">
+        <div><dt>{{ text('Platz', 'Ground') }}</dt><dd class="kit-num">{{ text('Stufe', 'Level') }} {{ trainingGround() }}</dd></div>
+        <div><dt>{{ text('Einheiten frei', 'Sessions left') }}</dt><dd class="kit-num">{{ gs.trainingSlotsRemaining() }}/3</dd></div>
+        <div class="load"><dt>{{ text('Belastung im Kader', 'Load in the squad') }}</dt><dd><span><b class="kit-num">{{ squadLoad().green }}</b> {{ text('gut', 'fine') }}</span> <span data-zone="yellow"><b class="kit-num">{{ squadLoad().yellow }}</b> {{ text('hoch', 'high') }}</span> <span data-zone="red"><b class="kit-num">{{ squadLoad().red }}</b> {{ text('zu viel', 'too much') }}</span></dd></div>
+      </dl>
+      <ng-container [ngTemplateOutlet]="run" [ngTemplateOutletContext]="{ $implicit: 'execute-button' }" />
+    </header>
 
-    <main class="week-schedule training-panel" [class.has-anticipation]="anticipationTraining() !== null">
-      <div class="panel-heading"><div><p class="eyebrow">02 · {{ text('Wochenplan', 'Weekly schedule') }}</p><h2>{{ text('Drei klare Einheiten', 'Three focused sessions') }}</h2></div><span>{{ plans().length }}/3</span></div>
+    <div class="training-workspace" [attr.data-mobile-tab]="mobileTab()">
+      <section class="program-library crate" aria-labelledby="programs-title">
+        <h2 id="programs-title">{{ text('Was üben wir?', 'What do we practise?') }}</h2>
+        <ul class="program-list" #crate>
+          @for (drill of drills; track drill.id) {
+            <li [class.open]="activeDrillId() === drill.id"><button type="button" appThing="row" class="program-card" draggable="true" [chosen]="activeDrillId() === drill.id" (click)="selectDrill(drill)" (dragstart)="startDrag($event, drill)" (dragend)="endDrag()">
+              <span class="label"><b>{{ drillName(drill.id) }}</b><small>{{ drill.focus === 'recovery' ? text('+30 Fitness', '+30 fitness') : attributeName(drill.focus) }}@if (drill.group !== 'ALL') { · {{ group(drill.group) }} }</small></span>
+            </button>
+              @if (activeDrillId() === drill.id) { <div class="program-info">
+                <p>{{ drillDescription(activeDrill()) }}</p>
+                <p><b>{{ text('Im Spiel:', 'In matches:') }}</b> {{ matchEffect() }}</p>
+                @if (activeDrill().secondary; as secondary) { <p><b>{{ text('Nebenbei:', 'Side effect:') }}</b> {{ attributeName(secondary) }}</p> }
+                @if (activeDrill().buff) { <p class="buff"><app-icon name="bolt" /> {{ buffText(activeDrill()) }}</p> }
+              </div> }
+            </li>
+          }
+        </ul>
+        <div class="program-action">
+          <ng-container [ngTemplateOutlet]="add" />
+        </div>
+      </section>
 
-      <div class="training-templates" role="group" [attr.aria-label]="text('Wochenvorlagen', 'Weekly templates')">
-        <button type="button" class="btn btn--ghost btn--sm" (click)="applyTemplate('development')">{{ text('Entwicklung', 'Development') }}</button>
-        <button type="button" class="btn btn--ghost btn--sm" (click)="applyTemplate('preparation')">{{ text('Spielvorbereitung', 'Match preparation') }}</button>
-        <button type="button" class="btn btn--ghost btn--sm" (click)="applyTemplate('recovery')">{{ text('Erholung', 'Recovery') }}</button>
-      </div>
-
-      @if (anticipationTraining(); as project) {
-        <section class="anticipation-training" aria-labelledby="training-anticipation-title" data-testid="anticipation-training">
-          <h3 id="training-anticipation-title">{{ text('Antizipation', 'Anticipation') }} · {{ playerName(project.player) }}</h3>
-          @if (project.unlocked) {
-            <p>{{ text('Die Spezialisierung ist freigeschaltet.', 'The specialism is unlocked.') }}</p>
-          } @else if (project.goal.trained) {
-            <p>{{ text('Stellungsspiel absolviert. Sammle im Match abgefangene Pässe für das Entwicklungsziel.', 'Positioning session complete. Intercept passes in matches to complete the development goal.') }}</p>
-          } @else {
-            <div class="anticipation-options">
-              @for (option of project.options; track option.id) {
-                <div>
-                  <strong>{{ option.id === 'recovery' ? text('Regeneration', 'Recovery') : text('Stellungsspiel & Zweikampf', 'Positioning & tackling') }}</strong>
-                  @if (option.forecast; as forecast) {
-                    <span>{{ forecast.fitnessDelta > 0 ? '+' : '' }}{{ forecast.fitnessDelta }} {{ text('Fitness', 'fitness') }} · {{ forecast.injuryRisk }} % {{ text('Verletzungsrisiko', 'injury risk') }}</span>
-                    <span>{{ option.id === 'recovery' ? text('Erholt den Spieler vor dem Einsatz.', 'Restores fitness before the match.') : buffText(option.drill) }}</span>
-                  }
-                  @if (option.error) { <small>{{ errorLabel(option.error) }}</small> }
-                  <button type="button" class="btn btn--ghost btn--sm" [disabled]="!!option.error" (click)="option.plan && addAnticipationTraining(option.plan)">{{ option.id === 'recovery' ? text('Regeneration einplanen', 'Schedule recovery') : text('Stellungsspiel einplanen', 'Schedule positioning') }}</button>
-                </div>
+      <app-sheet kind="paper" class="week-schedule" role="region" [attr.aria-label]="text('Einheit', 'Session')">
+        <div class="lying">
+        @if (campView(); as camp) {
+          <section class="camp-event" [class.done]="camp.choice !== null">
+            <h3>{{ pair(camp.event.title) }}</h3>
+            <p>{{ campBody() }}</p>
+            <div class="camp-options">
+              @for (option of camp.event.options; track $index) {
+                <button type="button" appTape="small" [attr.aria-pressed]="camp.choice === null ? null : camp.choice === $index" [disabled]="camp.choice !== null || !canAffordCamp($index)" (click)="chooseCamp($index)"><span>{{ pair(option.label) }}</span></button>
               }
             </div>
-          }
-          @if (gs.nextFixture()) { <a routerLink="/match">{{ text('Zum Matchcenter', 'Open match centre') }} →</a> }
-        </section>
-      }
-
-      <div class="session-track">
-        @for (slot of weekSlots; track slot) {
-          @if (completedFor(slot); as result) {
-            <button class="session-card completed" type="button">
-              <span class="session-number">0{{ slot + 1 }}</span>
-              <i>{{ drill(result.plan.drillId)?.icon }}</i>
-              <div><b>{{ drillName(drill(result.plan.drillId)!) }}</b><small>✓ {{ text('Abgeschlossen', 'Completed') }} · {{ result.players.length }} {{ text('Spieler', 'players') }}@if (result.plan.practiceScore !== undefined) { · {{ text('Note', 'Grade') }} {{ practiceGrade(result.plan.practiceScore) }} }</small></div>
-            </button>
-          } @else if (planFor(slot); as plan) {
-            <button class="session-card" [class.active]="selectedSlot() === slot" [class.drop]="dragging()" [class.invalid]="!sessionPreview(plan)?.valid" type="button" (click)="chooseSlot(slot)" (dragover)="allowDrop($event)" (drop)="dropOnSlot($event, slot)">
-              <span class="session-number">0{{ slot + 1 }}</span>
-              <i>{{ drill(plan.drillId)?.icon }}</i>
-              <div><b>{{ drillName(drill(plan.drillId)!) }}</b><small>{{ plan.scope === 'individual' ? text('Individuell', 'Individual') : text('Gruppe', 'Unit') }} · {{ plan.targetIds.length }} {{ text('Ziele', 'targets') }}</small></div>
-              <span class="status-light"></span>
-            </button>
-          } @else {
-            <button class="session-card empty" [class.drop]="dragging()" type="button" (click)="selectedSlot.set(slot); mobileTab.set('programs')" (dragover)="allowDrop($event)" (drop)="dropOnSlot($event, slot)">
-              <span class="session-number">0{{ slot + 1 }}</span><i>+</i><div><b>{{ text('Freie Einheit', 'Open session') }}</b><small>{{ text('Programm aus der Bibliothek hinzufügen', 'Add a program from the library') }}</small></div>
-            </button>
-          }
+            @if (camp.choice === null && !canAffordCamp(0)) { <small>{{ text('Dafür reicht das Geld nicht.', 'There is not enough money for that.') }}</small> }
+          </section>
         }
-      </div>
 
-      @if (campView(); as camp) {
-        <section class="camp-event" [class.done]="camp.choice !== null">
-          <p class="eyebrow">{{ text('Trainingslager-Ereignis', 'Camp event') }}</p>
-          <h3>{{ pair(camp.event.title) }}</h3>
-          <p>{{ campBody() }}</p>
-          <div class="camp-options">
-            @for (option of camp.event.options; track $index) {
-              <button type="button" [class.chosen]="camp.choice === $index" [disabled]="camp.choice !== null || !canAffordCamp($index)" (click)="chooseCamp($index)">{{ pair(option.label) }}</button>
-            }
-          </div>
-        </section>
-      }
-
-      @if (selectedPlan(); as plan) {
-        <section class="session-editor">
-          <header><div><span class="session-kicker">{{ text('Einheit', 'Session') }} 0{{ plan.slot + 1 }}</span><h3>{{ drillName(drill(plan.drillId)!) }}</h3></div><button [attr.aria-label]="text('Einheit entfernen', 'Remove session')" (click)="removePlan(plan.slot)">×</button></header>
-          <div class="session-options">
-            <div class="segmented"><span>{{ text('Umfang', 'Scope') }}</span><div><button [class.active]="plan.scope === 'individual'" (click)="setScope('individual')">{{ text('Individuell', 'Individual') }}</button><button [class.active]="plan.scope === 'unit'" (click)="setScope('unit')">{{ text('Gruppe', 'Unit') }}</button></div></div>
-            <label><span>{{ text('Intensität', 'Intensity') }}</span><select [disabled]="drill(plan.drillId)?.focus === 'recovery'" (change)="setIntensity($any($event.target).value)">@for (value of intensities; track value) { <option [value]="value" [selected]="value === plan.intensity">{{ intensityLabel(value) }}</option> }</select></label>
-          </div>
-          @if (sessionPreview(plan); as session) {
-            @if (practiceFor(plan)) {
-              <div class="practice-actions">
-                <button type="button" class="btn btn--ghost" [disabled]="!session.valid" (click)="startPractice(plan)">
-                  {{ text('Praxisdrill spielen', 'Play practice drill') }}
-                </button>
-                @if (plan.practiceScore !== undefined) {
-                  <span role="status">{{ text('Note', 'Grade') }} {{ practiceGrade(plan.practiceScore) }} · +{{ practiceBonus(plan) }} %</span>
-                } @else {
-                  <span>{{ text('Optional · bis zu 20 % Bonus', 'Optional · up to 20% bonus') }}</span>
+        @if (anticipationTraining(); as project) {
+          <section class="anticipation-training" aria-labelledby="training-anticipation-title" data-testid="anticipation-training">
+            <h3 id="training-anticipation-title">{{ text('Antizipation', 'Anticipation') }} · {{ playerName(project.player) }}</h3>
+            @if (project.unlocked) {
+              <p>{{ text('Die Spezialisierung ist freigeschaltet.', 'The specialism is unlocked.') }}</p>
+            } @else if (project.goal.trained) {
+              <p>{{ text('Stellungsspiel absolviert. Sammle im Match abgefangene Pässe für das Entwicklungsziel.', 'Positioning session complete. Intercept passes in matches to complete the development goal.') }}</p>
+            } @else {
+              <div class="anticipation-options">
+                @for (option of project.options; track option.id) {
+                  <div>
+                    <b>{{ option.id === 'recovery' ? text('Regeneration', 'Recovery') : text('Stellungsspiel & Zweikampf', 'Positioning & tackling') }}</b>
+                    @if (option.forecast; as forecast) {
+                      <span>{{ forecast.fitnessDelta > 0 ? '+' : '' }}{{ forecast.fitnessDelta }} {{ text('Fitness', 'fitness') }} · {{ forecast.injuryRisk }} % {{ text('Verletzungsrisiko', 'injury risk') }}</span>
+                      <span>{{ option.id === 'recovery' ? text('Erholt den Spieler vor dem Einsatz.', 'Restores fitness before the match.') : buffText(option.drill) }}</span>
+                    }
+                    @if (option.error) { <small class="kit-fault">{{ errorLabel(option.error) }}</small> }
+                    <button type="button" appTape="small" [disabled]="!!option.error" (click)="option.plan && addAnticipationTraining(option.plan)"><span>{{ option.id === 'recovery' ? text('Regeneration einplanen', 'Schedule recovery') : text('Stellungsspiel einplanen', 'Schedule positioning') }}</span></button>
+                  </div>
                 }
               </div>
             }
-            <div class="forecast-grid">
-              <div><span>XP</span><b>{{ session.players.length ? session.players[0].xpMin + '–' + session.players[0].xpMax : '—' }}</b><small>{{ text('Pro Spieler', 'Per player') }}</small></div>
-              <div><span>{{ text('Fitness', 'Fitness') }}</span><b>{{ session.players.length ? session.players[0].fitnessDelta : '—' }}</b><small>{{ intensityLabel(plan.intensity) }}</small></div>
-              <div><span>{{ text('Wachstum', 'Growth') }}</span><b>{{ session.players.length ? session.players[0].growthChance + '%' : '—' }}</b><small>{{ text('Chance', 'Chance') }}</small></div>
-              <div><span>{{ text('Risiko', 'Risk') }}</span><b>{{ session.players.length ? session.players[0].injuryRisk + '%' : '—' }}</b><small>{{ text('Verletzung', 'Injury') }}</small></div>
-              <div><span>{{ text('Durchbruch', 'Breakthrough') }}</span><b>{{ session.players.length ? session.players[0].breakthroughChance + '%' : '—' }}</b><small>+2</small></div>
-              <div><span>{{ text('Meisterschaft', 'Mastery') }}</span><b>{{ session.players.length ? '+' + session.players[0].masteryGain : '—' }}</b><small>{{ text('Punkte', 'Points') }}</small></div>
+            @if (gs.nextFixture()) { <a appChalk routerLink="/match">{{ text('Zum Matchcenter', 'Open match centre') }}</a> }
+          </section>
+        }
+
+        @if (selectedPlan(); as plan) {
+          <section class="session-editor">
+            <header><div><p class="kit-dim">{{ pair(line()[plan.slot === 2 ? 3 : plan.slot].long) }}</p><h2>{{ drillName(plan.drillId) }}</h2></div><button type="button" appSnip="close" [attr.aria-label]="text('Einheit abhängen', 'Take the session down')" (click)="removePlan(plan.slot)"></button></header>
+            <div class="session-options">
+              <div role="group" class="kit-picks" [attr.aria-label]="text('Umfang', 'Scope')">
+                <span class="kit-caption" aria-hidden="true">{{ text('Wer', 'Who') }}</span>
+                <button type="button" appPick [chosen]="plan.scope === 'individual'" (click)="setScope('individual')">{{ text('Einer allein', 'One player') }}</button>
+                <button type="button" appPick [chosen]="plan.scope === 'unit'" (click)="setScope('unit')">{{ text('Gruppe', 'Unit') }}</button>
+              </div>
+              <div role="group" class="kit-picks intensity" [attr.aria-label]="text('Intensität', 'Intensity')">
+                <span class="kit-caption" aria-hidden="true">{{ text('Wie hart', 'How hard') }}</span>
+                @for (value of intensities; track value) { <button type="button" appPick [chosen]="value === plan.intensity" [disabled]="drill(plan.drillId)?.focus === 'recovery'" (click)="setIntensity(value)">{{ intensityLabel(value) }}</button> }
+              </div>
             </div>
-            @if (firstPlayerPreview(plan); as first) {
-              @if (first.loadRatio > 0) { <div class="load-line" [attr.data-zone]="first.loadZone"><s class="zone-dot"></s>{{ zoneLabel(first.loadZone) }} · {{ first.loadRatio }}× @if (first.mentored) { · {{ text('Mentor-Bonus aktiv', 'mentoring bonus active') }} }</div> }
-            }
-            @if (!session.valid) { <div class="plan-warning"><b>!</b>{{ errorLabel(session.errors[0]) }}</div> }
-          }
-          <button class="choose-players" (click)="mobileTab.set('players')">{{ text('Zielspieler wählen', 'Choose target players') }} <span>{{ plan.targetIds.length }}</span></button>
-        </section>
-      } @else if (completed().length) {
-        <section class="week-results">
-          <p class="eyebrow">{{ text('Ergebnisse dieser Woche', 'Results this week') }}</p>
-          <div>
-            @for (session of completed(); track session.plan.id) {
-              @for (result of session.players; track result.playerId) {
-                @if (playerById(result.playerId); as player) {
-                  <article><app-player-portrait [player]="player" [team]="team()!" [size]="42" /><span><b>{{ player.firstName }} {{ player.lastName }}</b><small>+{{ result.xpGained }} XP · {{ result.fitnessDelta >= 0 ? '+' : '' }}{{ result.fitnessDelta }} FIT</small></span>@if (result.attributeGained) { <em>+{{ result.breakthrough ? 2 : 1 }} {{ result.attributeGained }}</em> } @else { <em>✓</em> }@if (highlights(result).length && !isRevealed(result.playerId)) {
-                    <button type="button" class="reveal" (click)="reveal(result.playerId)">{{ text('Aufdecken', 'Reveal') }}</button>
-                  } @else {
-                    @for (badge of highlights(result); track badge) { <mark class="badge reveal-in">{{ badge }}</mark> }
-                  }</article>
-                }
+            <button type="button" appTape class="choose-players" (click)="mobileTab.set('players')"><span>{{ text('Spieler wählen', 'Choose players') }}</span><b class="count">{{ plan.targetIds.length }}</b></button>
+            @if (sessionPreview(plan); as session) {
+              @if (!session.valid) { <p class="plan-warning">{{ errorLabel(session.errors[0]) }}</p> }
+              <dl class="forecast-grid">
+                <div><dt>{{ text('XP je Spieler', 'XP per player') }}</dt><dd><b class="kit-num">{{ span(session, 'xpMin', 'xpMax') }}</b></dd></div>
+                <div><dt>{{ text('Fitness', 'Fitness') }}</dt><dd><b class="kit-num">{{ span(session, 'fitnessDelta') }}</b></dd></div>
+                <div><dt>{{ text('Verletzungsrisiko', 'Injury risk') }}</dt><dd><b class="kit-num">{{ span(session, 'injuryRisk') }}@if (session.players.length) { %}</b></dd></div>
+                <div><dt>{{ text('Chance auf +1', 'Chance of +1') }}</dt><dd><b class="kit-num">{{ span(session, 'growthChance') }}@if (session.players.length) { %}</b></dd></div>
+                <div><dt>{{ text('Durchbruch +2', 'Breakthrough +2') }}</dt><dd><b class="kit-num">{{ span(session, 'breakthroughChance') }}@if (session.players.length) { %}</b></dd></div>
+                <div><dt>{{ text('Meisterschaft', 'Mastery') }}</dt><dd><b class="kit-num">@if (session.players.length) {+}{{ span(session, 'masteryGain') }}</b></dd></div>
+              </dl>
+              @if (worst(session); as hit) {
+                @if (hit.loadRatio > 0) { <p class="load-line" [attr.data-zone]="hit.loadZone"><b>{{ zoneLabel(hit.loadZone) }}</b>, {{ plan.scope === 'unit' && playerById(hit.playerId) ? text('bei ', 'for ') + playerById(hit.playerId)!.lastName + ': ' : '' }}{{ loadText(hit.loadRatio) }}@if (hit.mentored) { · {{ text('ein Mentor hilft', 'a mentor helps') }} }</p> }
+              }
+              @if (practiceFor(plan)) {
+                <div class="practice-actions">
+                  <button type="button" appTape [disabled]="!session.valid" (click)="startPractice(plan)"><span>{{ text('Praxisdrill spielen', 'Play practice drill') }}</span></button>
+                  @if (plan.practiceScore !== undefined) { <b role="status">{{ text('Note', 'Grade') }} {{ practiceGrade(plan.practiceScore) }} · +{{ practiceBonus(plan) }} %</b> }
+                  @else { <span>{{ text('Freiwillig, bringt bis zu 20 % mehr', 'Optional, worth up to 20% more') }}</span> }
+                </div>
               }
             }
-          </div>
-        </section>
-      } @else {
-        <div class="empty-plan"><span>▦</span><h3>{{ text('Baue deinen Wochenplan', 'Build your weekly plan') }}</h3><p>{{ text('Wähle links ein Programm und füge bis zu drei Einheiten hinzu.', 'Choose a program and add up to three sessions.') }}</p></div>
-      }
-    </main>
-
-    <aside class="player-targets training-panel">
-      <div class="panel-heading"><div><p class="eyebrow">03 · {{ text('Zielgruppe', 'Target group') }}</p><h2>{{ selectedPlan()?.scope === 'unit' ? text('Positionsgruppe', 'Position unit') : text('Spieler wählen', 'Choose player') }}</h2></div><span>{{ selectedPlan()?.targetIds?.length ?? 0 }}/{{ selectedPlan()?.scope === 'unit' ? 5 : 1 }}</span></div>
-      <div class="filter-strip">@for (filter of filters; track filter) { <button [class.active]="playerFilter() === filter" (click)="playerFilter.set(filter)">{{ filter }}</button> }</div>
-      @if (!selectedPlan()) {
-        <div class="target-prompt"><span>←</span><b>{{ text('Einheit auswählen', 'Select a session') }}</b><p>{{ text('Erstelle zuerst eine Einheit im Wochenplan.', 'Create a session in the weekly plan first.') }}</p></div>
-      } @else {
-        <div class="target-list">
-          @for (player of squad(); track player.id) {
-            <button class="target-player" [class.selected]="isTarget(player.id)" [disabled]="!canTarget(player)" (click)="toggleTarget(player)">
-              <app-player-portrait [player]="player" [team]="team()!" [size]="40" />
-              <span><b>{{ player.firstName }} {{ player.lastName }}</b><small>{{ player.position }} · POT {{ player.potential }} · FIT {{ player.fitness }} <s class="zone-dot" [attr.data-zone]="zoneOf(player)" [attr.title]="zoneLabel(zoneOf(player))"></s></small><i><em [style.width.%]="xpPercent(player)"></em></i></span>
-              <strong [style.color]="ratingColor(player.overall)">{{ player.overall }}</strong>
-              @if (player.injuryWeeks > 0) { <u>+</u> } @else { <u>{{ isTarget(player.id) ? '✓' : '+' }}</u> }
-            </button>
-          }
+          </section>
+        } @else if (completed().length) {
+          <section class="week-results">
+            <h2>{{ text('Das kam dabei heraus', 'This is what came of it') }}</h2>
+            <ul>
+              @for (session of completed(); track session.plan.id) {
+                @for (result of session.players; track result.playerId) {
+                  @if (playerById(result.playerId); as player) {
+                    <li>
+                      <app-player-portrait [player]="player" [team]="team()!" [size]="44" />
+                      <span><b>{{ playerName(player) }}</b><small>{{ drillName(session.plan.drillId) }} · +{{ result.xpGained }} XP · {{ result.fitnessDelta >= 0 ? '+' : '' }}{{ round(result.fitnessDelta) }} {{ text('Fitness', 'fitness') }}</small></span>
+                      @if (result.attributeGained) { <strong>+{{ result.breakthrough ? 2 : 1 }} {{ attributeName(result.attributeGained) }}</strong> }
+                      @if (highlights(result).length && !isRevealed(result.playerId)) { <button type="button" appTape="small" class="reveal" (click)="reveal(result.playerId)"><span>{{ text('Aufdecken', 'Reveal') }}</span></button> }
+                      @else { @for (badge of highlights(result); track badge) { <mark>{{ badge }}</mark> } }
+                    </li>
+                  }
+                }
+              }
+            </ul>
+          </section>
+        } @else {
+          <app-empty picture="peg" [text]="text('Nimm dir ein Programm aus der Kiste und häng es auf die Leine. Drei Einheiten passen in die Woche.', 'Take a drill out of the crate and hang it on the line. A week has room for three sessions.')" />
+        }
         </div>
-      }
-      @if (selectedPlan()?.scope === 'unit') {
-        <div class="unit-rule"><b>{{ text('Gruppenregel', 'Unit rule') }}</b><span>{{ text('3–5 Spieler derselben Positionsgruppe · 55% XP · 75% Fitnesskosten', '3–5 players from one position group · 55% XP · 75% fitness cost') }}</span></div>
-      }
-    </aside>
+      </app-sheet>
+
+      <app-sheet kind="slate" class="player-targets" role="region" [attr.aria-label]="text('Spieler', 'Players')">
+        <header><h2>{{ selectedPlan()?.scope === 'unit' ? text('Wer bildet die Gruppe?', 'Who forms the unit?') : text('Wer ist dran?', 'Whose turn is it?') }}</h2>@if (selectedPlan(); as plan) { <b class="kit-num">{{ plan.targetIds.length }}/{{ plan.scope === 'unit' ? 5 : 1 }}</b> }</header>
+        @if (!selectedPlan()) {
+          <p class="kit-dim">{{ text('Häng zuerst eine Einheit auf die Leine. Dann schreibst du hier den Namen dazu.', 'Hang a session on the line first. Then you put a name to it here.') }}</p>
+        } @else {
+          @if (selectedPlan()?.scope === 'unit') { <p class="kit-dim">{{ text('3 bis 5 Spieler derselben Positionsgruppe. Jeder bekommt 55 % der XP und zahlt 75 % der Fitness.', '3 to 5 players of one position group. Each gets 55% of the XP and pays 75% of the fitness.') }}</p> }
+          <div role="group" class="kit-picks filter-strip" [attr.aria-label]="text('Nach Position filtern', 'Filter by position')">@for (filter of filters; track filter) { <button type="button" appPick [chosen]="playerFilter() === filter" (click)="playerFilter.set(filter)">{{ group(filter) }}</button> }</div>
+          <ul class="target-list">
+            @for (player of squad(); track player.id) {
+              <li><button type="button" appThing="row" class="target-player" [chosen]="isTarget(player.id)" [disabled]="!canTarget(player)" (click)="toggleTarget(player)">
+                <app-player-portrait [player]="player" [team]="team()!" [size]="42" />
+                <span class="label"><b>{{ playerName(player) }}</b><small>{{ player.position }} · {{ text('Fitness', 'Fitness') }} {{ round(player.fitness) }} · {{ text('Potenzial', 'Potential') }} {{ player.potential }}</small>
+                  @if (player.injuryWeeks > 0) { <small class="zone" data-zone="red">{{ text('verletzt, darf nur regenerieren', 'injured, may only recover') }}</small> }
+                  @else if (zoneOf(player) !== 'green') { <small class="zone" [attr.data-zone]="zoneOf(player)">{{ zoneLabel(zoneOf(player)) }}</small> }
+                  <app-stroke [value]="player.xp" [max]="player.xpToNext" [label]="text('Erfahrung bis zur nächsten Stufe', 'Experience to the next level')" /></span>
+                <app-rate [value]="player.overall" />
+              </button></li>
+            }
+          </ul>
+        }
+      </app-sheet>
+    </div>
+
+    @if (gs.trainingSlotsRemaining()) { <div class="mobile-execute">@if (mobileTab() === 'programs') { <ng-container [ngTemplateOutlet]="add" /> } @else { <ng-container [ngTemplateOutlet]="run" [ngTemplateOutletContext]="{ $implicit: 'bar' }" /> }</div> }
   </div>
+</app-room>
 
-  <div class="mobile-execute"><button class="btn btn--primary" [disabled]="!preview().valid" (click)="execute()">{{ text('Plan ausführen', 'Execute plan') }} · {{ plans().length }}</button></div>
-</section>
+<ng-template #add>
+  @if (plans().length || free() <= 0) { <button type="button" appTape [disabled]="free() <= 0" (click)="addSession()"><app-icon name="plus" /><span>{{ text('Zum Plan', 'Add to plan') }}</span></button> }
+  @else { <button type="button" appBand="small" (click)="addSession()"><span>{{ text('Zum Plan', 'Add to plan') }}</span></button> }
+</ng-template>
+<ng-template #run let-name>
+  @if (plans().length) { <button type="button" appBand [class]="name" [disabled]="!preview().valid" (click)="execute()"><span>{{ text('Plan ausführen', 'Run the plan') }} · {{ plans().length }}</span></button> }
+  @else { <button type="button" appTape [class]="name" disabled><span>{{ text('Plan ausführen', 'Run the plan') }}</span></button> }
+</ng-template>
 
-<dialog class="practice-dialog" appModal [appModalOpen]="practice() !== null"
-  aria-labelledby="practice-heading" (dismiss)="closePractice()" (cancel)="$event.preventDefault(); closePractice()">
-  @if (practice(); as activity) {
-    <h2 id="practice-heading">{{ text(activity.exercise.title[0], activity.exercise.title[1]) }}</h2>
-    @if (activity.rounds[practiceStep()]; as round) {
-      <p>{{ text(activity.exercise.instruction[0], activity.exercise.instruction[1]) }}</p>
-      <p>{{ text('Situation', 'Situation') }} {{ practiceStep() + 1 }}/{{ practiceCount }}</p>
-      <div class="practice-lanes">
-        @for (lane of practiceLanes; track lane) {
-          <button type="button" class="btn btn--ghost" [attr.aria-disabled]="practiceAnswer() !== null"
-            [class.practice-correct]="practiceAnswer() !== null && round.best === lane"
-            (click)="answerPractice(lane)">
-            <strong>{{ text(practiceLaneNames[lane][0], practiceLaneNames[lane][1]) }}</strong>
-            <span>{{ text(round.lanes[lane][0], round.lanes[lane][1]) }}</span>
-          </button>
-        }
-      </div>
-      <p role="status" class="practice-feedback">
-        @if (practiceAnswer() === round.best) {
-          {{ text('Richtig!', 'Correct!') }}
-        } @else if (practiceAnswer() !== null) {
-          {{ text('Beste Wahl', 'Best choice') }} · {{ text(practiceLaneNames[round.best][0], practiceLaneNames[round.best][1]) }}
-        }
-      </p>
-    } @else {
-      <p role="status">{{ practiceScore() }}/{{ practiceCount }} {{ text('richtig', 'correct') }} · {{ text('Note', 'Grade') }} {{ practiceGrade(practiceScore()) }}</p>
-      <p>+{{ practiceBonus(activity.plan, practiceScore()) }} % {{ text('auf XP, Wachstumschance und Meisterschaft der Einheit.', 'to session XP, growth chance and mastery.') }}</p>
-    }
-    <footer>
-      <button type="button" class="btn btn--ghost" (click)="closePractice()">{{ text('Schließen', 'Close') }}</button>
-      @if (practiceStep() === practiceCount) {
-        <button type="button" class="btn btn--primary" (click)="applyPractice()">{{ text('Ergebnis übernehmen', 'Apply result') }}</button>
-      } @else {
-        <button type="button" class="btn btn--primary" [attr.aria-disabled]="practiceAnswer() === null" (click)="nextPracticeRound()">
-          {{ practiceStep() + 1 === practiceCount ? text('Auswertung', 'See result') : text('Weiter', 'Next') }}
-        </button>
-      }
-    </footer>
-  }
+<dialog appSheet="note" class="practice-dialog" appModal [appModalOpen]="practice() !== null" aria-labelledby="practice-heading" (dismiss)="closePractice()" (cancel)="$event.preventDefault(); closePractice()">
+  @if (practice(); as activity) { <app-practice [practice]="activity" (closed)="closePractice()" (finished)="applyPractice($event)" /> }
 </dialog>

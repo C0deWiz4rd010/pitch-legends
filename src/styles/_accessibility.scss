@@ -45,15 +45,6 @@ body.large-text.match-immersive {
   .handbook { width: min(810px, calc((100vw - 24px) / var(--text-scale))); max-height: calc((100dvh - 22px) / var(--text-scale)); }
 }
 
-// Next to the sidebar the training columns get narrower than the page itself expects.
-@media (min-width: 1021px) and (max-width: 1190px) {
-  :root app-root app-training {
-    .camp-head { grid-template-columns: minmax(0, 1fr) auto; }
-    .camp-status { display: none; }
-    .training-workspace { grid-template-columns: minmax(180px, .7fr) minmax(320px, 1.2fr) minmax(220px, .8fr); }
-  }
-}
-
 // A phone with large text is as narrow as 300 px.
 @media (max-width: 340px) {
   :root app-root :is(app-facilities .grid, app-challenges .grid, app-academy .cards, app-finances .grid, app-office .grid, app-office .coach) { grid-template-columns: minmax(0, 1fr); }

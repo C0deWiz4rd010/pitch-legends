@@ -86,7 +86,7 @@ test('an optional practice grade updates the forecast and only settles when the 
   await expect(expectedXp).not.toHaveText(automaticXp!);
   expect((await career())?.trainingWeek.slotsUsed).toBe(0);
 
-  await page.locator('.session-options select').selectOption('light');
+  await page.locator('.session-options').getByRole('button', { name: /^(leicht|light)$/i }).click();
   await expect(page.locator('.practice-actions')).not.toContainText(/note|grade/i);
   await completePractice();
   await page.locator('.mobile-execute button').click();

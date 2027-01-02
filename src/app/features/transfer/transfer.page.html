@@ -140,7 +140,7 @@
 
   <dl class="sums">
     <div><dt>{{ 'transfer.squadComparison' | t }}</dt>
-      @if (bestPeer(); as peer) { <dd class="peer"><span>{{ playerName(peer) }} <b class="kit-num">{{ peer.overall }}</b></span><app-icon name="next" /><b class="kit-num" [class.good]="rangeCentre(target.scouting.overall) > peer.overall">{{ overallLabel(target) }}</b></dd> }
+      @if (bestPeer(); as peer) { <dd class="peer"><span>{{ playerName(peer) }} <b class="kit-num">{{ peer.overall }}</b></span><app-icon name="next" /><b class="kit-num" [class.good]="peer.overall < rangeCentre(target.scouting.overall)">{{ overallLabel(target) }}</b></dd> }
       @else { <dd>{{ 'transfer.noPeer' | t }}</dd> }
     </div>
     <div><dt>{{ 'transfer.askingPrice' | t }}</dt><dd>@if (target.freeAgent) { <b class="kit-num">{{ 'transfer.free' | t }}</b> } @else { <app-money [value]="target.askingPrice" /> }</dd></div>

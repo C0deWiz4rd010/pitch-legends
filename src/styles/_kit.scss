@@ -136,10 +136,10 @@
 // A line of a list, and a loose card. Their grid belongs to the page; the chosen one is white with dark writing, so its colours turn with it.
 .kit-object:is(.kit-row, .kit-card) {
   --ring-gap: -5px; text-align: left; font: 400 15px/1.25 var(--font-read); letter-spacing: 0;
-  &[aria-pressed='true'] { --on-wall: #07141b; --on-wall-dim: #33474a; --money: #6b4500; --good: #17582f; --bad: #93223a; color: #07141b; background: linear-gradient(91deg, #f3f6ec, #e6ebdd); clip-path: polygon(0 3px, 22% 0, 61% 2px, 100% 0, calc(100% - 3px) 52%, 100% 100%, 70% calc(100% - 2px), 31% 100%, 3px calc(100% - 2px)); }
+  &[aria-pressed='true'] { --on-wall: #07141b; --on-wall-dim: #33474a; --chalk: #16303a; --chalk-faint: rgb(7 20 27 / 24%); --money: #6b4500; --good: #17582f; --bad: #93223a; color: #07141b; background: linear-gradient(91deg, #f3f6ec, #e6ebdd); clip-path: polygon(0 3px, 22% 0, 61% 2px, 100% 0, calc(100% - 3px) 52%, 100% 100%, 70% calc(100% - 2px), 31% 100%, 3px calc(100% - 2px)); }
 }
 .kit-row { color: var(--on-wall); background: linear-gradient(var(--chalk-faint), var(--chalk-faint)) bottom / 100% 1.5px no-repeat; &:hover { background-color: rgb(243 246 236 / 9%); } }
-.kit-card { --on-wall: #16262b; --on-wall-dim: #3b4b4d; --money: #5c3b00; --good: #17582f; --bad: #93223a; color: #16262b; background: linear-gradient(112deg, #ecdfbd, #d8c698 80%); box-shadow: 2px 3px 5px rgb(20 8 0 / 40%); &:hover { filter: brightness(1.05); } }
+.kit-card { --on-wall: #16262b; --on-wall-dim: #3b4b4d; --chalk: #16303a; --chalk-faint: rgb(7 20 27 / 24%); --money: #5c3b00; --good: #17582f; --bad: #93223a; color: #16262b; background: linear-gradient(112deg, #ecdfbd, #d8c698 80%); box-shadow: 2px 3px 5px rgb(20 8 0 / 40%); &:hover { filter: brightness(1.05); } }
 
 // ---- writing ----
 .kit-sign { margin: 0; font: 400 26px/1.04 var(--font-sign); letter-spacing: .012em; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
@@ -167,7 +167,7 @@ body.high-contrast {
   .kit-plate:is([aria-selected='true'], [aria-current])::before { inset: -18px -8px -8px; border-image-source: url('./kit/line-plate-chosen.svg'); }
   .kit-chalk::before, .kit-worn { mask: none; }
   .kit-card { color: #000508; background: #fff; outline: 2px solid #fff; border: 2px solid #000508; }
-  .kit-object:is(.kit-row, .kit-card)[aria-pressed='true'] { --on-wall: #000508; --on-wall-dim: #000508; --money: #000508; --good: #000508; --bad: #000508; color: #000508; background: #fff; clip-path: none; text-decoration: underline 2px; text-underline-offset: 3px; }
+  .kit-object:is(.kit-row, .kit-card)[aria-pressed='true'] { --on-wall: #000508; --on-wall-dim: #000508; --chalk: #000508; --money: #000508; --good: #000508; --bad: #000508; color: #000508; background: #fff; clip-path: none; text-decoration: underline 2px; text-underline-offset: 3px; }
   .kit-snip { color: #000508; }
   .kit-snip::before { background: #fff; clip-path: none; border: 3px solid #000508; }
   .kit-thing:focus-visible, .kit-snip:focus-visible { outline-color: var(--on-wall); outline-offset: 7px; }

@@ -1271,3 +1271,30 @@ Je 40 Spiele von rund 6,5 Minuten. Vorher gab es für diese Treffer keinen Halt.
 - Goldene Schrift direkt im Lichtkegel erreicht keine 4,5 zu 1, sie gehört dort auf ein Blatt.
 - Über Wäscheleine, Haken, Tafelrahmen und den Dingen am rechten Rand ist Schrift ohne Unterlage nicht lesbar genug. Die Seiten müssen im ruhigen Bereich bleiben.
 - Schreibtisch, Kassenhäuschen, Werkstatt, Zaun, Pokalgang, Käfig, Trainingsplatz, Schneiderei, Schuhraum und Heizungskeller fehlen noch.
+
+## M3. Transfers im Café, Training im Geräteschuppen
+
+Transfers (`/transfer`) und Training (`/training`) sind ganz in die Welt „Aus der Kabine“ umgezogen. Keine Funktion ist weggefallen.
+
+### Transfers
+
+- Hinterzimmer eines Cafés an der Landstraße: Der Markt steht als Tageskarte auf der Schiefertafel, die Unterlagen eines Spielers liegen als Blatt daneben, Angebote sind Zettel mit Bierdeckel und Porträt. „Abgemacht“ ist ein Kaffeering. Budget und Gehälter stehen auf dem Kassenbon.
+- Die Wirtin sagt je Lage einen Satz (`features/transfer/remarks.ts`), fest nach Verein, Saison und Woche.
+- Repariert: Der Scoutpreis auf dem Knopf ist der, den der Dienst wirklich nimmt. Verlängerungen rechnen nur den Unterschied in den Gehaltsraum. „Kontern“ und das Agentenpaket nennen ihre Zahlen. Die Zahl an „Angebote“ zählt nur, was auf Antwort wartet. Alle Meldungen, Positionen, Länder und Zustände stehen in beiden Sprachen.
+- Die Liste zeichnet 40 Spieler und wächst beim Rollen, vorher standen 471 Gesichter auf einmal darin.
+
+### Training
+
+- Die Woche ist eine Wäscheleine: drei Leibchen für die Einheiten (Montag, Dienstag, Donnerstag), dazwischen Pokal und Liga, an freien Tagen hängen Handtücher. Name, Risiko und zu hohe Last stehen in Worten auf dem Stoff (`week-line.component.ts`, `week.ts`).
+- Programme liegen in der Kiste, das gewählte klappt an seinem Platz auf. Der Zeugwart hat eigene Sätze je Lage.
+- Die Praxisübung ist ein eigener Baustein (`practice.component.ts`).
+- Repariert: „Zum Plan“ hängt auf das gewählte freie Leibchen und nicht immer auf das erste. Die Vorschau einer Gruppe zeigt die ganze Spanne und nicht nur den ersten Spieler. Fitness steht ohne Nachkommareste da, Attribute und Kürzel in Worten.
+
+### Bausteine
+
+- `appThing="row"` und `appThing="card"`, `app-rate` mit `[to]` für Schätzungen, `shared/player-words.ts`.
+- `.kit-actions` hat seitlich 4 px: Ein Klebestreifen ragte 2 px über jedes Dialogblatt hinaus.
+
+### Offen
+
+- Die Wochentage der Einheiten sind nur Bild. Die Spielregeln kennen drei Plätze in der Woche, keine Tage.

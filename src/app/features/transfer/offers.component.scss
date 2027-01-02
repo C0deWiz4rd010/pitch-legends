@@ -11,6 +11,7 @@ section { min-width: 0; > header { display: flex; flex-wrap: wrap; align-items: 
 }
 .status { align-self: center; padding: 4px 9px 2px; border: 2px solid; border-radius: 4px; font: 400 16px/1 var(--font-sign); white-space: nowrap; transform: rotate(calc(-2deg * var(--tilt))); }
 /* The cup was put down on it: agreed. */
+[data-status='accepted'] .slip > p { grid-column: 1; }
 [data-status='accepted'] .status { position: relative; isolation: isolate; grid-area: 1 / 2 / span 3; display: grid; place-items: center; width: 88px; height: 88px; margin: -4px 0; padding: 2px 0 0; border: 0; color: #4d280a; transform: rotate(calc(-9deg * var(--tilt))); svg { position: absolute; z-index: -1; inset: 0; fill: none; stroke: #7a4416; stroke-linecap: round; opacity: .8; } path { stroke-width: 6; } path + path { stroke-width: 1.8; } path:last-child { stroke-width: 2.6; } }
 :is([data-status='rejected'], [data-status='expired']) .status { color: #93223a; }
 .deal app-money { margin-left: 4px; font-size: 19px; vertical-align: -1px; }

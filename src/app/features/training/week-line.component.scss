@@ -1,0 +1,62 @@
+/* Seven days on a line. The cloth is cut and folded here, so it takes every width and every colour. */
+:host { position: relative; display: block; min-width: 0; --sag: 22px; }
+.rope { position: absolute; z-index: 0; inset: 0 0 auto; width: 100%; height: 62px; overflow: visible; path { fill: none; stroke: #c9a86a; stroke-width: 4px; vector-effect: non-scaling-stroke; filter: drop-shadow(0 3px 2px rgb(2 9 13 / 50%)); } }
+ol { position: relative; display: flex; align-items: flex-start; gap: 8px; margin: 0; padding: 0 2px 6px; list-style: none; overflow: auto hidden; scrollbar-width: none; }
+li {
+  --cloth: #d9782c; --fold: rgb(70 20 0 / 26%); --light: rgb(255 246 214 / 26%); --ink: #14100a;
+  /* The rope hangs lowest in the middle of the week. */
+  --far: calc((var(--i) - 3) / 3.5); position: relative; color: var(--ink); flex: 1.5 1 0; min-width: 0; padding-top: calc(4px + var(--sag) * (1 - var(--far) * var(--far)));
+}
+.match { flex-grow: 1.2; } .rest { flex-grow: .8; }
+.session-card, .hung {
+  position: relative; isolation: isolate; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; width: 100%; height: 158px; padding: 27px 8px 10px; text-align: center; --on-wall: var(--ink);
+  /* Two pegs, a little crooked as they are. */
+  &::before { content: ''; position: absolute; z-index: 1; inset: -6px 21% auto; height: 25px; border: 0; transform: none; filter: drop-shadow(1px 2px 1px rgb(2 9 13 / 45%));
+    background: linear-gradient(90deg, #8a4a17, #c67a35 55%, #92501c) left / 8px 100% no-repeat, linear-gradient(90deg, #8a4a17, #c67a35 55%, #92501c) right / 8px 100% no-repeat; }
+  b { font: 400 18px/1.06 var(--font-sign); letter-spacing: .012em; overflow-wrap: break-word; hyphens: auto; max-width: 100%; }
+  small { font: 400 14px/1.22 var(--font-read); letter-spacing: 0; }
+  app-club-crest { margin: -2px 0 2px; }
+}
+.session-card:not(.completed)::before { content: ''; }
+.day { font: 400 27px/1 var(--font-sign); }
+.cloth {
+  position: absolute; z-index: -1; inset: 3px 0 0; filter: drop-shadow(2px 4px 3px rgb(2 9 13 / 45%)); transition: transform .14s ease-out;
+  &::before {
+    content: ''; position: absolute; inset: 0;
+    /* A bib: two straps, a round neck, open sides, and a hem that is never quite straight. */
+    clip-path: polygon(15% 0, 32% 0, 35% 7%, 42% 12%, 50% 13.5%, 58% 12%, 65% 7%, 68% 0, 85% 0, 87% 13%, 91% 22%, 98% 28%, 97% 62%, 99% 97%, 76% 99.5%, 52% 98%, 27% 100%, 1% 97.5%, 3% 60%, 2% 28%, 9% 22%, 13% 13%);
+    background: linear-gradient(97deg, transparent 12%, var(--fold) 17%, transparent 24% 68%, var(--fold) 77%, transparent 83%), linear-gradient(84deg, transparent 29%, var(--light) 34%, transparent 42% 86%, var(--light) 91%, transparent), linear-gradient(transparent 92%, var(--fold) 92.5% 93.5%, transparent 94%), var(--cloth);
+  }
+}
+button.session-card { &:hover > .cloth { transform: rotate(-1.2deg) translateY(2px); } &:active > .cloth { transform: translateY(5px); } }
+.session-card[aria-pressed='true'] { --cloth: #f3f6ec; --fold: rgb(40 60 60 / 22%); --light: #fff; --ink: #07141b; }
+
+/* Nothing planned: only the outline of a bib, as if drawn on the boards with chalk. */
+.open {
+  --ink: #f3f6ec; .cloth { filter: none; &::before { background: #0f2f29d9; } &::after { content: '+'; position: absolute; inset: auto 0 15px; font: 400 42px/1 var(--font-sign); color: rgb(243 246 236 / 78%); } }
+  .session-card[aria-pressed='true'] { --ink: #07141b; .cloth { &::before { background: #f3f6ecd9; } &::after { color: #07141b; } } }
+  .cloth.drop::before { background: rgb(243 246 236 / 46%); }
+}
+.done { --cloth: #9fb9ad; --fold: rgb(10 50 40 / 20%); --ink: #0c1f1b; }
+.match { --cloth: #1f3a44; --fold: rgb(0 8 14 / 42%); --light: rgb(200 230 240 / 9%); --ink: #f3f6ec; }
+/* A day off is only a towel. */
+.rest { --cloth: #c9bd9c; --ink: #2c2617; .hung { height: 104px; padding-top: 22px; } .cloth::before { clip-path: polygon(3% 0, 97% 0, 99% 98%, 64% 100%, 30% 97.5%, 1% 100%); background: linear-gradient(transparent 78%, #7c6a3c55 78% 81%, transparent 81% 85%, #7c6a3c55 85% 88%, transparent 88%), linear-gradient(97deg, transparent 20%, var(--fold) 28%, transparent 40%), var(--cloth); } .hung::before { inset-inline: 10%; } }
+
+/* A fault and a full load are said in words; the patch only draws the eye there. */
+small[data-tone] { margin-top: 2px; padding: 2px 7px 1px; font-weight: 600; border-radius: 5px 6px 4px 6px; color: #14100a; background: #ffd45e; }
+small[data-tone='over'] { color: #fff; background: #a3152c; }
+small[data-tone='missing'] { color: #fff; background: #14100a; }
+
+@container shed (max-width: 939px) { li { flex: 0 0 124px; } b { font-size: 16px; } .match { flex-basis: 104px; } .rest { flex-basis: 62px; } :host { --sag: 8px; } .rope { height: 30px; } }
+@container shed (max-height: 700px) { .session-card, .hung { height: 142px; } .rest .hung { height: 92px; } }
+@container shed (max-height: 420px) { .session-card, .hung { height: 104px; padding-top: 22px; } .day { font-size: 20px; } .rest .hung { height: 70px; } .open .cloth::after { bottom: 6px; font-size: 30px; } .match app-club-crest { display: none; } }
+@container shed (min-width: 1500px) { .session-card, .hung { height: 170px; padding-top: 30px; b { font-size: 22px; } small { font-size: 15px; } } .day { font-size: 32px; } .rest .hung { height: 112px; } }
+
+:host-context(body.high-contrast) {
+  .rope path { stroke: #fff; filter: none; }
+  .session-card, .hung { --ink: #fff; &::before { background: linear-gradient(#fff, #fff) left / 6px 100% no-repeat, linear-gradient(#fff, #fff) right / 6px 100% no-repeat; } }
+  .cloth { filter: none; &::before { clip-path: none !important; background: #000508 !important; border: 2px solid #fff; } }
+  .open .cloth::before { border-style: dashed !important; }
+  .session-card[aria-pressed='true'] { --ink: #000508; b { text-decoration: underline 3px; text-underline-offset: 3px; } .cloth::before { background: #fff !important; } .cloth::after { color: #000508; } }
+  small[data-tone] { color: #000508; background: #fff; border: 2px solid #000508; }
+}
