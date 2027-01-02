@@ -60,3 +60,14 @@ Commits: the fix of cage replay, half, replay keys and drill start; the two test
 - Tools in tmp/c2/accept: pin.mjs <command> runs anything of node on one commit (PIN, MINE) and stays right while other lanes commit; server.sh [stop] (port 4331); matches/lessons/modes/interrupt.mjs <device> <de|en> ...; run.sh <parallel> <jobfile>; sheet.mjs; final.sh (all checks, log in checks/final.log).
 - window.ng is missing in production builds: an e2e test reads data-match-state instead.
 - For lane A: e2e/player-builder.spec.ts waits for 'Gesichtsform' and for data:image/png, portraits are WebP since a9d13ac.
+
+# C2, part "three reviews"
+
+Commits: dbb3539 (engine), 92e957e (kits), af66c92 and c6e2cc1 (pad), 246c17d (camera), 6702743 (settings), cc12d5c (match page). Numbers: log, "C2. Nacharbeit nach drei Prüfungen"; list: U1_BEFUNDE.md.
+
+- replay-camera.ts asks for the goal (`end`), never for the half the ball is in. triggerGoal(goalEnd(frames)) tells the renderer: the ball on the screen lags behind when ticks run without drawing.
+- uncover() moves the picture, coveredCorners() says where things lie. A new thing in a corner goes into coveredCorners().
+- aimLead and WIDER / FOR_A_PASS decide how many passes are seen. camera-match.spec.ts holds the limits; probe: `node tmp/c2/fix/cam/build.mjs new`, then `node new.mjs options|cover|replays|taker N [json]`; `motion.ts` is the older probe (matches, lessons) on the same fake renderer, build-ref.mjs with REF and ENTRY.
+- GamepadMenuService: 400 ms quiet after play stops, only on the same path. `[data-stay]` holds a page that B must not leave.
+- Tools in tmp/c2/fix: ut.sh, check.sh, e2e.sh (HEAD plus mine.txt), server.sh [stop] (port 4335), web/ and webp/ (scripts of the reviewers on that port).
+- Open: cause of the cage lead (C4), name tag over another man, cover rule in the cage not measured again, nobody has felt the faster camera on a real graphics card.

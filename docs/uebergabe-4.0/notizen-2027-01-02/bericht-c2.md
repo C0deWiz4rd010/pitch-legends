@@ -602,3 +602,83 @@ My server on 4331 is stopped. Tools and logs are in tmp\c2\accept, notes in tmp\
  "notChecked": "- **Browser:** I started no server and played nothing in the browser. The effect of the refused load on the story page is read from the code. Leaks in the running page (graphics memory, audio nodes, listeners) I only read through: TurfSpray, the audio voices and the renderer have clean-up code, but I measured nothing over time.\n- **e2e, types, build, kit, i18n, styles and format checks:** not run.\n- **averageMatchMs** on a quiet machine: not measured, other lanes were loading the computer.\n- **Old saves:** the 285 old checkpoints were written by the old engine in my script. I had no real old save from a player, and I did not test the migration of the whole career save together with renameInCheckpoint.\n- **Players:** all were scripts (random, hunting and sliding, running, idle, and the styles of solo-check). Nothing here says how it feels to a person.\n- **Open work of lane E:** skill.ts, keeper-body.ts, keeper-duel.ts, keeper.ts and tuning.ts were being changed in the working tree while I tested. My results are for e06aacd and do not cover those changes.\n- **Linux:** whether the golden hashes are the same there was not checked.\n\nScripts and logs are in tmp\\c2\\review-engine. I changed nothing in src, docs, e2e or tools."
 }
 ```
+
+## Report 7
+
+C2 review repairs: 27 of 30 findings are fixed, and none were refuted. Three are open: E6 (cage lead, cause left for C4), the name-tag half of P7, and N13 (menu, lane B). The "Enter öffnet" part of N9 is also still open with lane B. Everything is committed on `feature/4.0-training`. My server is stopped and the tree is clean.
+
+**Commits:** dbb3539 (engine), 92e957e (kits), af66c92 and c6e2cc1 (controller), 246c17d (camera), 6702743 (settings), cc12d5c (match page), fdc6821 (docs)
+
+## Findings
+
+### Engine review
+- **E1 major, saved cage match refused:** fixed (dbb3539, cc12d5c).
+  - Restoring now works in 20 of 20 tries in all four cells. Before, it was 0 of 20 in the cage after an away substitution.
+  - If a load still fails, the page says so and does not start a new match by itself.
+- **E2 major, ball resting on the touchline:** fixed (dbb3539). It is now always taken after 2.5 to 3.1 s.
+- **E3 major, shots rising at up to 68 m/s:** fixed (dbb3539), capped at 12 m/s.
+  - Over 300 matches, shots rising faster than 18 m/s in the cage went from 68 to 0.
+  - Rebounds off the crossbar still go high in 2 of 137 cage matches. I left those.
+- **E4 minor, test passed without the cover rule:** fixed (dbb3539). Whether the rule is still needed since C3 was not re-measured.
+- **E5 minor, cage limit:** fixed (dbb3539). `solo-check` now enforces at most 4 goals and a lead of at most 3.
+- **E6 minor, lead for a lone runner in the cage:** open. It is printed and limited, but the cause (about 2 goals) is left for C4.
+- **E7 minor, input ageing untested:** fixed (cc12d5c). The new test fails when the correction is removed.
+
+### Player review
+- **P1 major, replay behind the wrong goal:** fixed (246c17d, cc12d5c).
+  - 79 goals on the pitch: wrong end 13 → 0. 43 goals in the cage: 9 → 0.
+  - Goals with a camera jump went from 21 to 7. Those 7 are cuts in the recording itself (a restart inside the replay).
+  - Cost: the scorer is out of the picture 11.0 % of the time instead of 6.4 %.
+  - Found on the way and fixed: in the cage, the choice of replay camera used the measures of the full pitch.
+- **P2 major, closer view loses passing options:** fixed (246c17d).
+  - Receiver in the picture when the pass leaves: PC 60.9 → 68.7 %, phone 65.1 → 75.1 %.
+  - Cost: all team-mates within 30 m are seen less, 63.4 → 59.8 % on PC.
+  - `camera-match.spec.ts` demands over 70 % in its own matches. Its PC value was 74 % with the new camera and 66 % with the earlier camera values.
+- **P3 major, controls cover the ball:** fixed (246c17d).
+  - Ball under stick or buttons on the phone: 2.3 → 0.2 % of the time.
+  - Covered stretches over 0.5 s: 4.9 → 0.4 per match. A test limits this.
+- **P4 / N6 (merged), header lesson on touch:** fixed (246c17d). Man behind the panel 19 and 29 % → 0 %. Target behind "Geschafft!" 29 → 0 %.
+- **P5 minor, notices over the shooter:** fixed (cc12d5c).
+- **P6 minor, opening sweep while the clock runs:** fixed (246c17d), looked at only.
+- **P7 minor:** the arrow now stands above the name (246c17d, looked at in six pictures). Open: the name tag can still land on another man standing close behind.
+- **P8 minor, marks in replays:** fixed (246c17d), looked at only.
+- **P9 minor, cage replays:** fixed (246c17d, cc12d5c). Ball out in the last 0.75 s: 31.4 → 0 %.
+- **P10 minor, settings wording:** fixed (6702743), clicked through in the browser.
+
+### Newcomer review
+- **N1 blocker, B after the whistle leaves the match:** fixed (af66c92, cc12d5c, c6e2cc1). Checked in the browser at half-time (quick match and career) and at full time in the career.
+- **N2 major** (D-pad stuck on closed folds) and **N8 minor** (touching rows): fixed (af66c92), with tests.
+- **N3 major, nothing focused at half-time and on the report:** fixed (cc12d5c), with tests.
+- **N4 major, kits hard to tell apart:** fixed (92e957e). Lookalikes 11 → 2 % of 6,624 pairings. Cost: away sides wear the emergency kit in 15 % of matches instead of 1 %.
+- **N5 major, far corner taker behind the score:** fixed (246c17d). Free of the score at 1280x720, 844x390 and 667x375, with a test.
+- **N7 major, match weather differs from the overview:** fixed (cc12d5c). The overview still has its own copy of the calculation; lane B is told.
+- **N9 minor, walk-on key hint:** fixed (cc12d5c). "Enter öffnet" on the title screen is open, noted to lane B.
+- **N10, N11, N12 minor:** fixed (cc12d5c). N10 and N11 have tests. No real screen reader was used.
+- **N13 minor, club founding:** open, noted to lane B in `tmp/b1/WUENSCHE.md`.
+
+## Checks
+
+| Check | Exit | Flagged |
+|---|---|---|
+| Whole unit suite, `ng test` pinned to HEAD c6e2cc1 (`tmp/c2/fix/ut.sh head1`) | 0 | none, 1964 of 1964 |
+| `npm run typecheck`, `format:check`, `styles:check`, `i18n:check`, `kit:check`, `version:check` | 0 each | none |
+| Production build, c6e2cc1 | 0 | none |
+| `solo-check`, c6e2cc1 | 0 | none |
+| `balance-check 500`, c6e2cc1 | **1** | only "averageMatchMs must be at most 600" (662.85, other lanes were loading the machine) |
+| lesson, challenge, movement, motion and ball check | 0 each | none; run before lane E's 6fe30c0 and not repeated after it |
+| `red-card-check`, `duel-check` | 0 each | none; run with the engine commit only, not repeated |
+
+- **Balance values:** 2.74 goals, 68.65 % passes, 0.78 fouls.
+- **Browser tests:** 19 affected files run.
+  - The first round on cc12d5c exited 1 twice, with 3 failing tests.
+  - Two tutorial tests showed a real fault in my controller fix, repaired in c6e2cc1. One signature test expected the old caption role, so I updated the test.
+  - Repeated: tutorial exit 0 (10 passed), match-signatures exit 0. The remaining files exited 0, with 1 test skipped.
+  - `free-training` and `game-modes` passed on cc12d5c and were not repeated after the controller repair.
+
+## To know
+- REGELN gives the engine to lane E, but this task gave it to lane C, so I edited it there. Lane E has since committed on top (6fe30c0), and the joint state passes the whole unit suite.
+- I renewed all 15 golden hashes on purpose in dbb3539, because taking the ball on the line and the shot changed.
+- Figures stay at about a tenth of the picture (9.9 → 9.7 %). The camera moves slightly faster, 8.1 → 8.6 m/s on PC.
+- Not checked: a real graphics card, real phones and controllers, Firefox and Safari. Nobody has judged how the faster camera feels. All pictures were drawn without a graphics card.
+
+Details are in `docs\IMPLEMENTATION_4_0_LOG.md` ("C2. Nacharbeit nach drei Prüfungen"), `docs\uebergabe-4.0\U1_BEFUNDE.md` and `tmp\c2\NOTES.md`. In `U1_BEFUNDE.md` the engine findings are called T1 to T7 and the player findings S1 to S10.

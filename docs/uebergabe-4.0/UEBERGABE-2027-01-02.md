@@ -45,7 +45,7 @@ Alle Berichte liegen vollständig in [notizen-2027-01-02/](notizen-2027-01-02/).
 |---|---|---|---|
 | **A Spieler** (`f8d5c86`, `ffd62fd`) | 13 Köpfe, Besetzung nach Person, Haltungen, Porträts aus der echten Figur, Handy, Werkstatt | Aufbau vor dem Anpfiff dauert 1,0 bis 2,8 s statt 0,1 bis 0,4 s. Dunkle Gesichter sind auf den kleinen Taktikmagneten schlecht zu erkennen. Stirnband zur Tolle in `data/story-mode/people.ts` wird nicht gezeichnet | **Nein**, der Einbau ins Spiel noch nicht ([bericht-figuren.md](notizen-2027-01-02/bericht-figuren.md)) |
 | **B Menüs** (`15fff7e`, `ca5aca5`) | Kader, Akte, Spielmodi, Taktik, Transfers, Training, 16 Räume | **9 größere und rund 13 kleinere Punkte, noch keiner behoben**, Liste unten | Ja, zweimal ([bericht-menue.md](notizen-2027-01-02/bericht-menue.md), Berichte 6 und 7) |
-| **C2 Kamera und Wucht** (`c6e2cc1`) | Kamera, Zoom, Halt, Rasen, Ton, drei Prüfungen, Reparatur | Siehe letzten Bericht in [bericht-c2.md](notizen-2027-01-02/bericht-c2.md) | Gebautes ja, die Reparatur nicht |
+| **C2 Kamera und Wucht** (`c6e2cc1`, `fdc6821`) | Kamera, Zoom, Halt, Rasen, Ton, drei Prüfungen, 27 von 30 Befunden behoben | Im Käfig führt ein Mann allein noch mit rund 2 Toren (Ursache nach C4). Ein Namensschild kann auf einem anderen Mann landen. Hinweise zu Titel und Gründung in [b-wuensche.md](notizen-2027-01-02/b-wuensche.md). Auswärtsteams tragen das Ausweichtrikot jetzt in 15 statt 1 % der Spiele | Gebautes ja, die Reparatur nicht ([bericht-c2.md](notizen-2027-01-02/bericht-c2.md)) |
 | **C3 Torwartduelle** (`6fe30c0`) | Duelle, sechs Befunde bearbeitet | `balance-check --styles` bricht ab: Flügelspiel 2,09 statt mindestens 2,1 Tore. Ein maschinell genauer Weg trifft 68 statt höchstens 65 %. Den eigenen Torwart zu steuern lohnt sich nicht. Die kurze Ausholbewegung hat im Browser noch niemand angesehen | Gebautes ja, die Reparatur nicht ([bericht-c3.md](notizen-2027-01-02/bericht-c3.md)) |
 | **D2 Klassenzimmer** (`210e94d`, `f1b1db7`) | Zimmer aus Blender, Kartengenerator mit vier Blättern | **Die Seite ist nicht begonnen**, die bisherige Startseite der Geschichte läuft weiter. Plan in sieben Schritten und offene Kartenpunkte in [d2-klassenzimmer.md](notizen-2027-01-02/d2-klassenzimmer.md) | Karten zweimal, die letzte Reparatur nicht |
 | **D3 Rivalen** (`61f2b4a`) | Rivalen, drei Geschichten, alle neun Befunde | Nichts aus der Prüfung | Ja, die Reparatur nicht |
@@ -85,7 +85,7 @@ Dazu vom Lead: In der Spielerakte läuft ein langer Name über die Lampe. Die Ak
 | `full-test` mit Spielprüfungen und Animation | **nicht gelaufen** |
 | Echte Grafikkarte, echtes Handy, Firefox, Safari | nicht geprüft |
 
-Bekannt: `e2e/tutorial.spec.ts:130` und `:147` waren beim Prüfer der Menüs rot, weil Knöpfe nach dem Spiel kurz gesperrt waren. `c6e2cc1` ändert genau das, die Tests müssen noch einmal laufen.
+Die Browsertests des Strangs C2 (19 Dateien) sind nach der Reparatur grün, `free-training` und `game-modes` liefen danach nicht noch einmal. `balance-check` meldet zusätzlich die Rechenzeit je Spiel (663 statt höchstens 600 ms), gemessen auf einem ausgelasteten Rechner.
 
 ## Reihenfolge ab hier
 
