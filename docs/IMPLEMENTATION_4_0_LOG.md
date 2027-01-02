@@ -1101,7 +1101,7 @@ Plan mit Begründung: `docs/PITCH_LEGENDS_4_0_GESCHICHTE_PLAN.md`. Eigener Modus
 - **Regeln statt Prozente**: 16 von 27 Fundsachen und die Bauten ändern Regeln (Wetter wählen, ein verlorenes Turnierspiel wiederholen, Sonderregel bestimmen, Ziegel gegen Fundsachen tauschen). Freistunden machen die anderen stärker. Im
   Sommer geht jemand, mit Abschied und Geschenk.
 - **Spiele** laufen auf der vorhandenen Engine. Tore, späte Siege, verschossene Elfmeter, Karten und Paraden des Rivalen kommen in die Geschichte zurück. Zufall kommt aus eigenen Strömen.
-- **Für die Karriere** liegen ein Gegner für jeden Verein, persönliche Rivalen und drei kurze Geschichten bereit (`core/career`). Sie werden noch nirgends aufgerufen.
+- **Für die Karriere** gibt es einen Gegner für jeden Verein, persönliche Rivalen und drei kurze Geschichten, siehe „R6. Menschen und Rivalen in der Karriere“.
 
 ### Gemessen
 
@@ -1407,3 +1407,28 @@ Transfers (`/transfer`) und Training (`/training`) sind ganz in die Welt „Aus 
 
 - Übungen haben in `data/training-drills.ts` nur englische Namen; die deutschen stehen in `shared/drill-name.ts`.
 - Mit dem größeren Bild der Figur kann die Autogrammkarte durch den freigestellten Mann ersetzt werden.
+
+## R6. Menschen und Rivalen in der Karriere
+
+### Was es jetzt gibt
+
+- **Vereine:** Jeder Verein hat einen Gegner, den er in seiner Liga wirklich trifft, der eigene auch nach Aufstieg, Abstieg und Vereinswechsel. Alte Stände bekommen die fehlenden beim Laden, vorhandene behalten ihre Hitze (`club-rivals.ts`).
+- **Rivalen:** Wer uns wehgetan hat, wird zum Rivalen, aber nicht schon für einen einfachen Doppelpack. Höchstens ein neuer je Spiel und drei je Saison, fünf insgesamt. Jeder hat eine Marotte, die wiederkommt. Nach zwei Siegen gegen ihn ist es gut (`personal-rivals.ts`).
+- **Geschichten:** Zettel im Spind, zwei Stühle, der letzte Haken. Der Spieler fragt, der Trainer verspricht oder lehnt ab, und gezählt wird in echten Startelfeinsätzen (`story-arcs.ts`).
+- **Wo man es sieht:** Frage, Versprechen und Rivale stehen auf dem Zettel „Vor dem Anpfiff“, Meldungen in der Zeitung, der Rivale in der Bauchbinde beim Anstoß.
+
+### Was stimmen muss
+
+- „Letztes Mal“ steht nur da, wenn es das letzte Spiel gegen diesen Verein war.
+- Abschied nimmt nur, wer am Saisonende wirklich aufhört. Was danach kommt, wird erst erzählt, wenn er nicht mehr im Kader steht.
+- Rivalen und Versprechen gehören zum Verein und bleiben beim Wechsel zurück.
+- Eine Zeile kommt erst wieder, wenn alle anderen ihrer Art dran waren (`people-log.ts`).
+
+### Erkenntnis
+
+- Mehr Derbys heißt mehr Eintrittsgeld. Mit dem Zuschlag für alle neuen Paarungen lief der reichste Verein in der Zehnjahresprobe davon (das 15,1-Fache des mittleren statt 8,7). Nachträglich gefundene Rivalitäten bringen zwei Computervereinen deshalb keinen Zuschlag (`found`).
+- Moral, Teamgeist und Derbyhitze ändern sich in einer Karriere durch die neuen Rivalen. Die Spiele selbst rechnen bei gleicher Eingabe gleich, die 15 Prüfwerte sind unverändert.
+
+### Offen
+
+- Die Texte sollte noch jemand mit frischem Blick lesen, deutsch und englisch.
