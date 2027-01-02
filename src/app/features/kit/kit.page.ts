@@ -32,7 +32,7 @@ export class KitPage {
   protected readonly place = signal<Place | undefined>(undefined);
   protected readonly bright = signal(false);
   protected readonly calm = signal(false);
-  protected readonly places: { value: Place | undefined; name: string }[] = [{ value: undefined, name: 'wall' }, ...(['office', 'locker', 'pegs', 'tactics', 'cafe', 'shed'] as const).map((name) => ({ value: name, name }))];
+  protected readonly places: { value: Place | undefined; name: string }[] = [{ value: undefined, name: 'wall' }, ...(['office', 'locker', 'pegs', 'tactics', 'cafe', 'shed', 'desk', 'booth', 'workshop', 'fence', 'trophies', 'trophies-far', 'cage', 'pitch', 'pitch-evening', 'tailor', 'boots', 'boiler'] as const).map((name) => ({ value: name, name }))];
   protected readonly switches = computed(() => {
     const prefs = this.hud.prefs(), english = this.i18n.locale() === 'en';
     return [

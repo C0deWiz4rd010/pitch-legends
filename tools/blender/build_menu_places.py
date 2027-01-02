@@ -7,8 +7,9 @@ Everything that models, paints and renders comes from build_tunnel.py beside thi
 
 Places: office, locker, plain, plainflat, shelf, doors, goalwall, jersey, token. The office shows the pitch through its window
 and needs the finished picture of the tunnel for it; without `view` the window stays dark.
-Rooms of the career pages, each in four pictures (`pegs`, `pegs-flat`, `pegs-upright`, `pegs-foot`): pegs, tactics, cafe, shed.
-tools/menu-kit/pack-rooms.mjs packs them for app-room.
+Rooms of the career pages, each in four pictures (`pegs`, `pegs-flat`, `pegs-upright`, `pegs-foot`): pegs, tactics, cafe, shed, and from
+menu_rooms.py desk, booth, workshop, fence, trophies, trophies-far, cage, pitch, pitch-evening, tailor, boots, boiler. `workshop-model-1` to
+`workshop-model-5` is the ground of cardboard, one picture for each level. tools/menu-kit/pack-rooms.mjs packs them for app-room.
 """
 import os
 import sys
@@ -28,8 +29,12 @@ FORMAT = PLACE
 # the office (z 2.39) and right of the lockers; `-flat` is for a phone held sideways, `-upright` for one held upright. `-foot` is what stands at
 # the end of every page, cut out, so that no writing ever runs across it.
 # room: metres per pixel of the large picture, lower edge of the foot, height of the eye for the foot
-ROOMS = {'pegs': (1 / 600, .345, 1.55), 'tactics': (1 / 600, .345, 1.30), 'cafe': (1 / 950, 0, .10), 'shed': (1 / 600, -.045, 1.10)}
-ROOM, _, SHAPE = PLACE.partition('-')
+ROOMS = {'pegs': (1 / 600, .345, 1.55), 'tactics': (1 / 600, .345, 1.30), 'cafe': (1 / 950, 0, .10), 'shed': (1 / 600, -.045, 1.10),
+         'desk': (1 / 950, 0, .10), 'booth': (1 / 600, .345, 1.55), 'workshop': (1 / 600, .345, 1.55), 'fence': (1 / 600, -.045, 1.10), 'trophies': (1 / 600, .345, 1.55), 'trophies-far': (1 / 600, -.045, 1.10),
+         'cage': (1 / 600, -.045, 1.10), 'pitch': (1 / 600, 0, .16), 'pitch-evening': (1 / 600, 0, .16), 'tailor': (1 / 600, .345, 1.55), 'boots': (1 / 600, .345, 1.55), 'boiler': (1 / 600, -.045, 1.10)}
+SHAPE = next((shape for shape in ('flat', 'upright', 'foot') if PLACE.endswith('-' + shape)), '')
+ROOM = PLACE.removesuffix('-' + SHAPE) if SHAPE else PLACE
+MODEL = int(PLACE[-1]) if PLACE.startswith('workshop-model-') else 0
 TOP = 2.39
 
 
@@ -44,7 +49,7 @@ def room_view():
     return dict(size=size, at=(x0 + wide / 2, -9.0, z), yaw=0, half=wide / 2 / 9, top=(top - z) / 9, outside=12)
 
 
-VIEW = room_view() if ROOM in ROOMS else {
+VIEW = room_view() if ROOM in ROOMS else dict(size=(1400, 920), at=(0, -9.0, 1.0), yaw=0, half=.70 / 9, top=.46 / 9, outside=12) if MODEL else {
     'office': dict(size=(1920, 1080), at=(0, -9.0, 1.95), yaw=0, half=.178, top=.0667, outside=12),
     # Phones: only the wall and one lamp, upright and sideways; the shelf is a picture of its own with nothing behind it.
     'plain': dict(size=(900, 1950), at=(0, -9.0, 1.62), yaw=0, half=.060, top=.100, outside=12),
@@ -65,18 +70,18 @@ PROBE = (-1.1, -1.6, 1.2)
 PETROL = srgb('#448d93')
 
 
-def blocks(name, color, width=.40, row=.20):
+def blocks(name, color, width=.40, row=.20, joint=.74, deep=-.004, dirty=.86):
     """Painted concrete blocks; the surface brings its uv in metres."""
     g = Nodes(name)
     uv = g.add('UVMap').outputs[0]
-    stones = g.add('TexBrick', {'Vector': uv, 'Color1': rgba(color), 'Color2': rgba([c * .90 for c in color]), 'Mortar': rgba([c * .74 for c in color]),
+    stones = g.add('TexBrick', {'Vector': uv, 'Color1': rgba(color), 'Color2': rgba([c * .90 for c in color]), 'Mortar': rgba([c * joint for c in color]),
                                 'Scale': 1, 'Mortar Size': .005, 'Mortar Smooth': .8, 'Brick Width': width, 'Row Height': row})
     grain = g.add('TexNoise', {'Vector': uv, 'Scale': 5, 'Detail': 6}).outputs['Fac']
     fine = g.add('TexNoise', {'Vector': uv, 'Scale': 90, 'Detail': 3}).outputs['Fac']
-    dirt = g.add('MapRange', {'Value': grain, 'From Min': .3, 'From Max': .7, 'To Min': .86, 'To Max': 1.04}).outputs[0]
+    dirt = g.add('MapRange', {'Value': grain, 'From Min': .3, 'From Max': .7, 'To Min': dirty, 'To Max': 1.04}).outputs[0]
     tint = g.add('VectorMath', {0: stones.outputs[0], 1: dirt}, operation='MULTIPLY').outputs[0]
-    deep = g.add('Math', {0: stones.outputs['Fac'], 1: -.004}, operation='MULTIPLY').outputs[0]
-    height = g.add('Math', {0: deep, 1: g.add('Math', {0: fine, 1: .0012}, operation='MULTIPLY').outputs[0]}, operation='ADD').outputs[0]
+    sunk = g.add('Math', {0: stones.outputs['Fac'], 1: deep}, operation='MULTIPLY').outputs[0]
+    height = g.add('Math', {0: sunk, 1: g.add('Math', {0: fine, 1: .0012}, operation='MULTIPLY').outputs[0]}, operation='ADD').outputs[0]
     return g.finish(g.add('BsdfPrincipled', {'Base Color': tint, 'Roughness': .5, 'Normal': g.add('Bump', {'Height': height, 'Distance': 1}).outputs[0]}).outputs[0])
 
 
@@ -1401,7 +1406,11 @@ def glare(light):
 
 
 # The share of the width that pages write on, for the PC, for phones sideways and upright.
-CALM = {'pegs': (.78, .84, 1.1), 'tactics': (.92, .91, 1.1), 'cafe': (.88, .87, 1.1), 'shed': (.87, .90, 1.1)}
+CALM = {'pegs': (.78, .84, 1.1), 'tactics': (.92, .91, 1.1), 'cafe': (.88, .87, 1.1), 'shed': (.87, .90, 1.1), 'desk': (.86, .86, 1.1), 'booth': (.78, .82, 1.1), 'workshop': (.80, .84, 1.1), 'trophies': (.76, .82, 1.1),
+        'trophies-far': (.78, .82, 1.1), 'cage': (.80, .86, 1.1), 'pitch': (.90, .90, 1.1), 'pitch-evening': (.90, .90, 1.1), 'tailor': (.80, .84, 1.1), 'boots': (.78, .84, 1.1), 'boiler': (.82, .86, 1.1)}
+
+# Metres from the top that belong to an awning, a pipe or a rail.
+CROWN = {'booth': .085, 'workshop': .115, 'trophies': .070, 'trophies-far': .070, 'cage': .050, 'tailor': .125, 'boots': .140, 'boiler': .125}
 
 
 def quiet(picture):
@@ -1413,8 +1422,15 @@ def quiet(picture):
     held = np.where(soft > knee, knee + (end - knee) * (1 - np.exp(-np.maximum(0, soft - knee) / (end - knee))), soft)
     edge = CALM[ROOM][('', 'flat', 'upright').index(SHAPE)]
     here = smooth(edge + .01, edge - .03, (np.arange(wide) + .5) / wide)[None, :]
+    if ROOM in CROWN:
+        # What hangs along the top is not written on and keeps its light.
+        end_ = CROWN[ROOM] * {'': 1, 'flat': .8, 'upright': .72}[SHAPE] / (Z1 - Z0)
+        here = here * smooth(end_ - .004, end_ + .006, (np.arange(high) + .5) / high)[:, None]
     light = light * (1 + here * (held / np.maximum(soft, 1e-4) - 1))[..., None]
     return np.where(light <= .0031308, light * 12.92, 1.055 * np.maximum(light, 1e-6) ** (1 / 2.4) - .055)
+
+
+exec(compile(open(os.path.join(HERE, 'menu_rooms.py'), encoding='utf8').read(), 'menu_rooms.py', 'exec'), globals())
 
 
 def furnish():
@@ -1434,10 +1450,10 @@ def furnish():
     scene.world = world
     world.color = (0, 0, 0)
     {'office': office, 'locker': locker, 'plain': plain_wall, 'plainflat': plain_wall, 'shelf': shelf, 'doors': doors, 'goalwall': goalwall, 'jersey': jersey_alone, 'token': token,
-     'pegs': pegs, 'tactics': tactics, 'cafe': cafe, 'shed': shed}[ROOM](room)
+     'pegs': pegs, 'tactics': tactics, 'cafe': cafe, 'shed': shed, **MORE_ROOMS}['workshop-model' if MODEL else ROOM](room)
     eye = camera()
     club(.80)
-    if SHAPE == 'foot' or PLACE in ('shelf', 'goalwall', 'jersey', 'token'):
+    if SHAPE == 'foot' or MODEL or PLACE in ('shelf', 'goalwall', 'jersey', 'token'):
         scene.render.film_transparent = True
         near = render('back')
         club(0)
@@ -1445,9 +1461,9 @@ def furnish():
         alpha = near[..., 3]
         solid = near[..., :3] / np.maximum(alpha, 1e-3)[..., None]
         if SHAPE == 'foot':
-            # What is not solid is shadow on the wall; it has to be gone before the picture ends.
+            # What is not solid is shadow on the wall; it has to be gone before the picture ends. Outside the sky fills most of it.
             full = smooth(.72, .96, alpha)
-            alpha = full * alpha + (1 - full) * np.maximum(0, alpha - .05) * smooth(.02, .42, np.linspace(0, 1, len(alpha)))[:, None]
+            alpha = full * alpha + (1 - full) * np.maximum(0, alpha - .05) * (.35 if ROOM == 'fence' else 1) * smooth(.02, .42, np.linspace(0, 1, len(alpha)))[:, None]
         save(f'{PLACE}-back', np.concatenate([tone(solid, EXPOSURE), alpha[..., None]], 2))
         # The share reaches into the soft edge, otherwise cloth in club colour gets a white rim.
         save(f'{PLACE}-club', club_share(near[..., :3], black[..., :3], near[..., :3]) * smooth(.08, .45, alpha)[..., None])
@@ -1466,7 +1482,7 @@ def furnish():
             rows, columns = slice(round(180 * k), round(860 * k)), slice(0, round(236 * k))
             cut = lambda image: image[rows, columns]
         developed = tone(shown, EXPOSURE)
-        save(f'{FORMAT}-back{name}', cut(quiet(developed) if ROOM in ROOMS else developed))
+        save(f'{FORMAT}-back{name}', cut(quiet(developed) if ROOM in CALM else developed))
         if 'club' in LAYERS:
             club(0)
             without = render('back-black' + name, 1, max(16, SAMPLES * 2 // 3))[..., :3]

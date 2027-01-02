@@ -193,5 +193,8 @@ describe('The parts of the menu kit', () => {
     expect([names('img'), host.classList.contains('kit-footed')]).toEqual([['shed.webp'], false]);
     show({ place: 'locker', foot: true });
     expect([names('source'), names('img')]).toEqual([[], ['locker.webp']]);
+    expect(host.classList).not.toContain('kit-bright');
+    show({ place: 'fence' });
+    expect([names('img'), host.classList.contains('kit-bright')]).toEqual([['fence.webp', 'fence-foot.webp'], true]);
   });
 });
