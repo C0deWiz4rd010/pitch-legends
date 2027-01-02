@@ -1333,7 +1333,29 @@ Prüfungen auf festen Commits (`5070dfe`, danach `a9d13ac`), ohne offene Dateien
 
 - Goldene Schrift direkt im Lichtkegel erreicht keine 4,5 zu 1, sie gehört dort auf ein Blatt.
 - Über Wäscheleine, Haken, Tafelrahmen und den Dingen am rechten Rand ist Schrift ohne Unterlage nicht lesbar genug. Die Seiten müssen im ruhigen Bereich bleiben.
-- Schreibtisch, Kassenhäuschen, Werkstatt, Zaun, Pokalgang, Käfig, Trainingsplatz, Schneiderei, Schuhraum und Heizungskeller fehlen noch.
+- Die übrigen Räume folgen im nächsten Abschnitt.
+
+## M3. Räume der Karriereseiten: die übrigen zwölf und der Platz aus Pappe
+
+### Was es jetzt gibt
+
+- Schreibtisch von oben (`desk`), Kassenhäuschen (`booth`), Werkstatt (`workshop`), weiße Wand mit Zaun (`fence`), Pokalgang mit zwei Blicken (`trophies`, `trophies-far`), Bolzkäfig am Abend (`cage`), Trainingsplatz von oben am Morgen und unter Flutlicht (`pitch`, `pitch-evening`), Schneiderei (`tailor`), Schuhraum (`boots`) und Heizungskeller (`boiler`). Jeder hat die vier Formate und die Masken für die Vereinsfarbe. Die Seiten ziehen erst noch ein.
+- Der Zaun ist der einzige helle Raum. `app-room` schaltet dort von selbst auf dunkle Schrift.
+- Der Platz aus Pappe für die Anlagen ist ein eigenes, freigestelltes Bild in fünf Stufen (`workshop-model-1` bis `-5`), weil auch das Stadion fünf Stufen hat. Was noch nicht gebaut ist, ist mit Bleistift vorgezeichnet.
+- Zum Schmunzeln: ein Zwerg, der mit Brille in der Schublade schläft, ein Sparschwein mit Pflaster, ein Korken als Torwart, eine Schnecke mit Fußball als Haus, der kleinste Pokal auf dem größten Kissen, ein Wischmopp mit Medaille, eine Katze auf der Latte, ein Maulwurf als Linienrichter, um dessen Hügel die Kreidelinie einen Bogen macht, ein Hutkopf mit Schnurrbart, ein bewohnter Schuhkarton und eine Maus im Liegestuhl vor dem Ofen.
+- Die neuen Räume stehen in `tools/blender/menu_rooms.py`, gestartet wird weiter `build_menu_places.py`.
+
+### Gemessen
+
+- Kontrast an der ungünstigsten Stelle von Wortgröße im ruhigen Bereich: Kreideweiß mindestens 5,3 zu 1, leise Schrift mindestens 4,6 zu 1. Am Zaun hat dunkle Schrift mindestens 11 zu 1, leise dunkle 5,2 zu 1.
+- Bauteilseite in vier Fenstergrößen: keine Wandschrift im ruhigen Bereich unter 4,6 zu 1, keine läuft in den Fuß.
+- Alle Raumbilder zusammen 4,5 MB, davon 3,1 MB neu. Ein Gerät lädt je Raum 44 bis 248 kB und erst, wenn die Seite aufgeht.
+
+### Offen
+
+- Goldene Schrift direkt auf der weißen Wand fällt auf dunkleren Steinen auf 4,3 zu 1, sie gehört dort auf ein Blatt.
+- Die Umkleidewand mit anderem Licht für den Spielbericht fehlt noch.
+- Auf echten Telefonen hat die Räume noch niemand gesehen.
 
 ## M3. Transfers im Café, Training im Geräteschuppen
 
@@ -1475,14 +1497,15 @@ Transfers (`/transfer`) und Training (`/training`) sind ganz in die Welt „Aus 
 
 ### Was es jetzt gibt
 
-- **Vereine:** Jeder Verein hat einen Gegner, den er in seiner Liga wirklich trifft, der eigene auch nach Aufstieg, Abstieg und Vereinswechsel. Alte Stände bekommen die fehlenden beim Laden, vorhandene behalten ihre Hitze (`club-rivals.ts`).
+- **Vereine:** Jeder Verein hat einen Gegner. Der eigene hat immer einen in seiner Liga, auch nach Aufstieg, Abstieg und Vereinswechsel. Bei den anderen kann der Gegner in der anderen Liga spielen (Auf- und Abstieg, alte Weltpläne). Alte Stände bekommen die fehlenden beim Laden, vorhandene behalten ihre Hitze (`club-rivals.ts`).
 - **Rivalen:** Wer uns wehgetan hat, wird zum Rivalen, aber nicht schon für einen einfachen Doppelpack. Höchstens ein neuer je Spiel und drei je Saison, fünf insgesamt. Jeder hat eine Marotte, die wiederkommt. Nach zwei Siegen gegen ihn ist es gut (`personal-rivals.ts`).
-- **Geschichten:** Zettel im Spind, zwei Stühle, der letzte Haken. Der Spieler fragt, der Trainer verspricht oder lehnt ab, und gezählt wird in echten Startelfeinsätzen (`story-arcs.ts`).
+- **Geschichten:** Zettel im Fach, zwei Stühle, der letzte Haken. Der Spieler fragt, der Trainer verspricht oder lehnt ab, und gezählt wird in echten Startelfeinsätzen (`story-arcs.ts`).
 - **Wo man es sieht:** Frage, Versprechen und Rivale stehen auf dem Zettel „Vor dem Anpfiff“, Meldungen in der Zeitung, der Rivale in der Bauchbinde beim Anstoß.
 
 ### Was stimmen muss
 
-- „Letztes Mal“ steht nur da, wenn es das letzte Spiel gegen diesen Verein war.
+- „Letztes Mal“ steht nur da, wenn es das letzte Spiel gegen diesen Verein war. Nach seinem Wechsel sagt es keiner mehr.
+- Angekündigt wird ein Rivale nur, wenn er in der Elf des Gegners steht. Ein Torwart bekommt keine Sätze über einen Feldspieler, den man beschatten muss.
 - Abschied nimmt nur, wer am Saisonende wirklich aufhört. Was danach kommt, wird erst erzählt, wenn er nicht mehr im Kader steht.
 - Rivalen und Versprechen gehören zum Verein und bleiben beim Wechsel zurück.
 - Eine Zeile kommt erst wieder, wenn alle anderen ihrer Art dran waren (`people-log.ts`).

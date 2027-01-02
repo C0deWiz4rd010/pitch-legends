@@ -16,8 +16,8 @@ export const RIVAL_TEXT: Record<RivalCause, { news: readonly Pair[]; fresh: read
       ['{name} traf {n}-mal. Am Ende jubelte er nur noch aus Höflichkeit.', '{name} scored {n}. By the end he was only celebrating to be polite.'],
     ],
     fresh: [
-      ['Beim letzten Mal hat er uns {n}-mal überwunden.', 'Last time he beat us {n} times.'],
-      ['Letztes Mal {n} Tore. Er hat gefragt, ob wir wieder so stehen.', 'Last time: {n} goals. He asked whether we will be standing like that again.'],
+      ['Beim letzten Mal hat er {n}-mal gegen uns getroffen.', 'Last time he scored {n} against us.'],
+      ['Letztes Mal {n} Tore. Er will wissen, ob wir wieder so stehen.', 'Last time: {n} goals. He wants to know whether we will be standing like that again.'],
       ['{n} Tore beim letzten Mal. {ours} hat das Video gelöscht.', '{n} goals last time. {ours} has deleted the video.'],
       ['Letztes Mal {n} Tore. Der Stadionsprecher muss seinen Namen nicht mehr üben.', 'Last time: {n} goals. The announcer no longer needs to practise his name.'],
       ['Letztes Mal {n} Tore. Heute stehen wir enger. Auf dem Mannschaftsfoto klappt es schon.', 'Last time: {n} goals. Today we are staying tighter. It already works in the team photo.'],
@@ -32,15 +32,15 @@ export const RIVAL_TEXT: Record<RivalCause, { news: readonly Pair[]; fresh: read
   late: {
     news: [
       ['{name}, Minute {n}. Die Hälfte war schon unter der Dusche.', '{name}, minute {n}. Half of us were already in the shower.'],
-      ['In Minute {n} kam {name}. Danach kam nichts mehr.', 'In minute {n} came {name}. After that came nothing.'],
-      ['Bis Minute {n} war es ein ordentliches Spiel. Dann kam {name}.', 'Until minute {n} it was a decent match. Then came {name}.'],
+      ['In Minute {n} schlug {name} zu. Danach kam nichts mehr.', '{name} struck in minute {n}. Nothing came after that.'],
+      ['Bis Minute {n} war es ein ordentliches Spiel. Dann traf {name}.', 'Until minute {n} it was a decent match. Then {name} scored.'],
       ['{name}, Minute {n}. {ours} hatte einen Handschuh schon aus.', '{name}, minute {n}. {ours} already had one glove off.'],
       ['Minute {n}, {name}. Unser Zeugwart hat das Radio ausgemacht.', 'Minute {n}, {name}. Our kit man switched off the radio.'],
-      ['{name} trifft in Minute {n}. Die Anzeigetafel brauchte länger als wir, um es zu glauben.', '{name} scores in minute {n}. The scoreboard took longer than we did to believe it.'],
+      ['{name} trifft in Minute {n}. Sogar die Anzeigetafel wollte es nicht glauben.', '{name} scores in minute {n}. Even the scoreboard did not want to believe it.'],
     ],
     fresh: [
       ['Letztes Mal traf er in Minute {n}. Mehr muss man nicht sagen.', 'Last time he scored in minute {n}. That is all anyone needs to say.'],
-      ['Beim letzten Mal kam er in Minute {n}. Heute ist er pünktlich.', 'Last time he arrived in minute {n}. Today he is on time.'],
+      ['Beim letzten Mal traf er erst in Minute {n}. Heute will er früher Feierabend.', 'Last time he did not score until minute {n}. Today he wants to get home early.'],
       ['Letztes Mal Minute {n}. {ours} lässt die Handschuhe heute bis zum Duschen an.', 'Last time: minute {n}. {ours} is keeping his gloves on until the shower.'],
     ],
     since: [
@@ -71,11 +71,11 @@ export const RIVAL_TEXT: Record<RivalCause, { news: readonly Pair[]; fresh: read
   },
   spell: {
     news: [
-      ['{name} war der beste Mann auf dem Platz. Leider nicht auf unserer Seite.', '{name} was the best man on the pitch. On the wrong side of it.'],
+      ['{name} war der beste Mann auf dem Platz. Leider keiner von uns.', '{name} was the best man on the pitch. Sadly, not one of ours.'],
       ['Gegen {name} half heute nur der Abpfiff.', 'Only the final whistle was any help against {name} today.'],
       ['{name} war überall. {ours} hat ihn trotzdem nicht gefunden.', '{name} was everywhere. {ours} still could not find him.'],
       ['{name} spielte, als gehörte ihm der Platz. Wir haben im Grundbuch nachgesehen.', '{name} played as if he owned the pitch. We have checked the deeds.'],
-      ['{ours} sollte {name} beschatten. Es wurde ein sehr langer Schatten.', '{ours} was meant to shadow {name}. It was a very long shadow.'],
+      ['{ours} sollte {name} beschatten. Gesehen hat er vor allem seinen Rücken.', '{ours} was meant to shadow {name}. What he mostly saw was his back.'],
       ['Alle wollten nach dem Spiel ein Wort mit {name} reden. Wir ein anderes.', 'Everyone wanted a word with {name} afterwards. Ours was a different one.'],
     ],
     fresh: [
@@ -84,7 +84,7 @@ export const RIVAL_TEXT: Record<RivalCause, { news: readonly Pair[]; fresh: read
       ['Letztes Mal war er der Beste. {ours} schläft seitdem bei Licht.', 'Last time he was the best of all. {ours} has slept with the light on since.'],
     ],
     since: [
-      ['{ours} will ihn heute übernehmen. Gefragt hat ihn keiner.', '{ours} wants to take him on today. Nobody asked him to.'],
+      ['{ours} will ihn heute decken. Darum gebeten hat ihn keiner.', '{ours} wants to mark him today. Nobody asked him to.'],
       ['Man darf ihn nicht aus den Augen lassen. Mitspielen soll man aber auch.', 'You must not take your eyes off him. You are also supposed to play.'],
       ['Er war schon einmal der Beste auf dem Platz, und wir standen auch darauf.', 'He has been the best man on a pitch before, and we were standing on it too.'],
     ],
@@ -98,15 +98,15 @@ export const RIVAL_TEXT: Record<RivalCause, { news: readonly Pair[]; fresh: read
 export const RIVAL_HABITS: readonly { id: string; first: Pair; later: readonly Pair[] }[] = [
   { id: 'sandwich', first: ['Nach dem Abpfiff aß er im Mittelkreis ein Käsebrot.', 'After the whistle he ate a cheese sandwich in the centre circle.'], later: [['Das Käsebrot hat er wieder dabei.', 'He has brought the cheese sandwich again.'], ['Er fragt, ob der Mittelkreis nach dem Spiel frei ist. Wegen des Käsebrots.', 'He is asking whether the centre circle is free afterwards. For the sandwich.']] },
   { id: 'posts', first: ['Danach bedankte er sich bei beiden Pfosten.', 'Afterwards he thanked both posts.'], later: [['Die Pfosten hat er schon begrüßt.', 'He has already said hello to the posts.'], ['Den Pfosten hat er wieder die Hand gegeben. Der Latte nicht.', 'He has shaken hands with the posts again. Not with the bar.']] },
-  { id: 'uncle', first: ['Sein Onkel saß in unserem Block und klatschte höflich.', 'His uncle sat among our fans and clapped politely.'], later: [['Sein Onkel sitzt wieder in unserem Block. Er hat Freunde mitgebracht.', 'His uncle is sitting among our fans again. He has brought friends.'], ['Sein Onkel trägt jetzt unseren Schal. Aus Höflichkeit, sagt er.', 'His uncle wears our scarf now. To be polite, he says.']] },
+  { id: 'uncle', first: ['Sein Onkel saß in unserem Block und klatschte höflich.', 'His uncle sat among our fans and clapped politely.'], later: [['Sein Onkel sitzt wieder in unserem Block. Er hat Freunde mitgebracht.', 'His uncle is sitting among our fans again. He has brought friends.'], ['Sein Onkel trägt jetzt unseren Schal. Ihm sei kalt, sagt er.', 'His uncle wears our scarf now. He says he was cold.']] },
   { id: 'notebook', first: ['Hinterher schrieb er etwas in ein kleines Heft.', 'Afterwards he wrote something in a small notebook.'], later: [['Das kleine Heft ist wieder dabei. Es ist dicker geworden.', 'The small notebook is back. It has grown thicker.'], ['In seinem kleinen Heft haben wir jetzt ein eigenes Kapitel.', 'We now have a chapter of our own in his small notebook.']] },
-  { id: 'folding', first: ['Hinterher zeigte er unserem Zeugwart, wie man Trikots faltet.', 'Afterwards he showed our kit man how to fold a shirt.'], later: [['Unser Zeugwart faltet die Trikots jetzt so, wie er es gezeigt hat.', 'Our kit man folds the shirts the way he showed him now.'], ['Er hat wieder nach unserem Zeugwart gefragt. Es geht um Socken.', 'He has asked for our kit man again. It is about socks.']] },
+  { id: 'folding', first: ['Hinterher zeigte er unserem Zeugwart, wie man Trikots faltet.', 'Afterwards he showed our kit man how to fold a shirt.'], later: [['Unser Zeugwart faltet die Trikots jetzt so, wie er es ihm gezeigt hat.', 'Our kit man now folds the shirts the way he showed him.'], ['Er hat wieder nach unserem Zeugwart gefragt. Es geht um Socken.', 'He has asked for our kit man again. It is about socks.']] },
   { id: 'tune', first: ['Dabei pfiff er die ganze Zeit ein Kinderlied.', 'He was whistling a nursery rhyme the whole time.'], later: [['Er pfeift wieder das Kinderlied. Unsere Bank summt schon mit.', 'He is whistling the nursery rhyme again. Our bench is humming along.'], ['Das Kinderlied hat jetzt eine zweite Strophe.', 'The nursery rhyme has a second verse now.']] },
   { id: 'sorry', first: ['Entschuldigt hat er sich auch, bei jedem einzeln.', 'He did apologise, to each of us in turn.'], later: [['Er hat sich schon mal vorsorglich entschuldigt.', 'He has apologised in advance.'], ['Er entschuldigt sich wieder bei allen. Angefangen hat er beim Busfahrer.', 'He is apologising to everyone again. He started with the bus driver.']] },
   { id: 'names', first: ['Unsere Namen hat er sich nicht gemerkt.', 'He did not catch our names.'], later: [['Er nennt uns weiter „die anderen“.', 'He still calls us “the other lot”.'], ['Unsere Namen kennt er immer noch nicht. Die Schuhgrößen schon.', 'He still does not know our names. He knows our shoe sizes.']] },
   { id: 'postcard', first: ['Er versprach uns eine Postkarte.', 'He promised us a postcard.'], later: [['Die Postkarte kam an. Vorn das Meer, hinten das Ergebnis.', 'The postcard arrived. The sea on the front, the score on the back.'], ['Die nächste Postkarte hat er schon frankiert.', 'He has already put a stamp on the next postcard.']] },
   { id: 'weather', first: ['Nach dem Spiel gefragt, sprach er lange über das Wetter.', 'Asked about the match, he talked about the weather at length.'], later: [['Nach uns gefragt, sprach er wieder über das Wetter.', 'Asked about us, he talked about the weather again.'], ['Mit dem Wetter hat er bisher übrigens immer recht gehabt.', 'He has been right about the weather so far, by the way.']] },
-  { id: 'boots', first: ['Seine Schuhe waren danach noch sauber.', 'His boots were still clean afterwards.'], later: [['Seine Schuhe glänzen schon wieder. Das ist Absicht.', 'His boots are shining again. He does it on purpose.'], ['Er hat wieder die Schuhe geputzt. Die der ganzen Mannschaft.', 'He has polished the boots again. The whole team’s.']] },
+  { id: 'boots', first: ['Seine Schuhe waren danach noch sauber.', 'His boots were still clean afterwards.'], later: [['Seine Schuhe glänzen schon wieder. Das ist Absicht.', 'His boots are shining again. He does it on purpose.'], ['Diesmal hat er seiner ganzen Mannschaft die Schuhe geputzt.', 'This time he has polished his whole team’s boots.']] },
   { id: 'nap', first: ['In der Halbzeit soll er geschlafen haben.', 'They say he slept through half-time.'], later: [['In der Halbzeit will er wieder schlafen. Das Kissen ist dabei.', 'He plans to sleep through half-time again. He has brought the pillow.'], ['Sein Kissen hat jetzt eine eigene Rückennummer.', 'His pillow has a shirt number of its own now.']] },
 ];
 
@@ -133,11 +133,11 @@ export const RIVAL_ENDS: Record<'beaten' | 'quits' | 'joined' | 'left', readonly
   quits: [
     ['{name} und wir sind quitt. Beide Seiten tun, als hätten sie nicht mitgezählt.', '{name} and we are even. Both sides pretend not to have counted.'],
     ['Wieder gewonnen. {ours} grüßt {name} jetzt sogar.', 'Another win. {ours} even says hello to {name} now.'],
-    ['Noch ein Sieg, und {name} nickte uns zu. Mehr Frieden wird es nicht.', 'Another win, and {name} gave us a nod. It will not get more peaceful than that.'],
+    ['Noch ein Sieg, und {name} nickte uns zu. Mehr Frieden wird es nicht.', 'One more win, and {name} gave us a nod. It will not get more peaceful than that.'],
   ],
   joined: [
     ['Ausgerechnet {name} trägt jetzt unser Trikot. {ours} hat ihm den Spind daneben freigeräumt.', '{name}, of all people, wears our shirt now. {ours} has cleared the locker next to his.'],
-    ['Ausgerechnet {name} trägt jetzt unser Trikot. Es steht ihm. Das ärgert manche.', '{name}, of all people, wears our shirt now. It suits him. Some find that annoying.'],
+    ['{name} sitzt jetzt in unserer Kabine. Das Trikot steht ihm. Das ärgert manche.', '{name} sits in our dressing room now. The shirt suits him. Some find that annoying.'],
   ],
   left: [
     ['Von {name} hört man nichts mehr. Wir tun, als wäre das gut so.', 'Nobody hears from {name} any more. We pretend to be glad.'],

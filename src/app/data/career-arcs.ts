@@ -17,7 +17,7 @@ export interface ArcText {
  */
 export const ARC_TEXT: Record<ArcId, ArcText> = {
   note: {
-    title: ['Der Zettel im Spind', 'The note in the locker'],
+    title: ['Der Zettel im Fach', 'The note in your pigeonhole'],
     ask: [['In deinem Fach liegt ein Zettel, zweimal gefaltet. Darauf steht: „{n} Spiele von Anfang an. Dann frage ich nie wieder.“ Unterschrift: {name}.', 'There is a note in your pigeonhole, folded twice. It says: “{n} starts. Then I’ll never ask again.” Signed: {name}.'], ['{name} steht draußen und tut, als würde er seine Schuhe binden. Seit zehn Minuten. Dann schiebt er einen Zettel unter der Tür durch. Darauf steht nur: „{n}-mal?“', '{name} is outside pretending to tie his boots. He has been at it for ten minutes. Then he pushes a note under the door. All it says is: “{n} times?”']],
     yes: ['Versprochen. {n} der nächsten {w} Spiele.', 'You have my word. {n} of the next {w} matches.'],
     no: ['Jetzt noch nicht. Ich sage es dir lieber gleich.', 'Not yet. I would rather tell you now.'],
@@ -38,7 +38,7 @@ export const ARC_TEXT: Record<ArcId, ArcText> = {
     title: ['Der letzte Haken', 'The last hook'],
     ask: [['{name} ist {age}. Er legt dir seinen Schlüssel auf den Tisch. „Im Sommer höre ich auf, dann brauche ich den nicht mehr. Bis dahin will ich noch {n}-mal hören, wie mein Name über den Platz geht.“', '{name} is {age}. He puts his key on your desk. “I’m stopping in the summer, then I won’t need it. Until then I want to hear my name over the speakers {n} more times.”'], ['„Im Sommer ist Schluss“, sagt {name}. „{n}-mal noch von Anfang an. Ich frage nicht für mich. Ich frage für meinen Vater, der hat die Karten schon.“', '“I’m done in the summer,” says {name}. “{n} more starts. I’m not asking for myself. I’m asking for my father, he has already bought the tickets.”']],
     yes: ['Du hörst ihn {n}-mal. Behalte den Schlüssel so lange.', 'You will hear it {n} times. Keep the key until then.'],
-    no: ['Ich stelle auf, wer gerade gut ist. Auch im letzten Jahr.', 'I pick whoever is in form. In a last season too.'],
+    no: ['Ich stelle auf, wer gerade gut ist. Auch im letzten Jahr.', 'I pick whoever is in form. Even in a final season.'],
     deal: ['{name} steht in {n} der nächsten {w} Spiele in der Startelf. Nach der Saison hört er auf', '{name} starts {n} of the next {w} matches. He retires after the season'],
     on: {
       kept: [['{n}-mal sein Name. Der Sprecher ist jetzt heiser. Den Schlüssel will {name} im Sommer selbst ans Brett hängen.', 'His name, {n} times. The announcer has lost his voice. {name} wants to hang the key on the board himself in the summer.'], ['{name} hat seine {n} Spiele. Sein Vater hat alle Karten aufgehoben und fragt, ob noch eine dazukommt.', '{name} has his {n} matches. His father kept every ticket and is asking whether there will be one more.']],
@@ -54,13 +54,13 @@ export const ARC_TEXT: Record<ArcId, ArcText> = {
   },
   feud: {
     title: ['Zwei Stühle', 'Two chairs'],
-    ask: [['{name} und {other} reden nicht mehr miteinander. Es ging um einen Stuhl. {name} sagt: „Stell uns {n}-mal zusammen auf. Entweder es hilft oder wir brauchen einen zweiten Stuhl.“', '{name} and {other} are not speaking. It was about a chair. {name} says: “Play us together {n} times. Either it helps or we need a second chair.”'], ['{name} lässt ausrichten, dass {other} den Ball auch mal abgeben könnte. {other} lässt ausrichten, dass er das gehört hat. Beide stehen vor dir, und es gibt nur einen Stuhl.', '{name} would like it passed on that {other} might release the ball now and then. {other} would like it passed on that he heard. They are both standing in front of you, and there is only one chair.']],
+    ask: [['{name} und {other} reden nicht mehr miteinander. Es ging um einen Stuhl. {name} sagt: „Stell uns {n}-mal zusammen auf. Entweder es hilft, oder wir brauchen einen zweiten Stuhl.“', '{name} and {other} are not speaking. It was about a chair. {name} says: “Play us together {n} times. Either it helps or we need a second chair.”'], ['{name} lässt ausrichten, dass {other} den Ball auch mal abgeben könnte. {other} lässt ausrichten, dass er das gehört hat. Beide stehen vor dir, und es gibt nur einen Stuhl.', '{name} would like it passed on that {other} might release the ball now and then. {other} would like it passed on that he heard. They are both standing in front of you, and there is only one chair.']],
     yes: ['{n}-mal zusammen, von Anfang an. Und den Stuhl nehme ich.', '{n} starts together. And I am taking the chair.'],
     no: ['Klärt das selbst. Ihr seid erwachsen.', 'Sort it out yourselves. You are grown men.'],
     deal: ['{name} und {other} stehen in {n} der nächsten {w} Spiele zusammen in der Startelf', '{name} and {other} start {n} of the next {w} matches together'],
     on: {
       kept: [['{name} hat heute auf {other} gewartet. Mit zwei Bechern. Gesagt hat keiner was, das können sie jetzt gemeinsam.', '{name} waited for {other} today. With two cups. Nobody said a word, which is now something they do together.'], ['{name} hat {other} den Ball überlassen. Beim Warmmachen, aber immerhin.', '{name} let {other} have the ball. In the warm-up, but still.']],
-      broken: [['{name} sitzt jetzt am anderen Ende der Kabine. {other} hat zwei Stühle und keinen Spaß daran.', '{name} now sits at the far end of the changing room. {other} has two chairs and no joy of them.'], ['{name} und {other} reden wieder miteinander. Über den Zeugwart.', '{name} and {other} are talking to each other again. Through the kit man.']],
+      broken: [['{name} sitzt jetzt am anderen Ende der Kabine. {other} hat zwei Stühle und keinen Spaß daran.', '{name} now sits at the far end of the dressing room. {other} has two chairs and no joy of them.'], ['{name} und {other} reden wieder miteinander. Über den Zeugwart.', '{name} and {other} are talking to each other again. Through the kit man.']],
       gone: [['Von {name} und {other} ist nur einer übrig. Er hat den Stuhl stehen lassen.', 'Only one of {name} and {other} is left. He has not moved the chair.'], ['{name} und {other} sind nicht mehr beide hier. Wer noch da ist, sagt, er habe gewonnen. Er sagt es sehr leise.', '{name} and {other} are no longer both here. Whoever is left says he has won. He says it very quietly.']],
       ignored: [['{name} und {other} warten nicht mehr auf dich. Sie warten jetzt getrennt.', '{name} and {other} are no longer waiting for you. They are waiting separately now.']],
     },
