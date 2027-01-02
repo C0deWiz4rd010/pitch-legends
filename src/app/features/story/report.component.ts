@@ -44,6 +44,7 @@ import { StoryView } from './story-view';
     ul { margin: 0; padding-left: 1.1em; }
     .go { max-width: 760px; margin: 30px auto 0; text-align: right; }
     @container report (max-width: 520px) { .paper { padding: 16px 16px 20px; } .columns { display: grid; gap: 16px; } figure { width: auto; app-story-face { --wide: 104px; } } .score b { font-size: 36px; } .go { text-align: center; } }
+    @container report (max-width: 380px) { .score { grid-template-columns: minmax(0, 1fr); gap: 0; text-align: center; } .score span:last-child { text-align: center; } }
     :host-context(body.high-contrast) .paper { color: #000508; background: #fff; border: 2px solid #000508; }
   `,
 })

@@ -4,7 +4,8 @@ import { seedFromWord, tidyWord, wordFor } from './core/schoolworld/seed-word';
 import { LAYERS, makeTerm, stopOf, termOver, waysFrom } from './core/schoolworld/term-path';
 import { schoolWorld } from './core/schoolworld/world';
 import { drawCup, closeRound, ownFixture, pickOpponent, strengthOf, US } from './core/story/year';
-import { isFemaleName } from './data/world-generator';
+import { FIRST_NAMES } from './data/story-mode/first-names';
+import { theirTeam } from './core/story/match';
 import { Rng } from './core/util';
 import { HOME_SCHOOL } from './data/story-mode/written-schools';
 
@@ -25,7 +26,8 @@ describe('the world behind a word', () => {
       for (const read of [(s: (typeof schools)[number]) => s.name.de, (s: (typeof schools)[number]) => s.name.en, (s: (typeof schools)[number]) => s.call.de, (s: (typeof schools)[number]) => s.short, (s: (typeof schools)[number]) => s.captain.lastName]) expect(new Set(schools.map(read)).size, word).toBe(schools.length);
       expect(schools.some((s) => s.short === HOME_SCHOOL.short), word).toBe(false);
       for (const school of schools) {
-        expect(isFemaleName(school.captain.firstName, 'Germany'), school.captain.firstName).toBe(false);
+        expect(school.written || FIRST_NAMES.includes(school.captain.firstName), school.captain.firstName).toBe(true);
+        if (word === words[0]) expect(theirTeam(school, 55, false).players.every((p) => FIRST_NAMES.includes(p.firstName) || p.lastName === school.captain.lastName)).toBe(true);
         for (const text of [school.name.de, school.name.en, school.captain.line.de, school.captain.line.en, ...school.said.flatMap((line) => [line.de, line.en])]) { expect(text.trim().length).toBeGreaterThan(1); expect(text).not.toMatch(/undefined|\{|\}| {2}/); }
       }
     }

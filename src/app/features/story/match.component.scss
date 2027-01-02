@@ -21,7 +21,7 @@ h3 { margin: 18px 0 4px; font: 400 23px/1.1 var(--font-sign); &:first-child { ma
 .reset { margin: 14px 0 0; text-align: right; }
 @container prep (max-width: 560px) {
   h2 { font-size: 27px; }
-  .them { padding: 14px 16px; gap: 14px; app-story-face { --wide: 68px; } }
+  .them { display: block; padding: 14px 16px; app-story-face { --wide: 68px; float: left; margin: 2px 14px 6px 0; } }
   .go { justify-content: center; }
   .board { padding: 16px 12px 12px; margin-inline: -6px; }
   .men { grid-template-columns: minmax(0, 1fr); }

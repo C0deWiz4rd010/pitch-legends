@@ -52,6 +52,8 @@ interface Row { a: string; b: string; score: string; own: boolean; note: string 
     .board { margin-top: 18px; }
     .board h3 { margin: 20px 0 6px; font-size: 21px; }
     .board h3:first-child { margin-top: 0; }
+    .board tr.kit-own td { background: #f3f6ec; }
+    .board td { overflow-wrap: break-word; hyphens: auto; }
     .games { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
     .games li { display: grid; grid-template-columns: minmax(0, 1fr) 74px minmax(0, 1fr); align-items: center; gap: 8px; padding: 5px 8px; }
     .games li.own { color: #07141b; background: #f3f6ec; font-weight: 600; }
@@ -67,6 +69,15 @@ interface Row { a: string; b: string; score: string; own: boolean; note: string 
     .changes li { padding: 5px 12px 4px; font: 400 18px/1.25 var(--font-sign); color: #12231a; background: #cfe6b0; }
     .go { margin: 30px 0 0; text-align: right; }
     @container cup (max-width: 520px) { h2 { font-size: 27px; } .games li { grid-template-columns: minmax(0, 1fr) 58px minmax(0, 1fr); padding-inline: 2px; } .go { text-align: center; } }
+    @container cup (max-width: 380px) {
+      .games li { grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; padding-inline: 8px; }
+      .games span { grid-column: 1; text-align: left; }
+      .games span:first-child { grid-row: 1; text-align: left; }
+      .games b { grid-area: 1 / 2 / 3 / 3; }
+      .games small { text-align: left; }
+      .board tr :nth-child(3) { display: none; }
+    }
+    :host-context(body.high-contrast) .board tr.kit-own td { background: #fff; }
   `,
 })
 export class StoryCupComponent {

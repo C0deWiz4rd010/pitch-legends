@@ -14,6 +14,7 @@ import type { EffectSpec } from '../rpg/effects';
 import { School, SchoolWorld, schoolOf } from '../schoolworld/world';
 import { Rng, clamp } from '../util';
 import { hash32 } from '../visual-identity';
+import { FIRST_NAMES } from '../../data/story-mode/first-names';
 import { dress } from './dress';
 import { ownFinds } from './rules';
 import { storyId } from './squad';
@@ -34,7 +35,9 @@ export function theirTeam(school: School, strength: number, small: boolean): Tea
   dress(team);
   team.formation = createFormation(plan.formation);
   team.tactics = { ...defaultTactics(), ...plan.tactics };
-  for (const player of team.players) {
+  const names = rng.shuffle(FIRST_NAMES);
+  for (const [i, player] of team.players.entries()) {
+    player.firstName = names[i];
     player.age = Math.max(18, player.age);
     player.fitness = 100;
     player.morale = 65;

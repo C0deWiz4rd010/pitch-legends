@@ -105,12 +105,12 @@ export const PEOPLE: readonly PersonSpec[] = [
   {
     id: 'jupp', firstName: 'Jupp', lastName: 'Kolbe', age: 38, from: 'Germany', shirt: 14, position: 'CM', alts: ['RB', 'LB', 'RM', 'LM'], archetype: 'box-to-box', start: 48, best: 62, signature: 'second-wind', quirks: ['iron-lungs'], personality: 'professional',
     job: ['Briefträger', 'Postman'], about: ['Kennt jede Abkürzung und jeden Hund.', 'Knows every short cut and every dog.'], wants: ['Dass die Post nicht noch eine Route zusammenlegt.', 'For the post office to stop merging his rounds.'],
-    look: { skin: 1, shape: 4, nose: 1, eyes: 1, brows: 1, hair: 'waves', colour: 5, beard: 1, frame: 'balanced', tall: 179 },
+    look: { skin: 1, shape: 4, nose: 1, eyes: 1, brows: 1, hair: 'side-part', colour: 5, beard: 3, frame: 'balanced', tall: 179 },
   },
   {
     id: 'wanja', firstName: 'Wanja', lastName: 'Petrov', age: 41, from: 'Poland', shirt: 12, position: 'GK', alts: ['LCB', 'RCB'], archetype: 'sweeper', start: 46, best: 60, signature: 'clearance-king', quirks: ['rubber-band'], personality: 'flair',
     job: ['Schrotthändler', 'Scrap dealer'], about: ['Kann alles reparieren. Danach fehlt immer eine Schraube.', 'Can fix anything. There is always one screw missing afterwards.'], wants: ['Die alte Flutlichtanlage. Er hat Pläne.', 'The old floodlights. He has plans.'],
-    look: { skin: 0, shape: 6, nose: 2, eyes: 0, brows: 3, hair: 'mohawk', colour: 5, beard: 4, frame: 'powerful', tall: 188, gear: { gloves: 4, tape: 'both' } },
+    look: { skin: 0, shape: 6, nose: 2, eyes: 0, brows: 3, hair: 'buzz', colour: 5, beard: 4, frame: 'powerful', tall: 188, gear: { gloves: 4, tape: 'both' } },
   },
   {
     id: 'nils', firstName: 'Nils', lastName: 'Okafor', age: 19, from: 'England', shirt: 15, position: 'RCB', alts: ['LCB', 'RB', 'CDM'], archetype: 'ball-player', start: 57, best: 80, signature: 'build-up', quirks: ['loner'], personality: 'professional', joins: 2,

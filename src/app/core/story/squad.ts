@@ -3,7 +3,7 @@ import { HOME_SCHOOL } from '../../data/story-mode/written-schools';
 import type { Pair } from '../../data/story-mode/school-words';
 import { createFormation } from '../../data/formations';
 import { generatePlayer } from '../../data/generators';
-import { isFemaleName } from '../../data/world-generator';
+import { FIRST_NAMES } from '../../data/story-mode/first-names';
 import { signaturesFor } from '../../data/signatures';
 import type { AttributeKey, Position, PositionGroup } from '../../models/enums';
 import type { Player } from '../../models/player.model';
@@ -62,7 +62,8 @@ export function newcomer(rng: Rng, players: readonly Player[], strength: number,
   let shirt = 13;
   while (shirts.has(shirt)) shirt++;
   let player = generatePlayer(rng, position, alts, strength, shirt);
-  for (let guard = 0; guard < 40 && (isFemaleName(player.firstName, 'Germany') || isFemaleName(player.firstName, 'England') || takenNames.has(player.lastName) || takenNames.has(player.firstName)); guard++) player = generatePlayer(rng, position, alts, strength, shirt);
+  for (let guard = 0; guard < 40 && takenNames.has(player.lastName); guard++) player = generatePlayer(rng, position, alts, strength, shirt);
+  player.firstName = rng.pick(FIRST_NAMES.filter((name) => !takenNames.has(name)));
   player.age = rng.int(18, 39);
   player.potential = clamp(player.overall + (player.age < 23 ? rng.int(12, 22) : player.age < 30 ? rng.int(8, 15) : rng.int(3, 8)), player.overall, 86);
   Object.assign(player, { morale: 65, fitness: 100, form: 0 });

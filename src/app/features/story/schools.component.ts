@@ -45,7 +45,7 @@ import { StoryView } from './story-view';
     h3 { margin: 0; font: 400 23px/1.06 var(--font-sign); overflow-wrap: break-word; }
     p { margin: 5px 0 0; line-height: inherit; text-wrap: pretty; }
     .line, .games { font-weight: 600; }
-    @container schools (max-width: 420px) { li { padding: 13px 13px; gap: 12px; } }
+    @container schools (max-width: 420px) { li { display: block; padding: 13px; } li app-club-crest { float: left; margin: 0 12px 4px 0; } }
     :host-context(body.high-contrast) li { color: #000508; background: #fff; border: 2px solid #000508; }
   `,
 })

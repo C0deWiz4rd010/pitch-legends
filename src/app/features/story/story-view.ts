@@ -25,7 +25,7 @@ import { hash32 } from '../../core/visual-identity';
 
 export interface Face { name: string; role: string; player: Player | null; team: Team | null }
 
-const GROUPS: Record<PositionGroup, Pair> = { GK: ['Tor', 'Goalkeepers'], DEF: ['Abwehr', 'Defence'], MID: ['Mittelfeld', 'Midfield'], ATT: ['Angriff', 'Attack'] };
+const GROUPS: Record<PositionGroup, Pair> = { GK: ['Tor', 'Goal'], DEF: ['Abwehr', 'Defence'], MID: ['Mittelfeld', 'Midfield'], ATT: ['Angriff', 'Attack'] };
 const STYLE_NAMES: Record<SchoolStyle, { name: Pair; text: Pair }> = {
   balanced: { name: ['Ausgewogen', 'Balanced'], text: ['Von allem etwas.', 'A bit of everything.'] },
   possession: { name: ['Ballbesitz', 'Possession'], text: ['Kurze Pässe, viel Geduld.', 'Short passes, plenty of patience.'] },
