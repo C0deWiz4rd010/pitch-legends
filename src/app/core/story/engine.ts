@@ -218,7 +218,7 @@ function queueCupMatch(world: SchoolWorld, s: StoryState): void {
   const decider = cup.mode !== 'group' || cup.rule === 'no-draws';
   if (ruleOf(s, 'sugar')) tire(s, ruleOf(s, 'sugar'));
   s.waiting.push({ is: 'match', match: {
-    id: `${s.year}-${s.part}-${cup.round}`, kind: f.for === 1 ? 'final' : 'tournament', schoolId: other, small: cup.small, home: f.a === US, weather: s.sky && s.part !== 'winter' ? s.sky : weatherAt(world, s, cup.host, rng, s.part === 'winter'), night: cup.night, derby: other === RIVAL_SCHOOL || neighbours(school), knockout: decider, strength: cupStrength(world, s, other) + (cup.small ? SMALL_EDGE : 0),
+    id: `${s.year}-${s.part}-${cup.round}`, kind: f.for === 1 ? 'final' : 'tournament', schoolId: other, small: cup.small, home: f.a === US, weather: s.sky && s.part !== 'winter' ? s.sky : weatherAt(world, s, cup.host, rng, s.part === 'winter'), night: cup.night || atNight(s), derby: other === RIVAL_SCHOOL || neighbours(school), knockout: decider, strength: cupStrength(world, s, other) + (cup.small ? SMALL_EDGE : 0),
     round: f.for === 1 ? 'final' : f.for === 3 ? 'third' : f.for === 5 && cup.round === 2 ? 'fifth' : f.for === 7 ? 'seventh' : f.for === 5 ? 'lower' : cup.mode === 'group' ? `group${cup.round + 1}` : cup.mode === 'semis' || cup.round === 1 ? 'semi' : 'quarter',
   } });
 }

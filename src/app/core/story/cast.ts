@@ -16,13 +16,16 @@ export const lost = (facts: MatchFacts): boolean => facts.goals < facts.against 
 
 /** Everything a match was, in the words the scenes ask with. */
 export function factNames(state: StoryState, facts: MatchFacts, match: StoryMatch): Set<FactName> {
-  const out = new Set<FactName>(), hero = facts.scorers.filter((s) => s.id === 'hero').length, rival = match.schoolId === RIVAL_SCHOOL, last = state.records.slice(-3);
+  const out = new Set<FactName>(), hero = facts.scorers.filter((s) => s.id === 'hero').length, rival = match.schoolId === RIVAL_SCHOOL, last = state.records.slice(-4);
   const say = (name: FactName, true_: boolean): void => { if (true_) out.add(name); };
   if (facts.forfeit) return new Set<FactName>(['forfeit']);
   say('won', won(facts)); say('lost', lost(facts)); say('drawn', facts.goals === facts.against && !facts.shootout);
   say('bigWin', facts.goals - facts.against >= 3); say('bigLoss', facts.against - facts.goals >= 3); say('heroScored', hero > 0); say('heroTwice', hero > 1); say('heroBlank', !hero && facts.played.includes('hero'));
   say('lateWinner', won(facts) && facts.goals - facts.against === 1 && !!facts.scorers.at(-1)?.late); say('cleanSheet', facts.cleanSheet); say('missedPenalty', facts.missedPenalties > 0); say('red', facts.reds.length > 0);
-  say('shootoutWon', facts.shootout === 'won'); say('shootoutLost', facts.shootout === 'lost'); say('threeLost', last.length === 3 && last.every((r) => !r.won && !r.drawn)); say('threeWon', last.length === 3 && last.every((r) => r.won));
+  say('shootoutWon', facts.shootout === 'won'); say('shootoutLost', facts.shootout === 'lost');
+  // The third one, not the fourth and not the fifth: the texts count.
+  const third = (is: (r: MatchRecord) => boolean): boolean => last.length >= 3 && last.slice(-3).every(is) && !(last.length === 4 && is(last[0]));
+  say('threeLost', third((r) => !r.won && !r.drawn)); say('threeWon', third((r) => r.won));
   say('firstWin', won(facts) && state.records.filter((r) => r.won).length === 1); say('vsRival', rival); say('heldByRival', rival && facts.heroSaved >= 3); say('scoredOnRival', rival && hero > 0); say('neverBeatenRival', rival && state.rival.won === 0);
   say('final', match.kind === 'final'); say('friendly', match.kind === 'friendly'); say('cage', match.kind === 'cage'); say('cup', match.kind === 'tournament' || match.kind === 'final'); say('injury', facts.injured.length > 0);
   say('brothers', facts.started.includes('ole') && facts.started.includes('arne')); say('gustlScored', facts.scorers.some((s) => s.id === 'gustl')); say('gustlPlayed', facts.played.includes('gustl')); say('keeperBest', facts.best === 'piet'); say('conceded3', facts.against >= 3);

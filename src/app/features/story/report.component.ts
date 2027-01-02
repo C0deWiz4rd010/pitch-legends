@@ -67,7 +67,7 @@ export class StoryReportComponent {
   protected readonly before = computed(() => this.view.meeting(this.story(), this.item().match.schoolId));
   protected readonly extras = computed(() => {
     const f = this.facts(), v = this.view, s = this.story(), out: string[] = [];
-    if (f.ownGoals) out.push(v.text('Eines hat der Gegner selbst erledigt.', 'They scored one of ours themselves.'));
+    if (f.ownGoals) out.push(f.ownGoals === 1 ? v.text('Ein Gegentor haben wir selbst gemacht.', 'One of theirs we scored ourselves.') : v.text(`${f.ownGoals} Gegentore haben wir selbst gemacht.`, `${f.ownGoals} of theirs we scored ourselves.`));
     if (f.cleanSheet) out.push(v.text('Hinten stand die Null.', 'A clean sheet.'));
     for (const id of f.reds) out.push(v.text(`Rot für ${v.first(s, id)}.`, `Red card for ${v.first(s, id)}.`));
     if (f.missedPenalties) out.push(v.text('Ein Elfmeter ging daneben.', 'A penalty was missed.'));

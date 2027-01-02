@@ -36,7 +36,7 @@ export class StoryTeamComponent {
     return [...s.players].sort((a, b) => order[a.positionGroup] - order[b.positionGroup] || b.overall - a.overall).map((player) => this.row(s, player));
   });
   protected readonly promises = computed(() => this.story().promises.filter((p) => p.state === 'open').map((p) => { const spec = promiseOf(p.id)!; return { id: p.id, who: this.view.first(this.story(), p.to), text: this.view.pair(spec.text), have: p.have, need: p.need, until: `${this.view.part(p.until.part)}` }; }));
-  protected readonly finds = computed(() => this.story().finds.map((id) => findOf(id)!).filter((f) => f).map((f) => ({ id: f.id, name: this.view.pair(f.name), does: this.view.pair(f.does), pair: f.pair && f.with && this.story().finds.includes(f.with) ? this.view.pair(f.pair.does) : '' })));
+  protected readonly finds = computed(() => this.story().finds.map((id) => findOf(id)!).filter((f) => f).map((f) => ({ id: f.id, name: this.view.pair(f.name), does: this.view.pair(f.does), pair: f.pair && f.with && this.story().finds.includes(f.with) ? this.view.pair(f.pair) : '' })));
   protected readonly max = computed(() => findsMax(this.story()));
   protected readonly built = computed(() => BUILDINGS.filter((b) => this.story().built.includes(b.id)).map((b) => { const now = this.story().built.includes(`${b.id}+`) ? b.more : b; return { id: b.id, name: this.view.pair(now.name), does: this.view.pair(now.does) }; }));
 

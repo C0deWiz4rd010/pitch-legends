@@ -127,7 +127,6 @@ export function bonuses(state: StoryState): { who: string; effects: readonly Eff
   const finds = ownFinds(state), out: { who: string; effects: readonly EffectSpec[] }[] = [];
   for (const find of finds) {
     if (find.effects.length) out.push({ who: find.who, effects: find.effects });
-    if (find.pair && state.finds.includes(find.with!)) out.push({ who: find.who, effects: find.pair.effects });
   }
   for (const tonic of state.tonic) out.push({ who: tonic.group, effects: [{ hook: tonic.attribute, op: 'add', value: tonic.by }] });
   return out;

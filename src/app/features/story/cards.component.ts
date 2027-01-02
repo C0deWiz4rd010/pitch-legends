@@ -76,7 +76,7 @@ export class StoryCardsComponent {
 
   protected readonly desk = computed<Desk | null>(() => {
     const s = this.story(), item = this.item(), v = this.view, find = (id: string): Pick<Card, 'id' | 'title' | 'text' | 'gain'> => {
-      const f = findOf(id)!, mate = f.with && s.finds.includes(f.with) && f.pair ? ` ${v.text('Dazu', 'Plus')}: ${v.pair(f.pair.does)}` : '';
+      const f = findOf(id)!, mate = f.with && s.finds.includes(f.with) && f.pair ? ` ${v.text('Dazu', 'Plus')}: ${v.pair(f.pair)}` : '';
       return { id, title: v.pair(f.name), text: v.pair(f.story), gain: v.pair(f.does) + mate };
     };
     switch (item.is) {

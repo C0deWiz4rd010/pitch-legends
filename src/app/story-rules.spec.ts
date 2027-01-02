@@ -7,7 +7,7 @@ import type { StopKind } from './data/story-mode/year-words';
 import { schoolOf, schoolWorld } from './core/schoolworld/world';
 import { beatUsFirst, factNames, firstMeeting, holds, speakersHere } from './core/story/cast';
 import { Action, act, barred, cupStrength, detention, endingOf, harder, lastChance, leaver, lineupFor, playable, startStory, testStrength, waysOf } from './core/story/engine';
-import { STYLES, STYLE_PLAN, bonuses, kickoff, ourTeam, theirTeam } from './core/story/match';
+import { STYLES, STYLE_PLAN, bonuses, factsOf, kickoff, ourTeam, theirTeam } from './core/story/match';
 import { builtFor, findsMax, nextStep, stylesOf } from './core/story/rules';
 import { SCENES } from './data/story-mode/scenes';
 import { byId, storyId } from './core/story/squad';
@@ -15,6 +15,7 @@ import { MODES, PARTS, SUMMER_EDGE, TIER_STRENGTH, US, autumnEdge, closeRound, d
 import { playUntil } from './core/story/story-bot';
 import type { MatchFacts, StoryMatch, StoryState } from './models/story-mode.model';
 import { Rng } from './core/util';
+import { Cond } from './core/rpg/conditions';
 import { defaultTactics } from './models/tactics.model';
 
 /** One small test for every rule of the school year, each with the number that stands on the page. A rule that is changed by accident turns one of these red. */
@@ -279,10 +280,11 @@ describe('a find', () => {
     expect(go(s, 'friendly', ONE).waiting[0]).toMatchObject({ is: 'match', match: { night: true } });
   });
 
-  it('pairs: two that belong together do more than each alone', () => {
-    const count = (...finds: string[]): number => bonuses(having(...finds)).flatMap((b) => b.effects).length, pairs = FINDS.filter((f) => f.with);
-    expect(pairs.map((f) => f.id).sort()).toEqual(['lamp', 'raincoats']);
-    for (const find of pairs) expect(count(find.id, find.with!), find.id).toBe(count(find.id) + count(find.with!) + find.pair!.effects.length);
+  it('pairs: the one brings about what the other needs, whenever you want it', () => {
+    const when = (id: string): (number | undefined)[] => bonuses(having(id)).flatMap((b) => b.effects).map((e) => e.when);
+    expect(FINDS.filter((f) => f.with).map((f) => [f.id, f.with])).toEqual([['raincoats', 'weathercock'], ['lamp', 'fuse']]);
+    expect([when('raincoats'), when('lamp')]).toEqual([[Cond.rain, Cond.rain], [Cond.night, Cond.night]]);
+    for (const finds of [['lamp'], ['lamp', 'fuse']]) expect(waitingMatch(cup((s) => { s.finds = finds; })).night).toBe(finds.length === 2);
   });
 
   it('either reaches the match or bends a rule, and no two are the same', () => {
@@ -539,4 +541,25 @@ describe('the same occasion', () => {
     const close = clean.filter((a) => clean.some((b) => b !== a && b.id.split('|')[0] === a.id.split('|')[0] && b.id !== a.id && Math.abs(b.step - a.step) < 15));
     expect(close).toEqual([]);
   }, 60_000);
+});
+
+describe('what a match was', () => {
+  const after = (results: string): Set<string> => {
+    const s = start();
+    s.records = [...results].map((r) => ({ year: 1, part: 'autumn', schoolId: ONE, kind: 'friendly', goals: r === 'w' ? 1 : 0, against: r === 'l' ? 1 : 0, won: r === 'w', drawn: r === 'd' }));
+    return factNames(s, results.endsWith('w') ? facts(1, 0) : facts(0, 1), a()) as Set<string>;
+  };
+  it('calls it three in a row at the third, and never at the fourth or sixth', () => {
+    expect(['ll', 'lll', 'wlll', 'dlll', 'llll', 'llllll'].map((r) => after(r).has('threeLost'))).toEqual([false, true, true, true, false, false]);
+    expect(['www', 'lwww', 'wwww', 'wlw'].map((r) => after(r).has('threeWon'))).toEqual([true, true, false, false]);
+  });
+
+  it('knows whose own goal it was: theirs counts for us without a scorer, ours is the one we have to explain', () => {
+    const s = start(), m = a(), k = kickoff(world, s, m, lineupFor(s, m)), ours = k.ourId === k.home.id ? 'home' : 'away', theirs = ours === 'home' ? 'away' : 'home';
+    const goal = (side: string): object => ({ minute: 20, type: 'goal', side, playerId: null, ownGoal: true, messageKey: 'x' });
+    const of = (events: object[], home: number, away: number): MatchFacts => factsOf({ events, homeScore: home, awayScore: away, shots: [] } as never, k, true);
+    const gift = of([goal(ours)], ours === 'home' ? 1 : 0, ours === 'home' ? 0 : 1), shame = of([goal(theirs)], ours === 'home' ? 0 : 1, ours === 'home' ? 1 : 0);
+    expect([gift.goals, gift.scorers.length, gift.ownGoals]).toEqual([1, 0, 0]);
+    expect([shame.against, shame.ownGoals]).toEqual([1, 1]);
+  });
 });
