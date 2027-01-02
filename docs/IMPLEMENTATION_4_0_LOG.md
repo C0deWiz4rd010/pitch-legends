@@ -1085,3 +1085,36 @@ Tore je Versuch in Prozent, rund 240 bis 400 Versuche je Feld mit den geskriptet
 - Der Dribbel-Parcours gibt weiter Gold fürs Geradeauslaufen durch die Mitte.
 - Schnelles Spiel, Legenden und Studio werden nach dem Neuladen weiter zum Übungsspiel.
 - Nicht geprüft: echte Menschen, Controller, Telefone und Vorleseprogramme, Firefox und WebKit, der volle e2e-Lauf, echte Bildzeiten, ein echter alter Spielstand.
+
+## R6. Geschichte: Schulmannschaften
+
+Plan mit Begründung: `docs/PITCH_LEGENDS_4_0_GESCHICHTE_PLAN.md`. Eigener Modus unter `/modes/story`, Kachel „Endstation“ bei den Spielmodi. Die Karriere und alte Spielstände bleiben, wie sie sind.
+
+### Was es jetzt gibt
+
+- **Rahmen**: Ein Schuljahr hat vier Turniere (Herbst, Winter in der Halle, Frühling, Sommer). Dazwischen wählt man Wege mit Stationen. Wer verliert, ist aus dem Turnier, nie aus der Geschichte. Nach fünf
+  Jahren kommt eines von fünf Enden, danach geht es endlos weiter, jedes Jahr mit einer Hausregel mehr. Aufstieg: Bezirk, Stadt, Region, Land.
+- **Leute**: alle volljährig (Abendklassen, Berufskolleg). Feste Stammbesetzung, ein Rivale im Tor, 200 geschriebene Szenen auf Deutsch und Englisch, Versprechen mit Frist, Freundschaften, die als Duos im Spiel wirken.
+- **Baukästen**: `core/schoolworld` erzeugt aus einem Wort (zum Beispiel `KRAN-KREIDE-07`) Schulen, Bezirke, Turniere, Neuzugänge und Gegner. Gleiches Wort, gleiche Welt.
+- **Karten als reine Daten**: Bezirk, Stadt, Region und Land. Ohne fertiges Aussehen, bis der Besitzer den Hauptbildschirm gewählt hat.
+- **Spiele** laufen auf der vorhandenen Engine. Tore, späte Siege, verschossene Elfmeter, Karten und Paraden des Rivalen kommen in die Geschichte zurück. Zufall kommt aus eigenen Strömen.
+- **Für die Karriere** liegen ein Gegner für jeden Verein, persönliche Rivalen und drei kurze Geschichten bereit (`core/career`). Sie werden noch nirgends aufgerufen.
+
+### Gemessen
+
+- **1.000 Welten**: keine doppelten Namen, Widersprüche, kaputten Sätze oder Frauennamen; 1.009 verschiedene erzeugte Schulnamen. 1.000 Welten mal drei Karten (Stadt, Region, Land) ohne Fehler.
+- **201 Geschichten mit fünf Jahren** (geschätzte Ergebnisse, gute, mittlere und schlechte Spieler): kein Hänger. Alle fünf Enden kommen bei guten und mittleren vor, vier bei schlechten. Über acht Jahre
+  kommen alle 200 Szenen vor.
+- **24 Geschichten mit fünf Jahren auf der echten Engine** (1.733 Spiele, Rechner gegen Rechner): vor der letzten Korrektur: Siegquote in Turnieren 44, 53, 55, 53 und 54 % für Jahr 1 bis 5, aber fünf gegen fünf war mit 61 % zu leicht. Nach der
+  Korrektur in einem kleineren Lauf (12 Geschichten, 3 Jahre, 508 Spiele): 52 % in der Halle, 45 % auf dem großen Feld.
+- **Rivalen spielen verschieden**: Neue Mole lässt auf dem großen Feld 0,54 Tore je Spiel zu, das Internat Oberstadt schießt dort 1,63.
+- **Wege und Funde**: Je Wegart höchstens 3,4 Punkte Siegquote Unterschied zum Durchschnitt, kein Fund ist klar der beste.
+- **Im Browser**: das ganze erste Jahr und das halbe zweite mit Tastatur auf Deutsch (1366 x 768) und mit Berührung auf Englisch (390 x 844), ohne Fehler. Dort wurden die Ergebnisse berechnet. Ein Spiel wurde
+  über beide Halbzeiten mit der Tastatur gespielt. `e2e/story.spec.ts` prüft beide Sprachen in sechs Fenstergrößen.
+
+### Offen
+
+- Hauptbildschirm und Aussehen der Karten warten auf die Entscheidung des Besitzers.
+- Karriere-Teile und Titel-Eintrag müssen noch angeschlossen werden.
+- Wer während eines Geschichtsspiels neu lädt, landet in einem Übungsspiel. Der Spielstand bleibt heil, das Spiel wartet weiter unter `/modes/story`.
+- Nicht geprüft: echte Menschen, Controller, echte Telefone, Vorleseprogramme, Firefox und WebKit.
