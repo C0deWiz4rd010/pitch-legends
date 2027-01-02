@@ -16,6 +16,8 @@ export interface IntroPlacement {
   vx: number; vz: number; facingX: number; facingZ: number;
   /** Metres run so far (drives the stride) and whether the player stands in the line. */
   distance: number; arrived: boolean;
+  /** Seconds he has stood there. */
+  rest: number;
 }
 
 /**
@@ -28,9 +30,9 @@ export function introPlacement(index: number, home: boolean, elapsed: number, co
   const column = outward * 1.0, slot = outward * (FIRST + index * SPACING);
   const straight = LINE_Z - START_Z, lateral = Math.abs(slot - column), total = straight + lateral;
   const run = (elapsed - (count - 1 - index) * GAP) * JOG;
-  if (run >= total) return { x: slot, z: LINE_Z, vx: 0, vz: 0, facingX: 0, facingZ: 1, distance: total, arrived: true };
-  if (run <= straight) return { x: column, z: START_Z + run, vx: 0, vz: JOG, facingX: 0, facingZ: 1, distance: Math.max(0, run), arrived: false };
-  return { x: column + outward * (run - straight), z: LINE_Z, vx: outward * JOG, vz: 0, facingX: outward, facingZ: 0, distance: run, arrived: false };
+  if (run >= total) return { x: slot, z: LINE_Z, vx: 0, vz: 0, facingX: 0, facingZ: 1, distance: total, arrived: true, rest: (run - total) / JOG };
+  if (run <= straight) return { x: column, z: START_Z + run, vx: 0, vz: JOG, facingX: 0, facingZ: 1, distance: Math.max(0, run), arrived: false, rest: 0 };
+  return { x: column + outward * (run - straight), z: LINE_Z, vx: outward * JOG, vz: 0, facingX: outward, facingZ: 0, distance: run, arrived: false, rest: 0 };
 }
 
 /** Seconds after which every player of a team of `count` stands in the line. */

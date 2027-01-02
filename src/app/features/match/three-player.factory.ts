@@ -4,6 +4,7 @@ import { PlayerLook, PlayerVisualIdentity, KitDesign } from '../../models/visual
 import { Player } from '../../models/player.model';
 import { HAIR_COLORS, SKIN_COLORS, resolvePlayerLook } from '../../core/player-appearance';
 import type { HeadForm } from './footballer/head-spots';
+import type { ComicMan } from './footballer/men';
 import { formOf } from '../../core/player-casting';
 import { hash32 } from '../../core/visual-identity';
 import { blendJointSkin } from './joint-skinning';
@@ -72,6 +73,8 @@ export interface ProceduralFootballer {
   footedness: 1 | -1;
   /** Where things are on his head (modelled figures only; the heads built in code are all alike). */
   headForm?: HeadForm;
+  /** Who he is (modelled figures only). */
+  man?: ComicMan;
   /** Goalkeepers use the keeper poses; outfield players use the same action names for throw-ins. */
   goalkeeper: boolean;
   /** A cheer chosen by the player (Legends Path): the celebration number this figure always uses. */
@@ -86,7 +89,7 @@ export interface ProceduralFootballer {
   /** A bib over the shirt for a substitute who warms up, `share` of it while he puts it on; not in software rendering. */
   setBib(color: string | null, share?: number): void;
   /** Bones that follow from the finished pose (modelled figures only); `gaze` is the ball in the space of the figure, the grip 0 (open) to 1 (fist). */
-  finishPose?(action: string, speed: number, gaze?: { x: number; y: number; z: number }, celebrationGrip?: number): void;
+  finishPose?(action: string, speed: number, gaze?: { x: number; y: number; z: number }, celebrationGrip?: number, hands?: { left: number; right: number }): void;
   destroy(): void;
 }
 

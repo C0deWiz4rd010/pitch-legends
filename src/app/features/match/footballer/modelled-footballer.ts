@@ -311,7 +311,7 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
   if (options.black || options.ids) own.paint[0].w = own.paint[3].w = own.paint[6].x = own.paint[7].w = 0;
   return {
     mesh, joints, recipe, hipHeight: joints.hips.position.y, thighLength: -joints.leftShin.position.y, shinLength: -joints.leftFoot.position.y,
-    footedness: options.leftFooted ? -1 : 1, goalkeeper, headForm: headForm(assets, man, at[assets.bones.findIndex((bone) => bone.name === 'head')].y),
+    footedness: options.leftFooted ? -1 : 1, goalkeeper, man, headForm: headForm(assets, man, at[assets.bones.findIndex((bone) => bone.name === 'head')].y),
     get detail() { return shown; },
     setDetail(level) { shown = typeof level === 'boolean' ? level ? 'near' : 'far' : level; mesh.geometry = build(shown); mark(); },
     setTraces(traces) { own.traces.set(traces.mud, traces.wet, traces.sweat, traces.seed); },

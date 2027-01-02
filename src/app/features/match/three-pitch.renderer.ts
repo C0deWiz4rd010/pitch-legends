@@ -23,6 +23,8 @@ import { ULTIMATE_COST } from '../../core/rpg/signatures';
 import { DEFAULT_HUD_VIEW, HINTS_AREA, SCORE_AREA, HudLayout, HudRect, HudView, HudViewOptions, LOW_STAMINA, MAP_PADDING, MAP_WIDTH, REPLAY_BAR, fitText, hudLayout, overlaps, reservedAreas } from './hud-layout';
 import { DEFAULT_GRAPHICS_PREFS, GraphicsPrefs } from '../../core/graphics-prefs';
 import { loadClipSet } from './animation/clip-store';
+import { prepareStance, standAtEase, standInRow } from './animation/stance-pose';
+import type { StanceId } from './footballer/men';
 import { createPlayerVisualIdentity } from '../../core/visual-identity';
 import { celebrationVariant, FootballerDetail, poseFootballer, ProceduralFootballer } from './three-player.factory';
 import { printCellsInUse, setFootballerRim } from './player-material';
@@ -154,6 +156,8 @@ export class ThreePitchRenderer {
   private readonly moods = new MatchMoods();
   /** The walk-on before kick-off: set while the page draws the intro instead of the match. */
   private intro: { elapsed: number } | null = null;
+  /** Place, posture and time at rest of every player in the line of the walk-on. */
+  private readonly introRow = new Map<string, { slot: number; stance: StanceId | undefined; rest: number }>();
   private readonly introPlayers: PlayerRuntimeSnapshot[] = [];
   private pitchMaterial: THREE.MeshStandardMaterial | THREE.MeshBasicMaterial | null = null;
   private sunHeight = 75;
@@ -614,6 +618,10 @@ export class ThreePitchRenderer {
     warm();
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
     if (this.disposed) return;
+    if (intro) for (const [id, { stance }] of this.introRow) {
+      const model = this.models.get(id);
+      if (model) prepareStance(model, 4, stance);
+    }
     warm();
     // A software driver can still be compiling/rasterizing after render() returns.
     // Finish that one-time work behind the loading screen, never inside live play.
@@ -676,9 +684,10 @@ export class ThreePitchRenderer {
     const base = match.renderState();
     const mirror = base.attackDirection, reduced = match.config.camera.reducedMotion;
     const at = reduced ? INTRO_SECONDS : elapsed;
-    let home = 0, away = 0;
+    this.lineUpForIntro(base.players);
     base.players.forEach((player, index) => {
-      const spot = introPlacement(player.side === 'home' ? home++ : away++, player.side === 'home', at);
+      const place = this.introRow.get(player.id)!, spot = introPlacement(place.slot, player.side === 'home', at);
+      place.rest = spot.rest;
       const shown = Object.assign(this.introPlayers[index] ??= {} as PlayerRuntimeSnapshot, player);
       shown.x = spot.x * mirror + FIELD_LENGTH / 2; shown.y = spot.z + FIELD_WIDTH / 2;
       shown.vx = spot.vx * mirror; shown.vy = spot.vz;
@@ -692,6 +701,15 @@ export class ThreePitchRenderer {
     this.intro = { elapsed };
     try { this.render(match, { previous: state as never, current: state as never, alpha: 1, deltaSeconds }, state); }
     finally { this.intro = null; }
+  }
+
+  private lineUpForIntro(players: readonly PlayerRuntimeSnapshot[]): void {
+    if (players.length === this.introRow.size && players.every((player) => this.introRow.has(player.id))) return;
+    this.introRow.clear();
+    for (const side of ['home', 'away'] as const) {
+      const team = players.filter((player) => player.side === side);
+      standInRow(team.map((player) => this.models.get(player.id))).forEach((place, i) => this.introRow.set(team[i].id, { ...place, rest: 0 }));
+    }
   }
 
   render(match: ArcadeMatch, frame?: MatchRenderFrame, replay?: MatchSnapshot): void {
@@ -770,6 +788,7 @@ export class ThreePitchRenderer {
       const mood = this.intro ? undefined : this.celebration?.staged ? this.stage.moodAt(place) : (replay ? undefined : touchline?.moodOf(player.id, state.tick)) ?? this.moods.of(player.id, state.tick, mirror);
       // Injuries are known to the match, not to the render state; the limp is a render-only flag that never feeds back.
       poseFootballer(model, playerInCameraSpace(player,mirror,this.mirroredPlayer), state.tick, this.poseClock, match.config.camera.reducedMotion,player.id===state.controlledPlayerId&&!replay?match.actionPower:0, lookAt, match.isInjured(player.id) ? 1 : 0, mood);
+      if (this.intro) standAtEase(model, THREE.MathUtils.smoothstep(this.introRow.get(player.id)?.rest ?? 0, 0.15, 0.8), 4, match.config.camera.reducedMotion ? 0 : this.time);
       if (this.quality !== 'low') this.throwTurf(player, state, model.mesh.position, mirror);
       // Footsteps wear the turf: ten stamps a second are plenty; the camera mirror is undone so wear stays where it happened.
       if (!replay && player.action === 'slide' && state.tick - player.actionStartedTick < 34 && Math.hypot(player.vx, player.vy) > 1.5) { stampScuff(this.scuff, player.x, player.y, FIELD_LENGTH, FIELD_WIDTH, 44); this.scuffDirty = true; }

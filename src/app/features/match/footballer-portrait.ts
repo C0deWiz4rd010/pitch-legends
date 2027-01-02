@@ -3,6 +3,7 @@ import { Player } from '../../models/player.model';
 import { KitDesign } from '../../models/visual.model';
 import { loadFigureAssets } from './footballer/figure-assets';
 import { createMatchFootballer } from './footballer/modelled-footballer';
+import { standAtEase } from './animation/stance-pose';
 import { usesSoftwareGraphics, wantsModelledFigures } from './graphics-capabilities';
 import { DEFAULT_GRAPHICS_PREFS, GraphicsPrefs } from '../../core/graphics-prefs';
 
@@ -42,6 +43,7 @@ export function footballerPortrait(player: Player, kit: KitDesign, full: boolean
     scene.add(rim);
     const model = createMatchFootballer(player, kit, modelled, software, false, detail);
     scene.add(model.mesh);
+    if (full) standAtEase(model);
     model.mesh.rotation.y = full ? -.3 : .28;
     // The head joint of the modelled figure sits at the top of the neck, the one of the classic figure higher up.
     const joint = model.finishPose ? 0.12 : -0.055, scale = full ? 1.07 : model.finishPose ? .24 : .26;
