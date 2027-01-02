@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { ControlHelpService } from './control-help.service';
-import { GamepadMenuService } from './gamepad-menu.service';
+import { GamepadMenuService, nearestInDirection } from './gamepad-menu.service';
 import { LastDeviceService } from './last-device.service';
 
 describe('The controller in menus', () => {
@@ -120,6 +120,66 @@ describe('The controller in menus', () => {
     document.getElementById('word')!.focus();
     press();
     expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not leave the match with a shot that comes after the whistle', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined), at = (ms: number) => menu.poll(time += ms);
+    const press = (ms: number) => { pad.buttons[1].pressed = true; at(ms); pad.buttons[1].pressed = false; at(30); };
+    const whistle = (page: string) => { document.body.innerHTML = page; };
+    const play = () => whistle('<div class="match-shell"><canvas aria-label="Live football pitch"></canvas></div>');
+    for (const page of ['<div class="match-shell match-shell--parked"><canvas aria-label="Live football pitch"></canvas></div><section data-stay><button id="on">2. Halbzeit</button></section>', '<section data-stay><button id="on">Weiter</button></section>']) {
+      play();
+      at(1000);
+      // The button is already down when the whistle goes, and again right after it.
+      pad.buttons[1].pressed = true;
+      at(16);
+      whistle(page);
+      const on = vi.fn();
+      document.getElementById('on')!.addEventListener('click', on);
+      document.getElementById('on')!.focus();
+      at(16);
+      pad.buttons[1].pressed = false;
+      at(16);
+      press(100);
+      press(2000);
+      expect(back).not.toHaveBeenCalled();
+      pad.buttons[0].pressed = true;
+      at(16);
+      pad.buttons[0].pressed = false;
+      at(16);
+      expect(on).toHaveBeenCalledTimes(1);
+    }
+    // After a practice match there is nothing to lose, but the thumb still gets its moment.
+    play();
+    at(1000);
+    whistle('<button>Revanche</button>');
+    press(100);
+    expect(back).not.toHaveBeenCalled();
+    press(500);
+    expect(back).toHaveBeenCalledTimes(1);
+  });
+
+  it('walks past a closed fold, over its heading, and past what does not take the focus', () => {
+    document.body.innerHTML = '<button id="top">t</button><details><summary id="fold">f</summary><button id="within">w</button></details><button id="numb">n</button><button id="go">go</button>';
+    const at = (id: string, top: number) => vi.spyOn(document.getElementById(id)!, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 100, top, bottom: top + 40 } as DOMRect);
+    ['top', 'fold', 'within', 'numb', 'go'].forEach((id, index) => at(id, index * 50));
+    vi.spyOn(document.getElementById('numb')!, 'focus').mockImplementation(() => undefined);
+    document.getElementById('top')!.focus();
+    const seen: string[] = [], down = () => { pad.buttons[13].pressed = true; poll(); pad.buttons[13].pressed = false; poll(); seen.push(document.activeElement!.id); };
+    down(); down(); down();
+    expect(seen).toEqual(['fold', 'go', 'go']);
+    document.querySelector('details')!.open = true;
+    document.getElementById('fold')!.focus();
+    down();
+    expect(seen.at(-1)).toBe('within');
+  });
+
+  it('does not take a wider row that touches this one for a neighbour', () => {
+    const row = { left: 0, top: 0, right: 200, bottom: 40 }, wider = { left: 0, top: 40, right: 320, bottom: 80 }, beside = { left: 400, top: 100, right: 500, bottom: 140 };
+    expect(nearestInDirection(row, [wider], 'right')).toBe(-1);
+    expect(nearestInDirection(row, [wider, beside], 'right')).toBe(1);
+    expect(nearestInDirection(row, [wider], 'down')).toBe(0);
+    expect(nearestInDirection(row, [{ left: 210, top: 10, right: 300, bottom: 50 }], 'right')).toBe(0);
   });
 
   it('lets a thing that is held move itself before the focus moves on', () => {

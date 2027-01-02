@@ -3,9 +3,11 @@ import { DOCUMENT } from '@angular/common';
 import { connectedGamepad } from '../controls/connected-gamepad';
 import { LastDeviceService } from './last-device.service';
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href], summary, button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export type MenuDirection = 'up' | 'down' | 'left' | 'right';
+/** For so long after play has stopped a press still belongs to the match (ms): the thumb was on its way to the button before the whistle. */
+const SETTLE_MS = 400;
 const ARROW: Record<MenuDirection, string> = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 export interface MenuRect { left: number; top: number; right: number; bottom: number }
 
@@ -27,6 +29,8 @@ export function nearestInDirection(from: MenuRect, candidates: readonly MenuRect
     const aside = Math.max(0, rect[sideLow] - from[sideHigh], from[sideLow] - rect[sideHigh]);
     // Overlapping both ways means one lies inside the other's row: that is not "further along".
     if (gap === 0 && aside > 0 && Math.min(rect[high], from[high]) - Math.max(rect[low], from[low]) > 4) return;
+    // Rows that only touch are no neighbours sideways, however much wider the other one is.
+    if (!vertical && Math.min(rect.bottom, from.bottom) - Math.max(rect.top, from.top) <= 1 && sign * (sign > 0 ? rect[low] - from[high] : rect[high] - from[low]) < 0) return;
     const offset = Math.abs(centre(rect, sideLow, sideHigh) - centre(from, sideLow, sideHigh));
     const score = gap + aside * 4 + offset * 0.05;
     if (score < bestScore) { bestScore = score; best = index; }
@@ -50,6 +54,9 @@ export class GamepadMenuService {
   private held: MenuDirection | null = null;
   /** The stick still steers the man on the pitch: it has to come to rest before it moves the focus. */
   private fromPlay = false;
+  /** Until then the buttons press nothing: what was meant for the match must not leave the page that follows it. */
+  private quietUntil = 0;
+  private playing = false;
 
   start(): void {
     const view = this.document.defaultView;
@@ -86,7 +93,9 @@ export class GamepadMenuService {
     if ((direction && direction !== this.held) || pressed.some((_, index) => edge(index))) this.lastDevice.note('gamepad');
     // Half-time parks the picture behind a normal page.
     const live = !!this.document.querySelector('.match-shell:not(.match-shell--parked) canvas[aria-label="Live football pitch"]');
-    const modal = this.modal();
+    const modal = this.modal(), playing = live && !modal;
+    if (this.playing && !playing) this.quietUntil = time + SETTLE_MS;
+    this.playing = playing;
     if (live && edge(9)) this.zone.run(() => this.back());
     else if (live && !modal) {
       this.fromPlay = !!direction;
@@ -96,7 +105,8 @@ export class GamepadMenuService {
         this.zone.run(() => this.step(direction));
         this.repeatAt = time + (direction === this.held ? 120 : 300);
       }
-      if (edge(0)) this.zone.run(() => (this.document.activeElement as HTMLElement | null)?.click());
+      if (time < this.quietUntil) { /* Still the match. */ }
+      else if (edge(0)) this.zone.run(() => (this.document.activeElement as HTMLElement | null)?.click());
       else if (edge(1)) this.zone.run(() => this.back());
       else if (edge(4)) this.zone.run(() => this.changeTab(-1));
       else if (edge(5)) this.zone.run(() => this.changeTab(1));
@@ -118,20 +128,28 @@ export class GamepadMenuService {
     if ((direction === 'left' || direction === 'right') && adjust(active, direction === 'right' ? 1 : -1)) return;
     const scope = this.modal() ?? this.document.body;
     const items = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(element =>
-      element.offsetParent !== null && getComputedStyle(element).visibility !== 'hidden');
+      element.offsetParent !== null && getComputedStyle(element).visibility !== 'hidden' && !folded(element));
     if (!items.length) return;
     // The frame around the page has the focus after a page change: the way in is its first control.
     const inside = active?.matches(FOCUSABLE) ? undefined : items.find(element => active?.contains(element));
-    let next: HTMLElement | undefined;
-    if (inside || !active || !scope.contains(active)) next = inside ?? items[0];
+    const go = (element: HTMLElement | undefined) => {
+      element?.focus();
+      element?.scrollIntoView({ block: 'nearest' });
+    };
+    if (inside || !active || !scope.contains(active)) go(inside ?? items[0]);
     else {
       const from = active.getBoundingClientRect(), nearest = (list: HTMLElement[]) => list[nearestInDirection(from, list.map(element => element.getBoundingClientRect()), direction)];
-      const others = items.filter(element => element !== active), list = direction === 'up' || direction === 'down' ? scrolling(active) : null;
-      // A list is walked to its end before a button that stands still beside or below it gets its turn.
-      next = (list && nearest(others.filter(element => list.contains(element)))) ?? nearest(others);
+      const list = direction === 'up' || direction === 'down' ? scrolling(active) : null;
+      let others = items.filter(element => element !== active);
+      // What cannot take the focus, whatever the reason, must not hold up the way to the next one.
+      while (this.document.activeElement === active) {
+        // A list is walked to its end before a button that stands still beside or below it gets its turn.
+        const next = (list && nearest(others.filter(element => list.contains(element)))) ?? nearest(others);
+        if (!next) return;
+        go(next);
+        others = others.filter(element => element !== next);
+      }
     }
-    next?.focus();
-    next?.scrollIntoView({ block: 'nearest' });
   }
 
   private changeTab(offset: 1 | -1): void {
@@ -155,9 +173,17 @@ export class GamepadMenuService {
     // A synthetic key does not close a native dialog, so it gets the event the browser would send.
     if (modal instanceof HTMLDialogElement && modal.open) {
       if (modal.dispatchEvent(new Event('cancel', { cancelable: true }))) modal.close();
-      // The title is the first page: behind it lies only what was open before the game.
-    } else if (!modal && !this.document.querySelector('app-start')) this.document.defaultView?.history.back();
+      // The title is the first page: behind it lies only what was open before the game. A page marked with data-stay holds a match that is not over.
+    } else if (!modal && !this.document.querySelector('app-start, [data-stay]')) this.document.defaultView?.history.back();
   }
+}
+
+/** Inside a closed fold, and not its heading: laid out nowhere, but still with an offsetParent. */
+function folded(element: HTMLElement): boolean {
+  for (let fold = element.closest('details:not([open])'); fold; fold = fold.parentElement?.closest('details:not([open])') ?? null) {
+    if (element.closest('summary')?.parentElement !== fold) return true;
+  }
+  return false;
 }
 
 /** The part of the page that scrolls with this element in it. */
