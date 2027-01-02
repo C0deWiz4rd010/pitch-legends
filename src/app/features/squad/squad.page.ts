@@ -1,28 +1,39 @@
-import { LoadZone, acuteChronicRatio, loadZone } from '../../core/rpg/training-rules';
-import { dnaOf } from '../../core/rpg/player-dna';
-import { atLeast, rarityRank } from '../../data/rarity';
-import { RarityGemComponent } from '../../shared/components/rarity-gem.component';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
+import { playerName } from '../../core/ratings';
+import { formTrend } from '../../core/rpg/form';
+import { dnaOf } from '../../core/rpg/player-dna';
+import { LoadZone, acuteChronicRatio, loadZone } from '../../core/rpg/training-rules';
 import { GameStateService } from '../../core/services/game-state.service';
-import { PlayerDetailComponent } from '../../shared/components/player-detail.component';
-import { ratingColor, moraleIcon, formatCoins } from '../../shared/rating-color';
-import { formSymbol } from '../../core/rpg/form';
-import { PositionGroup } from '../../models/enums';
-import { Player } from '../../models/player.model';
-import { PlayerPortraitComponent } from '../../shared/components/player-portrait.component';
-import { RadarChartComponent } from '../../shared/components/radar-chart.component';
 import { I18nService } from '../../core/services/i18n.service';
-import { ATTRIBUTE_KEYS } from '../../models/enums';
+import { Rarity, atLeast, rarityRank } from '../../data/rarity';
+import { ATTRIBUTE_KEYS, PositionGroup } from '../../models/enums';
+import { Player } from '../../models/player.model';
+import { KitDesign } from '../../models/visual.model';
+import { attributeName } from '../../shared/attribute-name';
+import { IconComponent } from '../../shared/components/icon.component';
+import { MiniKitComponent } from '../../shared/components/mini-kit.component';
+import { PlayerDetailComponent } from '../../shared/components/player-detail.component';
+import { PlayerPortraitComponent } from '../../shared/components/player-portrait.component';
+import { RarityGemComponent } from '../../shared/components/rarity-gem.component';
+import { KIT, KIT_FORMS } from '../../shared/kit/kit';
+import { StrokeComponent, TallyComponent } from '../../shared/kit/progress';
+import { RoomComponent } from '../../shared/kit/room';
+import { SheetComponent } from '../../shared/kit/sheet';
+import { CareComponent, EmptyComponent, MoneyComponent, RateComponent } from '../../shared/kit/small';
+import { MOOD_NAMES, Words, contractWords, fitnessTone, moodOf, moodTone, trendWords, weeksWords } from '../../shared/player-condition';
+import { positionName } from '../../shared/player-words';
 
 type Filter = 'ALL' | PositionGroup;
-type Sort = 'overall' | 'level' | 'value' | 'position' | 'potential' | 'rarity';
+type Sort = 'overall' | 'potential' | 'position' | 'lineup' | 'fitness' | 'contract' | 'level' | 'value' | 'rarity';
 type RarityFilter = 'all' | 'rare' | 'epic' | 'legendary';
 
+/** The dressing room: everybody has his peg with his shirt on it, and a press opens his locker. */
 @Component({
   selector: 'app-squad',
-  imports: [PlayerDetailComponent, FormsModule, PlayerPortraitComponent, RadarChartComponent, RarityGemComponent],
+  imports: [DecimalPipe, FormsModule, KIT, KIT_FORMS, RoomComponent, SheetComponent, StrokeComponent, TallyComponent, MoneyComponent, RateComponent, EmptyComponent, CareComponent, IconComponent, MiniKitComponent, PlayerDetailComponent, PlayerPortraitComponent, RarityGemComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './squad.page.html',
   styleUrl: './squad.page.scss',
@@ -30,10 +41,19 @@ type RarityFilter = 'all' | 'rare' | 'epic' | 'legendary';
 export class SquadPage {
   protected readonly gs = inject(GameStateService);
   protected readonly i18n = inject(I18nService);
-  protected readonly ratingColor = ratingColor;
-  protected readonly moraleIcon = moraleIcon;
-  protected readonly formSymbol = formSymbol;
-  protected readonly formatCoins = formatCoins;
+  private readonly injector = inject(Injector);
+  private readonly board = viewChild('board', { read: ElementRef<HTMLElement> });
+  protected readonly playerName = playerName;
+  protected readonly positionName = positionName;
+  protected readonly moods = MOOD_NAMES;
+  protected readonly moodOf = moodOf;
+  protected readonly moodTone = moodTone;
+  protected readonly fitnessTone = fitnessTone;
+  protected readonly trendWords = trendWords;
+  protected readonly contractWords = contractWords;
+  protected readonly weeksWords = weeksWords;
+  protected text(de: string, en: string): string { return this.i18n.pick(de, en); }
+  protected say(words: Words): string { return this.i18n.pick(words[0], words[1]); }
 
   protected readonly filter = signal<Filter>('ALL');
   protected readonly sort = signal<Sort>('overall');
@@ -47,18 +67,21 @@ export class SquadPage {
 
   protected readonly filters: { key: Filter; de: string; en: string }[] = [
     { key: 'ALL', de: 'Alle', en: 'All' },
-    { key: 'GK', de: 'Torhüter', en: 'Keepers' },
+    { key: 'GK', de: 'Tor', en: 'Keepers' },
     { key: 'DEF', de: 'Abwehr', en: 'Defence' },
-    { key: 'MID', de: 'Mittelfeld', en: 'Midfield' },
+    { key: 'MID', de: 'Mitte', en: 'Midfield' },
     { key: 'ATT', de: 'Angriff', en: 'Attack' },
   ];
   protected readonly sorts: { key: Sort; de: string; en: string }[] = [
-    { key: 'overall', de: 'Stärke', en: 'Overall' },
-    { key: 'potential', de: 'Potenzial', en: 'Potential' },
-    { key: 'level', de: 'Level', en: 'Level' },
-    { key: 'value', de: 'Marktwert', en: 'Value' },
-    { key: 'position', de: 'Position', en: 'Position' },
-    { key: 'rarity', de: 'Seltenheit', en: 'Rarity' },
+    { key: 'overall', de: 'Nach Stärke', en: 'By rating' },
+    { key: 'lineup', de: 'Startelf zuerst', en: 'Line-up first' },
+    { key: 'position', de: 'Nach Position', en: 'By position' },
+    { key: 'fitness', de: 'Müde zuerst', en: 'Tired first' },
+    { key: 'contract', de: 'Kurze Verträge', en: 'Short contracts' },
+    { key: 'potential', de: 'Nach Potenzial', en: 'By potential' },
+    { key: 'level', de: 'Nach Level', en: 'By level' },
+    { key: 'value', de: 'Nach Marktwert', en: 'By value' },
+    { key: 'rarity', de: 'Nach Seltenheit', en: 'By rarity' },
   ];
   protected readonly rarityFilter = signal<RarityFilter>('all');
   protected readonly rarityFilters: { key: RarityFilter; de: string; en: string }[] = [
@@ -70,15 +93,16 @@ export class SquadPage {
   protected readonly comparing = signal(false);
   protected readonly compareIds = signal<string[]>([]);
   protected readonly compared = computed(() => this.compareIds().map(id => this.gs.squad().find(player => player.id === id)).filter((player): player is Player => !!player));
+  protected readonly pair = computed(() => { const both = this.compared(); return both.length === 2 ? both : null; });
   protected readonly compareRows = computed(() => {
     const [a, b] = this.compared();
     if (!a || !b) return [];
-    const labels: Record<string, [string, string]> = { pace: ['Tempo', 'Pace'], shooting: ['Schuss', 'Shooting'], passing: ['Passen', 'Passing'], dribbling: ['Dribbling', 'Dribbling'], defending: ['Verteidigung', 'Defending'], physical: ['Physis', 'Physical'], stamina: ['Ausdauer', 'Stamina'], goalkeeping: ['Torwart', 'Goalkeeping'] };
+    const scorer = Math.max(1, a.seasonStats.goals, b.seasonStats.goals);
     return [
-      ...ATTRIBUTE_KEYS.map(key => ({ key, label: this.i18n.pick(...labels[key]), a: a.attributes[key], b: b.attributes[key] })),
-      { key: 'overall', label: this.i18n.pick('Gesamt', 'Overall'), a: a.overall, b: b.overall },
-      { key: 'potential', label: this.i18n.pick('Potenzial', 'Potential'), a: a.potential, b: b.potential },
-      { key: 'goals', label: this.i18n.pick('Saisontore', 'Season goals'), a: a.seasonStats.goals, b: b.seasonStats.goals },
+      { key: 'overall', label: this.text('Stärke', 'Overall'), a: a.overall, b: b.overall, max: 99 },
+      { key: 'potential', label: this.text('Potenzial', 'Potential'), a: a.potential, b: b.potential, max: 99 },
+      ...ATTRIBUTE_KEYS.map(key => ({ key, label: attributeName(key, this.i18n.locale()), a: a.attributes[key], b: b.attributes[key], max: 99 })),
+      { key: 'goals', label: this.text('Saisontore', 'Season goals'), a: a.seasonStats.goals, b: b.seasonStats.goals, max: scorer },
     ];
   });
   protected readonly wageBill = computed(() => this.gs.squad().reduce((sum, player) => sum + player.salary, 0));
@@ -108,6 +132,12 @@ export class SquadPage {
     const order: Record<PositionGroup, number> = { GK: 0, DEF: 1, MID: 2, ATT: 3 };
     return [...list].sort((a, b) => {
       switch (s) {
+        case 'lineup':
+          return Number(this.eleven().has(b.id)) - Number(this.eleven().has(a.id)) || order[a.positionGroup] - order[b.positionGroup] || b.overall - a.overall;
+        case 'fitness':
+          return a.fitness - b.fitness;
+        case 'contract':
+          return a.contractWeeks - b.contractWeeks;
         case 'level':
           return b.level - a.level || b.overall - a.overall;
         case 'value':
@@ -123,6 +153,14 @@ export class SquadPage {
       }
     });
   });
+
+  /** Who hangs in front. */
+  protected readonly eleven = computed(() => new Set(this.gs.playerTeam()?.formation.slots.map((slot) => slot.playerId)));
+
+  protected shirt(p: Player): KitDesign | null {
+    const kits = this.gs.playerTeam()?.visuals?.kits;
+    return (p.positionGroup === 'GK' ? kits?.goalkeeper : kits?.home) ?? null;
+  }
 
   protected readonly squadRating = computed(() => {
     const top = [...this.gs.squad()].sort((a, b) => b.overall - a.overall).slice(0, 11);
@@ -142,14 +180,32 @@ export class SquadPage {
     return dnaOf(p).signatures?.length ?? 0;
   }
 
-  protected xpPercent(p: Player): number {
-    return Math.min(100, Math.round((p.xp / p.xpToNext) * 100));
+  protected rarityOf(p: Player): Rarity {
+    return dnaOf(p).rarity;
+  }
+
+  protected signed(form: number): string {
+    const value = Math.round(form);
+    return value > 0 ? `+${value}` : value < 0 ? `−${-value}` : '0';
+  }
+
+  protected trendSign(p: Player): 'up' | 'down' | 'minus' {
+    const trend = formTrend(p);
+    return trend === 'flat' ? 'minus' : trend;
+  }
+
+  protected showAll(): void {
+    this.search.set('');
+    this.filter.set('ALL');
+    this.rarityFilter.set('all');
   }
 
   protected select(id: string): void {
     if (!this.comparing()) { this.selectedId.set(id); return; }
     // Comparison keeps the two most recent picks; clicking a picked player removes it.
     this.compareIds.update(ids => ids.includes(id) ? ids.filter(other => other !== id) : [...ids, id].slice(-2));
+    // The board hangs above the list; whoever picked the second man further down wants to see it.
+    if (this.pair()) afterNextRender(() => this.board()?.nativeElement.scrollIntoView({ block: 'start' }), { injector: this.injector });
   }
 
   protected toggleCompare(): void {
@@ -158,12 +214,7 @@ export class SquadPage {
   }
 
   protected averageRating(player: Player): string {
-    return player.seasonStats.appearances ? (player.seasonStats.ratingSum / player.seasonStats.appearances).toFixed(1) : '–';
-  }
-
-  protected contractLabel(player: Player): string {
-    const weeks = player.contractWeeks;
-    if (weeks >= 38) return this.i18n.pick(`${Math.round(weeks / 38 * 10) / 10} J.`, `${Math.round(weeks / 38 * 10) / 10} yrs`);
-    return this.i18n.pick(`${weeks} Wo.`, `${weeks} wks`);
+    const { appearances, ratingSum } = player.seasonStats;
+    return appearances ? (ratingSum / appearances).toLocaleString(this.i18n.locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }) : '–';
   }
 }

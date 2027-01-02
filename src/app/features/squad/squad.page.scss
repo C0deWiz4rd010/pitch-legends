@@ -1,283 +1,107 @@
-@use '../../../styles/page' as *;
+/* The calm part of the wall: the big picture keeps its right end for the boots, the towel and the net of balls. */
+:host { display: block; }
+.squad { box-sizing: border-box; width: 78%; max-width: 1400px; padding: 72px 8px 40px 30px; container: squad / inline-size; }
+@media (max-aspect-ratio: 3/4) { .squad { width: 100%; padding: 50px 12px 28px; } }
+@media (max-height: 31em) and (min-aspect-ratio: 8/5) { .squad { width: 84%; padding: 54px 6px 24px 14px; } }
 
-// ── Header summary ─────────────────────────────────────────────────────────
-.summary {
-  display: flex;
-  gap: 10px;
-}
+dl, dd, ul { margin: 0; padding: 0; }
+ul { list-style: none; }
+small { font: 400 13px/1.2 var(--font-read); letter-spacing: 0; color: var(--on-wall-dim); }
+
+header { display: flex; align-items: center; gap: 4px 12px; margin-bottom: 10px; h1 { --size: 40px; } > button { flex: none; } }
+/* ---- what the whole squad comes to ---- */
 .sum {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 8px 16px;
-  border-radius: var(--r-md);
-  background: var(--surface);
-  border: 0;
-  min-width: 74px;
-}
-.sum-val {
-  font: 700 27px/1 var(--font-display); }
-.sum .muted { font-size: 13px; }
-.sum.sp { box-shadow: inset 0 0 0 1px rgb(200 252 103 / 40%); }
-.accent { color: var(--accent); }
-.gold { color: var(--accent-3); }
-
-// ── Toolbar ────────────────────────────────────────────────────────────────
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-.search {
-  position: relative;
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 170px;
-}
-.search .s-ico {
-  position: absolute;
-  left: 11px;
-  width: 18px;
-  color: var(--text-mute);
-  fill: none;
-  stroke: currentcolor;
-  stroke-width: 2;
-}
-.search input {
-  width: 100%;
-  padding: 10px 34px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font-size: 14px;
-}
-.search input:focus-visible {
-  outline: none;
-  border-color: var(--accent);
-}
-.s-clear {
-  position: absolute;
-  right: 8px;
-  width: 22px;
-  height: 22px;
-  border: none;
-  border-radius: 6px;
-  background: var(--surface-3);
-  color: var(--text-dim);
-  cursor: pointer;
-}
-.chips {
-  display: flex;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-.chip-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 8px 13px;
-  border-radius: var(--r-md);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text-dim);
-  font-weight: 700;
-  font-size: 14px;
-  cursor: pointer;
-  transition: all var(--t-fast);
-}
-.chip-btn:hover { border-color: var(--surface-3); }
-.chip-btn.active {
-  background: var(--chosen);
-  border-color: var(--chosen);
-  color: var(--on-chosen);
-}
-.chip-btn .cnt {
-  font-size: 13px;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--bg-900);
-  color: var(--text-mute);
-}
-.chip-btn.active .cnt { background: transparent; color: var(--on-chosen); }
-.sort select {
-  background: var(--surface);
-  color: var(--text);
-  border: 1px solid var(--border);
-  border-radius: var(--r-md);
-  padding: 9px 12px;
-  font-size: 13px;
-  font-weight: 600;
+  display: flex; flex-wrap: wrap; flex: 1; justify-content: flex-end; gap: 6px 22px; margin-right: 10px;
+  div { display: flex; align-items: center; gap: 9px; }
+  dt { order: 1; color: var(--on-wall-dim); }
+  dd { display: inline-flex; align-items: center; gap: 6px; font-size: 24px; line-height: 1; }
 }
 
-// ── Player cards ───────────────────────────────────────────────────────────
-.list {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.pcard {
-  display: grid;
-  grid-template-columns: 40px 44px minmax(0, 1fr) 166px 156px 96px 22px;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  border: 1px solid transparent;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  color: var(--text);
-  text-align: left;
-  cursor: pointer;
-  transition: transform var(--t-fast), border-color var(--t-fast), background var(--t-fast);
-}
-.pcard:hover {
-  border-color: var(--accent);
-}
-.pcard.injured { opacity: 0.72; }
+.tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin-bottom: 14px; }
+.search { position: relative; flex: 1 1 210px; max-width: 320px; }
+.search input { font-size: var(--ask, 20px); }
+.search input:not(:placeholder-shown) { padding-right: 58px; }
+.search button { position: absolute; right: 4px; top: calc(50% - 22px); }
+.lines small { color: inherit; }
+.tools select { font-size: var(--pick, 20px); }
 
-.kit {
-  width: 40px;
-  height: 40px;
-  border-radius: var(--r-md);
-  display: grid;
-  place-items: center;
-  font-weight: 900;
-  font-size: 15px; border: 0; }
-.kit { overflow: hidden; border: 1px solid var(--border); background: #0d1d25; }
-.ovr {
-  min-width: 40px;
-  height: 40px;
-  border-radius: var(--r-md);
-  font-size: 21px;
+/* ---- one man, one peg ---- */
+.men > li + li { margin-top: 2px; }
+.pcard { grid-template: 'hang who state season worth' auto / 92px minmax(0, 1fr) auto auto 98px; gap: 2px 20px; min-height: 84px; padding: 8px 10px 9px 2px; }
+.kit-hang {
+  grid-area: hang; width: 92px; height: 72px;
+  /* His hook in the wall. */
+  &::before { content: ''; position: absolute; z-index: 1; left: 27px; top: -7px; width: 7px; height: 15px; box-sizing: border-box; border: 2.5px solid #d6a848; border-top: 0; border-radius: 0 0 5px 5px; box-shadow: 1px 2px 2px rgb(0 20 14 / 45%); }
+  app-mini-kit { position: absolute; left: 6px; top: 3px; width: 50px; filter: brightness(.74) saturate(.8) drop-shadow(1px 2px 2px rgb(0 20 14 / 50%)); transition: filter var(--soft); }
+  /* His photo is pinned to the shirt. */
+  app-player-portrait { position: absolute; right: 0; bottom: 0; box-sizing: border-box; border: 2px solid #f4ecd8; border-bottom-width: 5px; border-radius: 2px; rotate: calc(4deg * var(--tilt)); box-shadow: 1px 3px 4px rgb(0 20 14 / 50%); }
 }
+/* Who plays hangs in front: nearer, brighter, larger. */
+.first app-mini-kit { left: -2px; top: -1px; width: 68px; filter: drop-shadow(3px 6px 4px rgb(0 20 14 / 55%)); }
+.first .kit-hang::before { left: 27px; }
+.ice { position: absolute; z-index: 1; left: 4px; top: 22px; width: 42px; height: 44px; rotate: calc(-7deg * var(--tilt)); filter: drop-shadow(1px 3px 3px rgb(0 20 14 / 55%)); .bag { fill: #a7d8ee; } .cap { fill: #2b66a3; } .cubes { fill: #e9f8ff; } }
 
-.who { min-width: 0; }
-.who-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.who-top strong { font-size: 17px; font-weight: 700; }
-.pos-chip {
-  font-size: 13px;
-  font-weight: 800;
-  color: var(--text-dim);
-  background: var(--bg-800);
-  padding: 2px 8px;
-  border-radius: 6px;
-}
-.badge {
-  font-size: 13px;
-  font-weight: 700;
-  padding: 2px 7px;
-  border-radius: 6px;
-}
-.badge.sp { background: rgb(200 252 103 / 16%); color: var(--accent); }
-.badge.inj { background: rgb(255 127 143 / 16%); color: #ffb4bf; }
-.badge.trait { background: rgb(255 208 107 / 16%); color: var(--accent-3); }
-.who-sub {
-  font-size: 14px;
-  margin-top: 3px;
-}
-.pot { color: var(--accent); font-weight: 700; margin-left: 4px; }
-.xp-mini {
-  height: 4px;
-  border-radius: 3px;
-  background: var(--bg-900);
-  overflow: hidden;
-  margin-top: 7px;
-  max-width: 220px;
-}
-.xp-mini i {
-  display: block;
-  height: 100%;
-  background: linear-gradient(90deg, var(--accent-2), var(--accent));
-}
+.who { grid-area: who; align-self: center; min-width: 0; }
+.kit-facts { gap: 4px 10px; margin-top: 7px; line-height: 1.25; }
+.spot { display: inline-block; min-width: 26px; color: var(--on-wall); font: 400 18px/1 var(--font-sign); }
+:is(.first .spot, .white) { padding: 4px 6px 2px; text-align: center; color: var(--on-chosen); background: #f3f6ec; clip-path: polygon(2px 0, 100% 1px, calc(100% - 2px) 100%, 0 calc(100% - 2px)); }
+.level { display: inline-flex; align-items: center; gap: 7px; app-stroke { width: 32px; min-width: 0; height: 5px; } }
+.count, .out, .tired { display: inline-flex; align-items: center; gap: 4px; }
+b { font-weight: 600; }
+b.count, .tired { color: var(--on-wall); }
+.out { padding: 3px 9px 2px 7px; color: #fff; background: #a2293d; border-radius: 3px 5px 4px 3px; }
 
-.cond {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-}
-.cond-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.cond-ico { font-size: 13px; opacity: 0.8; }
-.mini-bar {
-  display: block;
-  width: 60px;
-  height: 7px;
-  border-radius: 5px;
-  background: var(--bg-900);
-  overflow: hidden;
-}
-.mini-bar i { display: block; height: 100%; }
-.cond-item.mor { font-size: 18px; }
+.state { grid-area: state; display: grid; grid-template-columns: 70px 82px 62px 92px; gap: 0 14px; align-self: center; }
+.cell { display: grid; grid-template-rows: auto 24px 7px; align-items: center; justify-items: start; min-width: 0; line-height: 1.2; white-space: nowrap; .kit-num { font-size: 21px; } > :is(span:not(.kit-num)) { display: inline-flex; align-items: center; gap: 4px; } app-stroke { width: 100%; min-width: 0; } }
+.soon { color: #ffd9c7; font-weight: 600; }
+.season { grid-area: season; display: grid; grid-template-columns: 42px 36px 62px 38px 62px; gap: 0 10px; align-self: center; padding-bottom: 7px; line-height: 1.2; > span { display: grid; grid-template-rows: auto 24px; align-items: center; justify-items: start; } .kit-num { font-size: 19px; } }
+.worth { grid-area: worth; align-self: center; display: grid; justify-items: end; gap: 7px; app-money { font-size: 17px; } }
+.rates { display: flex; align-items: center; gap: 6px; > span { order: -1; display: inline-flex; align-items: center; gap: 2px; font-size: 18px; } app-icon { --icon-size: 13px; } }
 
-.value {
-  font: 700 20px/1.1 var(--font-display); }
-.chev {
-  color: var(--text-mute);
-  text-align: center;
-  font-size: 18px;
+@container squad (max-width: 1190px) {
+  .pcard { grid-template: 'hang who state worth' 1fr 'hang who season worth' 1fr / 92px minmax(0, 1fr) auto 98px; }
+  .state { align-self: end; }
+  .season { align-self: start; padding: 0; grid-template-columns: 50px 44px 66px 48px 74px; }
 }
-.empty {
-  text-align: center;
-  padding: 40px;
+@container squad (max-width: 1190px) {
+  header { gap: 4px 8px; }
+  .sum { gap: 6px 10px; margin-right: 2px; div { gap: 6px; } dd { font-size: 20px; } dt { font-size: 13px; } }
+  .tools { gap: 6px 10px; --pick: 18px; }
+  .search { flex-basis: 160px; --ask: 17px; }
+  .lines button { gap: .35em; padding-inline: 7px; font-size: 17px; }
 }
-
-@media (max-width: 900px) {
-
-  .pcard { grid-template-columns: 36px 40px minmax(0, 1fr) auto 20px; }
+@container squad (max-width: 830px) {
+  header { flex-wrap: wrap; margin-bottom: 4px; app-care { margin-right: auto; } h1 { --size: 30px; } }
+  .sum { order: 1; display: grid; flex: 1 0 100%; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 0 8px; margin: 0; div { display: grid; align-content: start; gap: 2px; } dd { height: 32px; } dt { font-size: 13px; line-height: 1.2; } app-rate { min-width: 40px; height: 32px; font-size: 22px; } }
+  .tools { gap: 2px 10px; --pick: 20px; > .kit-list { flex: 1 1 150px; } }
+  .search { flex: 1 1 210px; max-width: none; --ask: 20px; }
+  .lines { order: 1; flex: 1 0 100%; justify-content: space-between; gap: 0; }
+  .pcard { grid-template: 'hang who state worth' auto / 92px minmax(0, 1fr) auto 84px; gap: 2px 12px; }
+  .state { grid-template-columns: 54px 72px 52px 86px; gap: 0 10px; }
+  .season, .level app-stroke { display: none; }
 }
-@media (max-width: 520px) {
-
-  .pcard { grid-template-columns: 34px 38px minmax(0, 1fr) 20px; gap: 10px; }
-  .search { order: 3; flex-basis: 100%; }
+@container squad (max-width: 640px) {
+  .search { flex-basis: 100%; }
+  .lines { order: 0; }
+  .pcard { grid-template: 'hang who worth' auto 'state state state' auto / 88px minmax(0, 1fr) auto; gap: 7px 8px; padding: 12px 2px 11px 0; }
+  .kit-hang { width: 88px; }
+  .state { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 12px; }
+  .kit-facts { margin-top: 5px; }
 }
+@container squad (max-width: 400px) { .lines button { padding-inline: 5px; font-size: 16px; } .tools { --pick: 18px; } .state { gap: 0 9px; } .cell { font-size: 14px; } }
+/* A small phone with large writing. */
+@container squad (max-width: 300px) { .state { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; } .men .pcard { grid-template-columns: 74px minmax(0, 1fr) auto; } .kit-hang { width: 74px; } }
 
-// ── Season line, contract and comparison ────────────────────────────────────
-.season {
-  display: grid;
-  grid-template-columns: repeat(4, 38px);
-  gap: 2px;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  color: var(--text); font: 700 18px/1.1 var(--font-display); }
-.money { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 13px; }
-.badge.contract { background: rgb(255 171 94 / 18%); color: var(--warn); }
-.pcard.picked { border-color: var(--accent-2); box-shadow: 0 0 0 2px var(--accent-2); }
-.compare { margin-bottom: 14px; }
-.compare-head { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 10px; flex-wrap: wrap; }
-.compare-head .a { color: var(--accent); }
-.compare-head .b { color: var(--accent-2); }
-.compare-body { display: grid; grid-template-columns: minmax(160px, 240px) 1fr; gap: 16px; align-items: center; }
-.compare-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-.compare-table th { text-align: left; color: var(--text-dim); font-weight: 400; padding: 3px 6px; }
-.compare-table td { text-align: right; padding: 3px 6px; font-variant-numeric: tabular-nums; }
-.compare-table td.win { color: var(--accent-3); font-weight: 600; }
-@media (max-width: 620px) { .compare-body { grid-template-columns: 1fr; } }
+/* ---- two against each other ---- */
+.choose { display: flex; align-items: center; gap: 16px; margin: 0 0 14px; font: 400 20px/1.2 var(--font-sign); }
+.versus { max-width: 820px; margin: 0 0 20px; scroll-margin-top: 16px; }
+.versus thead :is(td, th) { padding: 0 4px 8px; background: none; }
+.versus thead span { display: flex; align-items: center; gap: 12px; color: var(--on-wall); font: 400 20px/1.1 var(--font-sign); text-align: left; b { font-weight: 400; } }
+.versus thead .turned { flex-direction: row-reverse; text-align: right; }
+.versus tbody { tr:last-child th { background: none; } th { width: 1%; min-width: 92px; padding-inline: 12px; text-align: center; color: var(--on-wall); font-size: 15px; } td { padding-block: 5px; } }
+.versus td.kit-num { width: 40px; font-size: 21px; color: var(--on-wall-dim); &:last-child { text-align: right; } }
+.versus td.better { color: #ffd; font-size: 25px; }
+.bar app-stroke { min-width: 30px; }
+.versus td:nth-child(2) app-stroke { scale: -1 1; }
 
-.money span { white-space: nowrap; }
-
-// Responsive hiding last, so it wins over the column rules above.
-@media (max-width: 900px) { .hide-sm { display: none; } }
-@media (max-width: 520px) { .hide-md { display: none; } }
-
-.load-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--success); }
-.load-dot[data-zone='yellow'] { background: var(--warning); }
-.load-dot[data-zone='red'] { background: #e5484d; }
-.badge.sig { color: var(--accent-2); }
-.season small { display: block; color: var(--text-mute); font: 400 13px/1.2 var(--font-body); }
-@media (max-width: 520px) {
-  .summary { display: grid; grid-template-columns: repeat(4, auto); gap: 6px; width: 100%; }
-  .sum { min-width: 0; padding: 8px; }
-  .sum-val { font-size: 22px; white-space: nowrap; }
-  .sum .muted { overflow-wrap: anywhere; }
-}
+:host-context(body.high-contrast) { .kit-hang app-mini-kit { filter: none; } .out { background: #000508; outline: 2px solid #fff; } .soon { color: #fff; text-decoration: underline 2px; text-underline-offset: 3px; } }
