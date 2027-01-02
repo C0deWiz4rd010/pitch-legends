@@ -1,283 +1,232 @@
-<header class="transfer-head fade-up">
-  <div>
-    <p class="eyebrow">{{ 'transfer.eyebrow' | t }} · {{ gs.squad().length }}/{{ maxSquad }}</p>
-    <h1>{{ 'transfer.title' | t }}</h1>
-    <p>{{ 'transfer.subtitle' | t }}</p>
+<app-room place="cafe">
+  <div class="table" #table>
+    <h1 class="kit-sr">{{ 'transfer.title' | t }}</h1>
+
+    <header class="counter">
+      <div class="left">
+      <div appRail class="market-tabs" role="tablist" [attr.aria-label]="text('Transfers', 'Transfers')">
+        @for (entry of tabs; track entry[0]) {
+          <button type="button" appPlate role="tab" [selected]="tab() === entry[0]" (click)="selectTab(entry[0])">
+            <span>{{ entry[1] | t }}</span>
+            @if (entry[0] === 'shortlist') { <b class="count">{{ transfers.shortlist().length }}</b> }
+            @if (entry[0] === 'offers' && waiting()) { <b class="count">{{ waiting() }}</b><span class="kit-sr">{{ text('warten auf Antwort', 'waiting for an answer') }}</span> }
+          </button>
+        }
+      </div>
+      <p class="said"><q>{{ landlady() }}</q><span>{{ text('sagt die Wirtin', 'says the landlady') }}</span></p>
+      </div>
+      <section class="bill" [attr.aria-label]="text('Kasse', 'Funds')">
+        <dl>
+          <div><dt>{{ 'transfer.budget' | t }}</dt><dd><app-money [value]="finances().budget" [short]="true" /></dd></div>
+          <div><dt>{{ 'transfer.wages' | t }}</dt><dd class="kit-num">{{ coins(finances().weeklyWages) }}<small> {{ text('von', 'of') }} {{ coins(finances().wageBudget) }}</small></dd></div>
+          <div [class.short]="finances().wageRoom < 1000"><dt>{{ 'transfer.wageRoom' | t }}</dt><dd><app-money [value]="finances().wageRoom" [short]="true" />@if (finances().wageRoom < 1000) { <small>{{ text('knapp', 'tight') }}</small> }</dd></div>
+          <div><dt>{{ 'transfer.reserve' | t }} <app-care [text]="reserveText()" [label]="text('Was ist die Reserve?', 'What is the reserve?')" /></dt><dd><app-money [value]="finances().spendableAfterReserve" [short]="true" /></dd></div>
+        </dl>
+        <p class="foot"><span>{{ 'transfer.squad' | t }} {{ gs.squad().length }}/{{ maxSquad }}</span><span>{{ 'transfer.openOffers' | t }}: {{ openDeals() }}</span><span>{{ 'transfer.alwaysOpen' | t }}</span></p>
+      </section>
+    </header>
+
+    @if (noticeAt() === 'page') { <ng-container [ngTemplateOutlet]="notice" /> }
+
+    @if (tab() === 'market' || tab() === 'shortlist') {
+      @if (compareTargets().length) {
+        <section class="compare" [attr.aria-label]="text('Spielervergleich', 'Player comparison')">
+          @for (target of compareTargets(); track target.player.id) {
+            <button type="button" appThing="card" class="compared" (click)="choose(target)">
+              <app-mat [player]="target.player" [team]="target.team" [size]="52" />
+              <span><b>{{ playerName(target.player) }}</b><small>{{ target.player.position }} · {{ target.player.age }} {{ 'transfer.years' | t }} · {{ 'transfer.sort.potential' | t }} {{ potentialLabel(target) }}</small></span>
+              <span class="worth"><app-rate [value]="target.scouting.overall.low" [to]="target.scouting.overall.high" />@if (target.freeAgent) { <small>{{ 'transfer.free' | t }}</small> } @else { <app-money [value]="target.askingPrice" [short]="true" /> }</span>
+            </button>
+          }
+          <button type="button" appTape="small" (click)="compareIds.set([])"><span>{{ text('Vergleich abräumen', 'Clear comparison') }}</span></button>
+        </section>
+      }
+
+      <div class="market-shell" [class.sorting]="filtersOpen()" role="tabpanel" [attr.aria-label]="(tab() === 'market' ? 'transfer.tab.market' : 'transfer.tab.shortlist') | t">
+        <button type="button" appTape class="filter-toggle" aria-controls="filters" [attr.aria-expanded]="filtersOpen()" (click)="filtersOpen.set(!filtersOpen())"><app-icon name="search" /><span>{{ (filtersOpen() ? 'transfer.filter.hide' : 'transfer.filter.show') | t }}</span>@if (filterCount()) { <b class="count">{{ filterCount() }}</b> }</button>
+        <section class="filters lists" id="filters" [class.open]="filtersOpen()" [attr.aria-label]="text('Marktfilter', 'Market filters')">
+          <span class="kit-list"><select appList [attr.aria-label]="text('Position', 'Position')" (change)="positionFilter.set($any($event.target).value)">
+            @for (position of positions; track position) { <option [value]="position" [selected]="position === positionFilter()">{{ group(position) }}</option> }
+          </select></span>
+          <span class="kit-list"><select appList [attr.aria-label]="text('Höchstpreis', 'Highest price')" [value]="priceCap()" (change)="setPriceCap($any($event.target).value)">
+            <option value="0">{{ 'transfer.price.all' | t }}</option>
+            @for (cap of caps; track cap) { <option [value]="cap" [selected]="cap === priceCap()">{{ text('bis', 'up to') }} {{ coins(cap) }}</option> }
+          </select></span>
+          <span class="kit-list"><select appList [attr.aria-label]="text('Sortierung', 'Sort by')" [value]="sort()" (change)="sort.set($any($event.target).value)">
+            @for (order of orders; track order) { <option [value]="order" [selected]="order === sort()">{{ 'transfer.sort.' + order | t }}</option> }
+          </select></span>
+        </section>
+
+        <app-sheet kind="slate" class="board">
+          <header class="board-head"><h2>{{ tab() === 'market' ? text('Heute auf der Karte', 'On the menu today') : text('Gern genommen', 'House favourites') }}</h2><p><b class="kit-num">{{ displayedTargets().length }}</b> {{ 'transfer.players' | t }}<span class="hint">{{ 'transfer.rangeHint' | t }}</span></p>
+          <label class="search"><span class="kit-sr">{{ 'transfer.search' | t }}</span><app-icon name="search" /><input type="search" appStrip [placeholder]="'transfer.search' | t" [value]="search()" (input)="search.set($any($event.target).value)" /></label>
+          </header>
+          <div class="switches kit-picks" role="group" [attr.aria-label]="text('Nur zeigen', 'Show only')">
+            <button type="button" appPick [chosen]="affordableOnly()" (click)="affordableOnly.set(!affordableOnly())"><span>{{ 'transfer.filter.affordable' | t }}</span></button>
+            <button type="button" appPick [chosen]="improvesOnly()" (click)="improvesOnly.set(!improvesOnly())"><span>{{ 'transfer.filter.improves' | t }}</span></button>
+            <button type="button" appPick [chosen]="u23Only()" (click)="u23Only.set(!u23Only())"><span>{{ text('Unter 23', 'Under 23') }}</span></button>
+            <button type="button" appPick [chosen]="loanOnly()" (click)="loanOnly.set(!loanOnly())"><span>{{ 'transfer.filter.loan' | t }}</span></button>
+            <button type="button" appPick [chosen]="listedOnly()" (click)="listedOnly.set(!listedOnly())"><span>{{ 'transfer.filter.listed' | t }}</span></button>
+          </div>
+          <div class="player-browser" #marketList (scroll)="rememberScroll($event)">
+            @for (target of shownTargets(); track target.player.id) {
+              <button type="button" appThing="row" class="player-row" [chosen]="wide() ? selectedTarget()?.player?.id === target.player.id : undefined" (click)="choose(target)">
+                <app-mat [player]="target.player" [team]="target.team" [size]="48" />
+                <span class="identity"><b>{{ playerName(target.player) }}@if (target.scouting.exact) { <app-rarity-gem [player]="target.player" /> }</b>
+                  <small>{{ target.player.position }} · @if (target.team) { {{ target.team.shortName }} } @else { {{ 'transfer.freeAgent' | t }} } · {{ target.player.age }}</small></span>
+                <app-rate class="rating" [value]="target.scouting.overall.low" [to]="target.scouting.overall.high" />
+                <span class="stats">@for (stat of target.scouting.keyAttributes; track stat.key; let i = $index) { <span [class.best]="i < 2" [class.weak]="i === 2 && stat.value < 60"><small><span class="full">{{ attributeName(stat.key) }}</span><span class="brief" aria-hidden="true">{{ attributeName(stat.key).slice(0, 3) }}</span></small>{{ ' ' }}<b class="kit-num">{{ rangeLabel(stat.range) }}</b></span> }</span>
+                <span class="price">@if (target.freeAgent) { <b class="gratis">{{ 'transfer.free' | t }}</b> } @else { <app-money [value]="target.askingPrice" [short]="true" /> }
+                  @if (target.improvesStartingXi || target.loanAvailable) { <small>@if (target.improvesStartingXi) { <span class="upgrade">{{ text('Startelf', 'First team') }}<app-icon name="up" /></span> }@if (target.loanAvailable) { <span>{{ 'transfer.loanShort' | t }}</span> }</small> }</span>
+              </button>
+            } @empty {
+              @if (tab() === 'shortlist' && !transfers.shortlist().length) { <app-empty [text]="text('Noch kein Wunsch notiert. Drück bei einem Spieler auf Beobachten.', 'No wishes noted yet. Press Watch on any player.')" /> }
+              @else { <app-empty [text]="emptyText()" /> }
+            }
+            @if (shownTargets().length < displayedTargets().length) { <button type="button" appChalk class="further" (click)="more()"><span>{{ text('Weitere Spieler zeigen', 'Show more players') }}</span></button> }
+          </div>
+        </app-sheet>
+
+        @if (wide()) {
+          @if (selectedTarget(); as target) {
+            <app-sheet class="player-dossier" [label]="playerName(target.player)"><div class="papers"><ng-container [ngTemplateOutlet]="papers" [ngTemplateOutletContext]="{ $implicit: target }" /></div></app-sheet>
+          }
+        }
+      </div>
+    } @else if (tab() === 'offers') {
+      <app-transfer-offers role="tabpanel" [attr.aria-label]="'transfer.tab.offers' | t" (said)="message.set($event)" (counterTaken)="acceptClubCounter($event)" (negotiate)="openContractFromOffer($event)" />
+    } @else {
+      <app-transfer-contracts role="tabpanel" [attr.aria-label]="'transfer.tab.squad' | t" (said)="message.set($event)" (renew)="openRenewal($event)" (list)="openListing($event)" />
+    }
   </div>
-  <div class="market-live"><i></i>{{ 'transfer.alwaysOpen' | t }}</div>
-</header>
+</app-room>
 
-<section class="finance-strip fade-up" aria-label="Transferbudget">
-  <div><span>{{ 'transfer.budget' | t }}</span><strong>CR {{ formatCoins(finances().budget) }}</strong></div>
-  <div><span>{{ 'transfer.wages' | t }}</span><strong>{{ formatCoins(finances().weeklyWages) }} / {{ formatCoins(finances().wageBudget) }}</strong></div>
-  <div><span>{{ 'transfer.wageRoom' | t }}</span><strong [class.warn]="finances().wageRoom < 1000">CR {{ formatCoins(finances().wageRoom) }}</strong></div>
-  <div class="reserve"><span>{{ 'transfer.reserve' | t }}</span><strong>CR {{ formatCoins(finances().spendableAfterReserve) }}</strong><small>{{ 'transfer.reserveHint' | t }}</small></div>
-  <div><span>{{ 'transfer.openOffers' | t }}</span><strong>{{ transfers.negotiations().length }}</strong></div>
-</section>
+<ng-template #notice>
+  @if (message()) {
+    <div class="market-message" role="status"><span>{{ localize(message()) }}</span><button type="button" appSnip="close" [attr.aria-label]="text('Meldung schließen', 'Dismiss message')" (click)="message.set('')"></button></div>
+  }
+</ng-template>
 
-<nav class="market-tabs fade-up" role="tablist" aria-label="Transfer">
-  <button role="tab" [attr.aria-selected]="tab() === 'market'" [class.active]="tab() === 'market'" (click)="selectTab('market')">{{ 'transfer.tab.market' | t }}</button>
-  <button role="tab" [attr.aria-selected]="tab() === 'shortlist'" [class.active]="tab() === 'shortlist'" (click)="selectTab('shortlist')">{{ 'transfer.tab.shortlist' | t }} <b>{{ transfers.shortlist().length }}</b></button>
-  <button role="tab" [attr.aria-selected]="tab() === 'offers'" [class.active]="tab() === 'offers'" (click)="selectTab('offers')">{{ 'transfer.tab.offers' | t }} <b>{{ transfers.incomingOffers().length }}</b></button>
-  <button role="tab" [attr.aria-selected]="tab() === 'squad'" [class.active]="tab() === 'squad'" (click)="selectTab('squad')">{{ 'transfer.tab.squad' | t }}</button>
-</nav>
-
-@if (message()) {
-  <div class="market-message fade-up" role="status"><span aria-hidden="true">!</span>{{ localize(message()) }}<button [attr.aria-label]="i18n.pick('Meldung schließen', 'Dismiss message')" (click)="message.set('')">×</button></div>
-}
-
-@if (tab() === 'market' || tab() === 'shortlist') {
-  <button class="filter-toggle" (click)="filtersOpen.set(!filtersOpen())" [attr.aria-expanded]="filtersOpen()">
-    {{ (filtersOpen() ? 'transfer.filter.hide' : 'transfer.filter.show') | t }}
-  </button>
-  <section class="filter-deck fade-up" [class.mobile-open]="filtersOpen()" aria-label="Marktfilter">
-    <label class="search-box"><span>⌕</span><input type="search" [placeholder]="'transfer.search' | t" [value]="search()" (input)="search.set($any($event.target).value)" /></label>
-    <select aria-label="Position" (change)="positionFilter.set($any($event.target).value)">
-      @for (position of positions; track position) { <option [value]="position" [selected]="position === positionFilter()">{{ position }}</option> }
-    </select>
-    <select aria-label="Maximalpreis" [value]="priceCap()" (change)="setPriceCap($any($event.target).value)">
-      <option value="0">{{ 'transfer.price.all' | t }}</option>
-      <option value="100000">≤ 100k</option><option value="250000">≤ 250k</option><option value="500000">≤ 500k</option><option value="1000000">≤ 1M</option>
-    </select>
-    <select aria-label="Sortierung" [value]="sort()" (change)="sort.set($any($event.target).value)">
-      <option value="relevance">{{ 'transfer.sort.relevance' | t }}</option><option value="price">{{ 'transfer.sort.price' | t }}</option>
-      <option value="overall">{{ 'transfer.sort.overall' | t }}</option><option value="potential">{{ 'transfer.sort.potential' | t }}</option><option value="age">{{ 'transfer.sort.age' | t }}</option>
-    </select>
-    <div class="smart-filters">
-      <button [class.active]="affordableOnly()" (click)="affordableOnly.set(!affordableOnly())">{{ 'transfer.filter.affordable' | t }}</button>
-      <button [class.active]="improvesOnly()" (click)="improvesOnly.set(!improvesOnly())">↑ {{ 'transfer.filter.improves' | t }}</button>
-      <button [class.active]="u23Only()" (click)="u23Only.set(!u23Only())">U23</button>
-      <button [class.active]="loanOnly()" (click)="loanOnly.set(!loanOnly())">{{ 'transfer.filter.loan' | t }}</button>
-      <button [class.active]="listedOnly()" (click)="listedOnly.set(!listedOnly())">{{ 'transfer.filter.listed' | t }}</button>
+<ng-template #papers let-target>
+  <div class="hero">
+    <app-mat [player]="target.player" [team]="target.team" [size]="124" [crest]="true" />
+    <div>
+      <h2>{{ playerName(target.player) }}</h2>
+      <p><b>{{ position(target.player) }}</b> · {{ target.team ? target.team.name : ('transfer.freeAgent' | t) }}</p>
+      <p>{{ about(target.player) }}</p>
+      <div class="rated">
+        <app-rate class="hero-rating" [value]="target.scouting.overall.low" [to]="target.scouting.overall.high" />
+        <span>{{ 'transfer.sort.potential' | t }} <b class="kit-num">{{ potentialLabel(target) }}</b></span>
+      </div>
     </div>
+  </div>
+  <div class="notes">
+    @if (target.improvesStartingXi) { <span class="good"><app-icon name="up" />{{ 'transfer.upgradesXi' | t }}</span> }
+    @if (target.loanAvailable) { <span>{{ 'transfer.loanAvailable' | t }}</span> }
+    @if (target.scouting.role; as role) { <span>{{ role.name }} {{ role.fit }} %</span> }
+    <button type="button" appChalk (click)="sheetId.set(target.player.id)"><span>{{ 'transfer.sheet' | t }}</span></button>
+  </div>
+
+  <ul class="strokes">
+    @for (stat of target.scouting.keyAttributes; track stat.key) { <li><span>{{ attributeName(stat.key) }}</span><app-stroke [value]="stat.value" [max]="99" [label]="attributeName(stat.key)" /><b class="kit-num">{{ rangeLabel(stat.range) }}</b></li> }
+    @for (key of otherAttributes(target); track key) { <li class="rest"><span>{{ attributeName(key) }}</span><app-stroke [value]="target.scouting.radar[key]" [max]="99" [label]="attributeName(key)" /><b class="kit-num">{{ rangeLabel(target.scouting.attributes[key]) }}</b></li> }
+  </ul>
+
+  <section class="scout">
+    <h3>{{ 'transfer.scoutReport' | t }}</h3>
+    @if (target.report; as report) { <p><b class="kit-num">{{ report.confidence }} %</b> {{ 'transfer.confidence' | t }}. {{ (target.improvesStartingXi ? 'transfer.report.upgrade' : 'transfer.report.depth') | t }}</p> }
+    @else { <p>{{ 'transfer.notScouted' | t }}.</p><button type="button" appTape="small" (click)="scout(target)"><app-icon name="scout" /><span>{{ 'transfer.scout' | t }}</span><app-money [value]="transfers.scoutCost()" /></button> }
   </section>
 
-  @if (compareTargets().length) {
-    <section class="compare-dock" aria-label="Spielervergleich">
-      <strong>{{ 'transfer.compare' | t }}</strong>
-      @for (target of compareTargets(); track target.player.id) {
-        <button (click)="choose(target)"><span>{{ target.player.position }}</span>{{ playerName(target.player) }} <b>{{ overallLabel(target) }} · POT {{ potentialLabel(target) }}</b></button>
-      }
-      <button class="clear" (click)="compareIds.set([])">×</button>
-    </section>
-  }
-
-  <main class="market-shell fade-up">
-    <section class="player-browser" #marketList (scroll)="rememberScroll($event)">
-      <header><span>{{ displayedTargets().length }} {{ 'transfer.players' | t }}</span><small>{{ 'transfer.rangeHint' | t }}</small></header>
-      @for (target of displayedTargets(); track target.player.id) {
-        <button class="player-row" [class.selected]="selectedTarget()?.player?.id === target.player.id" (click)="choose(target)">
-          <app-player-portrait [player]="target.player" [team]="$any(target.team)" [size]="48" />
-          <span class="position">{{ target.player.position }}</span>
-          <span class="identity"><strong>{{ playerName(target.player) }} @if (target.scouting.exact) { <app-rarity-gem [player]="target.player" /> }</strong><small>
-            @if (target.team) { {{ target.team.shortName }} } @else { {{ 'transfer.freeAgent' | t }} } · {{ target.player.age }}
-          </small></span>
-          <span class="scout-rating" [style.--rating-color]="ratingColor(rangeCentre(target.scouting.overall))">{{ overallLabel(target) }}</span>
-          <span class="key-stats">
-            @for (stat of target.scouting.keyAttributes; track stat.key; let i = $index) { <i [class.best]="i < 2" [class.weak]="i === 2 && stat.value < 60">{{ stat.key.slice(0, 3).toUpperCase() }} <b>{{ rangeLabel(stat.range) }}</b></i> }
-          </span>
-          <span class="price">@if (target.freeAgent) { {{ 'transfer.free' | t }} } @else { CR {{ formatCoins(target.askingPrice) }} }</span>
-          <span class="row-badges">@if (target.improvesStartingXi) { <i class="upgrade">XI ↑</i> } @if (target.loanAvailable) { <i>{{ 'transfer.loanShort' | t }}</i> }</span>
-        </button>
-      } @empty {
-        <div class="empty-state"><span>⌕</span><strong>{{ 'transfer.empty' | t }}</strong><p>{{ 'transfer.emptyHint' | t }}</p></div>
-      }
-    </section>
-
-    @if (selectedTarget(); as target) {
-      <aside class="player-dossier" [class.mobile-open]="dossierOpen()">
-        <button class="dossier-close" (click)="closeDossier()" [attr.aria-label]="'common.close' | t">×</button>
-        <div class="dossier-hero">
-          <div class="portrait-stack">
-            <app-player-portrait [player]="target.player" [team]="$any(target.team)" [size]="100" />
-            @if (target.team) { <app-club-crest [team]="target.team" [size]="42" /> } @else { <span class="free-badge">FA</span> }
-          </div>
-          <div><span class="eyebrow">{{ target.player.position }} · {{ target.player.nationality }}</span><h2>{{ playerName(target.player) }}</h2><p>{{ target.player.age }} {{ 'transfer.years' | t }} · {{ target.player.foot }} · POT {{ potentialLabel(target) }}</p></div>
-          <span class="hero-rating" [style.background]="ratingColor(rangeCentre(target.scouting.overall))">{{ overallLabel(target) }}</span>
-        </div>
-
-        <div class="dossier-tags">
-          <button type="button" class="btn btn--ghost btn--sm" (click)="sheetId.set(target.player.id)">{{ 'transfer.sheet' | t }}</button>
-          @if (target.improvesStartingXi) { <span class="positive">↑ {{ 'transfer.upgradesXi' | t }}</span> }
-          @if (target.loanAvailable) { <span>{{ 'transfer.loanAvailable' | t }}</span> }
-          @if (target.scouting.role; as role) { <span>{{ role.name }} · {{ role.fit }}%</span> }
-        </div>
-
-        <div class="analysis-grid">
-          <app-radar-chart [attributes]="target.scouting.radar" [size]="190" />
-          <div class="attribute-stack">
-            @for (stat of target.scouting.keyAttributes; track stat.key; let i = $index) {
-              <div [class.best]="i < 2" [class.weak]="i === 2 && stat.value < 60"><span>{{ attributeName(stat.key) }}</span><b>{{ rangeLabel(stat.range) }}</b><i [style.width.%]="stat.value"></i></div>
-            }
-          </div>
-        </div>
-
-        <section class="scout-note">
-          <div><strong>{{ 'transfer.scoutReport' | t }}</strong><span>@if (target.report) { {{ target.report.confidence }}% {{ 'transfer.confidence' | t }} } @else { {{ 'transfer.notScouted' | t }} }</span></div>
-          @if (!target.report) { <button class="btn btn--ghost btn--sm" (click)="scout(target)">{{ 'transfer.scout' | t }} · CR 2.5k</button> }
-          @else { <p>{{ target.improvesStartingXi ? ('transfer.report.upgrade' | t) : ('transfer.report.depth' | t) }}</p> }
-        </section>
-
-        <section class="squad-fit">
-          <strong>{{ 'transfer.squadComparison' | t }}</strong>
-          @if (bestPeer(); as peer) {
-            <div><span>{{ playerName(peer) }}<small>{{ 'transfer.currentBest' | t }} {{ peer.positionGroup }}</small></span><b>{{ peer.overall }}</b><i>→</i><b [class.positive]="rangeCentre(target.scouting.overall) > peer.overall">{{ overallLabel(target) }}</b></div>
-          } @else { <p>{{ 'transfer.noPeer' | t }}</p> }
-        </section>
-
-        <section class="cost-card">
-          <div><span>{{ 'transfer.askingPrice' | t }}</span><b>@if (target.freeAgent) { CR 0 } @else { CR {{ formatCoins(target.askingPrice) }} }</b></div>
-          <div><span>{{ 'transfer.expectedWage' | t }}</span><b>CR {{ wageLabel(target) }}/W</b></div>
-          <div class="after"><span>{{ 'transfer.budgetAfter' | t }}</span><b>CR {{ formatCoins(costAfter(target)) }}</b></div>
-        </section>
-
-        <div class="dossier-actions">
-          <button class="btn btn--ghost" (click)="transfers.toggleShortlist(target.player.id)">{{ target.shortlisted ? '★' : '☆' }} {{ (target.shortlisted ? 'transfer.removeShortlist' : 'transfer.watch') | t }}</button>
-          <button class="btn btn--ghost" [class.active]="isCompared(target.player.id)" (click)="toggleCompare(target.player.id)">{{ 'transfer.compare' | t }}</button>
-          @if (target.loanAvailable) { <button class="btn btn--ghost" (click)="openOffer(target, 'loan')">{{ 'transfer.loan' | t }}</button> }
-          <button class="btn btn--primary" (click)="openOffer(target, 'permanent')">{{ target.freeAgent ? ('transfer.contractOffer' | t) : ('transfer.purchaseOffer' | t) }}</button>
-        </div>
-      </aside>
-    }
-  </main>
-} @else if (tab() === 'offers') {
-  <main class="offers-board fade-up">
-    <section>
-      <header><div><span class="eyebrow">{{ 'transfer.incoming' | t }}</span><h2>{{ 'transfer.clubInbox' | t }}</h2></div><b>{{ transfers.incomingOffers().length }}</b></header>
-      @for (offer of transfers.incomingOffers(); track offer.id) {
-        @if (playerByNegotiation(offer); as player) {
-          <article class="offer-card" [class.closed]="isTerminal(offer)">
-            <app-player-portrait [player]="player" [size]="54" />
-            <div class="offer-copy"><strong>{{ playerName(player) }}</strong><span>{{ teamName(offer.toTeamId) }} · {{ i18n.pick(offer.kind === 'loan' ? 'Leihe' : 'Kauf', offer.kind === 'loan' ? 'Loan' : 'Purchase') }} · CR {{ formatCoins(offer.fee) }}
-              @if (offer.kind === 'loan') { @if (offer.contract; as terms) { · {{ offer.wageShare }}% · {{ roleLabel(terms.squadRole) }} } }</span><p>{{ localize(offer.message) }}</p></div>
-            <span class="status">{{ offer.status }}</span>
-            @if (offer.status === 'submitted') { <div class="offer-actions"><button (click)="resolveIncoming(offer, 'reject')">{{ 'transfer.reject' | t }}</button><button (click)="resolveIncoming(offer, 'counter')">{{ 'transfer.counter' | t }}</button><button class="accept" (click)="resolveIncoming(offer, 'accept')">{{ 'transfer.accept' | t }}</button></div> }
-          </article>
-        }
-      } @empty { <div class="empty-state compact"><span>✉</span><strong>{{ 'transfer.noIncoming' | t }}</strong></div> }
-    </section>
-    <section>
-      <header><div><span class="eyebrow">{{ 'transfer.outgoing' | t }}</span><h2>{{ 'transfer.negotiations' | t }}</h2></div><b>{{ transfers.outgoingOffers().length }}</b></header>
-      @for (offer of transfers.outgoingOffers(); track offer.id) {
-        @if (playerByNegotiation(offer); as player) {
-          <article class="offer-card" [class.closed]="isTerminal(offer)">
-            <app-player-portrait [player]="player" [team]="$any(teamById(offer.fromTeamId))" [size]="54" />
-            <div class="offer-copy"><strong>{{ playerName(player) }}</strong><span>{{ offer.kind }} · CR {{ formatCoins(offer.kind === 'loan' ? offer.loanFee : offer.fee) }}</span><p>{{ localize(offer.message) }}</p></div>
-            <span class="status">{{ offer.status }}</span>
-            @if (offer.status === 'countered') { <div class="offer-actions"><button class="accept" (click)="acceptClubCounter(offer)">{{ 'transfer.acceptCounter' | t }} · {{ formatCoins(offer.requestedFee) }}</button></div> }
-            @if (offer.status === 'contract' && !offer.agentCounterUsed) { <div class="offer-actions"><button class="accept" (click)="openContractFromOffer(offer)">{{ 'transfer.negotiateContract' | t }}</button></div> }
-            @if (offer.status === 'fee-agreed') { <div class="offer-actions"><button class="accept" (click)="openContractFromOffer(offer)">{{ 'transfer.completeLoan' | t }}</button></div> }
-            @if (offer.status === 'contract' && offer.agentCounterUsed) { <div class="offer-actions"><button class="accept" (click)="acceptAgentCounter(offer)">{{ 'transfer.acceptAgent' | t }}</button></div> }
-          </article>
-        }
-      } @empty { <div class="empty-state compact"><span>↗</span><strong>{{ 'transfer.noNegotiations' | t }}</strong></div> }
-    </section>
-    @if (transfers.activity().length) {
-      <section class="activity-feed"><header><div><span class="eyebrow">{{ 'transfer.leagueMarket' | t }}</span><h2>{{ 'transfer.activity' | t }}</h2></div></header>
-        @for (activity of transfers.activity(); track activity.id) { <p><span>W{{ activity.week }}</span>{{ activity.text }}</p> }
-      </section>
-    }
-  </main>
-} @else {
-  <main class="contracts-board fade-up">
-    <header><div><span class="eyebrow">{{ 'transfer.squadPlanning' | t }}</span><h2>{{ 'transfer.contractsTitle' | t }}</h2></div><p>{{ 'transfer.contractsHint' | t }}</p></header>
-    <div class="contract-table" role="table">
-      <div class="contract-row labels" role="row"><span>{{ 'transfer.player' | t }}</span><span>OVR</span><span>{{ 'transfer.contract' | t }}</span><span>{{ 'transfer.salary' | t }}</span><span>{{ 'transfer.value' | t }}</span><span>{{ 'transfer.status' | t }}</span><span></span></div>
-      @for (player of contracts(); track player.id) {
-        <div class="contract-row" [class.expiring]="player.contractWeeks <= 12" role="row">
-          <span class="contract-player"><app-player-portrait [player]="player" [team]="$any(gs.playerTeam())" [size]="42" /><b>{{ playerName(player) }}<small>{{ player.position }} · {{ player.age }}</small></b></span>
-          <span class="mini-rating" [style.background]="ratingColor(player.overall)">{{ player.overall }}</span>
-          <span><b>{{ player.contractWeeks }} W</b><small>@if (player.contractWeeks <= 12) { {{ 'transfer.expiring' | t }} } @else { {{ 'transfer.secured' | t }} }</small></span>
-          <span>CR {{ formatCoins(player.salary) }}</span><span>CR {{ formatCoins(player.marketValue) }}</span>
-          <span>@if (isLoanedOut(player.id)) { <i>{{ i18n.pick('Verliehen', 'Loaned out') }}</i> } @else if (isBorrowed(player.id)) { <i>{{ i18n.pick('Geliehen', 'On loan') }}</i> } @else if (transfers.isListed(player.id)) { <i class="listed">{{ 'transfer.listed' | t }}</i> } @else { <i>{{ 'transfer.squad' | t }}</i> } @if (transfers.promiseFor(player); as promise) { <small>{{ i18n.pick('Zusage', 'Promise') }} · {{ roleLabel(promise.role) }}</small> }</span>
-          <span class="contract-actions">
-            @if (!isBorrowed(player.id)) {
-              <button (click)="openRenewal(player)">{{ 'transfer.renew' | t }}</button>
-              @if (transfers.isListed(player.id)) { <button (click)="unlist(player)">{{ 'transfer.unlist' | t }}</button> }
-              @else if (!isLoanedOut(player.id)) { <button (click)="openListing(player)">{{ 'transfer.list' | t }}</button> }
-            }
-          </span>
-        </div>
-      }
+  <dl class="sums">
+    <div><dt>{{ 'transfer.squadComparison' | t }}</dt>
+      @if (bestPeer(); as peer) { <dd class="peer"><span>{{ playerName(peer) }} <b class="kit-num">{{ peer.overall }}</b></span><app-icon name="next" /><b class="kit-num" [class.good]="rangeCentre(target.scouting.overall) > peer.overall">{{ overallLabel(target) }}</b></dd> }
+      @else { <dd>{{ 'transfer.noPeer' | t }}</dd> }
     </div>
-    <section class="loan-development">
-      <h2>{{ i18n.pick('Leihentwicklung', 'Loan development') }}</h2>
-      @for (loan of transfers.clubLoans(); track loan.id) {
-        <article class="offer-card">
-          <div class="offer-copy">
-            <strong>{{ loanPlayerName(loan) }}</strong>
-            <span>{{ teamName(loan.parentTeamId) }} → {{ teamName(loan.borrowerTeamId) }}</span>
-            @if (loan.promise; as promise) { <p>{{ i18n.pick('Zusage', 'Promise') }} · {{ roleLabel(promise.role) }} · {{ promisePercent(promise) }} % ({{ promise.samples.length }} {{ i18n.pick('Spiele', 'matches') }})</p> }
-            @if (loan.development; as progress) {
-              <p>{{ progress.appearances }} {{ i18n.pick('Einsätze', 'apps') }} · {{ progress.minutes }} min · OVR {{ progress.initialOverall }} → {{ progress.latestOverall }}</p>
-            }
-          </div>
-          <span class="status">{{ loan.active ? i18n.pick('Aktiv', 'Active') : i18n.pick('Beendet', 'Ended') }}</span>
-        </article>
-      } @empty { <p>{{ i18n.pick('Der Verein hat noch keine Leihen.', 'The club has no loan deals yet.') }}</p> }
-    </section>
-  </main>
-}
+    <div><dt>{{ 'transfer.askingPrice' | t }}</dt><dd>@if (target.freeAgent) { <b class="kit-num">{{ 'transfer.free' | t }}</b> } @else { <app-money [value]="target.askingPrice" /> }</dd></div>
+    <div><dt>{{ 'transfer.expectedWage' | t }}</dt><dd><span class="gold kit-num"><app-icon name="coin" />{{ wageLabel(target) }}</span> {{ text('je Woche', 'a week') }}</dd></div>
+    <div class="total" [class.short]="costAfter(target) < 0"><dt>{{ 'transfer.budgetAfter' | t }}</dt><dd><app-money [value]="costAfter(target)" /></dd></div>
+  </dl>
 
-<dialog class="deal-dialog" appModal [appModalOpen]="modal() !== null" (dismiss)="closeModal()" (cancel)="$event.preventDefault(); closeModal()">
+  <div class="dossier-actions">
+    <button type="button" appTape="small" [attr.aria-pressed]="target.shortlisted" (click)="transfers.toggleShortlist(target.player.id)"><app-icon name="heart" /><span>{{ 'transfer.watch' | t }}</span></button>
+    <button type="button" appTape="small" [attr.aria-pressed]="isCompared(target.player.id)" (click)="toggleCompare(target.player.id)"><span>{{ 'transfer.compare' | t }}</span></button>
+    @if (target.loanAvailable) { <button type="button" appTape="small" (click)="openOffer(target, 'loan')"><span>{{ 'transfer.loan' | t }}</span></button> }
+    <button type="button" appBand="small" (click)="openOffer(target, 'permanent')"><span>{{ (target.freeAgent ? 'transfer.contractOffer' : 'transfer.purchaseOffer') | t }}</span></button>
+  </div>
+</ng-template>
+
+<dialog appSheet="note" class="papers-dialog" appModal [appModalOpen]="!wide() && dossierOpen() && !!selectedTarget()" [attr.aria-label]="selectedTarget() ? playerName(selectedTarget()!.player) : null" (dismiss)="closeDossier()" (cancel)="$event.preventDefault(); closeDossier()">
+  @if (!wide() && dossierOpen() && selectedTarget(); as target) {
+    <div class="player-dossier">
+      <button type="button" appSnip="close" class="shut" [attr.aria-label]="'common.close' | t" (click)="closeDossier()"></button>
+      @if (noticeAt() === 'papers') { <ng-container [ngTemplateOutlet]="notice" /> }
+      <ng-container [ngTemplateOutlet]="papers" [ngTemplateOutletContext]="{ $implicit: target }" />
+    </div>
+  }
+</dialog>
+
+<dialog appSheet="contract" class="deal-dialog" appModal [appModalOpen]="modal() !== null" [attr.aria-label]="modalPlayer() ? playerName(modalPlayer()!) : null" (dismiss)="closeModal()" (cancel)="$event.preventDefault(); closeModal()">
   @if (modalPlayer(); as player) {
-    <header><app-player-portrait [player]="player" [team]="$any(transfers.teamFor(player.id))" [size]="64" /><div><span class="eyebrow">{{ player.position }} · OVR {{ negotiationOverall(player) }}</span><h2>{{ playerName(player) }}</h2></div><button class="dialog-close" aria-label="Schließen" (click)="closeModal()">×</button></header>
+    <header class="party"><app-mat [player]="player" [team]="transfers.teamFor(player.id)" [size]="88" [crest]="true" /><div><h2>{{ playerName(player) }}</h2><p>{{ position(player) }} · {{ text('Stärke', 'Rating') }} <b class="kit-num">{{ negotiationOverall(player) }}</b></p></div><button type="button" appSnip="close" [attr.aria-label]="'common.close' | t" (click)="closeModal()"></button></header>
     @if (modal() === 'offer') {
-      <section><h3>{{ offerKind() === 'loan' ? ('transfer.loanOffer' | t) : ('transfer.purchaseOffer' | t) }}</h3>
-        <label>{{ offerKind() === 'loan' ? ('transfer.loanFee' | t) : ('transfer.fee' | t) }}<span><b>CR</b><input type="number" step="1000" [value]="offerFee()" (input)="setOfferFee($any($event.target).value)" /></span></label>
+      <h3>{{ (offerKind() === 'loan' ? 'transfer.loanOffer' : 'transfer.purchaseOffer') | t }}</h3>
+      <div class="terms">
+        <div class="kit-field"><span class="kit-caption">{{ (offerKind() === 'loan' ? 'transfer.loanFee' : 'transfer.fee') | t }}</span><app-number><input type="number" appNumber min="0" max="90000000" step="1000" [attr.aria-label]="(offerKind() === 'loan' ? 'transfer.loanFee' : 'transfer.fee') | t" [value]="offerFee()" (input)="setOfferFee($any($event.target).value)" /></app-number></div>
         @if (offerKind() === 'loan') {
-          <label>{{ 'transfer.wageShare' | t }}<select [value]="wageShare()" (change)="wageShare.set(+$any($event.target).value === 50 ? 50 : 100)"><option value="50">50%</option><option value="100">100%</option></select></label>
-          <label>{{ 'transfer.buyOption' | t }}<span><b>CR</b><input type="number" step="1000" [value]="buyOption() ?? ''" (input)="setBuyOption($any($event.target).value)" /></span></label>
+          <div class="kit-field"><span class="kit-caption">{{ 'transfer.wageShare' | t }}</span><div class="kit-picks" role="group" [attr.aria-label]="'transfer.wageShare' | t">@for (share of shares; track share) { <button type="button" appPick [chosen]="wageShare() === share" (click)="wageShare.set(share)"><span>{{ share }} %</span></button> }</div></div>
+          <div class="kit-field"><span class="kit-caption">{{ 'transfer.buyOption' | t }}</span><app-number><input type="number" appNumber min="0" max="90000000" step="1000" [attr.aria-label]="'transfer.buyOption' | t" [value]="buyOption() ?? ''" (input)="setBuyOption($any($event.target).value)" /></app-number></div>
         }
-        <div class="impact"><span>{{ 'transfer.availableBudget' | t }}<b>CR {{ formatCoins(finances().budget) }}</b></span><span>{{ 'transfer.afterOffer' | t }}<b>CR {{ formatCoins(finances().budget - offerFee()) }}</b></span></div>
-      </section><footer><button class="btn btn--ghost" (click)="closeModal()">{{ 'common.cancel' | t }}</button><button class="btn btn--primary" (click)="submitOffer()">{{ 'transfer.submitOffer' | t }}</button></footer>
+      </div>
+      <dl class="sums"><div><dt>{{ 'transfer.availableBudget' | t }}</dt><dd><app-money [value]="finances().budget" /></dd></div><div class="total" [class.short]="finances().budget < offerFee()"><dt>{{ 'transfer.afterOffer' | t }}</dt><dd><app-money [value]="finances().budget - offerFee()" /></dd></div></dl>
+      @if (finances().budget < offerFee()) { <p class="kit-fault" role="alert">{{ text('So viel Geld ist nicht da.', 'There is not that much money.') }}</p> }
+      <div class="kit-actions"><button type="button" appTape (click)="closeModal()"><span>{{ 'common.cancel' | t }}</span></button><button type="button" appBand (click)="submitOffer()"><span>{{ 'transfer.submitOffer' | t }}</span></button></div>
     } @else if (modal() === 'contract' || modal() === 'renewal') {
-      <section><h3>{{ modal() === 'renewal' ? ('transfer.renewal' | t) : ('transfer.playerContract' | t) }}</h3>
-        <div class="form-grid">
-          @if (!negotiatingLoan()) {
-          <label>{{ 'transfer.duration' | t }}<select [value]="contractWeeks()" (change)="setContractWeeks($any($event.target).value)"><option value="52">1 {{ 'transfer.year' | t }}</option><option value="104">2 {{ 'transfer.yearsPlural' | t }}</option><option value="156">3 {{ 'transfer.yearsPlural' | t }}</option><option value="208">4 {{ 'transfer.yearsPlural' | t }}</option></select></label>
-          }
-          <label>{{ 'transfer.role' | t }}<select [value]="contractRole()" (change)="contractRole.set($any($event.target).value)"><option value="prospect">Talent</option><option value="rotation">Rotation</option><option value="starter">{{ roleLabel('starter') }}</option><option value="star">Star</option></select></label>
-          @if (negotiatingLoan()) {
-            <p>{{ i18n.pick('Die Vereinbarung gilt bis zum Saisonende.', 'The agreement runs until the end of the season.') }}</p>
-          } @else {
-            <label>{{ 'transfer.weeklySalary' | t }}<span><b>CR</b><input type="number" step="50" [value]="contractSalary()" (input)="setSalary($any($event.target).value)" /></span></label>
-            <label>{{ 'transfer.signingBonus' | t }}<span><b>CR</b><input type="number" step="500" [value]="signingBonus()" (input)="setBonus($any($event.target).value)" /></span></label>
-          }
-        </div>
-        @if (negotiatingLoan()) {
-          <div class="impact"><span>{{ 'transfer.wageShare' | t }}<b>{{ currentNegotiation()?.wageShare }}%</b></span><span>{{ 'transfer.loanFee' | t }}<b>CR {{ formatCoins(currentNegotiation()?.loanFee ?? 0) }}</b></span></div>
-        } @else {
-          <div class="impact"><span>{{ 'transfer.wageRoomAfter' | t }}<b>CR {{ formatCoins(finances().wageRoom - contractSalary()) }}</b></span><span>{{ 'transfer.immediateCost' | t }}<b>CR {{ formatCoins(signingBonus()) }}</b></span></div>
+      <h3>{{ (modal() === 'renewal' ? 'transfer.renewal' : 'transfer.playerContract') | t }}</h3>
+      <div class="terms">
+        @if (!negotiatingLoan()) {
+          <div class="kit-field"><span class="kit-caption">{{ 'transfer.duration' | t }}</span><div class="kit-picks" role="group" [attr.aria-label]="'transfer.duration' | t">@for (weeks of durations; track weeks) { <button type="button" appPick [chosen]="contractWeeks() === weeks" (click)="contractWeeks.set(weeks)"><span>{{ weeks / 52 }} {{ (weeks === 52 ? 'transfer.year' : 'transfer.yearsPlural') | t }}</span></button> }</div></div>
+        } @else { <p class="whole">{{ text('Die Vereinbarung gilt bis zum Saisonende.', 'The agreement runs until the end of the season.') }}</p> }
+        <div class="kit-field"><span class="kit-caption">{{ 'transfer.role' | t }}</span><div class="kit-picks" role="group" [attr.aria-label]="'transfer.role' | t">@for (role of roles; track role) { <button type="button" appPick [chosen]="contractRole() === role" (click)="contractRole.set(role)"><span>{{ roleLabel(role) }}</span></button> }</div></div>
+        @if (!negotiatingLoan()) {
+          <div class="kit-field half"><span class="kit-caption">{{ 'transfer.weeklySalary' | t }}</span><app-number [digits]="6"><input type="number" appNumber min="0" max="900000" step="50" [attr.aria-label]="'transfer.weeklySalary' | t" [value]="contractSalary()" (input)="setSalary($any($event.target).value)" /></app-number></div>
+          <div class="kit-field half"><span class="kit-caption">{{ 'transfer.signingBonus' | t }}</span><app-number><input type="number" appNumber min="0" max="90000000" step="500" [attr.aria-label]="'transfer.signingBonus' | t" [value]="signingBonus()" (input)="setBonus($any($event.target).value)" /></app-number></div>
         }
-      </section><footer><button class="btn btn--ghost" (click)="closeModal()">{{ 'common.cancel' | t }}</button><button class="btn btn--primary" (click)="modal() === 'renewal' ? submitRenewal() : submitContract()">{{ 'transfer.sendContract' | t }}</button></footer>
+      </div>
+      @if (negotiatingLoan()) {
+        <dl class="sums"><div><dt>{{ 'transfer.wageShare' | t }}</dt><dd class="kit-num">{{ currentNegotiation()?.wageShare }} %</dd></div><div><dt>{{ 'transfer.loanFee' | t }}</dt><dd><app-money [value]="currentNegotiation()?.loanFee ?? 0" /></dd></div></dl>
+      } @else {
+        <dl class="sums"><div [class.short]="wageRoomAfter(player) < 0"><dt>{{ 'transfer.wageRoomAfter' | t }}</dt><dd><app-money [value]="wageRoomAfter(player)" /></dd></div><div><dt>{{ 'transfer.immediateCost' | t }}</dt><dd><app-money [value]="signingBonus() + feeDue()" /></dd></div></dl>
+        @if (wageRoomAfter(player) < 0) { <p class="kit-fault" role="alert">{{ text('Das sprengt das Gehaltsbudget.', 'That breaks the wage budget.') }}</p> }
+      }
+      @if (noticeAt() === 'deal') { <p class="kit-fault" role="alert">{{ localize(message()) }}</p> }
+      <div class="kit-actions"><button type="button" appTape (click)="closeModal()"><span>{{ 'common.cancel' | t }}</span></button><button type="button" appBand (click)="modal() === 'renewal' ? submitRenewal() : submitContract()"><span>{{ 'transfer.sendContract' | t }}</span></button></div>
     } @else if (modal() === 'listing') {
-      <section><h3>{{ 'transfer.listPlayer' | t }}</h3><p>{{ 'transfer.listHint' | t }}</p>
-        <label>{{ 'transfer.askingPrice' | t }}<span><b>CR</b><input type="number" step="1000" [value]="listingPrice()" (input)="setListingPrice($any($event.target).value)" /></span></label>
-        <label class="check"><input type="checkbox" [checked]="listingLoan()" (change)="listingLoan.set($any($event.target).checked)" /> {{ 'transfer.allowLoan' | t }}</label>
-      </section><footer><button class="btn btn--ghost" (click)="closeModal()">{{ 'common.cancel' | t }}</button><button class="btn btn--primary" (click)="saveListing()">{{ 'transfer.publishListing' | t }}</button></footer>
+      <h3>{{ 'transfer.listPlayer' | t }}</h3><p>{{ 'transfer.listHint' | t }}</p>
+      <div class="terms">
+        <div class="kit-field"><span class="kit-caption">{{ 'transfer.askingPrice' | t }}</span><app-number><input type="number" appNumber min="0" max="90000000" step="1000" [attr.aria-label]="'transfer.askingPrice' | t" [value]="listingPrice()" (input)="setListingPrice($any($event.target).value)" /></app-number></div>
+        <label><input type="checkbox" appTick [checked]="listingLoan()" (change)="listingLoan.set($any($event.target).checked)" /><span>{{ 'transfer.allowLoan' | t }}</span></label>
+      </div>
+      <div class="kit-actions"><button type="button" appTape (click)="closeModal()"><span>{{ 'common.cancel' | t }}</span></button><button type="button" appBand (click)="saveListing()"><span>{{ 'transfer.publishListing' | t }}</span></button></div>
     }
   }
 </dialog>
-@if (modal() !== null) { <button class="dialog-backdrop" aria-label="Dialog schließen" (click)="closeModal()"></button> }
-<dialog class="deal-dialog" appModal [appModalOpen]="scoutedSheet() !== null" (dismiss)="sheetId.set(null)" (cancel)="$event.preventDefault(); sheetId.set(null)">
+
+<dialog appSheet="shoebox" class="deal-dialog" appModal [appModalOpen]="scoutedSheet() !== null" [attr.aria-label]="scoutedSheet() ? playerName(scoutedSheet()!.player) : null" (dismiss)="sheetId.set(null)" (cancel)="$event.preventDefault(); sheetId.set(null)">
   @if (scoutedSheet(); as target) {
-    <header><app-player-portrait [player]="target.player" [team]="$any(target.team)" [size]="64" /><div><span class="eyebrow">{{ target.player.position }} · OVR {{ overallLabel(target) }} · POT {{ potentialLabel(target) }}</span><h2>{{ playerName(target.player) }}</h2></div><button class="dialog-close" [attr.aria-label]="'common.close' | t" (click)="sheetId.set(null)">×</button></header>
-    <section>
-      <h3>{{ 'transfer.scoutReport' | t }}</h3>
-      <p>{{ target.scouting.confidence === null ? ('transfer.notScouted' | t) : target.scouting.confidence + '% ' + ('transfer.confidence' | t) }}</p>
-      @if (target.scouting.role; as role) { <p>{{ 'transfer.role' | t }} · {{ role.name }} · {{ role.fit }}%</p> }
-      <p>{{ 'transfer.expectedWage' | t }} · CR {{ wageLabel(target) }}/W</p>
-      <div class="analysis-grid">
-        <app-radar-chart [attributes]="target.scouting.radar" [size]="160" />
-        <div class="attribute-stack">
-          @for (key of attributeKeys; track key) { <div><span>{{ key }}</span><b>{{ rangeLabel(target.scouting.attributes[key]) }}</b></div> }
-        </div>
-      </div>
-    </section>
-    <footer>
-      @if (!target.report) { <button class="btn btn--ghost" (click)="scout(target)">{{ 'transfer.scout' | t }}</button> }
-      <button class="btn btn--ghost" (click)="sheetId.set(null)">{{ 'common.close' | t }}</button>
-    </footer>
+    <header class="party"><app-mat [player]="target.player" [team]="target.team" [size]="88" [crest]="true" /><div><h2>{{ playerName(target.player) }}</h2><p>{{ position(target.player) }} · {{ about(target.player) }}</p><div class="rated"><app-rate [value]="target.scouting.overall.low" [to]="target.scouting.overall.high" /><span>{{ 'transfer.sort.potential' | t }} <b class="kit-num">{{ potentialLabel(target) }}</b></span></div></div><button type="button" appSnip="close" [attr.aria-label]="'common.close' | t" (click)="sheetId.set(null)"></button></header>
+    <h3>{{ 'transfer.scoutReport' | t }}</h3>
+    <p>@if (target.scouting.confidence === null) { {{ 'transfer.notScouted' | t }}. } @else { <b class="kit-num">{{ target.scouting.confidence }} %</b> {{ 'transfer.confidence' | t }}. }
+      @if (target.scouting.role; as role) { {{ 'transfer.role' | t }}: {{ role.name }}, {{ role.fit }} %. }
+      {{ 'transfer.expectedWage' | t }}: <b class="kit-num">{{ wageLabel(target) }}</b> {{ text('je Woche', 'a week') }}.</p>
+    @if (noticeAt() === 'sheet') { <p role="status"><b>{{ localize(message()) }}</b></p> }
+    <div class="analysis">
+      <app-radar-chart [attributes]="target.scouting.radar" [size]="220" aria-hidden="true" />
+      <div class="attribute-stack strokes">@for (key of attributeKeys; track key) { <div><span>{{ attributeName(key) }}</span><app-stroke [value]="target.scouting.radar[key]" [max]="99" [label]="attributeName(key)" /><b class="kit-num">{{ rangeLabel(target.scouting.attributes[key]) }}</b></div> }</div>
+    </div>
+    <div class="kit-actions">
+      @if (!target.report) { <button type="button" appTape (click)="scout(target)"><app-icon name="scout" /><span>{{ 'transfer.scout' | t }}</span><app-money [value]="transfers.scoutCost()" /></button> }
+      <button type="button" appTape (click)="sheetId.set(null)"><span>{{ 'common.close' | t }}</span></button>
+    </div>
   }
 </dialog>

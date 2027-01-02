@@ -1,0 +1,42 @@
+<app-sheet kind="slate" class="ledger">
+  <header><h2>{{ 'transfer.contractsTitle' | t }}</h2><p>{{ 'transfer.contractsHint' | t }}</p></header>
+  <table class="contract-table" role="table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader">{{ 'transfer.player' | t }}</th><th role="columnheader">{{ text('Stärke', 'Rating') }}</th><th role="columnheader">{{ 'transfer.contract' | t }}</th><th role="columnheader">{{ 'transfer.salary' | t }}</th><th role="columnheader">{{ 'transfer.value' | t }}</th><th role="columnheader">{{ 'transfer.status' | t }}</th><th role="columnheader"><span class="kit-sr">{{ text('Was tun?', 'What to do') }}</span></th></tr></thead>
+    <tbody role="rowgroup">
+      @for (row of contracts(); track row.player.id) {
+        <tr role="row" class="contract-row" [class.expiring]="row.player.contractWeeks <= soon">
+          <th role="rowheader" scope="row"><app-mat [player]="row.player" [team]="gs.playerTeam()" [size]="46" /><span><b>{{ playerName(row.player) }}</b><small>{{ position(row.player) }} · {{ row.player.age }}</small></span></th>
+          <td role="cell" class="rating"><app-rate [value]="row.player.overall" /></td>
+          <td role="cell" class="weeks"><small class="caption" aria-hidden="true">{{ 'transfer.contract' | t }}</small><b class="kit-num">{{ row.player.contractWeeks }}</b> {{ row.player.contractWeeks === 1 ? text('Woche', 'week') : text('Wochen', 'weeks') }}<small>{{ (row.player.contractWeeks <= soon ? 'transfer.expiring' : 'transfer.secured') | t }}</small></td>
+          <td role="cell"><small class="caption" aria-hidden="true">{{ 'transfer.salary' | t }}</small><app-money [value]="row.player.salary" /></td>
+          <td role="cell"><small class="caption" aria-hidden="true">{{ 'transfer.value' | t }}</small><app-money [value]="row.player.marketValue" [short]="true" /></td>
+          <td role="cell" class="state" [class.plain]="!row.promise && !row.loanedOut && !row.borrowed && !row.listed"><small class="caption" aria-hidden="true">{{ 'transfer.status' | t }}</small><span [class.listed]="row.listed">{{ row.status }}</span>@if (row.price) { {{ ' ' }}<app-money [value]="row.price" [short]="true" /> }@if (row.promise; as promise) { <small>{{ text('Zusage', 'Promise') }}: {{ role(promise.role) }}</small> }</td>
+          <td role="cell" class="contract-actions">
+            @if (!row.borrowed) {
+              <button type="button" appTape="small" (click)="renew.emit(row.player)"><span>{{ 'transfer.renew' | t }}</span><span class="kit-sr">{{ playerName(row.player) }}</span></button>
+              @if (row.listed) { <button type="button" appChalk (click)="unlist(row.player)"><span>{{ 'transfer.unlist' | t }}</span><span class="kit-sr">{{ playerName(row.player) }}</span></button> }
+              @else if (!row.loanedOut) { <button type="button" appChalk (click)="list.emit(row.player)"><span>{{ 'transfer.list' | t }}</span><span class="kit-sr">{{ playerName(row.player) }}</span></button> }
+            }
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</app-sheet>
+
+<section class="loan-development">
+  <h2 class="kit-sign">{{ text('Leihentwicklung', 'Loan development') }}</h2>
+  <div class="cards">
+    @for (loan of transfers.clubLoans(); track loan.id) {
+      <article class="postcard" [class.ended]="!loan.active">
+        <div>
+          <h3>{{ loanName(loan) }}</h3>
+          <p class="way">{{ team(loan.parentTeamId)?.name }}<app-icon name="next" [label]="text('zu', 'to')" />{{ team(loan.borrowerTeamId)?.name }}</p>
+          @if (loan.promise; as promise) { <p>{{ text('Zusage', 'Promise') }}: {{ role(promise.role) }}. {{ text('Gespielt', 'Played') }} <b class="kit-num">{{ percent(promise) }} %</b> {{ text('der Zeit in', 'of the time in') }} {{ promise.samples.length }} {{ promise.samples.length === 1 ? text('Spiel', 'match') : text('Spielen', 'matches') }}</p> }
+          @if (loan.development; as progress) { <p>{{ progress.appearances }} {{ progress.appearances === 1 ? text('Einsatz', 'appearance') : text('Einsätze', 'appearances') }}, {{ progress.minutes }} {{ text('Minuten', 'minutes') }}</p><p class="grown"><app-rate [value]="progress.initialOverall" /><app-icon name="next" [label]="text('jetzt', 'now')" /><app-rate [value]="progress.latestOverall" /></p> }
+        </div>
+        <div class="stamp">@if (team(loan.borrowerTeamId); as club) { <app-club-crest [team]="club" [size]="44" /> }<span>{{ loan.active ? text('Aktiv', 'Active') : text('Beendet', 'Ended') }}</span></div>
+      </article>
+    } @empty { <app-empty [text]="text('Der Verein hat noch keine Leihen.', 'The club has no loan deals yet.')" /> }
+  </div>
+</section>

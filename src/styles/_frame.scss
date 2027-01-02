@@ -8,7 +8,7 @@ app-training .training-page .week-schedule:has(.camp-event) { grid-template-rows
 .layout .content:not(:has([data-room])) { --font-body: 'Kabine PL Plain', 'Segoe UI', system-ui, sans-serif; font-family: var(--font-body); font-synthesis: none; }
 
 // The sign between the lamps and the white plate already say where we are; a screen reader still finds the heading.
-.layout .content :is(app-squad, app-office, app-settings, app-finances, app-facilities, app-modes, app-controls, app-transfer) h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.layout .content :is(app-squad, app-office, app-settings, app-finances, app-facilities, app-modes, app-controls) h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .layout .content :is(app-squad, app-facilities, app-office, app-settings, app-finances) .page-head { justify-content: flex-start; margin-bottom: 12px; &:not(:has(> :not(div:first-child, h1))) { margin: 0; } }
 
 // Lime is the next step, and there is only one: where the page has a main button of its own, the match waits on a strip of tape.

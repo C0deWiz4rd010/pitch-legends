@@ -1,5 +1,5 @@
 {
-  "total": 23,
+  "total": 18,
   "files": {
     "features/challenges/challenges.page.ts": 1,
     "features/finances/finances.page.html": 2,
@@ -8,7 +8,6 @@
     "features/match/player-lab.page.ts": 4,
     "features/settings/settings.page.html": 1,
     "features/squad/squad.page.html": 3,
-    "features/transfer/transfer.page.html": 5,
     "shared/components/player-detail.component.html": 1
   }
 }

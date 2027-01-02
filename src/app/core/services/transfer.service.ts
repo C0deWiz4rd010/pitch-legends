@@ -1,4 +1,5 @@
 import { Injectable, computed, inject } from '@angular/core';
+import { GameState } from '../../models/game.model';
 import { Player } from '../../models/player.model';
 import { Team } from '../../models/team.model';
 import { ContractProposal, ScoutingReport, TransferKind, TransferNegotiation } from '../../models/transfer.model';
@@ -54,6 +55,12 @@ export interface TransferFinances {
 }
 
 const SCOUT_COST = 2_500;
+
+/** What one report costs this manager: perk, own eye and the scouts of the club make it cheaper. */
+export function scoutCost(game: GameState): number {
+  const ability = Math.max(0, managerAttribute(game.manager, 'scouting') - 55);
+  return Math.max(500, SCOUT_COST - (game.manager.perks.scouting ?? 0) * 400 - ability * 35 - Math.round(staffEffect(game, 'scout') * 600));
+}
 
 @Injectable({ providedIn: 'root' })
 export class TransferService {
@@ -119,6 +126,8 @@ export class TransferService {
     };
   });
 
+  readonly scoutCost = computed(() => { const game = this.gs.game(); return game ? scoutCost(game) : SCOUT_COST; });
+
   ensureMarket(): void {
     const game = this.gs.game();
     if (!game) return;
@@ -162,7 +171,7 @@ export class TransferService {
       }
       const scoutingRank = draft.manager.perks.scouting ?? 0;
       const scoutingAbility = Math.max(0, managerAttribute(draft.manager, 'scouting') - 55);
-      const cost = Math.max(500, SCOUT_COST - scoutingRank * 400 - scoutingAbility * 35 - Math.round(staffEffect(draft, 'scout') * 600));
+      const cost = scoutCost(draft);
       if (club.coins < cost) {
         result = { ok: false, reason: 'Nicht genug Budget für den Scoutbericht.' };
         return;

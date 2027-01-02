@@ -1,0 +1,61 @@
+<section>
+  <header><h2 class="kit-sign">{{ text('Andere wollen was', 'Others want something') }}</h2><span>{{ transfers.incomingOffers().length }} {{ text('eingehend', 'incoming') }}</span></header>
+  @for (offer of transfers.incomingOffers(); track offer.id) {
+    @if (player(offer); as player) {
+      <article class="offer-card" [class.closed]="closed(offer)" [attr.data-status]="offer.status">
+        <app-mat [player]="player" [team]="team(offer.toTeamId)" [size]="104" [crest]="true" [turned]="offer.status === 'rejected'" />
+        <div class="slip">
+          <h3>{{ playerName(player) }}</h3><span class="status">@if (offer.status === 'accepted') { <svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8C90 7 113 30 112 61S88 113 59 112 8 88 9 59 31 9 57 8" /><path d="M58 15C84 13 106 34 105 62S84 106 57 105 16 84 16 58 33 17 52 15" /><path d="M101 97q6 8 3 14M109 91l3 3" /></svg> }{{ status(offer) }}</span>
+          <p class="deal"><b>{{ clubName(offer.toTeamId) }}</b> · {{ offer.kind === 'loan' ? text('Leihe', 'Loan') : text('Kauf', 'Purchase') }} <app-money [value]="offer.fee" /></p>
+          @if (offer.kind === 'loan' && offer.contract) { <p>{{ 'transfer.wageShare' | t }} {{ offer.wageShare }} % · {{ 'transfer.role' | t }}: {{ role(offer) }}</p> }
+          <p>{{ localize(offer.message) }}</p>
+        </div>
+        @if (offer.status === 'submitted') {
+          <div class="offer-actions">
+            <button type="button" appTape="small" (click)="answer(offer, 'reject')"><span>{{ 'transfer.reject' | t }}</span></button>
+            <button type="button" appTape="small" (click)="answer(offer, 'counter')"><span>{{ 'transfer.counter' | t }}</span><app-money [value]="offer.requestedFee" [short]="true" /></button>
+            <button type="button" appTape="small" (click)="answer(offer, 'accept')"><span>{{ 'transfer.accept' | t }}</span><app-money [value]="offer.fee" [short]="true" /></button>
+          </div>
+        }
+      </article>
+    }
+  } @empty { <app-empty [text]="text('Noch keine Angebote. Stell jemanden auf die Transferliste, dann setzt sich auch einer dazu.', 'No offers yet. Put somebody on the transfer list and a club will take a seat.')" /> }
+</section>
+
+<section>
+  <header><h2 class="kit-sign">{{ text('Wir wollen was', 'We want something') }}</h2><span>{{ transfers.outgoingOffers().length }} {{ text('ausgehend', 'outgoing') }}</span></header>
+  @for (offer of transfers.outgoingOffers(); track offer.id) {
+    @if (player(offer); as player) {
+      <article class="offer-card" [class.closed]="closed(offer)" [attr.data-status]="offer.status">
+        <app-mat [player]="player" [team]="team(offer.fromTeamId)" [size]="104" [crest]="true" [turned]="offer.status === 'rejected'" />
+        <div class="slip">
+          <h3>{{ playerName(player) }}</h3><span class="status">@if (offer.status === 'accepted') { <svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8C90 7 113 30 112 61S88 113 59 112 8 88 9 59 31 9 57 8" /><path d="M58 15C84 13 106 34 105 62S84 106 57 105 16 84 16 58 33 17 52 15" /><path d="M101 97q6 8 3 14M109 91l3 3" /></svg> }{{ status(offer) }}</span>
+          <p class="deal"><b>{{ clubName(offer.fromTeamId) }}</b> · {{ offer.kind === 'loan' ? text('Leihe', 'Loan') : text('Kauf', 'Purchase') }} <app-money [value]="offer.kind === 'loan' ? offer.loanFee : offer.fee" /></p>
+          @if (offer.status === 'contract' && offer.agentCounterUsed && offer.contract; as terms) {
+            <p>{{ 'transfer.salary' | t }} <app-money [value]="terms.salary" /> · {{ 'transfer.signingBonus' | t }} <app-money [value]="terms.signingBonus" /> · {{ terms.weeks / 52 }} {{ (terms.weeks === 52 ? 'transfer.year' : 'transfer.yearsPlural') | t }}</p>
+          }
+          <p>{{ localize(offer.message) }}</p>
+        </div>
+        @if (answerFor(offer); as label) {
+          <div class="offer-actions">
+            @if (offer.id === next()) { <button type="button" appBand="small" (click)="goOn(offer)"><span>{{ label }}</span></button> }
+            @else { <button type="button" appTape="small" (click)="goOn(offer)"><span>{{ label }}</span></button> }
+          </div>
+        }
+      </article>
+    }
+  } @empty { <app-empty [text]="text('Noch keine Verhandlungen. Die Karte hängt nebenan.', 'No negotiations yet. The menu is next door.')" /> }
+</section>
+
+@if (heard().length) {
+  <app-sheet class="overheard">
+    <h2>{{ text('Am Nebentisch gehört', 'Heard at the next table') }}</h2>
+    <ul>
+      @for (line of heard(); track line.id) {
+        <li><span class="week">{{ text('Woche', 'Week') }} {{ line.week }}</span>
+          @if (line.move; as move) { <span><b>{{ move.player }}</b> <span class="way">{{ move.from ?? ('transfer.freeAgent' | t) }}<app-icon name="next" [label]="text('zu', 'to')" />{{ move.to }}</span></span>@if (move.fee) { <app-money [value]="move.fee" [short]="true" /> } @else { <span>{{ 'transfer.free' | t }}</span> } }
+          @else { <span>{{ localize(line.text) }}</span> }</li>
+      }
+    </ul>
+  </app-sheet>
+}

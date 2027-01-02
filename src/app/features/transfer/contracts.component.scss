@@ -1,0 +1,40 @@
+/* The ledger is a real table. On a phone every line becomes a card of its own; the roles in the template keep it a table for screen readers. */
+:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
+h2, h3, p { margin: 0; padding: 0; line-height: inherit; }
+small { font-size: 14px; line-height: 1.25; }
+.ledger { padding: 16px 16px 12px; > header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 26px; margin-bottom: 6px; h2 { font-size: 27px; } p { margin: 0; color: var(--on-wall-dim); } } }
+.contract-table {
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  tr, tbody { display: block; }
+  tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 7px 14px; padding: 12px 0 10px; background: linear-gradient(var(--chalk-faint), var(--chalk-faint)) bottom / 100% 1.5px no-repeat; }
+  tbody :is(td, th) { display: block; padding: 0; background: none; color: inherit; font-size: 15px; small { display: block; color: var(--on-wall-dim); } .caption { display: block; } }
+  tbody th { grid-column: 1 / 3; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; text-align: left; b { font-size: 17px; overflow-wrap: anywhere; } }
+  .rating { justify-self: end; } .kit-num { font-size: 19px; } .rating app-rate { font-size: 24px; }
+  .weeks { grid-column: 1; } .state { grid-column: 1 / -1; &.plain { display: none; } } .contract-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px 20px; padding: 4px 4px 4px 10px; grid-column: 1 / -1; }
+  .contract-actions:empty { display: none; }
+  .expiring .weeks { color: #ffc2c9; small { color: inherit; } } .listed { color: #ffd06b; }
+}
+.loan-development > h2 { margin-bottom: 14px; text-shadow: 0 1px 2px rgb(20 8 0 / 60%); }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 20px 28px; > app-empty { grid-column: 1 / -1; } }
+.postcard {
+  --on-wall: #16262b; display: grid; grid-template-columns: minmax(0, 1fr) 84px; gap: 16px; max-width: 480px; padding: 15px 15px 15px 18px; color: #16262b; background: linear-gradient(112deg, #f8f1de, #e3d6b4 85%); box-shadow: 2px 4px 6px rgb(20 8 0 / 40%); transform: rotate(calc(-.6deg * var(--tilt)));
+  &:nth-child(even) { transform: rotate(calc(.7deg * var(--tilt))); }
+  > div:first-child { padding-right: 14px; border-right: 2px solid rgb(22 48 58 / 30%); }
+  h3 { font: 400 22px/1.08 var(--font-sign); letter-spacing: .01em; } .kit-num { font-size: 18px; }
+}
+.ended { background: linear-gradient(112deg, #dcd6c6, #c8bfa8); }
+.way, .grown { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; app-icon { width: 12px; height: 12px; } }
+.grown { margin-top: 6px; }
+/* A stamp has a cut edge. */
+.stamp { display: grid; justify-items: center; align-content: center; gap: 4px; height: 96px; padding: 4px; text-align: center; font: 400 16px/1 var(--font-sign); background: radial-gradient(circle 4px, transparent 97%, #fffaf0) -6px -6px / 12px 12px; box-shadow: inset 0 0 0 5px transparent; background: linear-gradient(#fffaf0, #fffaf0) content-box, radial-gradient(circle closest-side, transparent 55%, #fffaf0 60%) -4px -4px / 9.4px 9.4px; outline: 1px dotted #b9a877; }
+
+@container table (min-width: 900px) {
+  .contract-table { display: table; thead { position: static; width: auto; height: auto; clip-path: none; display: table-header-group; } tbody { display: table-row-group; } tr, tbody tr { display: table-row; }
+    tbody :is(td, th) { display: table-cell; vertical-align: middle; padding: 7px 8px 6px; background: linear-gradient(var(--chalk-faint), var(--chalk-faint)) bottom / 100% 1.5px no-repeat; .caption { display: none; } }
+    tbody tr { background: none; } tbody tr:last-child > * { background: none; }
+    tbody th { > app-mat { display: inline-block; vertical-align: middle; margin-right: 12px; } > span { display: inline-block; vertical-align: middle; max-width: calc(100% - 64px); } }
+    .state.plain { display: table-cell; }
+    .contract-actions { display: table-cell; text-align: right; white-space: nowrap; .kit-tape { margin-right: 24px; } }
+  }
+}
+:host-context(body.high-contrast) { .postcard, .ended { background: #fff; color: #000508; border: 2px solid #000508; outline: 2px solid #fff; } .expiring .weeks { color: #fff; text-decoration: underline; } }

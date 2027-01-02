@@ -1,6 +1,6 @@
 {
   "controls": {
-    "total": 465,
+    "total": 305,
     "files": {
       "features/academy/academy.page.ts": 13,
       "features/challenges/challenges.page.ts": 2,
@@ -17,28 +17,20 @@
       "features/match/player-lab.page.ts": 51,
       "features/match/tutorial-offer.component.ts": 2,
       "features/meta/meta.page.ts": 8,
-      "features/modes/modes.page.ts": 7,
       "features/office/office.page.ts": 8,
       "features/quick/quick.page.ts": 24,
       "features/season-review/season-review.page.ts": 3,
       "features/settings/settings.page.ts": 27,
-      "features/squad/squad.page.ts": 7,
-      "features/tactics/tactics.page.ts": 33,
-      "features/training/training.page.ts": 30,
-      "features/transfer/transfer.page.ts": 57,
       "features/tutorial/tutorial.page.ts": 3,
-      "shared/components/appearance-picker.component.ts": 6,
       "shared/components/control-handbook.component.ts": 6,
       "shared/components/hud-settings.component.ts": 11,
-      "shared/components/player-detail.component.ts": 18,
-      "shared/components/player-sheet/talent-tree.component.ts": 2,
       "shared/components/shootout-board.component.ts": 1,
       "shared/components/shootout-panel.component.ts": 5,
       "shared/components/substitution-panel.component.ts": 3
     }
   },
   "dress": {
-    "total": 414,
+    "total": 276,
     "files": {
       "features/academy/academy.page.ts": 9,
       "features/controls/controls.page.ts": 7,
@@ -54,25 +46,20 @@
       "features/office/office.page.ts": 8,
       "features/quick/quick.page.ts": 15,
       "features/settings/settings.page.ts": 9,
-      "features/squad/squad.page.ts": 13,
-      "features/tactics/tactics.page.ts": 27,
-      "features/training/training.page.ts": 36,
-      "features/transfer/transfer.page.ts": 36,
-      "shared/components/appearance-picker.component.ts": 5,
+      "features/squad/squad.page.ts": 4,
+      "features/transfer/transfer.page.ts": 3,
       "shared/components/control-handbook.component.ts": 15,
       "shared/components/hud-settings.component.ts": 16,
-      "shared/components/player-detail.component.ts": 28,
       "shared/components/shootout-panel.component.ts": 10,
       "shared/components/touch-controls.component.ts": 19
     }
   },
   "over": {
-    "total": 91,
+    "total": 85,
     "files": {
       "app.ts": 3,
       "features/dashboard/dashboard.page.ts": 10,
       "features/kit/kit.page.ts": 1,
-      "features/modes/modes.page.ts": 6,
       "features/start/start.component.ts": 11,
       "features/story/begin.component.ts": 8,
       "features/story/cards.component.ts": 10,

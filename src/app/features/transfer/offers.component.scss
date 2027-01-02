@@ -1,0 +1,29 @@
+/* Left what others want, right what we want; under it what is said at the next table. */
+:host { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px 40px; align-items: start; }
+h2, h3, p, ul { margin: 0; padding: 0; line-height: inherit; }
+ul { list-style: none; }
+section { min-width: 0; > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin-bottom: 12px; text-shadow: 0 1px 2px rgb(20 8 0 / 60%); } }
+.offer-card { position: relative; display: grid; grid-template-columns: 104px minmax(0, 1fr); align-items: start; column-gap: 0; margin-bottom: 22px; > app-mat { z-index: 1; } }
+.slip {
+  --money: #6b4500; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 1px 14px; min-height: 92px; align-content: center; margin: 7px 0 0 -30px; padding: 11px 16px 15px 48px; color: #16262b; background: linear-gradient(100deg, #faf6ea, #ebe3ce); filter: drop-shadow(2px 4px 4px rgb(20 8 0 / 38%));
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 4px), 92% 100%, 83% calc(100% - 5px), 74% calc(100% - 1px), 61% calc(100% - 5px), 49% 100%, 37% calc(100% - 4px), 24% 100%, 12% calc(100% - 5px), 0 100%);
+  h3 { font: 400 22px/1.08 var(--font-sign); letter-spacing: .01em; } p { grid-column: 1 / -1; }
+}
+.status { align-self: center; padding: 4px 9px 2px; border: 2px solid; border-radius: 4px; font: 400 16px/1 var(--font-sign); white-space: nowrap; transform: rotate(calc(-2deg * var(--tilt))); }
+/* The cup was put down on it: agreed. */
+[data-status='accepted'] .status { position: relative; isolation: isolate; grid-area: 1 / 2 / span 3; display: grid; place-items: center; width: 88px; height: 88px; margin: -4px 0; padding: 2px 0 0; border: 0; color: #4d280a; transform: rotate(calc(-9deg * var(--tilt))); svg { position: absolute; z-index: -1; inset: 0; fill: none; stroke: #7a4416; stroke-linecap: round; opacity: .8; } path { stroke-width: 6; } path + path { stroke-width: 1.8; } path:last-child { stroke-width: 2.6; } }
+:is([data-status='rejected'], [data-status='expired']) .status { color: #93223a; }
+.deal app-money { margin-left: 4px; font-size: 19px; vertical-align: -1px; }
+.closed .slip { background: linear-gradient(100deg, #dcd6c6, #cbc3ad); }
+[data-status='expired'] app-mat { filter: grayscale(.9) brightness(.86); }
+.offer-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 14px 24px; padding: 15px 12px 4px; --money: #5c3b00; }
+.overheard { grid-column: 1 / -1; transform: none; ul { margin-top: 8px; } li { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; align-items: baseline; gap: 2px 14px; padding: 6px 0 5px; } li + li { background: linear-gradient(#16303a44, #16303a44) 0 0 / 100% 1.5px no-repeat; } .week { color: var(--on-wall-dim); } .kit-money { font-size: 18px; } }
+.way { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0 8px; app-icon { width: 12px; height: 12px; } }
+
+@container table (min-width: 940px) { :host { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container table (min-width: 1160px) { .overheard ul { columns: 2; column-gap: 44px; } .overheard li { break-inside: avoid; } }
+@container table (max-width: 460px) {
+  .offer-card { grid-template-columns: 76px minmax(0, 1fr); > app-mat { --d: 82px !important; } } .slip { margin-left: -14px; padding: 10px 10px 14px 28px; grid-template-columns: minmax(0, 1fr); } .status { justify-self: start; }
+  .overheard li { grid-template-columns: minmax(0, 1fr) auto; } .overheard .week { grid-column: 1 / -1; }
+}
+:host-context(body.high-contrast) { .slip, .closed .slip { background: #fff; color: #000508; clip-path: none; filter: none; border: 2px solid #000508; outline: 2px solid #fff; } .status { color: #000508 !important; } }

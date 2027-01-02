@@ -39,6 +39,13 @@ const EXACT: Record<string, string> = {
   'Listung fehlgeschlagen.': 'Listing failed.',
   'Verlängerung fehlgeschlagen.': 'Extension failed.',
   'Angebot aktualisiert.': 'Offer updated.',
+  'Angebot wurde eingereicht.': 'The offer has been submitted.',
+  'Ablöse vereinbart. Jetzt folgt der Vertrag.': 'Fee agreed. The contract comes next.',
+  'Leihkonditionen vereinbart.': 'Loan terms agreed.',
+  'Bereit für Vertragsgespräche.': 'Ready for contract talks.',
+  'Der Spieler ist bereits ausgeliehen.': 'The player is already out on loan.',
+  'Der Spieler ist nicht mehr verfügbar.': 'The player is no longer available.',
+  'Ein Leihspieler kann hier nicht verlängern.': 'A player on loan cannot sign a new contract here.',
 };
 
 const englishNumber = (value: string) => value.replace(/\./g, ',');
@@ -46,6 +53,9 @@ const PATTERNS: [RegExp, (...groups: string[]) => string][] = [
   [/^(.+) fordert CR ([\d.]+)\.$/, (club, fee) => `${club} ask for CR ${englishNumber(fee)}.`],
   [/^(.+) bietet CR ([\d.]+)\.$/, (club, fee) => `${club} offer CR ${englishNumber(fee)}.`],
   [/^(.+) akzeptiert dein Gegenangebot\.$/, club => `${club} accept your counter-offer.`],
+  [/^(.+) akzeptiert die Leihkonditionen\.$/, club => `${club} accept the loan terms.`],
+  [/^(.+) akzeptiert die Ablöse\.$/, club => `${club} accept the fee.`],
+  [/^(.+) wurde ausgeliehen\.$/, player => `${player} has gone out on loan.`],
   [/^(.+) wechselt zu (.+)\.$/, (player, club) => `${player} joins ${club}.`],
   [/^(.+) wurde verkauft\.$/, player => `${player} has been sold.`],
   [/^(.+) steht jetzt auf der Transferliste\.$/, player => `${player} is now transfer-listed.`],
@@ -63,4 +73,10 @@ export function localizeTransferText(text: string | null | undefined, locale: 'd
     if (match) return render(...match.slice(1));
   }
   return text;
+}
+
+/** What the league market wrote down about a move: who, from where to where, for how much. Nothing if it is another kind of line. */
+export function readMove(text: string): { player: string; from: string | null; to: string; fee: number } | null {
+  const match = /^(.+): (.+?) -> (.+) · CR ([\d.]+)$/.exec(text);
+  return match ? { player: match[1], from: match[2] === 'FA' ? null : match[2], to: match[3], fee: Number(match[4].replace(/\./g, '')) } : null;
 }

@@ -1,36 +1,41 @@
-import { attributeName } from '../../shared/attribute-name';
-import { RarityGemComponent } from '../../shared/components/rarity-gem.component';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  afterNextRender,
-  computed,
-  effect,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
-import { GameStateService } from '../../core/services/game-state.service';
-import { TransferService, TransferTargetView, MAX_SQUAD_SIZE } from '../../core/services/transfer.service';
-import { I18nPipe } from '../../shared/i18n.pipe';
-import { I18nService } from '../../core/services/i18n.service';
-import { localizeTransferText } from '../../shared/transfer-text';
-import { ModalDirective } from '../../shared/modal.directive';
-import { ratingColor, formatCoins } from '../../shared/rating-color';
-import { playerName } from '../../core/ratings';
+import { NgTemplateOutlet } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, afterNextRender, computed, effect, inject, signal, untracked, viewChild } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { scoutRangeCentre, scoutRangeLabel } from '../../core/career/scouting-view';
-import { timeShare } from '../../core/career/playing-time';
-import { ATTRIBUTE_KEYS } from '../../models/enums';
+import { playerName } from '../../core/ratings';
+import { GameStateService } from '../../core/services/game-state.service';
+import { I18nService } from '../../core/services/i18n.service';
+import { MAX_SQUAD_SIZE, TransferService, TransferTargetView } from '../../core/services/transfer.service';
+import { hash32 } from '../../core/visual-identity';
+import { ATTRIBUTE_KEYS, PositionGroup } from '../../models/enums';
 import { Player } from '../../models/player.model';
-import { ContractProposal, LoanDeal, PlayingTimePromise, SquadRole, TransferKind, TransferNegotiation } from '../../models/transfer.model';
-import { ClubCrestComponent } from '../../shared/components/club-crest.component';
-import { PlayerPortraitComponent } from '../../shared/components/player-portrait.component';
+import { ContractProposal, SquadRole, TransferKind, TransferNegotiation } from '../../models/transfer.model';
+import { attributeName } from '../../shared/attribute-name';
+import { IconComponent } from '../../shared/components/icon.component';
 import { RadarChartComponent } from '../../shared/components/radar-chart.component';
+import { RarityGemComponent } from '../../shared/components/rarity-gem.component';
+import { I18nPipe } from '../../shared/i18n.pipe';
+import { KIT, KIT_FORMS } from '../../shared/kit/kit';
+import { RoomComponent } from '../../shared/kit/room';
+import { KitDialog, SheetComponent } from '../../shared/kit/sheet';
+import { StrokeComponent } from '../../shared/kit/progress';
+import { CareComponent, EmptyComponent, MoneyComponent, RateComponent } from '../../shared/kit/small';
+import { ModalDirective } from '../../shared/modal.directive';
+import { countryName, footName, groupName, positionName, squadRoleName } from '../../shared/player-words';
+import { formatCoins } from '../../shared/rating-color';
+import { localizeTransferText } from '../../shared/transfer-text';
+import { Line, remark } from '../dashboard/remarks';
+import { ContractsComponent } from './contracts.component';
+import { MatComponent } from './mat.component';
+import { OffersComponent } from './offers.component';
+import { LANDLADY } from './remarks';
 
 type TransferTab = 'market' | 'shortlist' | 'offers' | 'squad';
 type TransferModal = 'offer' | 'contract' | 'listing' | 'renewal' | null;
+
+/** So many lines go on the board at once; every line has a face that has to be drawn first. */
+const LINES = 40;
+const TABS = [['market', 'transfer.tab.market'], ['shortlist', 'transfer.tab.shortlist'], ['offers', 'transfer.tab.offers'], ['squad', 'transfer.tab.squad']] as const;
 
 const UI_MEMORY = {
   tab: 'market' as TransferTab,
@@ -44,12 +49,13 @@ const UI_MEMORY = {
   loan: false,
   listed: false,
   scrollTop: 0,
+  lines: LINES,
 };
 
 @Component({
   selector: 'app-transfer',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [ModalDirective, I18nPipe, ClubCrestComponent, PlayerPortraitComponent, RadarChartComponent, RarityGemComponent],
+  imports: [KIT, KIT_FORMS, NgTemplateOutlet, RoomComponent, SheetComponent, KitDialog, StrokeComponent, CareComponent, EmptyComponent, MoneyComponent, RateComponent, IconComponent, ModalDirective, I18nPipe, RadarChartComponent, RarityGemComponent, MatComponent, OffersComponent, ContractsComponent],
   templateUrl: './transfer.page.html',
   styleUrl: './transfer.page.scss',
 })
@@ -60,14 +66,16 @@ export class TransferPage {
   protected localize(text: string | null | undefined): string { return localizeTransferText(text, this.i18n.locale()); }
   protected readonly gs = inject(GameStateService);
   protected readonly transfers = inject(TransferService);
-  protected readonly ratingColor = ratingColor;
-  protected readonly formatCoins = formatCoins;
   protected readonly playerName = playerName;
   protected readonly rangeLabel = scoutRangeLabel;
   protected readonly rangeCentre = scoutRangeCentre;
   protected readonly attributeKeys = ATTRIBUTE_KEYS;
   protected readonly maxSquad = MAX_SQUAD_SIZE;
-  protected readonly list = viewChild<ElementRef<HTMLElement>>('marketList');
+  protected readonly tabs = TABS;
+  private readonly list = viewChild<ElementRef<HTMLElement>>('marketList');
+  private readonly table = viewChild<ElementRef<HTMLElement>>('table');
+  /** Room for the board and the papers of one player side by side; otherwise the papers are a dialog. The sheet decides, here it is only read. */
+  protected readonly wide = signal(true);
 
   protected readonly tab = signal<TransferTab>(inject(ActivatedRoute).snapshot.queryParamMap.get('tab') === 'squad' ? 'squad' : UI_MEMORY.tab);
   protected readonly search = signal(UI_MEMORY.search);
@@ -79,7 +87,14 @@ export class TransferPage {
   protected readonly u23Only = signal(UI_MEMORY.u23);
   protected readonly loanOnly = signal(UI_MEMORY.loan);
   protected readonly listedOnly = signal(UI_MEMORY.listed);
-  protected readonly positions = ['ALL', 'GK', 'DEF', 'MID', 'ATT'];
+  protected readonly positions = ['ALL', 'GK', 'DEF', 'MID', 'ATT'] as const;
+  protected readonly caps = [100_000, 250_000, 500_000, 1_000_000];
+  protected readonly orders = ['relevance', 'price', 'overall', 'potential', 'age'] as const;
+  protected readonly shares = [50, 100] as const;
+  protected readonly durations = [52, 104, 156, 208] as const;
+  protected readonly coins = formatCoins;
+  protected readonly roles: readonly SquadRole[] = ['prospect', 'rotation', 'starter', 'star'];
+  protected readonly lines = signal(UI_MEMORY.lines);
   protected readonly selectedId = signal<string | null>(null);
   protected readonly dossierOpen = signal(false);
   protected readonly filtersOpen = signal(false);
@@ -106,16 +121,6 @@ export class TransferPage {
   protected readonly listingLoan = signal(false);
 
   protected readonly finances = this.transfers.finances;
-  protected readonly squad = computed(() => [...this.gs.squad()].sort((a, b) => b.overall - a.overall));
-  protected readonly contracts = computed(() => {
-    const squad = [...this.gs.squad()];
-    for (const loan of this.transfers.clubLoans()) {
-      if (!loan.active || loan.parentTeamId !== this.gs.playerTeam()?.id) continue;
-      const player = this.findPlayer(loan.playerId);
-      if (player) squad.push(player);
-    }
-    return squad.sort((a, b) => a.contractWeeks - b.contractWeeks);
-  });
   protected readonly displayedTargets = computed(() => {
     let targets = this.tab() === 'shortlist' ? this.transfers.shortlist() : this.transfers.targets();
     const query = this.search().trim().toLocaleLowerCase();
@@ -142,6 +147,17 @@ export class TransferPage {
           return Number(b.improvesStartingXi) - Number(a.improvesStartingXi) || Number(b.shortlisted) - Number(a.shortlisted) || a.askingPrice - b.askingPrice;
       }
     });
+  });
+  protected readonly shownTargets = computed(() => this.displayedTargets().slice(0, this.lines()));
+  /** Offers that wait for a word of the manager; what is settled does not count. */
+  protected readonly waiting = computed(() => this.transfers.incomingOffers().filter((offer) => offer.status === 'submitted').length);
+  protected readonly openDeals = computed(() => this.transfers.negotiations().filter((offer) => !['accepted', 'rejected', 'expired'].includes(offer.status)).length);
+  protected readonly landlady = computed(() => {
+    const { budget, wageRoom } = this.finances(), lines: readonly Line[] = this.tab() === 'squad' ? (this.gs.squad().some((player) => player.contractWeeks <= 12) ? LANDLADY.expiring : LANDLADY.contracts)
+      : this.waiting() ? LANDLADY.waiting : this.tab() === 'offers' ? LANDLADY.quiet : this.tab() === 'shortlist' ? LANDLADY.wishes
+        : budget < 20_000 || wageRoom < 1_000 ? LANDLADY.poor : budget > 1_500_000 ? LANDLADY.rich : LANDLADY.market;
+    const line = remark(lines, hash32(`${this.gs.game()?.clubId}|${this.gs.season()}`) % 9973, this.gs.currentWeek());
+    return this.i18n.pick(line[0], line[1]);
   });
   protected readonly selectedTarget = computed(() => {
     const displayed = this.displayedTargets();
@@ -175,21 +191,47 @@ export class TransferPage {
       UI_MEMORY.u23 = this.u23Only();
       UI_MEMORY.loan = this.loanOnly();
       UI_MEMORY.listed = this.listedOnly();
+      UI_MEMORY.lines = this.lines();
     });
+    let first = true;
+    effect(() => {
+      // Another choice starts at the top of the board again.
+      [this.tab, this.search, this.positionFilter, this.sort, this.priceCap, this.affordableOnly, this.improvesOnly, this.u23Only, this.loanOnly, this.listedOnly].forEach((choice) => choice());
+      if (first) { first = false; return; }
+      untracked(() => { this.lines.set(LINES); this.list()?.nativeElement.scrollTo?.(0, 0); });
+    });
+    const destroyed = inject(DestroyRef);
     afterNextRender(() => {
-      const list = this.list()?.nativeElement;
+      const list = this.list()?.nativeElement, table = this.table()?.nativeElement;
       if (list) list.scrollTop = UI_MEMORY.scrollTop;
+      if (!table || typeof ResizeObserver === 'undefined') return;
+      const resized = new ResizeObserver(() => this.wide.set(getComputedStyle(table).getPropertyValue('--wide').trim() === '1'));
+      resized.observe(table);
+      destroyed.onDestroy(() => resized.disconnect());
     });
   }
 
+  /** A message belongs to what lies on top; behind an open paper nobody would read it. */
+  protected readonly noticeAt = computed(() => !this.message() ? '' : this.scoutedSheet() ? 'sheet' : this.modal() ? 'deal' : !this.wide() && this.dossierOpen() && this.selectedTarget() && ['market', 'shortlist'].includes(this.tab()) ? 'papers' : 'page');
+  protected readonly filterCount = computed(() => [!!this.search().trim(), this.positionFilter() !== 'ALL', this.priceCap() > 0, this.affordableOnly(), this.improvesOnly(), this.u23Only(), this.loanOnly(), this.listedOnly()].filter(Boolean).length);
+  protected readonly emptyText = computed(() => `${this.i18n.t('transfer.empty')}. ${this.i18n.t('transfer.emptyHint')}`);
+  protected readonly reserveText = computed(() => this.text(
+    `Vier Wochen Gehälter kosten ${formatCoins(this.finances().fourWeekReserve)}. So viel bleibt, wenn du sie zurücklegst. Du darfst mehr ausgeben, es ist nur ein Warnwert.`,
+    `Four weeks of wages cost ${formatCoins(this.finances().fourWeekReserve)}. This is what is left if you put them aside. You may spend more, it is only a warning.`));
+
   protected selectTab(tab: TransferTab): void {
     this.tab.set(tab);
+    this.dossierOpen.set(false);
     this.message.set('');
   }
 
   protected rememberScroll(event: Event): void {
-    UI_MEMORY.scrollTop = (event.currentTarget as HTMLElement).scrollTop;
+    const list = event.currentTarget as HTMLElement;
+    UI_MEMORY.scrollTop = list.scrollTop;
+    if (list.scrollTop + list.clientHeight > list.scrollHeight - 600) this.more();
   }
+
+  protected more(): void { if (this.lines() < this.displayedTargets().length) this.lines.update((count) => count + LINES); }
 
   protected choose(target: TransferTargetView): void {
     this.selectedId.set(target.player.id);
@@ -240,6 +282,7 @@ export class TransferPage {
     this.prepareContract(player, result.negotiation!);
   }
 
+  /** The selling club has named a sum and the manager takes it. */
   protected acceptClubCounter(negotiation: TransferNegotiation): void {
     const result = this.transfers.acceptClubCounter(negotiation.id);
     const player = this.findPlayer(negotiation.playerId);
@@ -259,6 +302,7 @@ export class TransferPage {
     if (result.ok && result.negotiation?.status === 'accepted') {
       this.message.set(result.negotiation.message);
       this.closeModal();
+      this.dossierOpen.set(false);
     } else if (result.negotiation?.agentCounterUsed && result.negotiation.status === 'contract') {
       this.message.set(result.negotiation.message);
       this.closeModal(false);
@@ -267,11 +311,6 @@ export class TransferPage {
       this.message.set(result.reason ?? result.negotiation?.message ?? 'Vertrag gescheitert.');
       this.closeModal();
     }
-  }
-
-  protected acceptAgentCounter(negotiation: TransferNegotiation): void {
-    const result = this.transfers.acceptAgentCounter(negotiation.id);
-    this.message.set(result.negotiation?.message ?? result.reason ?? 'Verhandlung aktualisiert.');
   }
 
   protected openListing(player: Player): void {
@@ -287,11 +326,6 @@ export class TransferPage {
     const result = this.transfers.listPlayer(player.id, this.listingPrice(), this.listingLoan());
     this.message.set(result.ok ? `${playerName(player)} steht jetzt auf der Transferliste.` : result.reason ?? 'Listung fehlgeschlagen.');
     this.closeModal();
-  }
-
-  protected unlist(player: Player): void {
-    this.transfers.unlistPlayer(player.id);
-    this.message.set(`${playerName(player)} wurde von der Transferliste genommen.`);
   }
 
   protected openRenewal(player: Player): void {
@@ -310,11 +344,6 @@ export class TransferPage {
     if (result.ok) this.closeModal();
   }
 
-  protected resolveIncoming(negotiation: TransferNegotiation, action: 'accept' | 'counter' | 'reject'): void {
-    const result = this.transfers.resolveIncoming(negotiation.id, action, action === 'counter' ? negotiation.requestedFee : undefined);
-    this.message.set(result.negotiation?.message ?? result.reason ?? 'Angebot aktualisiert.');
-  }
-
   protected closeModal(clearNegotiation = true): void {
     this.modal.set(null);
     this.modalPlayerId.set(null);
@@ -325,10 +354,6 @@ export class TransferPage {
   protected setOfferFee(raw: string): void { this.offerFee.set(Math.max(0, Number(raw) || 0)); }
   protected setBuyOption(raw: string): void { this.buyOption.set(raw ? Math.max(0, Number(raw)) : null); }
   protected setSalary(raw: string): void { this.contractSalary.set(Math.max(0, Number(raw) || 0)); }
-  protected setContractWeeks(raw: string): void {
-    const value = Number(raw);
-    this.contractWeeks.set(value === 52 || value === 156 || value === 208 ? value : 104);
-  }
   protected setBonus(raw: string): void { this.signingBonus.set(Math.max(0, Number(raw) || 0)); }
   protected setListingPrice(raw: string): void { this.listingPrice.set(Math.max(0, Number(raw) || 0)); }
 
@@ -341,21 +366,15 @@ export class TransferPage {
     return target.scouting.potential ? scoutRangeLabel(target.scouting.potential) : '?';
   }
 
-  protected roleLabel(role: SquadRole): string {
-    return {
-      prospect: this.i18n.pick('Talent', 'Prospect'),
-      rotation: 'Rotation',
-      starter: this.i18n.pick('Stammspieler', 'Starter'),
-      star: 'Star',
-    }[role];
-  }
-
-  protected isLoanedOut(playerId: string): boolean {
-    return this.transfers.clubLoans().some((loan) => loan.active && loan.playerId === playerId && loan.parentTeamId === this.gs.playerTeam()?.id);
-  }
-
-  protected isBorrowed(playerId: string): boolean {
-    return this.transfers.clubLoans().some((loan) => loan.active && loan.playerId === playerId && loan.borrowerTeamId === this.gs.playerTeam()?.id);
+  protected otherAttributes(target: TransferTargetView) { return ATTRIBUTE_KEYS.filter((key) => !target.scouting.keyAttributes.some((stat) => stat.key === key)); }
+  protected text(de: string, en: string): string { return this.i18n.pick(de, en); }
+  protected roleLabel(role: SquadRole): string { return squadRoleName(role, this.i18n.locale()); }
+  protected position(player: Player): string { return positionName(player.position, this.i18n.locale()); }
+  protected group(group: string): string { return group === 'ALL' ? this.text('Alle Positionen', 'All positions') : groupName(group as PositionGroup, this.i18n.locale()); }
+  /** Where he is from, how old he is and which foot he kicks with. */
+  protected about(player: Player): string {
+    const locale = this.i18n.locale();
+    return `${countryName(player.nationality, locale)} · ${player.age} ${this.i18n.t('transfer.years')} · ${footName(player.foot, locale)}`;
   }
 
   protected negotiationOverall(player: Player): string {
@@ -365,26 +384,23 @@ export class TransferPage {
 
   protected negotiatingLoan(): boolean { return this.currentNegotiation()?.kind === 'loan'; }
 
-  protected promisePercent(promise: PlayingTimePromise): number { return Math.round(timeShare(promise) * 100); }
-
-  protected loanPlayerName(loan: LoanDeal): string {
-    const player = this.findPlayer(loan.playerId);
-    return player ? playerName(player) : this.gs.game()?.transfers.history.find((record) => record.playerId === loan.playerId)?.playerName ?? '—';
-  }
-
   protected wageLabel(target: TransferTargetView): string {
     const { low, high } = target.scouting.wage;
-    return low === high ? formatCoins(low) : `${formatCoins(low)}–${formatCoins(high)}`;
+    const full = (wage: number) => wage.toLocaleString(this.i18n.locale() === 'de' ? 'de-DE' : 'en-GB');
+    return low === high ? full(low) : `${full(low)}–${full(high)}`;
   }
+  /** What is left after fee and signing bonus. Below zero it does not work out, and it says so. */
   protected costAfter(target: TransferTargetView): number {
-    return Math.max(0, this.finances().budget - target.askingPrice - this.transfers.recommendedContract(target.player).signingBonus);
+    return this.finances().budget - target.askingPrice - this.transfers.recommendedContract(target.player).signingBonus;
   }
-  protected teamName(id: string | null): string {
-    return id ? this.gs.teamById(id)?.name ?? 'Free Agents' : 'Free Agents';
+  /** A new contract of an own player only adds the difference; of a player on loan elsewhere only the share the club pays. */
+  protected wageRoomAfter(player: Player): number {
+    const { wageBudget, weeklyWages } = this.finances(), renewal = this.modal() === 'renewal', loan = this.transfers.clubLoans().find((deal) => deal.active && deal.playerId === player.id);
+    const share = renewal && loan && loan.parentTeamId === this.gs.playerTeam()?.id ? 1 - loan.wageShare / 100 : 1;
+    return wageBudget - weeklyWages - Math.round((this.contractSalary() - (renewal ? player.salary : 0)) * share);
   }
-  protected playerByNegotiation(negotiation: TransferNegotiation): Player | null { return this.findPlayer(negotiation.playerId); }
-  protected teamById(id: string | null) { return id ? this.gs.teamById(id) ?? null : null; }
-  protected isTerminal(negotiation: TransferNegotiation): boolean { return ['accepted', 'rejected', 'expired'].includes(negotiation.status); }
+  /** The fee that falls due together with the signature. */
+  protected feeDue(): number { const deal = this.currentNegotiation(); return this.modal() === 'contract' && deal?.kind === 'permanent' ? deal.fee : 0; }
 
   private findPlayer(id: string): Player | null {
     return this.gs.game()?.teams.flatMap((team) => team.players).find((player) => player.id === id)
