@@ -1,3 +1,4 @@
+import { createPracticeTeams } from './core/football/practice';
 import { createNewGame } from './data/generators';
 import { createPixelRamp, kitSeparationScore, kitVisualSignature, resolveMatchKits } from './core/kit-visuals';
 
@@ -18,6 +19,27 @@ describe('V3 kit visuals', () => {
     expect(kitSeparationScore(selection.home, selection.homeGoalkeeper)).toBeGreaterThanOrEqual(6);
     expect(kitSeparationScore(selection.away, selection.awayGoalkeeper)).toBeGreaterThanOrEqual(6);
     expect(JSON.stringify([home.visuals.kits, away.visuals.kits])).toBe(before);
+  });
+
+  it('takes the second colour and the shorts for shirt as well, as one sees them from afar', () => {
+    const game = createNewGame({ managerName: 'Kit', clubName: 'Colour City', seed: 15003 }), [home, away] = structuredClone(game.teams);
+    Object.assign(home.visuals.kits.home, { pattern: 'solid', shirt: '#22d3ee', secondary: '#0b1b2b', shorts: '#0b1b2b' });
+    // Navy is the greater contrast to the eye of a sum, but half of it is the blue of the others.
+    Object.assign(away.visuals.kits.away, { pattern: 'halves', shirt: '#0a1026', secondary: '#37d8ff', shorts: '#37d8ff' });
+    Object.assign(away.visuals.kits.home, { pattern: 'solid', shirt: '#f97316', secondary: '#f8fafc', shorts: '#1f2937' });
+    expect(resolveMatchKits(home, away).away.shirt).toBe('#f97316');
+    away.visuals.kits.home = { ...away.visuals.kits.away };
+    const spare = resolveMatchKits(home, away);
+    expect(spare.emergencyAway).toBe(true);
+    expect([spare.away.shirt, spare.away.secondary]).not.toContain('#37d8ff');
+  });
+
+  it('dresses the opponents of every practice match in their own orange', () => {
+    for (const seed of [1, 7, 40, 20260905]) {
+      const { home, away } = createPracticeTeams(seed), kits = resolveMatchKits(home, away);
+      expect(kits.emergencyAway).toBe(false);
+      expect(kits.away).toMatchObject({ shirt: '#f1aa57', secondary: '#6c3048' });
+    }
   });
 
   it('keeps kit signatures sensitive to every visible design field', () => {

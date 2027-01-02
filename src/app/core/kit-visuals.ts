@@ -37,18 +37,26 @@ export function resolveMatchKits(home: Team, away: Team, override?: { side: 'hom
   const baseHome = home.visuals.kits.home;
   const baseAway = [away.visuals.kits.away, away.visuals.kits.home];
   const best = (kit: KitDesign, candidates: KitDesign[]) =>
-    [...candidates].sort((a, b) => kitSeparationScore(kit, b) - kitSeparationScore(kit, a))[0];
+    [...candidates].sort((a, b) => apart(kit, b) - apart(kit, a))[0];
   let homeKit = override?.side === 'home' ? { ...baseHome, pattern: override.pattern } : baseHome;
   let bestAway = best(homeKit, override?.side === 'away' ? baseAway.map(kit => ({ ...kit, pattern: override.pattern })) : baseAway);
-  if (override && kitSeparationScore(homeKit, bestAway) < 8) {
+  if (override && !tellsApart(homeKit, bestAway)) {
     const fallback = best(baseHome, baseAway);
-    if (kitSeparationScore(baseHome, fallback) >= 8) { homeKit = baseHome; bestAway = fallback; }
+    if (tellsApart(baseHome, fallback)) { homeKit = baseHome; bestAway = fallback; }
   }
-  const emergencyAway = kitSeparationScore(homeKit, bestAway) < 8;
+  const emergencyAway = !tellsApart(homeKit, bestAway);
   const awayKit = emergencyAway ? createEmergencyKit(away, [homeKit], false) : bestAway;
   const homeGoalkeeper = readableKeeperKit(home, [homeKit, awayKit], 0);
   const awayGoalkeeper = readableKeeperKit(away, [homeKit, awayKit, homeGoalkeeper], 1);
   return { home: homeKit, away: awayKit, homeGoalkeeper, awayGoalkeeper, emergencyAway };
+}
+
+/** How well two sides are told apart from afar. */
+const apart = (a: KitDesign, b: KitDesign) => kitSeparationScore(a, b) - lookalike(a, b) - lookalike(b, a);
+
+/** Good enough for a match: the shirts are clearly lighter and darker or other colours altogether, like orange and teal, and nothing else gives one side the look of the other. */
+function tellsApart(a: KitDesign, b: KitDesign): boolean {
+  return (kitSeparationScore(a, b) >= 8 || rgbDistance(a.shirt, b.shirt) >= 180) && apart(a, b) >= 2 && Math.max(lookalike(a, b), lookalike(b, a)) < 12;
 }
 
 export function kitSeparationScore(a: KitDesign, b: KitDesign): number {
@@ -58,6 +66,12 @@ export function kitSeparationScore(a: KitDesign, b: KitDesign): number {
   const colourDistance = rgbDistance(a.shirt, b.shirt) / 64;
   const patternBonus = a.pattern === b.pattern ? 0 : 1.4;
   return shirtContrast * 1.7 + shortsContrast * 0.35 + socksContrast * 0.2 + colourDistance + patternBonus;
+}
+
+/** From afar the second colour of a patterned shirt and the shorts count as shirt: too near to the shirt of the others they make two sides look like one. */
+function lookalike(kit: KitDesign, other: KitDesign): number {
+  const near = (colour: string) => Math.min(1, Math.max(0, (140 - rgbDistance(colour, other.shirt)) / 60));
+  return (kit.pattern === 'solid' ? 0 : 9 * near(kit.secondary)) + 6 * near(kit.shorts) + 4 * near(kit.shirt);
 }
 
 export function kitVisualSignature(kit: KitDesign): string {

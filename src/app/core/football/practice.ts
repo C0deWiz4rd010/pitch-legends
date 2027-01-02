@@ -10,6 +10,8 @@ export function createPracticeTeams(seed = 20260905): { home: Team; away: Team }
   const away = generateTeam(rng, { name: 'Sunset Rovers', short: 'SUN', primary: '#f1aa57', secondary: '#6c3048' }, 72, false);
   home.visuals.stadium.atmosphere = 'day';
   home.facilities.stadium = 3;
+  // Their own orange in every match: nobody who starts with these two sides may have to guess who is who.
+  away.visuals.kits.away = { ...away.visuals.kits.home };
   for (const team of [home, away]) for (const player of team.players) {
     player.fitness = 100;
     player.injuryWeeks = 0;
