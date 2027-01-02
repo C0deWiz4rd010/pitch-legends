@@ -2,11 +2,14 @@
 The title picture: the players' tunnel two minutes before kick-off, rendered with Cycles on the processor.
 
     blender -b --factory-startup --python-exit-code 1 --threads 8 --python tools/blender/build_tunnel.py -- <out dir> <format>
-        [scale=1] [samples=256] [layers=back,front,club,floor,probe,out] [dummies]
+        [scale=1] [samples=256] [layers=back,coat,front,prize,club,floor,probe,out] [dummies]
 
-Formats: wide (1920x1080), phone (844x390 at 2x), upright (390x844 at 2x). Live players stand between two pictures:
+Formats: wide (2560x1080 for every window that is wider than high; what is seen in 16:9 are its right three quarters) and upright
+(1500x1688; a phone sees the middle, a tablet more). `phone` is the older picture for a phone held sideways. Players stand between two pictures:
     <format>-back    the place without players, club colours left neutral
     <format>-front   what stands in front of them, with alpha (upright only: the others have nothing there)
+    wide-coat        the fresh paint the menu is lettered on, alone and with alpha
+    <format>-prize   the cup with the board the page letters, alone and cut out, because the page decides where it stands (prize-club likewise)
     <format>-club    how much of every pixel belongs to the club colour: multiply the picture by it (front-club likewise)
     <format>-floor   red and blue: share of each floodlight, which a shadow takes away; green: how smooth and wet the floor is
     <format>-probe.hdr  the light around the players without the floodlights, as an environment map
@@ -34,25 +37,34 @@ OUT = os.path.abspath(ARGS[0] if ARGS else 'tunnel')
 FORMAT = ARGS[1] if len(ARGS) > 1 else 'wide'
 OPTIONS = dict(arg.split('=', 1) if '=' in arg else (arg, '1') for arg in ARGS[2:])
 SCALE, SAMPLES = float(OPTIONS.get('scale', 1)), int(OPTIONS.get('samples', 256))
-LAYERS = OPTIONS.get('layers', 'back,front,club,floor,probe,out').split(',')
+LAYERS = OPTIONS.get('layers', 'back,coat,front,prize,club,floor,probe,out').split(',')
 
 # position, yaw to the right in degrees, and the picture's edges as tangents seen from the camera (the horizon is 0).
 FORMATS = {
-    'wide': dict(size=(1920, 1080), at=(-1.60, -10.0, 1.50), yaw=4.0, half=.4880, top=.283, outside=7.6),
+    # The left quarter is for windows of 21:9 only.
+    'wide': dict(size=(2560, 1080), at=(-1.60, -10.0, 1.50), yaw=4.0, left=-.81333, half=.4880, top=.283, outside=7.6, out=dict(size=(1600, 900), half=.566, top=.328)),
     'phone': dict(size=(1688, 780), at=(-1.60, -10.0, 1.50), yaw=4.0, half=.5000, top=.245, outside=7.6),
-    'upright': dict(size=(780, 1688), at=(-.15, -9.20, 1.62), yaw=.6, half=.2620, top=.460, outside=.8),
+    'upright': dict(size=(1500, 1688), at=(-.15, -9.20, 1.62), yaw=.6, half=.50385, top=.460, outside=.8, out=dict(size=(920, 900), half=.44, top=.43)),
 }
+
+
+def edges(view):
+    """Left, right and lower edge of a picture as tangents; without `left` it is as wide to the left as to the right."""
+    left, right = view.get('left', -view['half']), view['half']
+    return left, right, view['top'] - (right - left) * view['size'][1] / view['size'][0]
+
+
 VIEW = FORMATS[FORMAT]
 WIDTH, HEIGHT = VIEW['size']
-BOTTOM = VIEW['top'] - 2 * VIEW['half'] * HEIGHT / WIDTH
+LEFT, RIGHT, BOTTOM = edges(VIEW)
 
 
 def look_from(view):
     """Camera, projection and grading follow the globals; only the view from the sill changes them for a while."""
-    global VIEW, WIDTH, HEIGHT, BOTTOM
+    global VIEW, WIDTH, HEIGHT, LEFT, RIGHT, BOTTOM
     VIEW = view
     WIDTH, HEIGHT = view['size']
-    BOTTOM = view['top'] - 2 * view['half'] * HEIGHT / WIDTH
+    LEFT, RIGHT, BOTTOM = edges(view)
 
 
 # Two masts behind the far stand shine through the mouth: direction towards them and strength. The first one lays one long wedge
@@ -70,8 +82,8 @@ SILL = (0, DEPTH + .35)
 # A short pitch: nobody counts the metres, but everybody wants to see the faces on the far stand.
 GOAL, STAND = 55.0, 60.5
 # The camera on the sill: where the walk through the gate ends.
-OUTLOOK = dict(size=VIEW['size'], at=(*SILL, VIEW['at'][2]), yaw=math.degrees(math.atan2(VIEW['outside'], STAND - SILL[1])), half=VIEW['half'] * 1.16,
-               top=VIEW['top'] * 1.16, outside=VIEW['outside'], pool=.20)
+OUTLOOK = {**dict(size=VIEW['size'], half=VIEW['half'] * 1.16, top=VIEW['top'] * 1.16), **VIEW.get('out', {}), 'at': (*SILL, VIEW['at'][2]),
+           'yaw': math.degrees(math.atan2(VIEW['outside'], STAND - SILL[1])), 'outside': VIEW['outside'], 'pool': .20}
 # Top of the club's broad stripe along the hall; the explanation of the chosen entry is written on it.
 STRIPE = {'wide': .42, 'phone': .50, 'upright': .34}.get(FORMAT, .34)
 WALL_LEFT, WALL_RIGHT, CEILING = -9.0, 3.1, 6.0 if FORMAT == 'upright' else 4.6
@@ -106,7 +118,7 @@ def fbm(shape, cells, octaves=4):
 
 
 class Painting:
-    """A wall or floor to paint on: u to the right, v up, both in metres; `h` is the relief, `r` the roughness."""
+    """A wall or floor to paint on: u to the right, v up, both in metres; `h` is the relief, `r` the roughness, `w` standing water."""
 
     def __init__(self, lo, hi, density, color, roughness):
         self.lo, self.hi = lo, hi
@@ -115,6 +127,7 @@ class Painting:
         self.rgb = np.ones(self.shape + (3,)) * color
         self.r = np.full(self.shape, float(roughness))
         self.h = np.zeros(self.shape)
+        self.w = np.zeros(self.shape)
 
     def over(self, color, mask, roughness=None):
         self.rgb += (np.array(color) - self.rgb) * mask[..., None]
@@ -147,7 +160,7 @@ class Painting:
         color = bpy.data.images.new(name, self.shape[1], self.shape[0], float_buffer=True)
         color.colorspace_settings.name = 'Linear Rec.709'
         color.pixels.foreach_set(pixels.ravel())
-        pixels[..., 0], pixels[..., 1], pixels[..., 2] = self.r, self.h, 0
+        pixels[..., 0], pixels[..., 1], pixels[..., 2] = self.r, self.h, self.w
         data = bpy.data.images.new(name + '-data', self.shape[1], self.shape[0], float_buffer=True)
         data.colorspace_settings.name = 'Non-Color'
         data.pixels.foreach_set(pixels.ravel())
@@ -158,15 +171,14 @@ CREAM = srgb('#f2ead8')
 CONCRETE = (.30, .28, .25)
 
 
-# Where the menu is lettered: left, right, bottom, top in metres on the wall. Somebody gave it a fresh coat first.
+# Where the menu is lettered: left, right, bottom, top in metres on the wall. Somebody gave it a fresh coat first; that coat is a picture of
+# its own (layer `coat`), because the list needs more room in a small window than in a large one. The wall below it stays calm.
 FRESH = {'wide': (-5.34, -2.14, .56, 2.40), 'phone': (-5.42, -2.05, .64, 2.96)}
 
 
 def whitewash(wall):
     """A broad roller, two coats, no masking tape: every stroke begins and ends where it liked, and the last one was too wet."""
-    if FORMAT not in FRESH:
-        return
-    x0, x1, z0, z1 = FRESH[FORMAT]
+    x0, x1, z0, z1 = FRESH['wide']
     rng = np.random.default_rng(11)
     wide = .262
     grain, streaks = fbm(wall.shape, (150, 240), 3), fbm(wall.shape, (9, 170), 2)
@@ -186,12 +198,20 @@ def whitewash(wall):
             x += wide * rng.uniform(.80, .97)
     # Runs below the wet strokes, each with its drop.
     for x, length, half in ((x0 + .52, .115, .0062), (x0 + .60, .055, .0048), (x0 + 1.34, .150, .0070), (x0 + 2.05, .070, .0052), (x0 + 2.71, .125, .0060)):
-        end = max(z0 - .012 - length, {'wide': .49, 'phone': .57}[FORMAT])
+        end = z0 - .012 - length
         run = smooth(half, half * .55, np.abs(wall.u - x - .004 * np.sin(wall.v * 60))) * smooth(end, end + .004, wall.v) * smooth(z0 + .20, z0 + .08, wall.v)
         drop = smooth(half * 1.75, half * 1.2, np.hypot(wall.u - x - .004 * math.sin(end * 60), (wall.v - end - .006) * .7))
         cover = np.maximum(cover, .92 * np.maximum(run, drop))
-        wall.h += .0012 * np.maximum(run, drop)
-    wall.over(np.array(srgb('#fffaf0')), np.clip(cover, 0, .95), .55)
+    return np.clip(cover, 0, .95)
+
+
+def coat():
+    """The fresh paint alone, for the page to stretch behind its list: nine parts, the edges keep their width."""
+    x0, x1, z0, z1 = FRESH['wide']
+    sheet = Painting((x0 - .06, z0 - .20), (x1 + .24, z1 + .12), 260, CREAM, .6)
+    cover = whitewash(sheet)
+    light = .97 + .05 * (fbm(sheet.shape, (4, 60), 3) - .5)
+    save(f'{FORMAT}-coat', np.concatenate([np.clip(np.array((1.0, .978, .935)) * light[..., None], 0, 1), cover[..., None]], 2)[::-1])
 
 
 def paint_wall():
@@ -207,7 +227,6 @@ def paint_wall():
         a = RNG.normal(0, .25)
         length = RNG.uniform(.08, .45)
         wall.line((x, z), (x + length * math.cos(a), z + length * math.sin(a)), RNG.uniform(.004, .014), (.10, .09, .08), RNG.uniform(.2, .6))
-    whitewash(wall)
     # Chips: concrete shows at the edge of the mouth, along the foot and here and there.
     edge = np.abs(np.abs(wall.u) - MOUTH - .18) + np.where(wall.v > SPRING, 1, 0)
     likely = .30 * smooth(.5, 0, wall.v) + .09 * smooth(.28, 0, edge)
@@ -251,8 +270,13 @@ def paint_floor():
     # Water round the sign holds the cool light of the gate, more of it on the side that faces it.
     floor.over((.34, .42, .50), puddle * (.10 + .42 * smooth(-2.3, -1.4, floor.u)))
     # Never a mirror: what the floor shows melts away from the threshold to the viewer.
-    floor.r = np.maximum(.27, floor.r * (1 - .25 * damp)) * (1 - puddle) + .06 * puddle
+    floor.r = np.maximum(.27, floor.r * (1 - .25 * damp)) * (1 - puddle) + .035 * puddle
     floor.h = (.0022 * fine + .0012 * broad) * (1 - puddle)
+    # Water stands in a skin: its rim is a narrow bright bow that catches the light from the gate, its face is a mirror.
+    rim = smooth(.02, .30, puddle) * smooth(.98, .55, puddle)
+    floor.over((.86, .92, .96), rim * .62)
+    floor.h += .0016 * smooth(0, 1, puddle)
+    floor.w = puddle
     return floor
 
 
@@ -324,7 +348,8 @@ def painted(name, painting, axes, shine=.5):
     picture = g.add('TexImage', {'Vector': at}, image=color, extension='EXTEND').outputs['Color']
     values = g.add('SeparateColor', {0: g.add('TexImage', {'Vector': at}, image=data, extension='EXTEND').outputs['Color']})
     bump = g.add('Bump', {'Height': values.outputs[1], 'Distance': 1, 'Strength': .8}).outputs[0]
-    return g.finish(g.add('BsdfPrincipled', {'Base Color': picture, 'Roughness': values.outputs[0], 'Specular IOR Level': shine, 'Normal': bump}).outputs[0])
+    return g.finish(g.add('BsdfPrincipled', {'Base Color': picture, 'Roughness': values.outputs[0], 'Specular IOR Level': shine, 'Normal': bump,
+                                                'Coat Weight': values.outputs[2], 'Coat Roughness': .02, 'Coat IOR': 1.9}).outputs[0])
 
 
 def brick(name, color):
@@ -509,10 +534,10 @@ def materials():
         steel=plain('steel', (.42, .43, .42), .32, 1, wear=.25, scale=14), enamel=plain('enamel', srgb('#1f4a4d'), .28, coat=.5, wear=.1), inside=plain('enamel inside', (.9, .86, .78), .4),
         locker=plain('locker', srgb('#7397aa'), .38, .0, wear=.18, scale=6, coat=.2), wood=plain('wood', srgb('#b07a45'), .45, wear=.35, scale=12), brass=plain('brass', (.80, .55, .22), .28, 1, wear=.2),
         yellow=plain('yellow', srgb('#f4b92c'), .38, wear=.1), black=plain('black', (.012, .014, .016), .45), leather=leather(), skin=plain('skin', srgb('#e2a27c'), .5), red=plain('red', srgb('#c8402c'), .45), blue=plain('blue', srgb('#2f5f8a'), .5), white=plain('white', srgb('#f4f1e8'), .6),
-        pipe=plain('pipe', srgb('#b9ad93'), .4, wear=.08, scale=2), stand=plain('stand', (.17, .185, .19), .8), roof=plain('roof', (.06, .075, .085), .6), turf=turf(), blade=blade(), crowd=shirts(),
+        pipe=plain('pipe', srgb('#b9ad93'), .4, wear=.08, scale=2), stand=plain('stand', (.17, .185, .19), .8), roof=plain('roof', (.06, .075, .085), .6), mast=plain('mast', (.30, .33, .38), .5), turf=turf(), blade=blade(), crowd=shirts(),
         satin=plain('satin', club, .30, club=True, wear=.05, coat=.3), glaze=plain('glaze', srgb('#f6f2e6'), .22, wear=.05, coat=.6), tea=plain('tea', (.045, .016, .005), .08),
         line=plain('line', (.9, .93, .9), .7, wear=.05), apron=plain('apron', (.20, .19, .18), .7, wear=.3), paper=plain('paper', srgb('#e9dfc4'), .7), photo=plain('photo', srgb('#6f8f6a'), .5),
-        bulb=glow('bulb', WARM, 60), lampGlass=glow('lamp glass', WARM, 15), flood=glow('flood', (.86, .94, 1), 150), ceilingLight=glow('ceiling light', (1, .86, .70), 8.2),
+        pane=glow('pane', (1.0, .72, .42), 1.5), bulb=glow('bulb', WARM, 60), lampGlass=glow('lamp glass', WARM, 15), flood=glow('flood', (.86, .94, 1), 150), ceilingLight=glow('ceiling light', (1, .86, .70), 8.2),
         led=plain('led', CREAM, .5, emission=.35), ledClub=plain('led club', club, .5, club=True, emission=.35), tape=plain('tape', srgb('#f0e7cf'), .6, wear=.1),
     )
 
@@ -634,16 +659,65 @@ def things(s):
         gooseneck(s, -1.22, 5.20, .60, 1.9)
         wet_sign(s, (-2.45, -1.35), .5)
         bunting(s)
+        # A phone never sees this; a tablet looks past the gate into the corner.
+        gooseneck(s, 2.52, 3.16, .5, .9)
+        pier(s)
+        lockers(s)
+        bench(s)
         return
     for x in (-5.0, -3.35):
         gooseneck(s, x, {'wide': 3.74, 'phone': 4.12}[FORMAT], power=1.9)
-    trophy(s, *{'wide': (-2.985, -2.155, 1.80, 2.01, 1.9), 'phone': (-2.985, -2.050, 2.565, 2.835, 1.3)}[FORMAT])
+    if FORMAT == 'wide':
+        dressing_room(s, -8.02, -7.04)
+        gooseneck(s, -7.53, 3.16, .5, 1.25)
+    if FORMAT == 'phone':
+        trophy(s, -2.985, -2.050, 2.565, 2.835, 1.3)
     gooseneck(s, 2.52, 3.16 if FORMAT == 'wide' else 2.84, .5, 1.25)
     pier(s)
     lockers(s)
     bench(s)
     wet_sign(s, (-2.45, -1.30) if FORMAT == 'wide' else (-2.20, -1.20), .5)
     bunting(s)
+
+
+def prize(s):
+    """The cup and the board under it, at the place they are lit for; the page cuts them out and puts them where the word stands."""
+    if FORMAT == 'wide':
+        trophy(s, -2.985, -2.155, 1.80, 2.01, 1.9)
+    if FORMAT == 'upright':
+        top, y = PARAPET_TOP, PARAPET_Y
+        pot(s, (.302, y + .06, top), .80)
+        for x in (.219, .385):
+            s.tube('cord', [(x, y - .012, top + .004), (x, y - .030, top - .006), (x, y - .032, top - .030)], .0022, M['dark'], 6)
+        s.box('cup board', (.179, y - .036, top - .108), (.425, y - .026, top - .024), M['white'], .004)
+
+
+def dressing_room(s, x0, x1):
+    """Where the evening began: a door with a wired window, a plate without a word, and light under it, because somebody is always last."""
+    top = 2.16
+    for a, b, c, d in ((x0 - .11, x0, 0, top), (x1, x1 + .11, 0, top), (x0 - .13, x1 + .13, top, top + .13)):
+        s.box('door frame', (a, -.055, c), (b, .02, d), M['clubGloss'], .010)
+    s.box('dressing room door', (x0, -.020, .018), (x1, .02, top), M['locker'], .006)
+    s.box('light under it', (x0 + .01, -.016, .0), (x1 - .01, -.002, .018), M['lampGlass'], 0)
+    for z0, z1 in ((.16, .92),):
+        s.box('door panel', (x0 + .13, -.034, z0), (x1 - .13, -.018, z1), M['locker'], .010)
+    mid = (x0 + x1) / 2
+    s.box('window frame', (mid - .25, -.036, 1.30), (mid + .25, -.016, 1.90), M['locker'], .010)
+    s.box('window', (mid - .21, -.040, 1.34), (mid + .21, -.030, 1.86), M['pane'], 0)
+    for x in np.linspace(mid - .21, mid + .21, 8):
+        s.tube('wire', [(x, -.043, 1.34), (x, -.043, 1.86)], .0022, M['dark'], 4)
+    for z in np.linspace(1.34, 1.86, 9):
+        s.tube('wire', [(mid - .21, -.043, z), (mid + .21, -.043, z)], .0022, M['dark'], 4)
+    s.box('kick plate', (x0 + .03, -.028, .04), (x1 - .03, -.016, .13), M['brass'], .003)
+    s.tube('handle', [(x1 - .10, -.020, 1.06), (x1 - .10, -.075, 1.06), (x1 - .22, -.080, 1.055)], .011, M['brass'], 10)
+    # Somebody's scarf on a nail beside it, in two colours.
+    nail = x1 + .42
+    s.round('nail', (nail, -.03, 1.93), .014, M['brass'])
+    for side, length in ((-1, .74), (1, .58)):
+        for k in range(6):
+            a, b = k / 6, (k + 1) / 6
+            s.grid('scarf on a nail', [[(nail + side * (.012 + .055 * min(1, v * 3)) + w * .050, -.045 - .016 * math.sin(v * 9 + w * 2 + side) - .012 * abs(w), 1.945 - v * length - .012 * w * w) for w in np.linspace(-1, 1, 7)] for v in np.linspace(a, b, 5)],
+                   M['clubCloth'] if (k + (side > 0)) % 2 else M['cloth'], angle=180)
 
 
 def pot(s, at, size):
@@ -983,7 +1057,12 @@ def stand(s, ox):
             for k in range(4):
                 s.box('board mark', (ox + x + .8 + k * 1.25, y0 - 2.02, .15), (ox + x + 1.4 + k * 1.25, y0 - 1.98, .80), M['club'], 0, tilt=.35)
     for i, x in enumerate(np.linspace(-27, 27, 13)):
-        flag(s, (ox + x + RNG.normal(0, 1.0), y0 + 1.5 + 7 * RNG.random(), 0), M['club'] if i % 3 else M['white'], M['white'] if i % 3 else M['club'], RNG.uniform(1.7, 2.7), i)
+        left, wide = BANNER[:2]
+        x += RNG.normal(0, 1.0)
+        # Nobody waves in front of the crest: those who stood there have gone to both sides of it.
+        if left - 3.6 < x < left + wide + .5:
+            x = left - 3.6 - .9 * (i % 3) if x < left + wide / 2 else left + wide + .6 + 1.1 * (i % 3)
+        flag(s, (ox + x, y0 + 1.5 + 7 * RNG.random(), 0), M['club'] if i % 3 else M['white'], M['white'] if i % 3 else M['club'], RNG.uniform(1.7, 2.7), i)
     # Both masts stand free in the mouth, seen from where the viewer is.
     for at in MASTS:
         mast(s, at)
@@ -997,10 +1076,14 @@ def scarf(s, at, size, one, two):
         s.grid('scarf', [[(x + .62 * size * a, y - .14, z + size * (1.04 + .07 * a * a) - .17 * size * b) for a in u] for b in (0, 1)], two if k % 2 else one, angle=180)
 
 
+# Left edge, width and height of the crest on the far stand.
+BANNER = {'wide': (-5.4, 7.6, 3.5), 'phone': (-5.4, 7.6, 3.5), 'upright': (-4.0, 8.0, 3.4)}[FORMAT]
+
+
 def banner(s, ox):
     """The whole block holds it up: the club's shield on a field of its colour, as wide as a house."""
-    left = {'wide': -5.4, 'phone': -5.4, 'upright': -4.0}[FORMAT] + ox
-    wide, high = (7.6, 3.5) if FORMAT != 'upright' else (8.0, 3.4)
+    left, wide, high = BANNER
+    left += ox
     row = lambda v: (STAND + 1.2 + 4.4 * v, 2.55 + 2.75 * v)
 
     def put(u, v, out=0.0):
@@ -1018,15 +1101,16 @@ def banner(s, ox):
         return x * size, z * size
     def cut(name, outline, m, out):
         points = [put(.5 + px / wide, .5 + pz / high, out) for px, pz in outline]
-        s.mesh(name, [put(.5, .5, out), *points], [(0, 1 + i, 1 + (i + 1) % len(points)) for i in range(len(points))], m, 0)
+        middle = np.mean(outline, axis=0)
+        s.mesh(name, [put(.5 + middle[0] / wide, .5 + middle[1] / high, out), *points], [(0, 1 + i, 1 + (i + 1) % len(points)) for i in range(len(points))], m, 0)
     cut('banner shield', [shield(t, 1.42) for t in a], M['white'], .08)
     cut('banner shield', [shield(t, 1.20) for t in a], M['clubCloth'], .13)
     cut('banner ball', [(.74 * math.cos(t), .74 * math.sin(t) + .08) for t in a], M['white'], .18)
     five = lambda r, turn, x=0.0, z=0.0: [(x + r * math.cos(k * math.tau / 5 + turn), z + r * math.sin(k * math.tau / 5 + turn) + .08) for k in range(5)]
-    cut('banner spot', five(.27, math.pi / 2), M['dark'], .22)
+    cut('banner spot', five(.25, math.pi / 2), M['dark'], .22)
     for k in range(5):
         t = math.pi / 2 + k * math.tau / 5
-        cut('banner spot', five(.17, t, .60 * math.cos(t), .60 * math.sin(t)), M['dark'], .22)
+        cut('banner spot', five(.17, t, .58 * math.cos(t), .58 * math.sin(t)), M['dark'], .22)
 
 
 def flag(s, at, main, second, size, seed):
@@ -1046,9 +1130,9 @@ def mast(s, at):
     x, y = at
     high, k = MAST_HIGH, .78
     for d in (-.45, .45):
-        s.tube('mast', [(x + d, y, 0), (x + d * .6, y, high)], .13, M['roof'], 8)
+        s.tube('mast', [(x + d, y, 0), (x + d * .6, y, high)], .15, M['mast'], 8)
     for z in np.arange(3, high, 2.0):
-        s.tube('brace', [(x - .42, y, z), (x + .42, y, z + 1.3)], .05, M['roof'], 6)
+        s.tube('brace', [(x - .42, y, z), (x + .42, y, z + 1.3)], .06, M['mast'], 6)
     s.box('lamp frame', (x - 2.7 * k, y - .3, high - .4 * k), (x + 2.7 * k, y, high + 2.7 * k), M['roof'], 0)
     for i in range(5):
         for j in range(3):
@@ -1069,7 +1153,7 @@ PARAPET_STRIPE = .252, .366
 def parapet(s):
     """Upright the viewer looks over a painted wall; the menu is written on it."""
     top, y = PARAPET_TOP, PARAPET_Y
-    wall = Painting((-1.2, -.2), (1.2, top), 480, CREAM, .6)
+    wall = Painting((-1.6, -.2), (1.6, top), 480, CREAM, .6)
     broad, fine = fbm(wall.shape, (4, 6)), fbm(wall.shape, (70, 110), 3)
     wall.rgb = (wall.rgb * .35 + np.array(srgb('#fffaf0')) * .65) * (.95 + .07 * broad + .025 * fine)[..., None]
     for x, z, length in ((-.50, .88, .1), (.36, .80, .13), (.42, .42, .1), (-.50, .20, .08), (.2, .10, .2)):
@@ -1077,14 +1161,10 @@ def parapet(s):
     chips = smooth(.02, .05, .06 * smooth(.10, 0, top - .02 - wall.v) + fbm(wall.shape, (22, 36), 4) - .87)
     wall.over(CONCRETE, chips, .9)
     wall.h = .0012 * (1 - chips) + .0004 * fine + .0008 * broad
-    s.box('parapet', (-1.2, y, -.2), (1.2, y + .12, top - .045), painted('parapet', wall, (0, 2)), 0)
-    s.box('parapet cap', (-1.2, y - .02, top - .045), (1.2, y + .14, top), M['clubGloss'], .012)
-    s.box('parapet stripe', (-1.2, y - .004, PARAPET_STRIPE[0]), (1.2, y + .01, PARAPET_STRIPE[1]), M['club'], 0)
+    s.box('parapet', (-1.6, y, -.2), (1.6, y + .12, top - .045), painted('parapet', wall, (0, 2)), 0)
+    s.box('parapet cap', (-1.6, y - .02, top - .045), (1.6, y + .14, top), M['clubGloss'], .012)
+    s.box('parapet stripe', (-1.6, y - .004, PARAPET_STRIPE[0]), (1.6, y + .01, PARAPET_STRIPE[1]), M['club'], 0)
     mug(s, (-.168, y + .06, top), .35, 1.08)
-    pot(s, (.302, y + .06, top), .80)
-    for x in (.219, .385):
-        s.tube('cord', [(x, y - .012, top + .004), (x, y - .030, top - .006), (x, y - .032, top - .030)], .0022, M['dark'], 6)
-    s.box('cup board', (.179, y - .036, top - .108), (.425, y - .026, top - .024), M['white'], .004)
 
 
 def dummies(s):
@@ -1118,7 +1198,8 @@ def lighting(s):
     tree.links.new(split.outputs[2], ramp.inputs[0])
     tree.links.new(ramp.outputs[0], back.inputs[0])
     tree.links.new(back.outputs[0], out.inputs[0])
-    stops = [(0, '#f0935a'), (.074, '#ee8a58'), (.088, '#c0667a'), (.106, '#56528c'), (.135, '#1d3470'), (1, '#0a1c40')]
+    # Red over the roof, then violet for a long way: also whoever steps out of the gate still walks into an evening and not into a night.
+    stops = [(0, '#f0935a'), (.074, '#ee8a58'), (.090, '#cc6c78'), (.115, '#875d8e'), (.165, '#55528f'), (.25, '#38427f'), (1, '#16264f')]
     while len(ramp.color_ramp.elements) < len(stops):
         ramp.color_ramp.elements.new(.5)
     for element, (at, color) in zip(ramp.color_ramp.elements, stops):
@@ -1155,8 +1236,8 @@ def lighting(s):
 def camera():
     data = bpy.data.cameras.new('camera')
     data.sensor_fit, data.sensor_width = 'HORIZONTAL', 36
-    data.lens = 18 / VIEW['half']
-    data.shift_y = (VIEW['top'] + BOTTOM) / 2 / (2 * VIEW['half'])
+    data.lens = 36 / (RIGHT - LEFT)
+    data.shift_x, data.shift_y = (RIGHT + LEFT) / 2 / (RIGHT - LEFT), (VIEW['top'] + BOTTOM) / 2 / (RIGHT - LEFT)
     data.clip_end = 400
     item = bpy.data.objects.new('camera', data)
     item.location = VIEW['at']
@@ -1255,7 +1336,12 @@ def project(point):
     a = math.radians(VIEW['yaw'])
     d = np.array(point, float) - VIEW['at']
     ahead, right = d[1] * math.cos(a) + d[0] * math.sin(a), d[0] * math.cos(a) - d[1] * math.sin(a)
-    return (right / ahead / VIEW['half'] + 1) / 2, (VIEW['top'] - d[2] / ahead) / (VIEW['top'] - BOTTOM)
+    return (right / ahead - LEFT) / (RIGHT - LEFT), (VIEW['top'] - d[2] / ahead) / (VIEW['top'] - BOTTOM)
+
+
+def unit(width):
+    """Width the picture would have with the frame its grading was made for; blurs are shares of it."""
+    return width / (RIGHT - LEFT) * {'wide': .976, 'phone': 1.0, 'upright': .524}[FORMAT] * (1.16 if VIEW['at'][1] > 0 else 1)
 
 
 def evening(light, depth):
@@ -1264,11 +1350,11 @@ def evening(light, depth):
     h, w = light.shape[:2]
     far = (np.where(depth <= 0, 999, depth) > DEPTH - VIEW['at'][1] + .9).astype(np.float32)[..., None]
     lens = smooth(30, 80, depth)[..., None] * (depth > 0)[..., None] * far
-    sigma = .00042 * w
+    sigma = .00042 * unit(w)
     light = light + (blur(light * lens, sigma) / np.maximum(blur(lens, sigma), 1e-3) - light) * lens
-    x = np.linspace(-VIEW['half'], VIEW['half'], w)[None]
+    x = np.linspace(LEFT, RIGHT, w)[None]
     y = np.linspace(VIEW['top'], BOTTOM, h)[:, None]
-    middle = project((VIEW['outside'] * .45, GOAL, 0))[0] * 2 * VIEW['half'] - VIEW['half']
+    middle = project((VIEW['outside'] * .45, GOAL, 0))[0] * (RIGHT - LEFT) + LEFT
     side = np.exp(-((x - middle) / VIEW.get('pool', .105)) ** 2)
     grass = smooth(.006, -.010, y)
     # The first rows of the stand sit in the light and the last ones under the dark sky.
@@ -1289,7 +1375,7 @@ def haze(light, depth):
     h, w = light.shape[:2]
     outside_ = (np.where(depth <= 0, 999, depth) > DEPTH - VIEW['at'][1] + .9).astype(np.float32)[..., None]
     sky = (depth <= 0)[..., None]
-    x = np.linspace(-VIEW['half'], VIEW['half'], w)[None]
+    x = np.linspace(LEFT, RIGHT, w)[None]
     y = np.linspace(VIEW['top'], BOTTOM, h)[:, None]
     low = smooth(.10, .0, np.abs(y - .045))[..., None]
     air = np.array((.30, .25, .33)) * low + np.array((.10, .16, .32)) * (1 - low)
@@ -1300,7 +1386,7 @@ def haze(light, depth):
     rays = np.zeros((h, w))
     for side, at in zip((-1, 1), MASTS):
         lx, ly = project((*at, MAST_HIGH + .95))
-        lx, lz = lx * 2 * VIEW['half'] - VIEW['half'], VIEW['top'] - ly * (VIEW['top'] - BOTTOM)
+        lx, lz = lx * (RIGHT - LEFT) + LEFT, VIEW['top'] - ly * (VIEW['top'] - BOTTOM)
         dx, dy = x - lx, lz - y
         reach = np.hypot(dx, dy)
         for lean, wide, strength in ((-side * .30, .10, .9), (-side * .75, .085, 1.0), (-side * 1.35, .10, .7), (side * .25, .08, .5)):
@@ -1313,7 +1399,7 @@ def haze(light, depth):
     out = out + (beams[..., None] * outside_) * np.array((.62, .80, 1.0)) * .40
     bright = np.minimum(np.maximum(0, light - 2.2), 40)
     for sigma, share in ((.0022, .12), (.010, .07), (.045, .065), (.12, .052)):
-        out = out + share * blur(bright, sigma * w) * np.array((.9, .97, 1.0))
+        out = out + share * blur(bright, sigma * unit(w)) * np.array((.9, .97, 1.0))
     if VIEW['at'][1] > 0:
         return out + (rays[..., None] * .05) * np.array((.70, .86, 1.0))
     # Shafts: the bright opening smeared towards the viewer, away from the point where the floodlight hangs.
@@ -1394,11 +1480,14 @@ def main():
     begin = time.time()
     scene = settings()
     materials()
-    room, lamps, field, front = Shapes('room'), Shapes('lamps'), Shapes('field'), Shapes('front')
+    room, lamps, field, front, won = Shapes('room'), Shapes('lamps'), Shapes('field'), Shapes('front'), Shapes('prize')
     hall(room)
     things(room)
     outside(field)
     foreground(front)
+    prize(won)
+    for item in won.collection.objects:
+        item.hide_render = True
     if 'dummies' in OPTIONS:
         dummies(room)
     floods = lighting(lamps)
@@ -1418,6 +1507,8 @@ def main():
         without = evening(render('back-black', 1, max(16, SAMPLES * 2 // 3))[..., :3], depth)
         club(.80)
         save(f'{FORMAT}-club', club_share(plainly, without, picture))
+    if 'coat' in LAYERS and FORMAT == 'wide':
+        coat()
     if 'floor' in LAYERS:
         dull = []
         for i, flood in enumerate(floods):
@@ -1425,24 +1516,23 @@ def main():
             dull.append(render(f'back-dull-{i}', .5, max(16, SAMPLES // 2))[..., :3])
             flood.hide_render = False
         save(f'{FORMAT}-floor', floor_shares(full, dull, plainly, picture))
-    if 'front' in LAYERS and front.collection.objects:
-        show(front, True)
-        others = [item for other in (room, lamps, field) for item in other.collection.objects if item.visible_camera]
+    for name, part in (('front', front), ('prize', won)):
+        if name not in LAYERS or not part.collection.objects:
+            continue
+        for item in part.collection.objects:
+            item.hide_render = False
+        show(part, True)
+        others = [item for other in (room, lamps, field, front, won) if other is not part for item in other.collection.objects if item.visible_camera]
         for item in others:
             item.visible_camera = False
         scene.render.film_transparent = True
-        near = render('front', 1, max(16, SAMPLES // 2))
-        club(0)
-        black = render('front-black', 1, max(16, SAMPLES // 3))
-        club(.80)
-        alpha = near[..., 3]
-        solid = near[..., :3] / np.maximum(alpha, 1e-3)[..., None]
-        save(f'{FORMAT}-front', np.concatenate([tone(solid, EXPOSURE), alpha[..., None]], 2))
-        save(f'{FORMAT}-front-club', club_share(near[..., :3], black[..., :3], near[..., :3]) * smooth(.3, .9, alpha)[..., None])
+        cut_out(name)
         scene.render.film_transparent = False
         for item in others:
             item.visible_camera = True
-        show(front, False)
+        show(part, False)
+        for item in won.collection.objects:
+            item.hide_render = True
     if 'probe' in LAYERS:
         probe(scene, eye, floods)
     if 'out' in LAYERS:
@@ -1451,10 +1541,28 @@ def main():
     print('TIMES', json.dumps(TIMES))
 
 
+def cut_out(name):
+    """Things in front of everything else, with alpha; only the part of the picture that holds something is kept, its place is in the json."""
+    near = render(name, 1, max(16, SAMPLES // 2))
+    club(0)
+    black = render(f'{name}-black', 1, max(16, SAMPLES // 3))
+    club(.80)
+    down, across = np.nonzero(near[..., 3] > .02)
+    y0, y1, x0, x1 = down.min(), down.max() + 1, across.min(), across.max() + 1
+    near, black = near[y0:y1, x0:x1], black[y0:y1, x0:x1]
+    PLACES[name] = [round(float(value) / SCALE) for value in (x0, y0, x1 - x0, y1 - y0)]
+    alpha = near[..., 3]
+    solid = near[..., :3] / np.maximum(alpha, 1e-3)[..., None]
+    save(f'{FORMAT}-{name}', np.concatenate([tone(solid, EXPOSURE), alpha[..., None]], 2))
+    save(f'{FORMAT}-{name}-club', club_share(near[..., :3], black[..., :3], near[..., :3]) * smooth(.3, .9, alpha)[..., None])
+
+
+PLACES = {}
+
+
 def beyond(eye):
     """The view from the sill. Same evening, same grading, a wider picture, so that the walk towards it can begin far away."""
-    global VIEW, WIDTH, HEIGHT, BOTTOM
-    before = VIEW, WIDTH, HEIGHT, BOTTOM
+    before = VIEW
     look_from(OUTLOOK)
     scene = bpy.context.scene
     item = camera()
@@ -1468,7 +1576,7 @@ def beyond(eye):
     without = evening(render('out-black', 1, max(16, samples // 2))[..., :3], depth)
     club(.80)
     save(f'{FORMAT}-out-club', club_share(plainly, without, picture))
-    VIEW, WIDTH, HEIGHT, BOTTOM = before
+    look_from(before)
     bpy.data.objects.remove(item)
     scene.camera = eye
 
@@ -1494,7 +1602,7 @@ def floor_shares(full, dull, graded, shown):
 def wetness(shape):
     """The painted floor's smoothness as the camera sees it."""
     h, w = shape[:2]
-    tx = (np.arange(w) + .5) / w * 2 * VIEW['half'] - VIEW['half']
+    tx = (np.arange(w) + .5) / w * (RIGHT - LEFT) + LEFT
     tz = VIEW['top'] - (np.arange(h) + .5) / h * (VIEW['top'] - BOTTOM)
     a = math.radians(VIEW['yaw'])
     reach = np.where(tz < -.02, VIEW['at'][2] / np.maximum(-tz, .02), 1e6)[:, None]
@@ -1551,7 +1659,7 @@ def describe():
         json.dump({
             'size': [WIDTH, HEIGHT],
             'camera': {'position': game(VIEW['at']), 'yaw': round(-math.radians(VIEW['yaw']), 5),
-                       'frustum': {'left': -VIEW['half'], 'right': VIEW['half'], 'top': VIEW['top'], 'bottom': round(BOTTOM, 5)}},
+                       'frustum': {'left': LEFT, 'right': RIGHT, 'top': VIEW['top'], 'bottom': round(BOTTOM, 5)}},
             'toneMapping': 'KhronosNeutral', 'exposure': EXPOSURE,
             'floods': [{'towards': game(towards), 'color': FLOOD_COLOR, 'intensity': power, 'angleDegrees': 5, 'floorChannel': 'rb'[i]} for i, (towards, power) in enumerate(FLOODS)],
             'lamps': [{'at': game(KEY_LAMP), 'color': (1, .82, .58), 'power': 1.0, 'note': 'out of the picture, lights the men from the front left'}] + [{'at': game(at), 'color': WARM, 'power': power} for *at, power in LAMPS],
@@ -1559,8 +1667,8 @@ def describe():
             'environment': {'file': f'{FORMAT}-probe.hdr', 'at': game(PROBE), 'note': 'equirectangular in the axes of three.js, without the floodlight'},
             'mouth': {'half': MOUTH, 'spring': SPRING, 'rise': RISE, 'depth': DEPTH, 'portal': PORTAL[2], 'wall': [WALL_LEFT, WALL_RIGHT], 'ceiling': CEILING},
             'out': {'position': game(OUTLOOK['at']), 'yaw': round(-math.radians(OUTLOOK['yaw']), 5), 'stand': -STAND,
-                    'frustum': {'left': -OUTLOOK['half'], 'right': OUTLOOK['half'], 'top': OUTLOOK['top'], 'bottom': round(OUTLOOK['top'] - 2 * OUTLOOK['half'] * HEIGHT / WIDTH, 5)}},
-            'floor': 0, 'mat': {'top': .021, 'near': .35, 'far': round(-DEPTH - .1, 3), 'half': round(MOUTH - .12, 3)}, 'spots': spots, 'seconds': TIMES,
+                    'size': OUTLOOK['size'], 'frustum': dict(zip(('left', 'right', 'bottom', 'top'), (*(round(edge, 5) for edge in edges(OUTLOOK)), OUTLOOK['top'])))},
+            'floor': 0, 'mat': {'top': .021, 'near': .35, 'far': round(-DEPTH - .1, 3), 'half': round(MOUTH - .12, 3)}, 'spots': spots, 'places': PLACES, 'seconds': TIMES,
         }, file, indent=1)
 
 
