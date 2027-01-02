@@ -1154,3 +1154,46 @@ Plan mit Begründung: `docs/PITCH_LEGENDS_4_0_GESCHICHTE_PLAN.md`. Eigener Modus
 - `format:check` meldet die Datei `shootout.ts`. Sie gehört zu einer anderen Arbeit.
 - `free-training.spec.ts` verpasst unter Last den kurzen Moment nach „Nochmal“: zweimal rot neben anderen Läufen, allein grün.
 - Nicht geprüft: echte Telefone, echte Grafikkarte, echter Controller, Vorleseprogramme, Firefox und Safari. Der Windows-Kontrastmodus wurde nur im Browser nachgestellt.
+
+## C2. Kamera: näher dran
+
+### Was es jetzt gibt
+
+- **Näher**: Figuren sind im offenen Spiel etwa ein Zehntel so hoch wie das Bild (vorher 7,5 %). Die Kamera wird über die Bildhöhe am Blickpunkt beschrieben statt über die Breite, deshalb sind sie am PC und am Telefon gleich groß.
+- **Bildausschnitt wird ausgerechnet**: Mann und Ball müssen immer hinein. Dazu kommen Tor und Torwart beim Schuss, allein vor dem Tor und bei einer Flanke, der Passempfänger und die Ziele einer Übung. Reicht der Platz nicht, geht das Bild auf.
+- **Ecke, Freistoß, Elfmeter** sind ein Bild vom Ball bis zum Netz. An Ecken steht der Schütze frei neben Karte und Daumentasten.
+- **Drei Stufen**: Hautnah, Nah (Standard) und Weit, so groß wie die alte Kamera. In den Einstellungen, im Pausenmenü, mit C und mit dem Steuerkreuz nach unten. Stufe und Kamera-Ansicht gelten für das Gerät und bleiben gespeichert.
+- **Verlorener Überblick**: Ein Pfeil mit Meterzahl zeigt auf ein Übungsziel außerhalb des Bildes. Die Karte wird durchsichtig, wo sie das Tor oder den gesteuerten Mann verdeckt.
+- **Nach einer Wiederholung** schneidet die Kamera sofort um. Der Ring um einen Mann folgt der gezeichneten Figur. Das Trainingsfeld steht links oben neben dem Spielstand.
+- **Füße** rutschen beim Aufsetzen weniger. Wer humpelt, zieht das Bein weiter nach.
+- Die Rechnung steht in `broadcast-camera.ts`, rein und mit Tests; `camera-scene.ts` übersetzt das Spiel für sie.
+
+### Gemessen
+
+24 Spiele gegen den Stand davor, gleiche Züge (543.294 Schritte). „Draußen“ heißt: Anteil der Zeit außerhalb des Bildes.
+
+| | PC vorher | PC jetzt | Telefon quer vorher | jetzt | Telefon hoch vorher | jetzt |
+|---|---|---|---|---|---|---|
+| Größe der Figur | 7,5 % | 9,9 % | 9,2 % | 10,0 % | 4,6 % | 4,0 % |
+| Größe im Strafraum | 7,6 % | 10,8 % | 9,3 % | 11,1 % | 4,6 % | 3,9 % |
+| Mann draußen | 1,7 % | 0,7 % | 2,0 % | 0,5 % | 12,0 % | 1,1 % |
+| Ball draußen | 2,8 % | 0,2 % | 5,3 % | 0,1 % | 34,2 % | 3,7 % |
+| Tor draußen, Schuss wird geladen | 12,5 % | 2,3 % | 19,6 % | 1,4 % | 100 % | 5,0 % |
+| Tor draußen, allein davor | 24,8 % | 8,5 % | 29,6 % | 7,2 % | 100 % | 8,7 % |
+| Schütze bei der Ecke draußen | 46,5 % | 0,2 % | 46,5 % | 0,0 % | 95,0 % | 0,0 % |
+
+- **Käfig**, 12 Spiele, PC: Mann draußen 13,1 auf 0,4 %, Ball 22,0 auf 0,4 %, Größe 12,8 auf 11,8 %.
+- **Lektionen und Training**: gesteuerter Mann am PC und am Telefon quer höchstens 0,1 % draußen (vorher bis 31 %).
+- **Stufen** am PC: Hautnah 11,7 %, Nah 9,9 %, Weit 7,6 %.
+- **Ruhe**: Die Kamera fährt am PC schneller (im Mittel 6,7 auf 8,0 m/s) und ändert ihr Tempo öfter (18,4 auf 23,4 m/s²). Mit „Weit“ sind es 18,7 m/s².
+- **Füße**, Weg eines stehenden Schuhs je Schritt, Mitte: Antritt 2,2 auf 0,8 cm, seitwärts 4,7 auf 3,3, Drehen auf der Stelle 5,4 auf 3,7. Große Gelenksprünge 16,1 auf 16,8 je 1000 Posen.
+- **Zeichnen**: höchstens 94 Aufrufe, wie vorher. Alle 15 Referenzspiele unverändert.
+
+### Offen
+
+- Im Strafraum sind es im Mittel 11 statt 12 %, weil Tor und Torwart mit ins Bild müssen.
+- Hochkant sind die Figuren etwas kleiner als vorher, und das Bild geht dort deutlich öfter auf und zu (Höhe 0,4 auf 2,1 m/s).
+- Ecken zeigen den Schützen kleiner als früher (PC 4,5 bis 9,5 %), dafür mit dem Strafraum.
+- Vor einer Flanke in der Kopfball-Übung ist am PC der nahe Pfosten noch angeschnitten (28,9 % der Zeit).
+- Seitwärts und beim Drehen rutschen die Füße immer noch mehr als 3 cm.
+- Ob die Kamera beim Spielen ruhig wirkt, hat noch niemand mit eigenen Augen an einer echten Grafikkarte beurteilt. Echte Telefone und Controller sind nicht geprüft.
