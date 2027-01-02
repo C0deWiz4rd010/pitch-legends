@@ -28,7 +28,7 @@ import { ARCHETYPES_BY_GROUP } from './talents';
 import { grantStartingBuild } from '../core/rpg/auto-build';
 import { createStartingRoleGoal } from '../core/rpg/personal-goal';
 import { enforceMythicCap, generateDna } from '../core/rpg/player-dna';
-import { createClubVisualIdentity, createManagerVisualIdentity, createPlayerVisualIdentity, hash32 } from '../core/visual-identity';
+import { createClubVisualIdentity, createManagerVisualIdentity, createPlayerVisualIdentity, hash32, separateCrests } from '../core/visual-identity';
 import { ClubVisualIdentity } from '../models/visual.model';
 import { countryRoot, extendWorldWithDivision, generatePersonName, generateWorld, uniqueShortName } from './world-generator';
 import { emptyTeamFinance } from '../models/career.model';
@@ -411,6 +411,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   const second = createSecondDivision(worldBlueprint.world, `${league.id}-d2`, 1, totalTeams, teams);
   teams.push(...second.teams);
   aiManagers.push(...second.managers);
+  separateCrests(teams);
   let playerLeague = league;
   let otherLeague = second.league;
   if (startTier === 2) {

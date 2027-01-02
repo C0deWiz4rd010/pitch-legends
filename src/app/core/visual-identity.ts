@@ -144,27 +144,35 @@ export function createManagerVisualIdentity(managerId: string, clubPrimary = '#3
   };
 }
 
+/** The identity of a club whose crest nobody before it wears: its own, or else one drawn again from its id. */
+function ownIdentity(team: Team, taken: Set<string>): ClubVisualIdentity {
+  let salt = 0;
+  let visuals = isClubVisualIdentity(team.visuals)
+    ? team.visuals
+    : createClubVisualIdentity(team.name, team.shortName, team.kit.primary, team.kit.secondary, hash32(team.id));
+  while (taken.has(crestSignature(visuals.crest)) && salt < 16) {
+    salt++;
+    visuals = createClubVisualIdentity(team.name, team.shortName, team.kit.primary, team.kit.secondary, hash32(`${team.id}|${salt}`));
+  }
+  if (taken.has(crestSignature(visuals.crest))) {
+    visuals.crest.emblem = 'initials';
+    visuals.crest.initials = true;
+    visuals.seed = hash32(`${team.id}|initials`);
+  }
+  taken.add(crestSignature(visuals.crest));
+  return visuals;
+}
+
+/** No two clubs of a world wear the same crest. A new career runs this too, so that its first load changes nobody's looks. */
+export function separateCrests(teams: readonly Team[]): void {
+  const taken = new Set<string>();
+  for (const team of teams) team.visuals = ownIdentity(team, taken);
+}
+
 export function ensureGameVisuals(game: GameState): GameState {
   const migrated = structuredClone(game) as GameState;
-  const crestSignatures = new Set<string>();
-  for (const team of migrated.teams) {
-    let salt = 0;
-    let visuals = isClubVisualIdentity(team.visuals)
-      ? team.visuals
-      : createClubVisualIdentity(team.name, team.shortName, team.kit.primary, team.kit.secondary, hash32(team.id));
-    while (crestSignatures.has(crestSignature(visuals.crest)) && salt < 16) {
-      salt++;
-      visuals = createClubVisualIdentity(team.name, team.shortName, team.kit.primary, team.kit.secondary, hash32(`${team.id}|${salt}`));
-    }
-    if (crestSignatures.has(crestSignature(visuals.crest))) {
-      visuals.crest.emblem = 'initials';
-      visuals.crest.initials = true;
-      visuals.seed = hash32(`${team.id}|initials`);
-    }
-    team.visuals = visuals;
-    crestSignatures.add(crestSignature(visuals.crest));
-    ensureSquadVisuals(team.players);
-  }
+  separateCrests(migrated.teams);
+  for (const team of migrated.teams) ensureSquadVisuals(team.players);
   ensureSquadVisuals(migrated.transfers.freeAgents);
   ensureSquadVisuals(migrated.academy?.prospects ?? []);
   migrated.settings.controlLearning = {

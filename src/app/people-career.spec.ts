@@ -9,6 +9,7 @@ import { I18nService } from './core/services/i18n.service';
 import { MatchEngineService } from './core/services/match-engine.service';
 import { SaveService } from './core/services/save.service';
 import { SeasonService } from './core/services/season.service';
+import { crestSignature } from './core/visual-identity';
 import { createNewGame } from './data/generators';
 import { PeopleComponent } from './features/dashboard/people.component';
 import { GameState } from './models/game.model';
@@ -38,6 +39,16 @@ describe('rivals and stories in the running career', () => {
     expect(await season.commitWeek(result)).toBe(true);
     return { opponent, man: man.id };
   }
+
+  // Two clubs of seed 904 were drawn with the same crest, and seed 27 has such a pair too.
+  it('start with clubs that look the same after the first load as before it', () => {
+    for (const seed of [904, 27]) for (const startTier of [1, 2] as const) {
+      gs.newGame({ managerName: 'Otto Halbzeit', clubName: 'Prüfstand', seed, startTier });
+      const before = gs.game()!, after = saves.parseImport(JSON.stringify(before));
+      expect(after.teams.map((team) => team.visuals)).toEqual(before.teams.map((team) => team.visuals));
+      expect(new Set(before.teams.map((team) => crestSignature(team.visuals.crest))).size).toBe(before.teams.length);
+    }
+  });
 
   it('remember a man over months, through saving and loading, and say "last time" only about the last time', async () => {
     start(4242);
