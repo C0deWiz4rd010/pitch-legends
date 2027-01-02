@@ -397,7 +397,7 @@ export const EVENTS: readonly Scene[] = [
     ],
   },
   {
-    id: 'ev-tired', moment: 'event', at: ['park', 'bakery', 'kiosk', 'office'], weight: 2, when: { strength: [0, 55] }, title: ['Alle schlafen', 'Everybody is asleep'],
+    id: 'ev-tired', moment: 'event', at: ['park', 'bakery', 'kiosk', 'office'], weight: 2, when: { strength: [0, 62] }, title: ['Alle schlafen', 'Everybody is asleep'],
     lines: [
       ['tell', 'Mannschaftsbesprechung. Vierzehn Mann, vierzehnmal geschlossene Augen. Keiner weiß, wer angefangen hat.', 'Team meeting. Fourteen men, fourteen pairs of closed eyes. Nobody knows who started it.'],
       ['reimers', 'Gut. Dann besprechen wir das im Traum.', 'Fine. Then we’ll discuss it in our dreams.'],
@@ -408,7 +408,7 @@ export const EVENTS: readonly Scene[] = [
     ],
   },
   {
-    id: 'ev-low-mood', moment: 'event', at: ['kiosk', 'harbour', 'church', 'park', 'bakery'], weight: 2.4, when: { mood: [0, 45] }, title: ['Der Tisch hinten links', 'The table at the back'],
+    id: 'ev-low-mood', moment: 'event', at: ['kiosk', 'harbour', 'church', 'park', 'bakery'], weight: 2.4, when: { mood: [0, 52] }, title: ['Der Tisch hinten links', 'The table at the back'],
     lines: [
       ['tell', 'Niemand redet. Tadek dreht ein Salzfass. Luca ist pünktlich, und keiner merkt es.', 'Nobody is talking. Tadek turns a salt cellar. Luca is on time and nobody notices.'],
       ['gustl', 'Ich habe neunzehn Jahre nicht getroffen und jeden Tag gut gegessen. Nur zur Einordnung.', 'I’ve gone nineteen years without a goal and eaten well every day. Just for perspective.'],

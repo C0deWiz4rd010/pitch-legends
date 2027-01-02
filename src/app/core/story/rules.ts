@@ -4,12 +4,12 @@ import type { AttributeKey, PositionGroup } from '../../models/enums';
 
 /** The numbers of the year in one place. STOP_WORDS in the data names the same ones. */
 export const STOPS = {
-  training: { strength: -14, grow: 1.5 }, rest: { strength: 22, mood: 3 }, study: { marks: 14, mood: -2 }, lost: { marks: -8 }, workshop: { strength: -10, bricks: 2 }, newcomer: { marks: -4 }, cage: { lostMood: -6 },
+  training: { strength: -14, grow: 2.4, others: 0.5 }, rest: { strength: 22, mood: 3 }, study: { marks: 14, mood: -2 }, lost: { marks: -8 }, workshop: { strength: -10, bricks: 2 }, newcomer: { marks: -4 }, cage: { lostMood: -6 },
 } as const;
 /** What every step along the way does by itself: legs recover, marks sink, and every mood calms down towards the middle. */
 export const DRIFT = { strength: 2, marks: -5, calm: 56, calmer: 0.11 } as const;
 /** What a man learns in a match, in points for each attribute of his job, before his talent limits it. */
-export const LESSON = { full: 0.4, small: 0.3 } as const;
+export const LESSON = { full: 0.32, small: 0.24 } as const;
 /** Between two matches of a tournament, and before its first. */
 export const BREAK = { strength: 24, arrive: 8 } as const;
 export const MARKS_LINE = 40;

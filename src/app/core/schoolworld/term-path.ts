@@ -30,7 +30,7 @@ export interface TermWishes {
 export const LAYERS = 6;
 const WIDTHS = [2, 3, 3, 3, 3, 2] as const;
 const PLACES: Record<StopKind, readonly PlaceKind[]> = {
-  training: ['home', 'park', 'hall'], friendly: ['school'], cage: ['cage'], event: ['market', 'kiosk', 'harbour', 'church', 'gardens', 'bakery', 'station', 'office', 'depot', 'park', 'works', 'towers'], rest: ['park', 'kiosk', 'bakery', 'harbour'],
+  training: ['home', 'park', 'hall'], friendly: ['school'], cage: ['cage'], event: ['market', 'kiosk', 'harbour', 'church', 'gardens', 'bakery', 'station', 'office', 'depot', 'park', 'works', 'towers', 'library'], rest: ['park', 'kiosk', 'bakery', 'harbour'],
   newcomer: ['station', 'market', 'harbour'], study: ['library', 'office'], feud: ['school'], lost: ['depot'], workshop: ['workshop'],
 };
 const WEIGHT: Record<StopKind, number> = { training: 2.4, event: 3.2, study: 1.5, lost: 1, workshop: 1.3, rest: 1.1, friendly: 0, cage: 0, newcomer: 0, feud: 0 };

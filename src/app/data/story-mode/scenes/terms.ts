@@ -98,7 +98,7 @@ export const TERMS: readonly Scene[] = [
     ],
   },
   {
-    id: 't-four-more', moment: 'partStart', once: true, when: { year: [2, 4], part: ['winter', 'spring', 'autumn'] }, title: ['Halbzeit im Schuljahr', 'Halfway through the year'],
+    id: 't-four-more', moment: 'event', once: true, when: { here: ['piet', 'arne'] }, title: ['Der runde Strafraum', 'The round penalty area'],
     lines: [
       ['reimers', 'Ich habe die Linien neu gezogen. Mit Kalk.', 'I’ve redrawn the lines. With lime.'],
       ['hero', 'Der Strafraum ist rund.', 'The penalty area is round.'],

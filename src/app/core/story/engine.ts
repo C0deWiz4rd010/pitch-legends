@@ -269,7 +269,7 @@ function drill(s: StoryState, group: PositionGroup): void {
   const plan = DRILLS.find((d) => d.id === group)!, more = (1 + ruleOf(s, 'grow')) * (s.built.includes('pitch') ? 1.25 : 1), rng = stream(s, 'drill');
   for (const p of s.players) {
     const mine = p.positionGroup === group;
-    for (const key of plan.key) grow(p, key, (mine ? STOPS.training.grow : 0.45) * more, rng);
+    for (const key of plan.key) grow(p, key, (mine ? STOPS.training.grow : STOPS.training.others) * more, rng);
   }
 }
 
