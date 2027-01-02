@@ -30,6 +30,8 @@ export interface MatchFacts {
   injured: { id: string; rounds: number }[];
   ending: Record<string, number>;
   simulated?: boolean;
+  /** Broken off after the kick-off and given away: nobody played, nobody learnt anything. */
+  forfeit?: boolean;
 }
 
 export type MatchKind = 'friendly' | 'cage' | 'tournament' | 'final';
@@ -75,7 +77,8 @@ export interface PromiseState {
 /** Something waiting to happen. The story always shows the first one. */
 export type Waiting =
   | { is: 'scene'; scene: string; cast: string[]; school?: string; picked?: number; luck?: boolean; changes?: Change[] }
-  | { is: 'match'; match: StoryMatch }
+  /** `kicked` counts the kick-offs: a match that has begun is no longer a plan. */
+  | { is: 'match'; match: StoryMatch; kicked?: number }
   | { is: 'report'; facts: MatchFacts; match: StoryMatch; text: [string, string]; changes: Change[] }
   | { is: 'drill' }
   | { is: 'finds'; offer: string[] }

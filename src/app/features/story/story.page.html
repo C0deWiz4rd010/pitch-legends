@@ -6,6 +6,8 @@
 
     @if (service.storageError()) { <p class="warn" role="alert">{{ view.text('Der Speicher des Geräts ist voll. Dieser Schritt ist noch nicht gesichert.', 'The storage of this device is full. This step has not been saved yet.') }}</p> }
 
+    @if (service.unreadable() && !story()) { <p class="warn" role="alert">{{ view.text('Hier lag ein Spielstand, den diese Fassung nicht lesen kann. Er wurde nicht gelöscht, nur beiseite gelegt.', 'There was a save here that this version cannot read. It has not been deleted, only put aside.') }}</p> }
+
     @if (story(); as s) {
       <div class="top">
         <dl class="gauges">
@@ -37,7 +39,7 @@
             @if (first(); as item) {
               @switch (item.is) {
                 @case ('scene') { <app-story-scene [story]="s" [item]="item" (picked)="act({ do: 'choose', index: $event })" (done)="act({ do: 'next' })" /> }
-                @case ('match') { <app-story-match [story]="s" [match]="item.match" [running]="service.running()" (act)="act($event)" (play)="service.play()" (watch)="service.watch()" /> }
+                @case ('match') { <app-story-match [story]="s" [match]="item.match" [kicked]="!!item.kicked" [standing]="service.standing()" [again]="service.mayKickOff()" [running]="service.running()" (act)="act($event)" (play)="service.play()" (watch)="service.watch()" (giveAway)="service.forfeit()" /> }
                 @case ('report') { <app-story-report [story]="s" [item]="item" (done)="act({ do: 'next' })" /> }
                 @case ('draw') { <app-story-cup [story]="s" mode="draw" (done)="act({ do: 'next' })" /> }
                 @case ('standings') { <app-story-cup [story]="s" mode="standings" (done)="act({ do: 'next' })" /> }

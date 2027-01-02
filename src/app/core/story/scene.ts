@@ -15,7 +15,7 @@ export type Moment = 'yearStart' | 'partStart' | 'event' | 'feud' | 'beforeCup' 
 
 export type FactName =
   | 'won' | 'lost' | 'drawn' | 'bigWin' | 'bigLoss' | 'heroScored' | 'heroTwice' | 'heroBlank' | 'lateWinner' | 'cleanSheet' | 'missedPenalty' | 'red' | 'shootoutWon' | 'shootoutLost' | 'threeLost' | 'threeWon' | 'firstWin'
-  | 'vsRival' | 'heldByRival' | 'scoredOnRival' | 'neverBeatenRival' | 'final' | 'friendly' | 'cage' | 'cup' | 'injury' | 'trophy' | 'lastPlace' | 'secondPlace' | 'brothers' | 'gustlScored' | 'gustlPlayed' | 'keeperBest' | 'conceded3' | 'comeback';
+  | 'vsRival' | 'heldByRival' | 'scoredOnRival' | 'neverBeatenRival' | 'final' | 'friendly' | 'cage' | 'cup' | 'injury' | 'trophy' | 'lastPlace' | 'secondPlace' | 'brothers' | 'gustlScored' | 'gustlPlayed' | 'keeperBest' | 'conceded3' | 'comeback' | 'forfeit';
 
 export interface When {
   year?: number | readonly [number, number];

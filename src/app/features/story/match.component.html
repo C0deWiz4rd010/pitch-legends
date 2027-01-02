@@ -21,13 +21,26 @@
     </div>
   </div>
 
+  @if (kicked()) {
+    <div class="left" data-testid="story-left">
+      <p><b>{{ view.text('Dieses Spiel ist angepfiffen, und ihr seid nicht mehr auf dem Platz.', 'This match has kicked off, and you are no longer on the pitch.') }}</b></p>
+      @if (standing()) { <p>{{ stands() }}. {{ view.text('Es geht dort weiter, wo es stand.', 'It goes on from where it stood.') }}</p> }
+      @else if (again()) { <p>{{ view.text('Es gibt keinen Zwischenstand. Einmal pfeift der Schiedsrichter noch von vorn an.', 'There is no score to go on from. The referee will start it again, once.') }}</p> }
+      @else { <p>{{ view.text('Ein zweites Mal pfeift er es nicht von vorn an.', 'He will not start it again a second time.') }}</p> }
+      <div class="go">
+        <button type="button" appPocket data-testid="story-forfeit" [armLabel]="view.text('0:3 annehmen?', 'Accept 0–3?')" (confirmed)="giveAway.emit()">{{ view.text('Aufgeben, 0:3', 'Give it away, 0–3') }}</button>
+        @if (standing() || again()) { <button type="button" appBand data-testid="story-play" (click)="play.emit()"><span>{{ standing() ? view.text('Weiterspielen', 'Play on') : view.text('Noch einmal anpfeifen', 'Kick off again') }}</span></button> }
+      </div>
+    </div>
+  } @else {
   <div class="go">
     <button type="button" appTape [attr.aria-expanded]="changing()" (click)="changing.set(!changing())"><span>{{ changing() ? view.text('Aufstellung fertig', 'Line-up done') : view.text('Aufstellung', 'Line-up') }}</span></button>
     <button type="button" appTape data-testid="story-watch" [busy]="running()" (click)="watch.emit()"><span>{{ view.text('Ohne dich spielen', 'Play without you') }}</span></button>
     <button type="button" appBand data-testid="story-play" [attr.aria-disabled]="running() || null" (click)="play.emit()"><span>{{ view.text('Anpfiff', 'Kick off') }}</span></button>
   </div>
+  }
 
-  @if (changing()) {
+  @if (changing() && !kicked()) {
     <div class="board">
       @if (!match().small) {
         <h3>{{ view.text('So spielen wir', 'How we play') }}</h3>

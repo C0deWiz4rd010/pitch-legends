@@ -5,14 +5,18 @@ import { findOf } from '../../data/story-mode/finds';
 import { promiseOf } from '../../data/story-mode/promises';
 import { schoolWorld } from '../schoolworld/world';
 import { seedFromWord } from '../schoolworld/seed-word';
+import { clamp } from '../util';
+import { mend } from './engine';
+import { STYLES } from './match';
+import { PARTS } from './year';
 import { personSpec } from '../../data/story-mode/people';
 import { firstSquad, storyId } from './squad';
 
 /** What remains of a story that is over, or was given up. */
 export interface PastStory { word: string; run: number; hero: string; years: number; cups: number; ending: string | null }
-export interface StorySave { version: number; story: StoryState | null; past: PastStory[] }
+export interface StorySave { version: number; story: StoryState | null; past: PastStory[]; /** Stories begun with each word, so that none of them is ever the same one again. */ runs: Record<string, number> }
 
-export const emptySave = (): StorySave => ({ version: STORY_VERSION, story: null, past: [] });
+export const emptySave = (): StorySave => ({ version: STORY_VERSION, story: null, past: [], runs: {} });
 
 /**
  * Reads a save. Fields that did not exist yet get their starting value; words that no longer exist in the data are dropped.
@@ -25,7 +29,9 @@ export function readSave(raw: string | null): StorySave | null {
     if (typeof save !== 'object' || save === null || typeof save.version !== 'number' || save.version > STORY_VERSION) return null;
     if (save.story && (typeof save.story.word !== 'string' || !Array.isArray(save.story.players) || !save.story.players.length)) return null;
     if (save.story && save.version < 2) save.story = renamed(save.story);
-    return { version: STORY_VERSION, story: save.story ? migrateStory(save.story) : null, past: Array.isArray(save.past) ? save.past : [] };
+    const story = save.story ? migrateStory(save.story) : null, past = Array.isArray(save.past) ? save.past : [], runs: Record<string, number> = { ...save.runs };
+    for (const one of [...past, ...(story ? [story] : [])]) runs[one.word] = Math.max(runs[one.word] ?? 0, one.run);
+    return { version: STORY_VERSION, story, past, runs };
   } catch { return null; }
 }
 
@@ -55,7 +61,12 @@ export function migrateStory(old: Partial<StoryState> & Pick<StoryState, 'word' 
   story.finds = story.finds.filter((id) => findOf(id));
   story.promises = story.promises.filter((promise) => promiseOf(promise.id));
   story.chronicle = story.chronicle.filter((entry) => !entry.scene || sceneOf(entry.scene));
-  story.waiting = story.waiting.filter((item) => (item.is !== 'scene' || !!sceneOf(item.scene)) && (item.is !== 'match' || schools.has(item.match.schoolId)));
+  story.waiting = story.waiting.filter((item) => (item.is !== 'scene' || !!sceneOf(item.scene)) && (item.is !== 'match' || schools.has(item.match?.schoolId)));
   if (!story.players.some((player) => player.id === 'story-hero')) story.players.unshift(firstSquad(seedFromWord(story.word))[0]);
-  return story;
+  story.year = Math.max(1, Math.round(story.year) || 1);
+  story.tier = clamp(Math.round(story.tier) || 1, 1, 4) as StoryState['tier'];
+  if (!PARTS.includes(story.part)) story.part = 'autumn';
+  if (!STYLES.includes(story.style)) story.style = 'balanced';
+  if (!['term', 'cup', 'holidays'].includes(story.stage)) story.stage = 'term';
+  return mend(schoolWorld(story.word), story);
 }

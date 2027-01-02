@@ -7,7 +7,8 @@ import type { HeadlessMatchRequest } from './match-engine.service';
 /** The match as the team plays it alone: same engine, same weather, same seed, no pictures. */
 export function sidelineConfig(match: StoryMatch, kick: StoryKickoff): MatchConfig {
   return {
-    knockout: match.knockout, smallSided: match.small, weather: match.weather, seed: kick.seed, fixtureId: `story-${match.id}`, controlledTeamId: kick.ourId, mode: 'instant', controllerMode: 'auto', halfMinutes: 3, difficulty: 'normal', assist: 'balanced', playerLockId: null, inputDevice: 'ai',
+    // The same occasion as on the match page: neighbours are a derby, and a match that may end in penalties is a big one.
+    knockout: match.knockout, derby: match.derby, bigMatch: match.knockout, smallSided: match.small, weather: match.weather, seed: kick.seed, fixtureId: `story-${match.id}`, controlledTeamId: kick.ourId, mode: 'instant', controllerMode: 'auto', halfMinutes: 3, difficulty: 'normal', assist: 'balanced', playerLockId: null, inputDevice: 'ai',
     camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true },
   };
 }

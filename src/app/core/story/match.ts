@@ -129,8 +129,10 @@ export function kickoff(world: SchoolWorld, state: StoryState, match: StoryMatch
   home.visuals.stadium.atmosphere = match.night ? 'night' : 'day';
   home.facilities.stadium = Math.min(5, state.tier + (match.kind === 'final' ? 1 : 0));
   if (match.derby) { us.rivalTeamIds = [them.id]; them.rivalTeamIds = [us.id]; }
-  return { home, away: match.home ? them : us, ourId: us.id, ours: us.players.map((p) => p.id), side: match.home ? 'home' : 'away', seed: hash32(`${state.word}|${state.run}|${match.id}`) };
+  return { home, away: match.home ? them : us, ourId: us.id, ours: us.players.map((p) => p.id), side: match.home ? 'home' : 'away', seed: seedOf(state, match) };
 }
+
+export const seedOf = (state: Pick<StoryState, 'word' | 'run'>, match: Pick<StoryMatch, 'id'>): number => hash32(`${state.word}|${state.run}|${match.id}`);
 
 /** Reads from the result of a match what the story wants to know. */
 export function factsOf(result: MatchResult, kick: Pick<StoryKickoff, 'side' | 'ours'>, simulated = false): MatchFacts {

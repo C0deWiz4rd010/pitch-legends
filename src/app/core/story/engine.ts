@@ -27,7 +27,7 @@ import { PARTS, PART_STEP, POINTS_TO_RISE, SMALL_EDGE, TIER_STRENGTH, US, YEAR_P
 export type Action =
   | { do: 'next' } | { do: 'choose'; index: number } | { do: 'go'; stop: string } | { do: 'drill'; group: PositionGroup } | { do: 'take'; find: string | null } | { do: 'drop'; find: string } | { do: 'build'; building: string | null }
   | { do: 'welcome'; yes: boolean } | { do: 'lesson'; lesson: string } | { do: 'opponent'; school: string } | { do: 'played'; facts: MatchFacts } | { do: 'lineup'; small: boolean; ids: (string | null)[] } | { do: 'style'; style: StoryState['style'] }
-  | { do: 'onlyFootball'; on: boolean } | { do: 'goOn' };
+  | { do: 'onlyFootball'; on: boolean } | { do: 'goOn' } | { do: 'kickoff' } | { do: 'forfeit' };
 
 export interface NewStory { word: string; firstName: string; lastName: string; archetype: PlayerArchetype; onlyFootball: boolean; run: number; now: string; look?: Player['appearanceOverride'] }
 
@@ -52,6 +52,11 @@ export function startStory(world: SchoolWorld, wish: NewStory): StoryState {
   settle(world, s);
   return s;
 }
+
+/** Nil to three, and nobody was there. */
+const GIVEN_AWAY: MatchFacts = { goals: 0, against: 3, scorers: [], assists: [], started: [], played: [], reds: [], theirReds: 0, missedPenalties: 0, ownGoals: 0, cleanSheet: false, heroSaved: 0, best: null, injured: [], ending: {}, forfeit: true };
+/** Kick-offs of one match when there is no state to go on from. */
+export const KICKOFFS = 2;
 
 /** One move of the player. Never changes the state it gets. */
 export function act(world: SchoolWorld, before: StoryState, action: Action): StoryState {
@@ -82,8 +87,10 @@ export function act(world: SchoolWorld, before: StoryState, action: Action): Sto
     case 'lesson': { const lesson = first?.is === 'lesson' && first.offer.includes(action.lesson) ? lessonOf(action.lesson) : undefined; if (!lesson) return before; s.waiting.shift(); s.flags[`lesson:${lesson.id}`] = 1; run(world, s, [...lesson.gives, { trust: lesson.from, by: 4 }], [], []); break; }
     case 'opponent': if (first?.is !== 'opponent' || !first.offer.includes(action.school)) return before; s.waiting.shift(); pickOpponent(s.tournament!, action.school); break;
     case 'played': if (first?.is !== 'match') return before; s.waiting.shift(); afterMatch(world, s, first.match, action.facts); break;
-    case 'lineup': s.lineups[action.small ? 'small' : 'full'] = [...action.ids]; s.step--; return s;
-    case 'style': if (!s.styles.includes(action.style)) return before; if (STYLE_PLAN[action.style].formation !== STYLE_PLAN[s.style].formation) s.lineups.full = []; s.style = action.style; s.step--; return s;
+    case 'kickoff': if (first?.is !== 'match') return before; first.kicked = (first.kicked ?? 0) + 1; s.step--; return s;
+    case 'forfeit': if (first?.is !== 'match' || !first.kicked) return before; s.waiting.shift(); afterMatch(world, s, first.match, GIVEN_AWAY); break;
+    case 'lineup': if (first?.is === 'match' && first.kicked) return before; s.lineups[action.small ? 'small' : 'full'] = [...action.ids]; s.step--; return s;
+    case 'style': if ((first?.is === 'match' && first.kicked) || !s.styles.includes(action.style)) return before; if (STYLE_PLAN[action.style].formation !== STYLE_PLAN[s.style].formation) s.lineups.full = []; s.style = action.style; s.step--; return s;
     case 'onlyFootball': s.onlyFootball = action.on; s.step--; return s;
     case 'goOn': if (first?.is !== 'ending') return before; s.waiting.shift(); s.ending = first.ending; nextYear(world, s, s.flags['lastUp'] > 0); break;
   }
@@ -106,6 +113,14 @@ function openPart(world: SchoolWorld, s: StoryState): void {
   for (let guard = 0; s.players.length < 14 && guard < 6; guard++) { const man = newcomer(new Rng(hash32(`${s.word}|${s.run}|${s.year}|${s.part}|stopgap-${guard}`)), s.players, average(s.players) - 3, new Set(s.players.flatMap((p) => [p.firstName, p.lastName]))); join(s, man.player, [...man.job], [...man.reason]); }
   if (index === 0) queueMoment(world, s, 'yearStart');
   queueMoment(world, s, 'partStart');
+}
+
+/** Puts a story back on its feet whose save lacks something: what can be told goes on, otherwise this part of the year begins again. */
+export function mend(world: SchoolWorld, s: StoryState): StoryState {
+  const cup = s.tournament, whole = !!cup && Array.isArray(cup.teams) && Array.isArray(cup.fixtures) && cup.teams.every((id) => id === US || !!schoolOf(world, id));
+  if (!whole || (s.stage === 'term' && !s.term) || (s.stage === 'cup' && cup.place === undefined && !ownFixture(cup))) { s.waiting = []; openPart(world, s); }
+  settle(world, s);
+  return s;
 }
 
 /** Runs on until the player has something to do. */
@@ -330,7 +345,7 @@ function afterMatch(world: SchoolWorld, s: StoryState, match: StoryMatch, facts:
   const swing = (win ? MATCH_MOOD.won + (s.built.includes('stand') ? 2 : 0) + (facts.goals - facts.against >= 3 ? MATCH_MOOD.big : 0) : loss ? (MATCH_MOOD.lost - (facts.against - facts.goals >= 3 ? MATCH_MOOD.big : 0)) * (s.rules.includes('grim') ? 2 : 1) * (ruleOf(s, 'morale') || 1) : MATCH_MOOD.drawn) * (cup ? 1 : 0.6) + (match.kind === 'cage' && loss ? STOPS.cage.lostMood : 0);
   if (Math.round(swing)) { mood(s, Math.round(swing)); changes.push({ what: 'mood', by: Math.round(swing) }); }
   // Experience: nearly as much from a defeat as from a win.
-  const lesson = (match.small ? LESSON.small : LESSON.full) * (s.built.includes('gym') ? 1.2 : 1) * (win ? 1.08 : 1) * (cup ? 1 : 1.25);
+  const lesson = facts.forfeit ? 0 : (match.small ? LESSON.small : LESSON.full) * (s.built.includes('gym') ? 1.2 : 1) * (win ? 1.08 : 1) * (cup ? 1 : 1.25);
   for (const p of s.players) {
     const id = storyId(p), on = facts.played.includes(id), plan = DRILLS.find((d) => d.id === p.positionGroup)!;
     const before = p.overall;
@@ -345,7 +360,7 @@ function afterMatch(world: SchoolWorld, s: StoryState, match: StoryMatch, facts:
   if (rival) {
     const r = s.rival, scored = facts.scorers.filter((x) => x.id === 'hero').length;
     r.scored += scored; r.saved += facts.heroSaved; if (win) r.won++; else if (loss) r.lost++;
-    const respect = scored * 5 + (win ? 4 : 2) + (facts.reds.length ? 0 : 1), friction = facts.reds.length * 8 + facts.missedPenalties * 2 + (facts.heroSaved >= 4 ? 3 : 0);
+    const respect = facts.forfeit ? -4 : scored * 5 + (win ? 4 : 2) + (facts.reds.length ? 0 : 1), friction = facts.reds.length * 8 + facts.missedPenalties * 2 + (facts.heroSaved >= 4 ? 3 : 0);
     r.respect = clamp(r.respect + respect, 0, 100); r.friction = clamp(r.friction + friction, 0, 100);
     changes.push({ what: 'respect', by: respect }); if (friction) changes.push({ what: 'friction', by: friction });
   }
@@ -358,12 +373,12 @@ function afterMatch(world: SchoolWorld, s: StoryState, match: StoryMatch, facts:
   s.tonic = [];
   if (cup) {
     closeRound(s.tournament!, { goals: facts.goals, against: facts.against, pens: facts.shootout, reds: facts.reds.length }, (id) => strengthOf(schoolOf(world, id), s.tier, s.part, harder(s, id)), hash32(`${s.word}|${s.run}|${s.year}`));
-    if (s.tournament!.place === undefined) { const back = (BREAK.strength + (s.built.includes('canteen') ? 6 : 0)) * (s.tournament!.rule === 'short-break' ? 0.5 : 1); for (const p of s.players) p.fitness = clamp(p.fitness + back, 0, 100); }
-  } else tire(s, 6);
+    if (s.tournament!.place === undefined && !facts.forfeit) { const back = (BREAK.strength + (s.built.includes('canteen') ? 6 : 0)) * (s.tournament!.rule === 'short-break' ? 0.5 : 1); for (const p of s.players) p.fitness = clamp(p.fitness + back, 0, 100); }
+  } else if (!facts.forfeit) tire(s, 6);
   const text = report(world, s, match, facts, rng);
   s.chronicle.push({ year: s.year, part: s.part, school: match.schoolId, text });
   s.waiting.push({ is: 'report', facts, match, text, changes });
-  queueMoment(world, s, 'after', { facts: factNames(s, facts, match), school: match.schoolId });
+  if (!facts.forfeit) queueMoment(world, s, 'after', { facts: factNames(s, facts, match), school: match.schoolId });
   if (match.kind === 'cage' && win) offerFinds(s, rng);
   if (cup) s.waiting.push({ is: 'standings' });
 }

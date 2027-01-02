@@ -1,20 +1,22 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import type { MatchResult } from '../../models/match.model';
+import type { MatchCheckpoint, MatchResult } from '../../models/match.model';
 import type { StoryMatch, StoryState, Waiting } from '../../models/story-mode.model';
 import { HOME_SCHOOL } from '../../data/story-mode/written-schools';
-import { wordFor } from '../schoolworld/seed-word';
+import { tidyWord, wordFor } from '../schoolworld/seed-word';
 import { SchoolWorld, schoolOf, schoolWorld } from '../schoolworld/world';
 import { PersistentStore } from '../storage/persistent-store';
-import { Action, NewStory, act, lineupFor, startStory } from '../story/engine';
-import { StoryKickoff, factsOf, kickoff } from '../story/match';
+import { Action, KICKOFFS, NewStory, act, lineupFor, startStory } from '../story/engine';
+import { StoryKickoff, factsOf, kickoff, seedOf } from '../story/match';
 import { PastStory, StorySave, emptySave, readSave } from '../story/save';
-import { ExhibitionService } from './exhibition.service';
+import { ExhibitionService, exhibitionState } from './exhibition.service';
 import { playAlone } from './story-sideline';
 
 export const STORY_STORAGE_KEY = 'pitch-legends:legends-story:v1';
 export const STORY_ASIDE_KEY = 'pitch-legends:legends-story:unreadable';
+export const STORY_MATCH_KEY = 'pitch-legends:legends-story-match:v1';
 export const STORY_URL = '/modes/story';
+const fixtureOf = (match: StoryMatch): string => `story-${match.id}`;
 
 /** The story mode: a save of its own, never connected to the career. Every move is saved at once. */
 @Injectable({ providedIn: 'root' })
@@ -22,8 +24,15 @@ export class StoryService {
   private readonly store = inject(PersistentStore);
   private readonly exhibitions = inject(ExhibitionService);
   private readonly router = inject(Router);
-  private readonly save = signal<StorySave>(this.load());
+  private readonly save = signal<StorySave>(emptySave());
   private readonly worlds = new Map<string, SchoolWorld>();
+  /** Another tab of this browser may hold the same story. Whoever makes a move tells the others. */
+  private readonly channel: BroadcastChannel | null = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('pitch-legends-story');
+  private readonly checkpoint = signal<MatchCheckpoint | null>(null);
+  private unwritten: MatchCheckpoint | null = null;
+
+  /** A save that could not be read. It was put aside, not written over. */
+  readonly unreadable = signal(false);
 
   readonly story = computed(() => this.save().story);
   readonly past = computed(() => this.save().past);
@@ -33,6 +42,19 @@ export class StoryService {
   readonly storageError = signal(false);
   /** A match is being played without us looking. */
   readonly running = signal(false);
+
+  /** Where the match that has been kicked off stands, if it can be gone on with. */
+  readonly standing = computed<MatchCheckpoint | null>(() => {
+    const first = this.first(), at = this.checkpoint(), story = this.story();
+    return first?.is === 'match' && first.kicked && at && story && at.fixtureId === fixtureOf(first.match) && at.config.seed === seedOf(story, first.match) && at.phase !== 'fulltime' ? at : null;
+  });
+
+  constructor() {
+    this.save.set(this.load());
+    this.checkpoint.set(this.loadCheckpoint());
+    if (this.channel) this.channel.onmessage = ({ data }: MessageEvent<{ raw?: string }>) => { const save = readSave(data?.raw ?? null); if (data?.raw && save) { this.save.set(save); this.checkpoint.set(this.loadCheckpoint()); } };
+    globalThis.addEventListener?.('pagehide', () => this.flush());
+  }
 
   worldOf(word: string): SchoolWorld {
     let world = this.worlds.get(word);
@@ -44,8 +66,9 @@ export class StoryService {
   freshWord(): string { return wordFor((Date.now() ^ (performance.now() * 1000)) >>> 0); }
 
   begin(wish: Omit<NewStory, 'run' | 'now'>): void {
-    const past = this.withCurrent(), run = past.filter((old) => old.word === wish.word).length + 1;
-    this.write({ ...this.save(), story: startStory(this.worldOf(wish.word), { ...wish, run, now: new Date().toISOString() }), past });
+    const word = tidyWord(wish.word), runs = this.save().runs, run = (runs[word] ?? 0) + 1;
+    this.unreadable.set(false);
+    this.write({ ...this.save(), story: startStory(this.worldOf(word), { ...wish, word, run, now: new Date().toISOString() }), past: this.withCurrent(), runs: { ...runs, [word]: run } });
   }
 
   giveUp(): void { this.write({ ...this.save(), story: null, past: this.withCurrent() }); }
@@ -62,22 +85,33 @@ export class StoryService {
 
   lineup(match: StoryMatch): string[] { const story = this.story(); return story ? lineupFor(story, match) : []; }
 
-  /** Plays the waiting match ourselves, through the same door as quick match. */
+  /** Whether the waiting match may be kicked off: once as planned, and once more when there is nothing to go on from. */
+  readonly mayKickOff = computed(() => { const first = this.first(); return first?.is === 'match' && !this.standing() && (first.kicked ?? 0) < KICKOFFS; });
+
+  /**
+   * Plays the waiting match ourselves, through the same door as quick match. It is stored as kicked off before the page is left: whoever
+   * comes back without a result is asked what is to become of it.
+   */
   play(): void {
-    const ready = this.prepare();
-    if (!ready) return;
+    const ready = this.prepare(), resume = this.standing();
+    if (!ready || this.running() || (!resume && !this.mayKickOff())) return;
     const { match, kick, title } = ready;
+    if (!resume) { this.keep(null); this.do({ do: 'kickoff' }); }
     this.exhibitions.start({
-      id: `story-${match.id}`, home: kick.home, away: kick.away, controlledTeamId: kick.ourId, seed: kick.seed, title, returnUrl: STORY_URL, returnLabel: { de: 'Zurück zur Schule', en: 'Back to school' },
+      autoStart: true, walkOn: true, reportAtWhistle: true, onCheckpoint: (at) => this.keep(at), ...(resume ? { resume: structuredClone(resume) } : {}),
+      id: fixtureOf(match), home: kick.home, away: kick.away, controlledTeamId: kick.ourId, seed: kick.seed, title, returnUrl: STORY_URL, returnLabel: { de: 'Zurück zur Schule', en: 'Back to school' },
       knockout: match.knockout, weather: match.weather, smallSided: match.small, halfMinutes: 3, onResult: (result) => this.report(match.id, kick, result, false),
     });
-    void this.router.navigateByUrl('/play');
+    void this.router.navigateByUrl('/play', { state: exhibitionState(STORY_URL) });
   }
+
+  /** Accepts a match that was broken off as lost. */
+  forfeit(): void { if (!this.running() && this.do({ do: 'forfeit' })) this.keep(null); }
 
   /** Lets the team play alone; the same engine, without pictures. */
   async watch(): Promise<void> {
-    const ready = this.prepare();
-    if (!ready || this.running()) return;
+    const ready = this.prepare(), first = this.first();
+    if (!ready || this.running() || (first?.is === 'match' && first.kicked)) return;
     const { match, kick } = ready;
     this.running.set(true);
     try { this.report(match.id, kick, await playAlone(match, kick), true); } finally { this.running.set(false); }
@@ -85,7 +119,26 @@ export class StoryService {
 
   private report(id: string, kick: StoryKickoff, result: MatchResult, alone: boolean): void {
     const first = this.first();
-    if (first?.is === 'match' && first.match.id === id) this.do({ do: 'played', facts: factsOf(result, kick, alone) });
+    if (first?.is === 'match' && first.match.id === id && this.do({ do: 'played', facts: factsOf(result, kick, alone) })) this.keep(null);
+  }
+
+  /** The state of a running match is large and comes often: it is written when the page has time, and at the latest when it goes. */
+  private keep(at: MatchCheckpoint | null): void {
+    this.checkpoint.set(at);
+    if (!at) { this.unwritten = null; void this.store.set(STORY_MATCH_KEY, 'null'); return; }
+    const waits = !!this.unwritten;
+    this.unwritten = at;
+    if (!waits) setTimeout(() => this.flush(), 400);
+  }
+
+  private flush(): void {
+    if (!this.unwritten) return;
+    void this.store.set(STORY_MATCH_KEY, JSON.stringify(this.unwritten));
+    this.unwritten = null;
+  }
+
+  private loadCheckpoint(): MatchCheckpoint | null {
+    try { const at = JSON.parse(this.store.get(STORY_MATCH_KEY) ?? 'null') as MatchCheckpoint | null; return at?.version === 2 && typeof at.fixtureId === 'string' && !!at.config && Array.isArray(at.actors) ? at : null; } catch { return null; }
   }
 
   private prepare(): { match: StoryMatch; kick: StoryKickoff; title: { de: string; en: string } } | null {
@@ -103,13 +156,17 @@ export class StoryService {
   private load(): StorySave {
     const raw = this.store.get(STORY_STORAGE_KEY), save = readSave(raw);
     if (save) return save;
-    void this.store.set(STORY_ASIDE_KEY, raw!);
+    this.unreadable.set(true);
+    const aside = this.store.get(STORY_ASIDE_KEY);
+    if (aside !== raw) void this.store.set(aside ? `${STORY_ASIDE_KEY}-${Date.now()}` : STORY_ASIDE_KEY, raw!);
     return emptySave();
   }
 
   private write(save: StorySave): void {
     this.save.set(save);
-    void this.store.set(STORY_STORAGE_KEY, JSON.stringify(save)).then((result) => this.storageError.set(!result.ok));
+    const raw = JSON.stringify(save);
+    void this.store.set(STORY_STORAGE_KEY, raw).then((result) => this.storageError.set(!result.ok));
+    this.channel?.postMessage({ raw });
   }
 }
 

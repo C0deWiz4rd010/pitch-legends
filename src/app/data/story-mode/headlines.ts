@@ -8,6 +8,8 @@ import type { Pair } from './school-words';
 export interface Headline { id: string; when?: readonly FactName[]; not?: readonly FactName[]; man?: boolean; weight?: number; text: Pair }
 
 export const HEADLINES: readonly Headline[] = [
+  { id: 'forfeit-1', when: ['forfeit'], text: ['Gewertet mit {score}. Der Ball lag noch da', 'Awarded, {score}. The ball was still lying there'] },
+  { id: 'forfeit-2', when: ['forfeit'], text: ['{school} gewinnt im Stehen', '{school} win standing still'] },
   { id: 'first-win', when: ['firstWin'], not: ['shootoutWon'], weight: 40, text: ['Druckfehler? Nein: {score}!', 'Misprint? No: {score}!'] },
   { id: 'late', when: ['lateWinner'], weight: 9, text: ['Fahrplan unwichtig: Siegtor kurz vor Schluss', 'Forget the timetable: winner at the death'] },
   { id: 'late-2', when: ['lateWinner'], weight: 9, text: ['Wer vorher ging, hat eine Bahn erwischt und alles verpasst', 'Those who left early caught a tram and missed the lot'] },

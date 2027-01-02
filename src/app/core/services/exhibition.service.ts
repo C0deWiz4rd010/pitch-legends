@@ -1,7 +1,8 @@
-import { Injectable, signal } from '@angular/core';
-import type { UrlTree } from '@angular/router';
+import { Location } from '@angular/common';
+import { Injectable, inject, signal } from '@angular/core';
+import { NavigationEnd, Router, type UrlTree } from '@angular/router';
 import { Difficulty } from '../../models/game.model';
-import { MatchResult, MatchWeather } from '../../models/match.model';
+import { MatchCheckpoint, MatchResult, MatchWeather } from '../../models/match.model';
 import { Team } from '../../models/team.model';
 import type { TrainingSettings } from '../football/training';
 
@@ -32,16 +33,37 @@ export interface ExhibitionRequest {
   /** Free training on top of this match. */
   training?: TrainingSettings;
   onResult?: (result: MatchResult) => void;
+  /** Report at the final whistle instead of with the "continue" button, so that nobody loses a result by leaving the table of goals. */
+  reportAtWhistle?: boolean;
+  /** Show the teams walking on although the preview is skipped. */
+  walkOn?: boolean;
+  /** Takes the state of the running match whenever the page would save it. */
+  onCheckpoint?: (checkpoint: MatchCheckpoint) => void;
+  /** Go on from here instead of kicking off. */
+  resume?: MatchCheckpoint;
 }
+
+/** The `state` for the way to /play of a match that cannot be started again from the address alone. */
+export const exhibitionState = (backTo: string): { exhibition: string } => ({ exhibition: backTo });
 
 /**
  * Hands a match to the match page without touching the career. The request lives in memory only;
- * a reload falls back to the standard practice match, except for lessons, free training and challenges (see `drill-link.ts`).
+ * a reload falls back to the standard practice match, except for lessons, free training and challenges (see `drill-link.ts`)
+ * and for matches that name the page which knows about them: a reload or the forward button leads back there.
  */
 @Injectable({ providedIn: 'root' })
 export class ExhibitionService {
   private readonly pending = signal<ExhibitionRequest | null>(null);
   readonly current = this.pending.asReadonly();
+
+  constructor() {
+    const router = inject(Router), location = inject(Location);
+    router.events.subscribe((event) => {
+      if (!(event instanceof NavigationEnd) || this.pending() || event.urlAfterRedirects.split(/[?#]/)[0] !== '/play') return;
+      const back = (location.getState() as { exhibition?: unknown } | null)?.exhibition;
+      if (typeof back === 'string' && /^\/(?!\/)/.test(back)) void router.navigateByUrl(back, { replaceUrl: true });
+    });
+  }
 
   start(request: ExhibitionRequest): void {
     this.pending.set(request);

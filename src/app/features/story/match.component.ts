@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
 import { RULE_WORDS } from '../../data/story-mode/year-words';
 import type { SchoolStyle } from '../../data/story-mode/school-words';
+import type { MatchCheckpoint } from '../../models/match.model';
 import type { StoryMatch, StoryState } from '../../models/story-mode.model';
 import { Action, barred, lineupFor } from '../../core/story/engine';
 import { STYLE_PLAN } from '../../core/story/match';
@@ -26,6 +27,18 @@ export class StoryMatchComponent {
   readonly story = input.required<StoryState>();
   readonly match = input.required<StoryMatch>();
   readonly running = input(false);
+  /** The match has begun and was left. */
+  readonly kicked = input(false);
+  readonly standing = input<MatchCheckpoint | null>(null);
+  readonly again = input(false);
+  readonly giveAway = output<void>();
+  /** Minute and score of the broken-off match, home side first as everywhere. */
+  protected readonly stands = computed(() => {
+    const at = this.standing();
+    if (!at) return '';
+    const minute = Math.max(1, Math.min(120, Math.floor((at.elapsed / (at.config.halfMinutes * 120)) * 90)));
+    return this.view.text(`${minute}. Minute, ${at.homeScore}:${at.awayScore}`, `Minute ${minute}, ${at.homeScore}–${at.awayScore}`);
+  });
   readonly act = output<Action>();
   readonly play = output<void>();
   readonly watch = output<void>();

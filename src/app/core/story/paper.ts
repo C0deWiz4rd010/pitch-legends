@@ -11,7 +11,7 @@ export const scoreLine = (facts: MatchFacts): string => `${facts.goals}:${facts.
 /** The headline of the college paper for a match that was really played this way. */
 export function report(world: SchoolWorld, s: StoryState, match: StoryMatch, facts: MatchFacts, rng: Rng): [string, string] {
   const names = factNames(s, facts, match), man = facts.best ? byId(s.players, facts.best) : undefined, school = schoolOf(world, match.schoolId);
-  const pool = HEADLINES.filter((h) => (h.when ?? []).every((f) => names.has(f)) && !(h.not ?? []).some((f) => names.has(f)) && (!h.man || (man && facts.best !== 'hero'))).map((h) => ({ ...h, id: `paper:${h.id}` }));
+  const pool = HEADLINES.filter((h) => (h.when ?? []).every((f) => names.has(f)) && (!names.has('forfeit') || !!h.when?.includes('forfeit')) && !(h.not ?? []).some((f) => names.has(f)) && (!h.man || (man && facts.best !== 'hero'))).map((h) => ({ ...h, id: `paper:${h.id}` }));
   const line = choose(rng, pool, s.memory, s.step, 70)!;
   s.memory[line.id] = s.step;
   const fill = (text: string, call: string, en: boolean): string => text.replace('{score}', en ? scoreLine(facts).replace(':', '–') : scoreLine(facts)).replace('{school}', call).replace('{captain}', school.captain.lastName).replace('{hero}', s.hero.firstName).replace('{man}', man?.firstName ?? '');
