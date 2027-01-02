@@ -10,6 +10,12 @@ export const behindGoal = (cage: boolean): number => cage ? CAGE_FENCE - 0.3 : 3
 
 const AERIAL = new Set(['header', 'flying-header', 'bicycle-kick', 'volley', 'side-volley']);
 
+/** The goal a replay ends in, in the axes of the picture; 0 without frames. The ball on the screen does not say it: the picture may lag behind. */
+export function goalEnd(frames: readonly MatchSnapshot[], pitchLength: number): 1 | -1 | 0 {
+  const last = frames.at(-1);
+  return last ? last.ball.x > pitchLength / 2 === last.attackDirection > 0 ? 1 : -1 : 0;
+}
+
 /**
  * Picks the replay camera from what happened: a long-range strike is watched from behind the goal it flies at, a header
  * or volley from the low touchline camera that shows the jump, a solo run from a camera chasing the dribbler, a close

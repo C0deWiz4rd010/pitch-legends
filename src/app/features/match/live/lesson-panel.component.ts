@@ -38,7 +38,8 @@ const SPEAK_AFTER_MS = 200;
   styles: `
     :host { position: absolute; z-index: 4; left: 50%; bottom: 16px; display: grid; justify-items: center; width: max-content; max-width: min(560px, calc(100% - 32px)); translate: -50% 0; color: var(--text); pointer-events: none; }
     /* Between the stick and the action buttons, which the player can enlarge. */
-    :host(.touch) { bottom: 8px; left: calc(50% - 45px * var(--touch-scale)); max-width: clamp(220px, 100% - 396px * var(--touch-scale), 430px); }
+    /* On a phone the way from the panel to the score is short: the answer stands below the score, and the ball is played between the two. */
+    :host(.touch) { top: calc(6px + 52px * var(--hud-scale, 1)); bottom: 8px; align-content: space-between; left: calc(50% - 45px * var(--touch-scale)); max-width: clamp(220px, 100% - 396px * var(--touch-scale), 430px); }
     :host(.touch.left-handed) { left: calc(50% + 45px * var(--touch-scale)); }
     .panel { display: grid; gap: 6px; padding: 8px 12px 10px; border: 1px solid var(--hud-line); border-radius: var(--r-xl); background: var(--hud-panel); }
     header { display: flex; align-items: center; gap: 12px; color: var(--text-dim); font: 600 calc(13px * var(--hud-scale, 1))/1 var(--font-body); }

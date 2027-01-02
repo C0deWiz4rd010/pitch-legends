@@ -1,3 +1,4 @@
+import type { TouchLayout } from '../../core/controls/control-prefs';
 import type { MinimapPlace } from '../../core/hud-prefs';
 
 /** What the page tells the renderer about the match display. */
@@ -16,6 +17,8 @@ export interface HudViewOptions {
   named?: boolean;
   /** Paused or quick tactics open: nothing of the HUD is drawn. */
   quiet: boolean;
+  /** Size and side of the thumb buttons. */
+  thumbs?: Pick<TouchLayout, 'scale' | 'leftHanded' | 'lift'>;
 }
 
 export const DEFAULT_HUD_VIEW: HudViewOptions = { scale: 1, minimap: null, safeColors: false, highContrast: false, passTarget: true, shotCone: true, switchMarks: true, quiet: false };
@@ -136,6 +139,26 @@ export function reservedAreas(view: HudView, scale: number): HudRect[] {
   }
   return areas;
 }
+
+/** How far from its middle the picture is free, upwards and downwards, 0 to 1. `waiting`: play stands still, with a sign for it below the score unless a drill names it itself. */
+export function clearHeight(height: number, { touch, scale, waiting, named, drill }: { touch: boolean; scale: number; waiting: boolean; named?: boolean; drill: boolean }): { top: number; bottom: number } {
+  // Whoever takes a restart has his name over his head, and a drill says at the lower edge what is to be done.
+  const above = SCORE_AREA.top[touch ? 'touch' : 'mouse'] + (SCORE_AREA.h + (waiting ? named ? 18 : 56 : 0)) * scale, below = drill ? 120 * scale : 30;
+  return { top: Math.max(0.45, 1 - 2 * above / height), bottom: Math.max(0.38, 1 - 2 * below / height) };
+}
+
+/** What lies over the corners of the picture, for the camera: here man and ball are as good as gone. */
+export function coveredCorners({ width, height, touch }: HudView, { map, card }: HudLayout, { scale, leftHanded, lift }: NonNullable<HudViewOptions['thumbs']> = { scale: 1, leftHanded: false, lift: 0 }): HudRect[] {
+  const areas = map ? [map, card] : [card];
+  if (!touch) return areas;
+  const { edge } = TOUCH_ARC, u = Math.min(Math.max(3.58, Math.min(4.6, height / 100)) * scale, (height - 58 - Math.min(lift, height * 0.27)) / 53.2, (width / 2 - 30) / 58.6), stick = Math.max(72, Math.min(116, height * 0.23)) * scale, w = TOUCH_ARC.w * u, h = TOUCH_ARC.h * u;
+  const floor = height - edge - lift, side = (own: number, left: boolean) => left ? edge : width - edge - own;
+  return [...areas, { x: side(stick, !leftHanded), y: floor - stick, w: stick, h: stick }, { x: side(w, leftHanded), y: floor - h, w, h }];
+}
+
+/** Areas of the picture in the measures of the camera: -1 to 1, upwards. `spare` is a rim around each (px). */
+export const inShares = (areas: readonly HudRect[], { width, height }: HudView, spare = 0): { left: number; right: number; top: number; bottom: number }[] => areas.map(({ x, y, w, h }) => (
+  { left: 2 * (x - spare) / width - 1, right: 2 * (x + w + spare) / width - 1, top: 1 - 2 * (y - spare) / height, bottom: 1 - 2 * (y + h + spare) / height }));
 
 export function hudLayout(view: HudView, options: Pick<HudViewOptions, 'scale' | 'minimap'>): HudLayout {
   const { width, height, touch } = view;

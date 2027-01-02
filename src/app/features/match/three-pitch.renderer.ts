@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { ArcadeActor, ArcadeMatch, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, GOAL_HEIGHT, PITCH, applyPitch } from '../../core/services/arcade-match';
 import { resolveMatchKits, MatchKitSelection } from '../../core/kit-visuals';
 import { contrastRatio, hash32 } from '../../core/visual-identity';
-import { CAGE_FENCE, HeroShot, ReplayShot, behindGoal, celebrationShot } from './replay-director';
+import { ReplayView, replayView } from './replay-camera';
+import { CAGE_FENCE, HeroShot, ReplayShot, celebrationShot } from './replay-director';
 import { MatchRenderFrame, MatchRenderState, MatchSnapshot, PlayerRuntimeSnapshot } from '../../models/match.model';
 import { Player } from '../../models/player.model';
 import { MATCH_TICK } from '../../core/football/match-types';
@@ -20,7 +21,7 @@ import { GpuTimer } from './gpu-timer';
 import { decideQuality } from './quality-policy';
 import { SAFE_TEAM_COLORS } from '../../core/hud-prefs';
 import { ULTIMATE_COST } from '../../core/rpg/signatures';
-import { DEFAULT_HUD_VIEW, HINTS_AREA, SCORE_AREA, HudLayout, HudRect, HudView, HudViewOptions, LOW_STAMINA, MAP_PADDING, MAP_WIDTH, REPLAY_BAR, fitText, hudLayout, overlaps, reservedAreas } from './hud-layout';
+import { DEFAULT_HUD_VIEW, HINTS_AREA, HudLayout, HudRect, HudView, HudViewOptions, LOW_STAMINA, MAP_PADDING, MAP_WIDTH, REPLAY_BAR, clearHeight, coveredCorners, fitText, hudLayout, inShares, overlaps, reservedAreas } from './hud-layout';
 import { DEFAULT_GRAPHICS_PREFS, GraphicsPrefs } from '../../core/graphics-prefs';
 import { loadClipSet } from './animation/clip-store';
 import { prepareStance, standAtEase, standInRow } from './animation/stance-pose';
@@ -33,7 +34,7 @@ import { createCoachFigure, createMatchFootballer, createRefereeFigure } from '.
 import { PlayerMarks, breathDue, figurePixels, fitDetail, markPlayer, newMarks } from './player-traces';
 import { interpolateThreeFrame, playerInCameraSpace, RenderInterpolationScratch } from './three-render-state';
 import { graphicsAdapter, wantsModelledFigures } from './graphics-capabilities';
-import { BroadcastCamera, CAMERA_PRESETS, cameraPlacement } from './broadcast-camera';
+import { BroadcastCamera, CAMERA_PRESETS, Cover, cameraPlacement } from './broadcast-camera';
 import { SHOT_RANGE, cameraScene } from './camera-scene';
 import { RenderCadence } from './render-cadence';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -165,6 +166,8 @@ export class ThreePitchRenderer {
   private layout: HudLayout | null = null;
   /** Where the badges of team-mates at the edge are not drawn. */
   private badgeObstacles: HudRect[] = [];
+  /** The covered corners in the measures of the camera. */
+  private covers: Cover[] = [];
   private mapAlpha = 1;
   private tagObstacles: HudRect[] = [];
   private layoutView: HudView = { width: 0, height: 0, pixelRatio: 1, touch: false, mapAspect: 0 };
@@ -240,7 +243,7 @@ export class ThreePitchRenderer {
   private readonly camLook = new THREE.Vector3();
   private readonly heroPoint = new THREE.Vector3();
   private readonly heroShot: HeroShot = { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0, fov: 36, blend: 0 };
-  private readonly camIntro = new THREE.Vector3();
+  private readonly replayPicture: ReplayView = { x: 0, y: 0, z: 0, lookX: 0, lookY: 0, lookZ: 0, fov: 40 };
   /** Simulation time shown so far: pose blends and the ball roll follow it, so slow motion slows them too. */
   private poseClock = 0;
   /** The referee is only drawn: no part of the simulation. */
@@ -297,7 +300,7 @@ export class ThreePitchRenderer {
   private time = 0;
   private goalTime = -100;
   /** Scene side of the net that was hit: -1 or 1, indexing goalNets 0 and 1. */
-  private netSide = 1;
+  private netSide: 1 | -1 = 1;
   /** The ball that crossed the line and is held by the net: where and how fast it came in. */
   private netEntry: { side: 1 | -1; time: number; depth: number; height: number; z: number; speed: number } | null = null;
   /** The bulge in the net the ball hit: the net index, the point it stopped at and how hard it came. */
@@ -644,9 +647,10 @@ export class ThreePitchRenderer {
     this.netHit = { index: side > 0 ? 1 : 0, strength: 0.08 + impact.strength * 0.22, time: this.time, px: side * (FIELD_LENGTH / 2 + 0.5), py: Math.min(GOAL_HEIGHT - 0.2, Math.max(0.4, y)), pz: z };
   }
 
-  triggerGoal(): void {
+  /** `end` is the goal the ball went into, 1 or -1 in the axes of the picture. */
+  triggerGoal(end: 1 | -1 | 0 = 0): void {
     this.goalTime = this.time;
-    const side = this.ball.position.x >= 0 ? 1 : -1;
+    const side = end || (this.ball.position.x >= 0 ? 1 : -1);
     this.netSide = side;
     for (let i = 0; i < 160; i++) {
       this.confettiOrigins.set([side * (FIELD_LENGTH / 2 + .5), 0.2 + i % 4, (i % 2 ? -1 : 1) * (5 + i % 7)], i * 3);
@@ -831,7 +835,9 @@ export class ThreePitchRenderer {
       if (player.id === state.controlledPlayerId) {
         this.selection.position.copy(model.mesh.position).setY(0.028);
         this.selection.material.color.copy(match.ball.ownerId === player.id ? SELECTION_OWNER : SELECTION_FREE);
-        this.arrow.position.copy(model.mesh.position).setY(model.recipe.height + 0.53);
+        // Above his name, which is as tall on the screen from any distance and would hide it otherwise.
+        const name = 11 + 19 * Math.max(0.8, this.hudView.scale);
+        this.arrow.position.copy(model.mesh.position).setY(model.recipe.height + 0.5 + name * this.broadcast.pose.height / (this.height * 0.87));
         this.power.position.copy(model.mesh.position).setY(0.03);
         this.power.visible = match.actionPower > 0.025 && !replay;
         const power = Math.min(1, match.actionPower);
@@ -866,7 +872,8 @@ export class ThreePitchRenderer {
     if (this.aura.instanceColor) this.aura.instanceColor.needsUpdate = true;
     this.shadow.instanceMatrix.needsUpdate = true;
     this.drillMarkers?.follow((id) => this.models.get(id)?.mesh.position);
-    this.selection.visible = !this.intro && !touchline?.showing && !!this.models.get(state.controlledPlayerId)?.mesh.visible;
+    // Whoever is steered now has nothing to do with the goal in a replay.
+    this.selection.visible = !this.intro && !replay && !touchline?.showing && !!this.models.get(state.controlledPlayerId)?.mesh.visible;
     this.arrow.visible = this.selection.visible;
     this.updateSwitchMarks(match, !!replay || !!this.celebration || !!this.intro || !!touchline?.showing);
     this.updateBall(state, dt, simDt, !!replay);
@@ -1061,13 +1068,12 @@ export class ThreePitchRenderer {
     const mirror = state.attackDirection;
     const reduced = match.config.camera.reducedMotion;
     const view = this.presetFor(match), preset = CAMERA_PRESETS[view], aspect = this.width / Math.max(1, this.height);
-    // The score, the sign of a restart below it, and what a drill says at the lower edge.
-    const touch = this.coarsePointer?.matches ?? false, ui = this.hudView.scale, sign = match.rule.phase !== 'playing' && match.rule.phase !== 'advantage' && !this.hudView.named;
-    const above = SCORE_AREA.top[touch ? 'touch' : 'mouse'] + (SCORE_AREA.h + (sign ? 38 : 0)) * ui, below = match.scenarioActive ? (touch ? 96 : 120) * ui : 30;
-    const clear = { top: Math.max(0.66, 1 - 2 * above / this.height), bottom: Math.max(0.5, 1 - 2 * below / this.height), right: touch ? 0.42 : 0.75 };
-    const options = { preset, aspect, clear, reduced, ahead: Math.min(1, (match.config.camera.lookAhead ?? 0.12) / 0.12), onMan: view === 'player', zoom: THREE.MathUtils.clamp(match.config.camera.zoom || 1, 0.6, 1.4) };
+    const touch = this.coarsePointer?.matches ?? false, waiting = match.rule.phase !== 'playing' && match.rule.phase !== 'advantage';
+    const clear = { ...clearHeight(this.height, { touch, scale: this.hudView.scale, waiting, named: this.hudView.named, drill: match.scenarioActive }), right: touch ? 0.42 : 0.75 };
+    if (!replay) this.layoutHud();
+    const options = { preset, aspect, clear, covers: replay || this.hudView.quiet ? undefined : this.covers, reduced, ahead: Math.min(1, (match.config.camera.lookAhead ?? 0.12) / 0.12), onMan: view === 'player', zoom: THREE.MathUtils.clamp(match.config.camera.zoom || 1, 0.6, 1.4) };
     const scene = cameraScene(match, state, { replay, time: this.time, showReceiver: this.hudView.passTarget, markers: this.markers });
-    const camera = this.broadcast, bx = scene.ball.x, bz = scene.ball.z, epoch = 'teleportEpoch' in state ? state.teleportEpoch : this.cameraEpoch;
+    const camera = this.broadcast, epoch = 'teleportEpoch' in state ? state.teleportEpoch : this.cameraEpoch;
     // A new try, a new half or a ball put down somewhere else is a new picture; a pan across half the pitch would only smear.
     if (this.lastDirection !== mirror || (epoch !== this.cameraEpoch && (match.scenarioActive || camera.farFrom(scene, options)))) camera.cut();
     if (camera.waiting) { this.trailPoints.length = 0; this.lastDirection = mirror; }
@@ -1122,27 +1128,10 @@ export class ThreePitchRenderer {
       position.x += this.netSide * 1.4 * punch * punch;
     }
     if (replay && !celebration && !reduced && this.replayShot !== 'broadcast') {
-      const goalSide = Math.sign(bx) || 1;
-      if (this.replayShot === 'chase') {
-        // Behind the dribbler, running at the goal with him.
-        position.set(bx - goalSide * 11, 3.4, bz + 2.5);
-        look.set(bx + goalSide * 8, 1, bz * 0.6);
-        fov = 46;
-      } else if (this.replayShot === 'behind-goal') {
-        // Behind the goal, looking back up the pitch at the finish.
-        position.set(goalSide * (FIELD_LENGTH / 2 + behindGoal(match.pitch.id === 'small')), 2.9, bz * 0.3);
-        look.set(bx - goalSide * 6, 0.8, bz);
-        fov = 50;
-      } else {
-        // Low touchline camera level with the ball.
-        position.set(pose.x * 0.85, 2.6, FIELD_WIDTH / 2 + 7);
-        look.set(pose.x, 0.7, pose.z);
-        fov = 34;
-      }
-    } else if (!replay && !reduced && !match.scenarioActive && this.time < 2.6) {
-      // Opening sweep over the ground before kick-off. In a drill the man runs, and the clock with him, from the first picture on.
-      const intro = 1 - THREE.MathUtils.smoothstep(this.time, 0.2, 2.6);
-      position.lerp(this.camIntro.set(-58 + this.time * 12, 36, 62), intro);
+      const shot = replayView(this.replayShot, this.netSide, scene.ball, pose, scene.half, match.pitch.id === 'small', aspect, this.replayPicture);
+      position.set(shot.x, shot.y, shot.z);
+      look.set(shot.lookX, shot.lookY, shot.lookZ);
+      fov = shot.fov;
     }
     if (this.shake > 0.001 && match.config.camera.shake && !reduced) {
       position.x += Math.sin(this.time * 71) * this.shake * 0.22;
@@ -1747,6 +1736,7 @@ export class ThreePitchRenderer {
       const reserved = reservedAreas(this.layoutView, this.hudView.scale), panels = map ? [card, map] : [card];
       this.badgeObstacles = [...panels, ...reserved.filter((_, index) => index !== 1)];
       this.tagObstacles = [...panels, reserved[0]];
+      this.covers = inShares(coveredCorners(this.layoutView, this.layout, this.hudView.thumbs), this.layoutView, 6);
       this.labelWidths.clear();
       const u = this.layout.unit, font = (weight: number, size: number) => `${weight} ${size}px ${HUD_FONT}`;
       this.fonts = {
@@ -2006,6 +1996,11 @@ export class ThreePitchRenderer {
     return this.boxUnder(map, [[x - 0.4, 0, z], [x + 0.4, 0, z], [x - 0.4, 1.9, z], [x + 0.4, 1.9, z]], w, h);
   }
 
+  private ballUnder(map: HudRect, { ball, attackDirection }: VisualState, w: number, h: number): boolean {
+    const x = (ball.x - FIELD_LENGTH / 2) * attackDirection, z = ball.y - FIELD_WIDTH / 2;
+    return this.boxUnder(map, [[x - 0.3, ball.z, z], [x + 0.3, ball.z + 0.4, z]], w, h);
+  }
+
   private boxUnder(map: HudRect, corners: readonly (readonly [number, number, number])[], w: number, h: number): boolean {
     let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
     for (const [across, height, deep] of corners) {
@@ -2104,8 +2099,8 @@ export class ThreePitchRenderer {
       if (selected) this.drawPlayerTag(ctx, selected, w, h, s);
     }
     if (layout.map) {
-      // Where the map lies over the goal that is played at or over the steered man, it lets them through.
-      this.mapAlpha += ((!replay && (this.goalUnder(layout.map, state, w, h) || this.manUnder(layout.map, state, w, h)) ? 0.25 : 1) - this.mapAlpha) * 0.12;
+      // Where the map lies over the goal that is played at, the steered man or the ball, it lets them through.
+      this.mapAlpha += ((!replay && (this.goalUnder(layout.map, state, w, h) || this.manUnder(layout.map, state, w, h) || this.ballUnder(layout.map, state, w, h)) ? 0.25 : 1) - this.mapAlpha) * 0.12;
       ctx.globalAlpha = this.mapAlpha;
       this.drawMinimap(ctx, state, layout.map, s);
       ctx.globalAlpha = 1;

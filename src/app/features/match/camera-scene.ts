@@ -7,6 +7,8 @@ import type { CameraScene, CameraStage } from './broadcast-camera';
 export const SHOT_RANGE = 33;
 /** An opponent further beside the way to the goal than this (m) does not stand in it. */
 const LANE = 11;
+/** So long (ticks) a tap has to have been meant for the same man before the picture takes notice of him. */
+const SETTLED = 10;
 
 export interface SceneView {
   replay: boolean;
@@ -44,13 +46,14 @@ export function cameraScene(match: ArcadeMatch, state: MatchRenderState | MatchS
   const flying = playing && !owner && !!shot && shot.side === side && ball.vx > 3 && goalward < (SHOT_RANGE + 6) * scale;
   const landing = playing && !owner && ball.y > 1.2 && !flying ? match.flightLanding() : null;
   const pass = playing && view.showReceiver ? match.football.passTarget : null;
-  const receiver = pass?.charging ? state.players.find((entry) => entry.id === pass.id && entry.active) : undefined;
+  const receiver = pass && (pass.charging || (owner === 'man' && match.tick - (pass.since ?? pass.tick) >= SETTLED)) ? state.players.find((entry) => entry.id === pass.id && entry.active) : undefined;
   return {
-    stage, ball, man, owner, half, keeper, alone, scale, replay: view.replay,
+    stage, waiting: !view.replay && rule !== 'playing' && rule !== 'advantage', ball, man, owner, half, keeper, alone, scale, replay: view.replay,
     goal: { half: match.pitch.goalWidth / 2, height: match.pitch.goalHeight },
     shooting: loading || flying,
     landing: landing && landing.seconds > 0.18 ? at(landing) : null,
     receiver: receiver ? at(receiver) : null,
+    passing: !!receiver && !!pass?.charging,
     marks: view.replay ? [] : view.markers.filter((entry) => !entry.done).map(at),
     drift: Math.sin(view.time * 0.25),
   };

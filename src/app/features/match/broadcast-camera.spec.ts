@@ -1,14 +1,15 @@
 import { TutorialController, lessonById, lessonTeams } from '../../core/football/tutorial';
 import { createPracticeTeams } from '../../core/football/practice';
 import { ArcadeMatch } from '../../core/services/arcade-match';
-import { BroadcastCamera, CAMERA_PRESETS, CameraOptions, CameraScene, aimCamera, aimLead, figureShare, heightToHold, inPicture, shiftToHold } from './broadcast-camera';
+import { BroadcastCamera, CAMERA_PRESETS, CameraOptions, CameraScene, aimCamera, aimLead, figureShare, heightToHold, inPicture, shiftToHold, uncover } from './broadcast-camera';
+import { clearHeight } from './hud-layout';
 import { cameraScene } from './camera-scene';
 
 const PC = 1600 / 900, PHONE = 844 / 390, UPRIGHT = 390 / 844, GOAL = 52.5;
 const options = (patch: Partial<CameraOptions> = {}): CameraOptions => ({ preset: CAMERA_PRESETS.arcade, zoom: 1, aspect: PC, clear: { top: 0.87, bottom: 0.93, right: 0.75 }, onMan: false, reduced: false, ahead: 1, ...patch });
 const scene = (patch: Partial<CameraScene> = {}): CameraScene => ({
-  stage: 'play', ball: { x: 0.6, z: 0, y: 0.1, vx: 0, vz: 0 }, man: { x: 0, z: 0, vx: 0, vz: 0 }, owner: 'man', half: { x: GOAL, z: 34 }, goal: { half: 3.66, height: 2.44 },
-  keeper: { x: 51, z: 0 }, shooting: false, alone: false, landing: null, receiver: null, marks: [], scale: 1, replay: false, drift: 0, ...patch,
+  stage: 'play', waiting: false, ball: { x: 0.6, z: 0, y: 0.1, vx: 0, vz: 0 }, man: { x: 0, z: 0, vx: 0, vz: 0 }, owner: 'man', half: { x: GOAL, z: 34 }, goal: { half: 3.66, height: 2.44 },
+  keeper: { x: 51, z: 0 }, shooting: false, alone: false, landing: null, receiver: null, passing: false, marks: [], scale: 1, replay: false, drift: 0, ...patch,
 });
 const at = (x: number, z: number): Partial<CameraScene> => ({ ball: { x: x + 0.6, z, y: 0.1, vx: 0, vz: 0 }, man: { x, z, vx: 0, vz: 0 } });
 const lens = (o: CameraOptions) => ({ ...o.preset, aspect: o.aspect });
@@ -57,6 +58,37 @@ describe('Broadcast camera', () => {
     }
     const spot = scene({ stage: 'penalty', ...at(41.5, 0) }), { pose } = aimCamera(spot, options());
     expect(figureShare(spot.man, pose, lens(options()))).toBeGreaterThan(0.11);
+  });
+
+  it('shows the taker of a corner from head to foot, with his name below the score', () => {
+    for (const [width, height, touch] of [[1280, 720, false], [844, 390, true], [667, 375, true]] as const) for (const x of [52, -52]) for (const z of [-33.6, 33.6]) {
+      const clear = { ...clearHeight(height, { touch, scale: 1, waiting: true, drill: false }), right: touch ? 0.42 : 0.75 }, o = options({ aspect: width / height, clear });
+      const s = scene({ stage: 'corner', waiting: true, ball: { x, z, y: 0.1, vx: 0, vz: 0 }, man: { x: x * 1.01, z: z * 1.02, vx: 0, vz: 0 }, owner: null }), { pose } = aimCamera(s, o);
+      // The name hangs 0.42 m over his head and takes 20 pixels; the score ends at 52 or 58.
+      const name = (1 - inPicture({ ...s.man, y: 2.24 }, pose, lens(o)).y) / 2 * height - 20, feet = inPicture(s.man, pose, lens(o));
+      expect(name, `${width} ${x} ${z}`).toBeGreaterThan(touch ? 52 : 58);
+      expect(Math.abs(feet.x)).toBeLessThan(1); expect(feet.y).toBeGreaterThan(-1);
+    }
+  });
+
+  it('moves the picture when a thumb button or the map lies over the ball, and only then', () => {
+    const o = options(), covers = [{ left: 0.5, right: 1, bottom: -1, top: -0.3 }, { left: -1, right: -0.6, bottom: 0.5, top: 1 }], pose = { x: 0, z: 0, height: 16 };
+    expect(uncover(pose, [{ x: 0, z: 0 }], lens(o), covers)).toEqual(pose);
+    for (const [x, z] of [[9, 6], [11, 5], [-14, -13]]) {
+      const before = inPicture({ x, z }, pose, lens(o)), moved = uncover(pose, [{ x, z }], lens(o), covers), { x: u, y: v } = inPicture({ x, z }, moved, lens(o));
+      expect(covers.some((area) => before.x > area.left && before.x < area.right && before.y > area.bottom && before.y < area.top)).toBe(true);
+      expect(covers.some((area) => u > area.left + 0.02 && u < area.right - 0.02 && v > area.bottom + 0.02 && v < area.top - 0.02)).toBe(false);
+      expect(Math.abs(u)).toBeLessThan(0.93);
+    }
+  });
+
+  it('opens the picture for the man a tap would reach, and further while the pass is loaded', () => {
+    const o = options(), calm = aimCamera(scene(), o).pose, near = { x: 13, z: -6 };
+    const tap = aimCamera(scene({ receiver: near }), o).pose, loaded = aimCamera(scene({ receiver: { x: 24, z: -3 }, passing: true }), o).pose;
+    expect(sees(near, tap, o)).toBe(true);
+    expect(tap.height).toBeLessThanOrEqual(calm.height * 1.121);
+    expect(sees({ x: 24, z: -3 }, loaded, o)).toBe(true);
+    expect(loaded.height).toBeLessThanOrEqual(calm.height * 1.451);
   });
 
   it('leaves the stands out where there is nothing to see', () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { MINIMAP_PLACES } from '../../core/hud-prefs';
-import { CAPTION_BOTTOM, HudRect, HudView, fitText, hudLayout, minimapCorner, overlaps, reservedAreas } from './hud-layout';
+import { CAPTION_BOTTOM, HudRect, HudView, coveredCorners, fitText, hudLayout, minimapCorner, overlaps, reservedAreas } from './hud-layout';
 
 const view = (width: number, height: number, touch: boolean, pixelRatio = 1): HudView => ({ width, height, touch, pixelRatio, mapAspect: 68 / 105 });
 const VIEWS = [view(1440, 900, false), view(1280, 720, false, 1.5), view(1024, 640, false), view(844, 390, true, 2), view(932, 430, true, 2)];
@@ -22,6 +22,16 @@ describe('match HUD layout', () => {
       });
     });
   }
+
+  it('tells the camera where the thumbs are, on either side and at every size', () => {
+    const v = VIEWS[3], layout = hudLayout(v, { scale: 1, minimap: null }), thumbs = (scale: number, leftHanded: boolean) => coveredCorners(v, layout, { scale, leftHanded, lift: 0 }).slice(2);
+    const [stick, arc] = thumbs(1, false), [leftStick, leftArc] = thumbs(1, true);
+    expect(coveredCorners(VIEWS[0], hudLayout(VIEWS[0], { scale: 1, minimap: null }))).toHaveLength(2);
+    expect(stick.x).toBeLessThan(20); expect(arc.x + arc.w).toBeGreaterThan(v.width - 20);
+    expect(leftStick.x + leftStick.w).toBeCloseTo(v.width - stick.x, 6); expect(leftArc.x).toBeCloseTo(v.width - arc.x - arc.w, 6);
+    expect(thumbs(1.4, false)[0].w).toBeCloseTo(stick.w * 1.4, 5);
+    for (const area of [...thumbs(1.4, false), ...thumbs(1.4, true)]) { expect(area.x).toBeGreaterThanOrEqual(0); expect(area.x + area.w).toBeLessThanOrEqual(v.width); expect(area.y).toBeGreaterThanOrEqual(0); }
+  });
 
   it('picks the corner that suits the input and obeys a chosen one', () => {
     expect(minimapCorner(null, false)).toBe('bottom-right');

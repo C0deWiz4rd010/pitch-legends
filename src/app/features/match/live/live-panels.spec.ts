@@ -3,6 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import type { DrillHud } from '../../../core/football/drill';
 import { LESSONS, TutorialController, lessonTeams } from '../../../core/football/tutorial';
 import { ArcadeMatch } from '../../../core/services/arcade-match';
+import { I18nService } from '../../../core/services/i18n.service';
 import { LessonPanelComponent } from './lesson-panel.component';
 import { RepeatButtonComponent } from './repeat-button.component';
 import { ResultFocusDirective } from './result-focus.directive';
@@ -26,6 +27,8 @@ function show<T>(type: Type<T>, hud: DrillHud): { fixture: ComponentFixture<T>; 
 }
 
 describe('What a screen reader hears in a drill', () => {
+  // A spec before this one may have left the other language behind.
+  beforeEach(() => TestBed.inject(I18nService).setLocale('de'));
   afterEach(() => vi.useRealTimers());
 
   it('gets every message in an element that was there before it, in lessons and in free training', () => {

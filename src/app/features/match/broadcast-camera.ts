@@ -17,7 +17,7 @@ export interface CameraPreset {
 
 /** Camera angle, lens and framing per view. */
 export const CAMERA_PRESETS: Record<MatchCameraPreset, CameraPreset> = {
-  arcade: { pitch: 30, fov: 40, height: 15.6, follow: 1 },
+  arcade: { pitch: 30, fov: 40, height: 15.9, follow: 1 },
   tv: { pitch: 25, fov: 32, height: 24, follow: 0.3 },
   tactic: { pitch: 60, fov: 46, height: 38, follow: 1 },
   /** Close behind the player you control: low, tight, and the ball only a little in the picture. */
@@ -66,6 +66,22 @@ export function figureShare(point: CameraPoint, pose: CameraPose, lens: CameraLe
 /** A frame inside the picture: how far from its middle a point may be. */
 export interface Frame { side: number; bottom: number; top: number }
 
+/** A covered corner, in the measures of `inPicture`. */
+export interface Cover { left: number; right: number; bottom: number; top: number }
+
+/** Moves the picture just so far that none of the points lies in a covered corner, by the shorter way towards the middle. */
+export function uncover(pose: CameraPose, points: readonly CameraPoint[], lens: CameraLens, covers: readonly Cover[] = []): CameraPose {
+  let out = pose;
+  for (const point of points) for (const { left, right, bottom, top } of covers) {
+    const spot = inPicture(point, out, lens);
+    if (spot.x <= left || spot.x >= right || spot.y <= bottom || spot.y >= top) continue;
+    const across = ((left + right > 0 ? left : right) - spot.x) / (inPicture(point, { ...out, x: out.x + 1 }, lens).x - spot.x);
+    const deep = ((bottom + top > 0 ? bottom : top) - spot.y) / (inPicture(point, { ...out, z: out.z + 1 }, lens).y - spot.y);
+    out = Math.abs(across) <= Math.abs(deep) ? { ...out, x: out.x + across } : { ...out, z: out.z + deep };
+  }
+  return out;
+}
+
 /** The looking points from which every one of `points` is inside the frame; `null` along an axis if there is none. */
 function room(points: readonly CameraPoint[], height: number, lens: CameraLens, frame: Frame, z: number): { x: [number, number] | null; z: [number, number] | null } {
   // A camera that turns on the spot has a slightly other angle everywhere; the one it has now is near enough for the next step.
@@ -111,6 +127,8 @@ export type CameraStage = 'play' | 'kickoff' | 'corner' | 'freeKick' | 'penalty'
 /** Everything the camera looks at in one moment. */
 export interface CameraScene {
   stage: CameraStage;
+  /** Play has stopped and somebody is about to restart it. */
+  waiting: boolean;
   ball: { x: number; z: number; y: number; vx: number; vz: number };
   man: { x: number; z: number; vx: number; vz: number };
   /** Who has the ball: the steered man, his side, the other side or nobody. */
@@ -127,6 +145,8 @@ export interface CameraScene {
   /** Where a ball in the air comes down, and the man a loaded pass would reach. */
   landing: CameraPoint | null;
   receiver: CameraPoint | null;
+  /** That pass is being loaded; without it `receiver` is the one a tap would reach. */
+  passing: boolean;
   /** What a drill still asks for, the next thing first. */
   marks: readonly CameraPoint[];
   /** 1 on a full pitch, less in the cage. */
@@ -142,6 +162,8 @@ export interface CameraOptions {
   aspect: number;
   /** How far from the middle something is still seen, 0 to 1: score and panels lie over the rest, to the lower right map or thumb buttons. */
   clear: { top: number; bottom: number; right: number };
+  /** Corners of the picture with something in them: the stick, the thumb buttons, the map, the card of the man. */
+  covers?: readonly Cover[];
   /** The view that hangs on the man and not on the ball. */
   onMan: boolean;
   reduced: boolean;
@@ -153,6 +175,11 @@ export interface CameraOptions {
 const HARD: Frame = { side: 0.93, bottom: 0.84, top: 0.86 }, WANTED: Frame = { side: 0.78, bottom: 0.64, top: 0.62 };
 const SHOT: Frame = { side: 0.85, bottom: 0.76, top: 0.84 }, WHOLE: Frame = { side: 1, bottom: 1, top: 1 };
 const within = (frame: Frame, clear: CameraOptions['clear']): Frame => ({ side: frame.side, top: Math.min(frame.top, clear.top), bottom: Math.min(frame.bottom, clear.bottom) });
+
+/** How much wider the picture may get for the man a tap would reach: enough to see most of them, too little to notice. */
+const WIDER = 1.12;
+/** And while a pass is loaded, or for where a high ball comes down. */
+const FOR_A_PASS = 1.45;
 
 export interface CameraAim {
   pose: CameraPose;
@@ -177,12 +204,14 @@ export function aimCamera(scene: CameraScene, options: CameraOptions, lead = aim
   const tall = (height: number) => heightFor(height, aspect, options.zoom), open = tall(preset.height * (scale < 1 ? 0.92 : 1) / options.zoom);
   const hard = within(HARD, options.clear), shot = within(SHOT, options.clear), wanted = within(WANTED, options.clear), goalX = half.x + 0.3 * scale, mouth = (x: number): CameraPoint[] => [{ x, z: -scene.goal.half }, { x, z: scene.goal.half }, { x, z: -scene.goal.half, y: scene.goal.height }];
   const body: CameraPoint = { x: man.x, z: man.z, y: 0.9 }, balls: CameraPoint = { x: ball.x, z: ball.z, y: Math.min(ball.y, 6) };
+  // Whoever takes a restart is shown with the name over his head: on the far side it would be behind the score.
+  const taker = scene.waiting ? [body, balls, { ...body, y: 2.3 }] : [body, balls];
   if (scene.stage === 'interval') return { pose: { x: reduced ? 0 : scene.drift * 10 * scale, z: 0, height: tall(39 * scale) }, hold: [], most: 99, steady: false, quick: false };
   if (scene.stage === 'kickoff') return { pose: { x: man.x * 0.15, z: man.z * 0.15, height: Math.max(open, tall(18 * scale)) }, hold: [body, balls], most: open * 1.8, steady: true, quick: false };
   const end = (Math.sign(ball.x) || 1) * goalX, far = Math.hypot(half.x - ball.x, ball.z);
   if (scene.stage !== 'play') {
     // A set piece in front of the goal is one picture from the ball to the net; whoever takes it is in it, and so is the keeper.
-    const points = [body, balls, ...mouth(end)];
+    const points = [...taker, ...mouth(end)];
     if (scene.stage === 'corner') points.push({ x: end - Math.sign(end) * 11.5 * scale, z: 0 });
     points.push(...scene.marks.slice(0, 1));
     const least = tall(preset.height * (scene.stage === 'penalty' ? 0.86 : scene.stage === 'corner' ? 1.05 : 0.95) / options.zoom);
@@ -190,7 +219,7 @@ export function aimCamera(scene: CameraScene, options: CameraOptions, lead = aim
     middle.height = heightToHold(points, middle, open * 2.2, lens, shot);
     // At a corner the men are on the pitch side of the goal line, and behind it there is only the stand; the taker stays out from under the map.
     if (scene.stage === 'corner') middle.x = end - Math.sign(end) * Math.min(16 * scale, middle.height * aspect * 0.34 * options.clear.right);
-    return { pose: shiftToHold(middle, points, lens, shot), hold: [body, balls], most: open * 2.2, steady: true, quick: false };
+    return { pose: shiftToHold(middle, points, lens, shot), hold: taker, most: open * 2.2, steady: true, quick: false };
   }
   if (scene.replay) {
     const points = [balls, ...(Math.abs(half.x - Math.abs(ball.x)) < 24 * scale ? mouth(end) : [])], middle = { x: ball.x, z: ball.z, height: open * 0.9 };
@@ -207,27 +236,35 @@ export function aimCamera(scene: CameraScene, options: CameraOptions, lead = aim
   const wishes: CameraPoint[][] = [], finish = scene.shooting || cross || (scene.alone && far < 32 * scale) || (ours && far < 23 * scale);
   if (finish) { const points = mouth(goalX); if (scene.keeper && !onMan) points.push({ ...scene.keeper, y: 0.9 }); wishes.push(points); }
   if (landing) wishes.push([landing]);
-  if (scene.receiver) wishes.push([{ ...scene.receiver, y: 0.9 }]);
-  for (const mark of scene.marks.slice(0, 3)) wishes.push([mark]);
-  const must = [body, balls], most = open * (onMan ? 1.9 : 2.1);
+  // What a drill asks for comes before the man a tap would reach, but a loaded pass before both.
+  const { marks } = scene, pass = scene.receiver && [{ ...scene.receiver, y: 0.9 }];
+  if (pass && scene.passing) wishes.push(pass);
+  for (const mark of marks.slice(0, 3)) wishes.push([mark]);
+  if (pass && !scene.passing) wishes.push(pass);
+  const must = taker, most = open * (onMan ? 1.9 : 2.1);
   let pose = { ...overPitch(middle, scene, aspect), height: heightToHold(must, middle, most, lens, wanted) }, held = must;
   for (const wish of wishes) {
     // A wish may widen the picture, but only so far; a goal in front of a loaded shot is worth more of it than a man to pass to.
-    const points = [...held, ...wish], limit = wish === wishes[0] && finish ? open * (scene.shooting ? 1.75 : 1.35) : open * 1.3, frame = shot;
+    const points = [...held, ...wish], limit = wish === wishes[0] && finish ? open * (scene.shooting ? 1.75 : 1.35) : open * (wish === pass && !scene.passing ? WIDER : marks.includes(wish[0]) ? 1.3 : FOR_A_PASS), frame = shot;
     const height = heightToHold(points, pose, Math.max(pose.height, limit), lens, frame);
     const { x, z } = room(points, height, lens, frame, pose.z);
     if (x && z) { held = points; pose = { ...pose, height }; } else if (wish === wishes[0] && finish) pose = shiftToHold({ ...pose, height: Math.max(pose.height, height) }, [balls, ...wish], lens, WHOLE);
   }
   pose = shiftToHold(pose, held, lens, held === must ? wanted : shot);
   if (held === must) pose = shiftToHold(overPitch(pose, scene, aspect), must, lens, hard);
-  return { pose, hold: must, most, steady: scene.shooting || !!scene.receiver || (!scene.owner && ball.y > 1.2), quick: finish };
+  // The next target of a drill stays out from under the thumbs as well, and the man himself has the last word.
+  pose = uncover(pose, held.includes(marks[0]) ? [marks[0], ...must] : must, lens, options.covers);
+  return { pose, hold: must, most, steady: scene.shooting || scene.passing || (!scene.owner && ball.y > 1.2), quick: finish };
 }
 
-/** How far the camera looks ahead: towards the goal the side with the ball attacks, and along the way the ball and the man take. */
+/**
+ * How far the camera looks ahead: towards the goal the side with the ball attacks, and along the way the ball and the man take. A pass
+ * of his own side takes the picture with it, so that whoever gets the ball sees at once whom he can play it to.
+ */
 export function aimLead(scene: CameraScene, { preset, aspect, reduced, onMan, zoom, ahead }: CameraOptions): { x: number; z: number } {
-  const wide = heightFor(preset.height / zoom, aspect, zoom) * aspect, side = scene.owner === 'theirs' ? -0.07 : scene.owner ? 0.13 : 0.03, calm = ahead * (reduced ? 0.5 : 1);
-  const x = side * wide + (scene.man.vx * 0.45 + scene.ball.vx * 0.08) * (onMan ? 0.6 : 1), z = (scene.man.vz * 0.35 + scene.ball.vz * 0.06);
-  return { x: clamp(x, -wide * 0.27, wide * 0.27) * calm, z: clamp(z, -4, 4) * calm };
+  const wide = heightFor(preset.height / zoom, aspect, zoom) * aspect, side = scene.owner === 'theirs' ? -0.07 : scene.owner ? 0.26 : scene.ball.vx > 5 ? 0.22 : 0.03, calm = ahead * (reduced ? 0.5 : 1);
+  const x = side * wide + (scene.man.vx * 0.45 + scene.ball.vx * 0.7) * (onMan ? 0.6 : 1), z = (scene.man.vz * 0.35 + scene.ball.vz * 0.06);
+  return { x: clamp(x, -wide * 0.4, wide * 0.4) * calm, z: clamp(z, -4, 4) * calm };
 }
 
 /** A damped spring without overshoot: starts softly, arrives softly. */
@@ -264,21 +301,21 @@ export class BroadcastCamera {
       Object.assign(pose, aim.pose); this.vx = this.vz = 0; this.ready = true;
       return pose;
     }
-    // Looking ahead is a slow thought: a ball that changes hands twice in a second does not throw the picture about.
-    const ease = 1 - Math.exp(-dt / 1.1);
+    // Looking ahead takes a moment: a ball that changes hands twice in a second does not throw the picture about.
+    const ease = 1 - Math.exp(-dt / 0.45);
     this.lead.x += (wish.x - this.lead.x) * ease; this.lead.z += (wish.z - this.lead.z) * ease;
     const aim = aimCamera(scene, options, this.lead), widen = aim.pose.height > pose.height;
-    if (widen || !aim.steady) pose.height += (aim.pose.height - pose.height) * (1 - Math.exp(-dt / (widen ? aim.quick ? 0.2 : 0.35 : aim.quick ? 0.6 : 1.2)));
+    if (widen || !aim.steady) pose.height += (aim.pose.height - pose.height) * (1 - Math.exp(-dt / (widen ? scene.passing ? 0.15 : aim.quick ? 0.2 : 0.35 : aim.quick ? 0.6 : 1.2)));
     // Small steps and dribbles happen inside a still picture; the more of the pitch it shows, the more of them.
     const still = aim.quick || scene.stage !== 'play' ? 0 : pose.height * 0.1, off = Math.hypot(aim.pose.x - pose.x, aim.pose.z - pose.z), keep = off > still ? 1 - still / off : 0;
-    const time = scene.stage === 'play' ? scene.shooting ? 0.27 : aim.quick ? 0.34 : 0.75 : 0.75;
+    const time = scene.stage === 'play' ? scene.shooting ? 0.27 : scene.passing ? 0.35 : aim.quick ? 0.34 : 0.75 : 0.75;
     [pose.x, this.vx] = glide(pose.x, pose.x + (aim.pose.x - pose.x) * keep, this.vx, time, dt);
     [pose.z, this.vz] = glide(pose.z, pose.z + (aim.pose.z - pose.z) * keep, this.vz, time, dt);
     if (aim.hold.length) {
       const hard = within(HARD, options.clear);
       const height = heightToHold(aim.hold, pose, aim.most, lens, hard);
       if (height > pose.height) pose.height = Math.min(height, pose.height + 26 * dt);
-      const held = shiftToHold(pose, aim.hold, lens, hard), dx = held.x - pose.x, dz = held.z - pose.z, way = Math.hypot(dx, dz), part = way > 0 ? Math.min(PULL * dt, way * dt / (dt + 0.04)) / way : 0;
+      const held = uncover(shiftToHold(pose, aim.hold, lens, hard), aim.hold, lens, options.covers), dx = held.x - pose.x, dz = held.z - pose.z, way = Math.hypot(dx, dz), part = way > 0 ? Math.min(PULL * dt, way * dt / (dt + 0.04)) / way : 0;
       pose.x += dx * part; pose.z += dz * part;
     }
     return pose;
