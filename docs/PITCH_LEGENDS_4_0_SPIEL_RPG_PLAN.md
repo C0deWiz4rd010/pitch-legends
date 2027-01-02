@@ -155,8 +155,8 @@ NOT CHECKED BY ME
 - Frame times can only be measured without the switch file tmp/software-gl.
 
 CRITICAL FILES FOR IMPLEMENTATION
-- C:\Meine Projekte\pitch-legends\tools\blender\build_footballer.py
-- C:\Meine Projekte\pitch-legends\src\app\features\match\footballer\figure-shape.ts
-- C:\Meine Projekte\pitch-legends\src\app\features\start\menu-stage.ts
-- C:\Meine Projekte\pitch-legends\src\app\core\football\ai\keeper.ts
-- C:\Meine Projekte\pitch-legends\src\app\core\services\arcade-match.ts
+- tools\blender\build_footballer.py
+- src\app\features\match\footballer\figure-shape.ts
+- src\app\features\start\menu-stage.ts
+- src\app\core\football\ai\keeper.ts
+- src\app\core\services\arcade-match.ts
