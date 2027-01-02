@@ -1,5 +1,5 @@
 import { Box, Pt, beside, crossing, dist, lengthOf, mix } from './shapes';
-import { WALL_FRAME, WALL_H, WALL_W, type WallMap } from './wall';
+import { WALL_FRAME, WALL_H, WALL_W, nameBoxes, type WallMap, type WallNet, type WallPlace } from './wall';
 
 const FAR = 1e12;
 /** Whether a line runs over a box. */
@@ -16,41 +16,71 @@ export function cutLine(line: readonly Pt[], from: number, to: number): Pt[] {
   return from > to ? out.reverse() : out;
 }
 
-/** The ways of a week, all from one place, in sheet units. They follow the streets; where two share a street they lie side by side. */
+type Gates = WallPlace['gates'];
+/** How far it is from every crossing to the nearest of some gates, over the streets that stay on the sheet, and over which edge one gets there. */
+export function reachOf(net: WallNet, gates: Gates, price: (edge: number) => number = () => 1): { best: number[]; via: number[]; first: number[] } {
+  const { nodes, edges } = net, best = nodes.map(() => FAR), via = nodes.map(() => -1), first = nodes.map(() => -1), done = nodes.map(() => false), long = edges.map((e) => lengthOf(e.line)), out = edges.map((e) => (leaves(e.line) ? 50 : 1)), at: number[][] = nodes.map(() => []);
+  edges.forEach((e, i) => { at[e.a].push(i); at[e.b].push(i); });
+  const meet = (node: number, cost: number, edge: number, from: number): void => { if (cost < best[node]) { best[node] = cost; via[node] = edge; first[node] = from; } };
+  gates.forEach((g, k) => { const e = edges[g.edge]; meet(e.a, lengthOf(g.lane) + piece(net, g.edge, g.at, 0) * price(g.edge), -2, k); meet(e.b, lengthOf(g.lane) + piece(net, g.edge, g.at, long[g.edge]) * price(g.edge), -3, k); });
+  for (;;) {
+    let here = -1;
+    for (let i = 0; i < nodes.length; i++) if (!done[i] && best[i] < FAR && (here < 0 || best[i] < best[here])) here = i;
+    if (here < 0) break;
+    done[here] = true;
+    for (const i of at[here]) meet(edges[i].a === here ? edges[i].b : edges[i].a, best[here] + long[i] * price(i) * out[i], i, first[here]);
+  }
+  return { best, via, first };
+}
+/** Length of the shortest way from the start of a reach to the nearest of some gates. */
+export function shortest(net: WallNet, reach: { best: number[] }, start: Gates, gates: Gates): number {
+  let least = FAR;
+  for (const g of gates) {
+    const e = net.edges[g.edge], own = lengthOf(g.lane);
+    least = Math.min(least, reach.best[e.a] + piece(net, g.edge, g.at, 0) + own, reach.best[e.b] + piece(net, g.edge, g.at, lengthOf(e.line)) + own);
+    for (const s of start) if (s.edge === g.edge) least = Math.min(least, lengthOf(s.lane) + own + piece(net, g.edge, s.at, g.at));
+  }
+  return least;
+}
+/** Length of a part of a street. From a gate only the piece up to the crossing counts: the rest of the street may well run off the sheet. */
+function piece({ edges }: WallNet, i: number, at: number, stop: number): number { return Math.abs(at - stop) * (leaves(cutLine(edges[i].line, at, stop)) ? 50 : 1); }
+
+/** The ways of a week, all from one place, in sheet units: from its own door to the door of the other. Where two share a street they lie side by side. */
 export function waysFrom(map: WallNetOf, from: string, to: readonly string[], side = 13): Pt[][] {
-  const { nodes, edges } = map.net, start = map.places.find((p) => p.id === from);
+  const { net } = map, { edges } = net, start = map.places.find((p) => p.id === from);
   if (!start) return to.map(() => []);
-  const long = edges.map((e) => lengthOf(e.line)), out = edges.map((e) => (leaves(e.line) ? 50 : 1)), worn = new Map<number, number>();
+  const worn = new Map<number, number>();
   return to.map((id, nth) => {
     const end = map.places.find((p) => p.id === id);
     if (!end || end === start) return [];
-    const best = nodes.map(() => FAR), via = nodes.map(() => -1), done = nodes.map(() => false), price = (i: number): number => (1 + (worn.get(i) ?? 0) * 0.7) * out[i], a = start.gate, b = end.gate;
-    const meet = (node: number, cost: number, edge: number): void => { if (cost < best[node]) { best[node] = cost; via[node] = edge; } };
-    // From a gate only the piece up to the crossing counts: the rest of the street may well run off the sheet.
-    const piece = (i: number, at: number, stop: number): number => Math.abs(at - stop) * (1 + (worn.get(i) ?? 0) * 0.7) * (leaves(cutLine(edges[i].line, at, stop)) ? 50 : 1);
-    meet(edges[a.edge].a, piece(a.edge, a.at, 0), -2); meet(edges[a.edge].b, piece(a.edge, a.at, long[a.edge]), -3);
-    for (;;) {
-      let here = -1;
-      for (let i = 0; i < nodes.length; i++) if (!done[i] && best[i] < FAR && (here < 0 || best[i] < best[here])) here = i;
-      if (here < 0) break;
-      done[here] = true;
-      edges.forEach((e, i) => { if (e.a === here) meet(e.b, best[here] + long[i] * price(i), i); else if (e.b === here) meet(e.a, best[here] + long[i] * price(i), i); });
+    const price = (i: number): number => 1 + Math.min(2, worn.get(i) ?? 0) * 0.08, { best, via, first } = reachOf(net, start.gates, price);
+    let least = FAR, goal: Gates[number] | null = null, straight = -1, node = -1;
+    for (const g of end.gates) {
+      const e = edges[g.edge], own = lengthOf(g.lane);
+      for (const [n, stop] of [[e.a, 0], [e.b, lengthOf(e.line)]] as const) { const cost = best[n] + piece(net, g.edge, g.at, stop) * price(g.edge) + own; if (cost < least) { least = cost; goal = g; node = n; straight = -1; } }
+      start.gates.forEach((s, k) => { if (s.edge !== g.edge) return; const cost = lengthOf(s.lane) + own + piece(net, g.edge, s.at, g.at); if (cost < least) { least = cost; goal = g; straight = k; } });
     }
-    const last = edges[b.edge], left = best[last.a] + piece(b.edge, b.at, 0), right = best[last.b] + piece(b.edge, b.at, long[b.edge]), line: Pt[] = [], used: number[] = [];
-    if (a.edge === b.edge && piece(a.edge, a.at, b.at) <= Math.min(left, right)) { line.push(...cutLine(edges[a.edge].line, a.at, b.at)); used.push(a.edge); } else {
-      if (Math.min(left, right) >= FAR) return [];
-      let node = left <= right ? last.a : last.b; const parts: Pt[][] = [cutLine(last.line, node === last.a ? 0 : long[b.edge], b.at)]; used.push(b.edge);
-      for (let guard = 0; guard <= nodes.length && via[node] >= 0; guard++) { const i = via[node], e = edges[i], back = e.b === node; parts.unshift(back ? e.line.slice() : e.line.slice().reverse()); used.push(i); node = back ? e.a : e.b; }
-      parts.unshift(cutLine(edges[a.edge].line, a.at, via[node] === -2 ? 0 : long[a.edge])); used.push(a.edge);
-      for (const p of parts.flat()) line.push(p);
+    if (!goal || least >= FAR) return [];
+    const parts: Pt[][] = [goal.lane.slice().reverse()], used = [goal.edge]; let gate = start.gates[Math.max(0, straight)];
+    if (straight >= 0) parts.unshift(cutLine(edges[goal.edge].line, gate.at, goal.at)); else {
+      const last = edges[goal.edge]; gate = start.gates[first[node]];
+      parts.unshift(cutLine(last.line, node === last.a ? 0 : lengthOf(last.line), goal.at));
+      for (let guard = 0; guard <= net.nodes.length && via[node] >= 0; guard++) { const i = via[node], e = edges[i], back = e.b === node; parts.unshift(back ? e.line.slice() : e.line.slice().reverse()); used.push(i); node = back ? e.a : e.b; }
+      parts.unshift(cutLine(edges[gate.edge].line, gate.at, via[node] === -2 ? 0 : lengthOf(edges[gate.edge].line))); used.push(gate.edge);
     }
+    parts.unshift(gate.lane.slice());
     const shared = used.some((i) => worn.has(i)); for (const i of new Set(used)) worn.set(i, (worn.get(i) ?? 0) + 1);
-    const clean = [{ x: start.x, y: start.y }, ...line, { x: end.x, y: end.y }].filter((p, i, all) => !i || dist(p, all[i - 1]) > 0.5);
+    const clean = trim(parts.flat());
     if (!shared) return clean;
-    // Beside the first one as far as there is room, but both ends meet the gates.
-    const solid = [...map.places.filter((p) => p !== start && p !== end).map((p) => p.box), ...map.places.flatMap((p) => [p.pitch, p.pennant].filter((b) => b !== undefined)), ...map.kept, ...map.names.filter((n) => n.prints.includes('room')).map((n) => n.box)];
+    // Beside the first one as far as there is room, but both ends meet the doors.
+    const solid = [...map.places.filter((p) => p !== start && p !== end).map((p) => p.box), ...map.places.flatMap((p) => [p.pitch, p.pennant].filter((b) => b !== undefined)).map(([a, b, c, d]): Box => [a + 1, b + 1, c - 1, d - 1]), ...map.kept, ...map.names.filter((n) => n.prints.includes('room')).flatMap(nameBoxes)];
     for (const by of nth % 2 ? [side, -side, side * 0.6, -side * 0.6] : [-side, side, -side * 0.6, side * 0.6]) { const moved = beside(clean, by).map((p, i, all) => (i && i < all.length - 1 ? p : clean[i])); if (!leaves(moved) && !solid.some((b) => touches(moved, b))) return moved; }
     return clean;
   });
 }
+/** Takes out points that lie on each other and a turn back on the spot: in by one end of a street and out by the same. */
+function trim(line: readonly Pt[]): Pt[] { return line.filter((p, i) => !i || dist(p, line[i - 1]) > 0.5); }
 type WallNetOf = Pick<WallMap, 'net' | 'places' | 'kept' | 'names'>;
+
+/** How much longer a way is than the crow flies, from the middle of the first place to the edge of the second. */
+export function detour(way: readonly Pt[], from: Box, to: Box): number { const x = (from[0] + from[2]) / 2, y = (from[1] + from[3]) / 2, dx = Math.max(to[0] - x, 0, x - to[2]), dy = Math.max(to[1] - y, 0, y - to[3]); return lengthOf(way) / Math.max(1, Math.sqrt(dx * dx + dy * dy)); }

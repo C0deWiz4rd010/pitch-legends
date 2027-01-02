@@ -29,11 +29,13 @@ export const nameInk = (name: Pick<WallName, 'look' | 'on'>): { ink: string; hal
 const pts = (list: readonly { x: number; y: number }[]): P[] => list.map((p) => [p.x, p.y]);
 const evenOdd = (c: Plate, rings: readonly (readonly P[])[]): void => { c.beginPath(); for (const r of rings) { r.forEach((p, i) => (i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1]))); c.closePath(); } };
 
-interface Spaced { font?: 'sign' | 'read' | 'bold'; gap?: number; color?: string; turn?: number; skew?: number; halo?: string; wide?: number }
+interface Spaced { font?: 'sign' | 'read' | 'bold'; gap?: number; color?: string; turn?: number; skew?: number; halo?: string; wide?: number; /** The letters stand around this line, which then decides place and direction. */ path?: readonly P[] }
 /** Letters one by one at the widths of the table, so that a name is as wide on paper as the generator believed. */
 export function spaced(text: string, x: number, y: number, size: number, o: Spaced = {}): void {
   const face2 = o.font ?? 'sign', gap = o.gap ?? 0, turn = o.turn ?? 0, cos = Math.cos(turn), sin = Math.sin(turn), total = textWidth(text, face2, size, gap), font = `${face2 === 'bold' ? 700 : 400} ${size}px ${face2 === 'sign' ? SIGN : READ}`;
-  const each = (c: Plate, draw: (letter: string) => void): void => { let u = -total / 2; c.font = font; c.textAlign = 'center'; for (const letter of text) { const w = textWidth(letter, face2, size), m = u + w / 2; c.save(); c.translate(x + m * cos, y + m * sin); if (turn) c.rotate(turn); if (o.skew) c.transform(1, 0, -o.skew, 1, 0, 0); draw(letter); c.restore(); u += w + gap; } };
+  const run = o.path ? [0, ...o.path.slice(1).map((p, i) => dist(o.path![i], p))].map((_, i, all) => all.slice(0, i + 1).reduce((a, b) => a + b, 0)) : [];
+  const at = (m: number): [P, number] => { if (!o.path) return [[x + m * cos, y + m * sin], turn]; const d = run[run.length - 1] / 2 + m, i = Math.max(1, Math.min(run.length - 1, run.findIndex((r) => r >= d) < 0 ? run.length - 1 : run.findIndex((r) => r >= d))), a = o.path[i - 1], b = o.path[i], p = mix(a, b, (d - run[i - 1]) / (run[i] - run[i - 1] || 1)), t = Math.atan2(b[1] - a[1], b[0] - a[0]); return [[p[0] - Math.sin(t) * size * 0.35, p[1] + Math.cos(t) * size * 0.35], t]; };
+  const each = (c: Plate, draw: (letter: string) => void): void => { let u = -total / 2; c.font = font; c.textAlign = 'center'; for (const letter of text) { const w = textWidth(letter, face2, size), [q, t] = at(u + w / 2); c.save(); c.translate(q[0], q[1]); if (t) c.rotate(t); if (o.skew) c.transform(1, 0, -o.skew, 1, 0, 0); draw(letter); c.restore(); u += w + gap; } };
   if (o.halo) {
     K.save(); K.globalCompositeOperation = 'destination-out'; K.lineJoin = 'round'; K.lineWidth = o.wide ?? size * 0.24; each(K, (t) => { K.strokeText(t, 0, 0); K.fillText(t, 0, 0); }); K.restore();
     C.save(); C.lineJoin = 'round'; C.lineWidth = o.wide ?? size * 0.24; C.strokeStyle = C.fillStyle = dye(o.halo); each(C, (t) => { C.strokeText(t, 0, 0); C.fillText(t, 0, 0); }); C.restore();
@@ -96,7 +98,9 @@ function patch(p: WallPatch): void {
 const sideways = (l: readonly P[], by: number): P[] => l.map((p, i) => { const a = l[Math.max(0, i - 1)], b = l[Math.min(l.length - 1, i + 1)], d = dist(a, b) || 1; return [p[0] - ((b[1] - a[1]) / d) * by, p[1] + ((b[0] - a[0]) / d) * by]; });
 function roads(list: readonly WallRoad[], small: boolean): void {
   const paved = list.filter((r) => ['main', 'road', 'motorway'].includes(r.look) || (r.look === 'lane' && dist([r.line[0].x, r.line[0].y], [r.line[1].x, r.line[1].y]) > 34));
-  for (const r of list) if (r.look === 'stream') { line(pts(r.line), r.wide + 2.6); wipeLine(pts(r.line), r.wide); line(pts(r.line), r.wide + 0.8, SEA, C); if (r.wide > 7) line(pts(r.line), 0.8, BLUE, C); }
+  // A brook grows from a thread at its spring: first the ink of all of them, then the water, so that they run into each other.
+  const brooks = list.filter((r) => r.look === 'stream'), swell = (r: WallRoad, draw: (l: P[], w: number) => void): void => { const l = pts(r.line), g = r.grow; if (!g) return draw(l, r.wide); for (let i = 1; i < l.length; i++) draw([l[i - 1], l[i]], Math.max(1.6, (g[i - 1] + g[i]) / 2)); };
+  for (const r of brooks) swell(r, (l, w) => line(l, w + 3.2)); for (const r of brooks) swell(r, (l, w) => { wipeLine(l, w); line(l, w + 0.8, SEA, C); if (w > 7) line(l, 0.8, BLUE, C); });
   for (const r of paved) line(pts(r.line), r.wide + 3.4);
   for (const r of paved) { const l = pts(r.line); wipeLine(l, r.wide); line(l, r.wide + 2, r.look === 'motorway' ? '#e0b152' : STREET, C); }
   K.save();
@@ -106,6 +110,7 @@ function roads(list: readonly WallRoad[], small: boolean): void {
     if (r.look === 'tram') { for (const o of [-4, 4]) line(sideways(l, o), 1); }
     else if (r.look === 'path') { K.setLineDash([5, 5]); line(l, r.wide); K.setLineDash([]); }
     else if (r.look === 'ferry') { K.setLineDash([12, 9]); line(l, 1.8, '#184852'); K.setLineDash([]); }
+    else if (r.look === 'limit') { C.globalAlpha = 0.55; line(l, 12, '#d4604a', C); C.globalAlpha = 1; K.setLineDash([16, 7]); line(l, r.wide * 0.8, '#8f2f22'); K.setLineDash([]); }
     else if (r.look === 'border') { line(l, 13, '#e9a79a', C); K.setLineDash([22, 7, 4, 7]); line(l, 3); K.setLineDash([]); }
   }
   K.restore();
@@ -169,21 +174,18 @@ function rose(x: number, y: number, r: number): void {
 
 const sheetBox = (x0: number, y0: number, x1: number, y1: number): P[] => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const fitting = (text: string, font: 'sign' | 'read' | 'bold', size: number, gap: number, wide: number): number => { let s = size; while (s > 12 && textWidth(text, font, s, (gap * s) / size) > wide) s -= 1; return s; };
-/** A scroll with the title, held by two rope ends. */
+/** Cloth of the ribbon behind the title: every word has its own. */
+const RIBBONS = [RED2, SLATE, OCHRE, GREEN2] as const;
+/** A scroll with the title. The large second line says what is special here, so that two sheets differ even where the story gave them the same first line. */
 function cartouche(map: WallMap, lang: Lang): void {
   const [bx0, by0, bx1, by1] = map.title.box, x = bx0 + 32, y = by0 + 6, w = bx1 - bx0 - 64, h = by1 - by0 - 40, m = x + w / 2, t = map.title;
-  for (const [a, b, c] of [[x - 26, x + 10, x - 6], [x + w + 26, x + w - 10, x + w + 6]]) face([[a, y + 26], [b, y + 26], [b, y + h + 26], [a, y + h + 26], [c, y + h / 2 + 26]], RED2, { w: 2 });
+  for (const [a, b, c] of [[x - 26, x + 10, x - 6], [x + w + 26, x + w - 10, x + w + 6]]) face([[a, y + 26], [b, y + 26], [b, y + h + 26], [a, y + h + 26], [c, y + h / 2 + 26]], RIBBONS[map.seed % 4], { w: 2 });
   face(sheetBox(x, y, x + w, y + h), CREAM, { w: 2.6 }); for (const [d, k] of [[8, 1.1], [12, 2]]) { const q = sheetBox(x + d, y + d, x + w - d, y + h - d); line([...q, q[0]], k); } for (const q of sheetBox(x + 12, y + 12, x + w - 12, y + h - 12)) face(ring(q[0], q[1], 9, 1, 14), OCHRE, { w: 1.5 });
-  const name = t.name[lang].toUpperCase(), size = fitting(name, 'sign', 74, 3, w - 60), sheet = t.sheet[lang], dry = t.dry[lang];
-  spaced(lang === 'de' ? 'SCHULWANDKARTE' : 'SCHOOL WALL MAP', m, y + 54, 35, { gap: 6 }); spaced(name, m, y + 126, size, { gap: 3, color: '#a8442f' }); line([[m - 150, y + 140], [m + 150, y + 140]], 1.4);
-  const s1 = fitting(sheet, 'bold', 36, 0, w - 50); spaced(sheet, m, y + 178, s1, { font: 'bold' });
+  const name = t.name[lang].toUpperCase(), size = fitting(name, 'sign', 88, 3, w - 52), sheet = t.sheet[lang], dry = t.dry[lang];
+  spaced(name, m, y + 92, size, { gap: 3, color: '#a8442f' });
+  const s1 = fitting(sheet, 'bold', 54, 0, w - 44); spaced(sheet, m, y + 136 + s1 * 0.36, s1, { font: 'bold' }); line([[m - 170, y + 181], [m + 170, y + 181]], 1.4);
   const label = textWidth(t.ruler.text[lang], 'bold', 34), total = t.ruler.long + 18 + label, sx = m - total / 2, sy = y + 203, l = t.ruler.long / 4; for (let i = 0; i < 4; i++) face(sheetBox(sx + i * l, sy, sx + i * l + l, sy + 9), i % 2 ? CREAM : INK, { w: 1.3 }); spaced(t.ruler.text[lang], sx + t.ruler.long + 18 + label / 2, sy + 17, 34, { font: 'bold' });
-  spaced(dry, m, sy + 56, fitting(dry, 'read', 35, 0, w - 50), { font: 'read', skew: 0.18 });
-}
-function plaque(map: WallMap, lang: Lang): void {
-  const [x0, y0, x1, y1] = map.plaque, x = x0 + 10, y = y0 + 8, w = x1 - x0 - 20, h = y1 - y0 - 16, m = x + w / 2, name = map.title.name[lang].toUpperCase(), sheet = map.title.sheet[lang];
-  face(sheetBox(x, y, x + w, y + h), CREAM, { w: 3 }); const q = sheetBox(x + 11, y + 11, x + w - 11, y + h - 11); line([...q, q[0]], 2);
-  spaced(name, m, y + 84, fitting(name, 'sign', 74, 2, w - 44), { gap: 2, color: '#a8442f' }); spaced(sheet, m, y + 138, fitting(sheet, 'bold', 44, 0, w - 40), { font: 'bold' });
+  spaced(dry, m, y + 270, fitting(dry, 'read', 38, 0, w - 50), { font: 'read', skew: 0.18 });
 }
 
 function lettering(map: WallMap, mode: PrintMode, lang: Lang, remarks: PrintOrder['remarks']): void {
@@ -192,7 +194,7 @@ function lettering(map: WallMap, mode: PrintMode, lang: Lang, remarks: PrintOrde
     const { ink, halo } = nameInk(n), big = mode === 'phone', text = n.look === 'note' || n.look === 'town' ? n.text[lang] : n.text[lang].toUpperCase();
     if (n.look === 'note') spaced(text, n.x, n.y, n.size, { font: 'read', gap: 0.6, skew: 0.2, halo, wide: 7 });
     else if (n.look === 'town') spaced(text, n.x, n.y, n.size, { font: 'bold', halo, turn: n.turn });
-    else spaced(text, n.x, n.y, n.size, { gap: n.size * (n.look === 'water' ? (big ? 0.24 : 0.32) : n.look === 'state' ? 0.5 : big ? 0.1 : 0.15), skew: n.look === 'water' ? 0.18 : 0, color: n.look === 'state' ? '#7d3324' : ink, halo, turn: n.turn });
+    else spaced(text, n.x, n.y, n.size, { gap: n.size * (n.look === 'water' ? (big ? 0.24 : 0.32) : n.look === 'state' ? 0.5 : big ? 0.1 : 0.15), skew: n.look === 'water' ? 0.18 : 0, color: n.look === 'state' ? '#7d3324' : ink, halo, turn: n.turn, path: n.path && pts(n.path) });
   }
   map.margins.forEach((m, i) => { const text = remarks[i]; if (text && m.prints.includes(mode)) spaced(text, m.x, m.y, fitting(text, 'read', m.size, 0.6, m.wide), { font: 'read', gap: 0.6, skew: 0.2, halo: m.on === 'water' ? SEA : '#f4e8cc', wide: 7 }); });
 }
@@ -245,7 +247,7 @@ export function* printWall(order: PrintOrder, make: MakePlate): Generator<number
   things.sort((a, b) => a.y - b.y);
   for (let i = 0; i < things.length; i++) { things[i].draw(); if (i % 60 === 59) yield 0.27 + (0.6 * i) / things.length; }
   for (const r of map.roads) if (r.look === 'cable') line(pts(r.line), r.wide);
-  seed(3); rose(map.rose.x, map.rose.y, map.rose.r); cartouche(map, lang); if (mode === 'phone') plaque(map, lang); yield 0.89;
+  seed(3); rose(map.rose.x, map.rose.y, map.rose.r); cartouche(map, lang); yield 0.89;
   lettering(map, mode, lang, order.remarks); margin(); yield 0.93;
   // The colours have slipped a little against the key, as on every cheap print.
   C.save(); C.setTransform(1, 0, 0, 1, 0, 0); C.globalCompositeOperation = 'multiply'; C.drawImage(K.canvas, -1.5 * scale, -1.1 * scale); C.restore(); K.canvas.width = K.canvas.height = 1; yield 0.97;

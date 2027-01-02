@@ -1,13 +1,14 @@
 import type { Rng } from '../../util';
 import * as exact from '../exact';
 import { Grid } from './field';
-import { Land, bow } from './lands';
+import type { Land } from './lands';
 import type { Streets } from './net';
 import { HOUSE, NAME, PLACE, RAIL, ROAD, Room, SHADE, STEEP, TITLE, WATER } from './room';
 import { Box, Pt, along, dist, distToLine, inside, lengthOf, mix } from './shapes';
 import { Site, house, r2, round, scatter } from './town';
 import { WALL_H, WALL_W, WallRoad } from './wall';
 import type { Grain } from './wall-words';
+import { bow } from './waters';
 
 /** What moves, turns or guards on a wall map. Everything asks the lattice first and then takes its ground. */
 const SOLID = WATER | ROAD | RAIL | PLACE | NAME | STEEP | TITLE | HOUSE;
@@ -28,7 +29,7 @@ export function rampart(land: Land, room: Room): { p: Pt; turn: number; tower: b
 
 /** The frontier: a line from edge to edge, close to the rim of the sheet. */
 export function frontier(land: Land, room: Room, rng: Rng): Pt[] {
-  const u = 0.915, at = (v: number, by: number): Pt => (land.side === 'e' ? { x: (u + by) * WALL_W, y: v * WALL_H } : land.side === 'w' ? { x: (1 - u - by) * WALL_W, y: v * WALL_H } : land.side === 's' ? { x: v * WALL_W, y: (u + by) * WALL_H } : { x: v * WALL_W, y: (1 - u - by) * WALL_H });
+  const u = 0.085, at = (v: number, by: number): Pt => (land.frontier === 'w' ? { x: (u + by) * WALL_W, y: v * WALL_H } : land.frontier === 'e' ? { x: (1 - u - by) * WALL_W, y: v * WALL_H } : land.frontier === 'n' ? { x: v * WALL_W, y: (u + by + 0.03) * WALL_H } : { x: v * WALL_W, y: (1 - u - by) * WALL_H });
   const line = bow([-0.05, 0.18, 0.4, 0.62, 0.84, 1.05].map((v) => at(v, rng.float(-0.018, 0.018))), 8);
   room.line(STEEP, line, 26);
   return line.map(round);

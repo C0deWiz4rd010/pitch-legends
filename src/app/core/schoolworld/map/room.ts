@@ -3,7 +3,7 @@ import { Box, Pt, boxOf, inside } from './shapes';
 import { WALL_H, WALL_W } from './wall';
 
 /** What already lies on a spot of the sheet. */
-export const WATER = 1, ROAD = 2, RAIL = 4, PLACE = 8, NAME = 16, STEEP = 32, PENNANT = 64, TITLE = 128, HOUSE = 256, /** Strip below something that must be seen: a tree may stand there, a house would hide it. */ SHADE = 512;
+export const WATER = 1, ROAD = 2, RAIL = 4, PLACE = 8, NAME = 16, STEEP = 32, PENNANT = 64, TITLE = 128, HOUSE = 256, /** Strip below something that must be seen: a tree may stand there, a house would hide it. */ SHADE = 512, /** Kept open for a road that comes later. */ KEEP = 1024;
 const SIZE = 10;
 
 /** A lattice that knows which ground is taken, so that nothing is ever laid on something else. */
@@ -45,7 +45,7 @@ export class Room {
     this.touched();
   }
 
-  at(x: number, y: number): number { const c = Math.floor(x / SIZE), r = Math.floor(y / SIZE); return c < 0 || r < 0 || c >= this.cols || r >= this.rows ? 1023 : this.data[r * this.cols + c]; }
+  at(x: number, y: number): number { const c = Math.floor(x / SIZE), r = Math.floor(y / SIZE); return c < 0 || r < 0 || c >= this.cols || r >= this.rows ? 2047 : this.data[r * this.cols + c]; }
 
   private sum(mask: number): Int32Array {
     let sum = this.sums.get(mask);

@@ -49,7 +49,7 @@ export interface WallPatch { look: PatchLook; ring: Pt[]; color: string; /** Dir
 export type ShoreLook = 'quay' | 'beach' | 'cliff' | 'reed' | 'dyke' | 'bank';
 export interface WallShore { look: ShoreLook; line: Pt[]; seed: number }
 
-export interface WallRoad { line: Pt[]; wide: number; look: 'main' | 'road' | 'lane' | 'path' | 'rail' | 'tram' | 'ferry' | 'border' | 'motorway' | 'cable' | 'stream' }
+export interface WallRoad { line: Pt[]; wide: number; /** A stream that grows: its width at every point. */ grow?: number[]; look: 'main' | 'road' | 'lane' | 'path' | 'limit' | 'rail' | 'tram' | 'ferry' | 'border' | 'motorway' | 'cable' | 'stream' }
 export interface WallBridge { line: Pt[]; wide: number; look: 'arch' | 'stone' | 'wood' | 'rail' }
 
 export type NameLook = 'quarter' | 'water' | 'mark' | 'note' | 'town' | 'city' | 'range' | 'state';
@@ -64,8 +64,13 @@ export interface WallName {
   on: 'land' | 'water';
   /** Free of everything else, in both languages. */
   box: Box;
+  /** A name that follows its river: the line its letters stand around, from left to right, and the small boxes they fill. */
+  path?: Pt[];
+  boxes?: Box[];
   prints: readonly PrintMode[];
 }
+/** What a name really covers: a name that runs along a river leaves the corners of its box free. */
+export const nameBoxes = (n: Pick<WallName, 'box' | 'boxes'>): readonly Box[] => n.boxes ?? [n.box];
 
 export interface WallPlace {
   id: string;
@@ -73,7 +78,7 @@ export interface WallPlace {
   name: BothWords;
   /** What everybody calls a school: for the phone and other narrow slips. */
   call?: BothWords;
-  /** Where a way ends and a pin goes in: beside the place, never on it. */
+  /** Where a pin goes in: its first door. */
   x: number;
   y: number;
   /** Everything that belongs to the place. Nothing may cover it. */
@@ -91,11 +96,11 @@ export interface WallPlace {
   /** Why it stands here. */
   reason?: BothWords;
   km?: number;
-  /** Where its gate meets the net of ways: an edge and how far along it. */
-  gate: { edge: number; at: number };
+  /** Its doors, at most one on every side: the lane from the edge of the pitch or the steps of the house out to the street, and where it meets the net of ways. */
+  gates: { edge: number; at: number; lane: Pt[] }[];
 }
 
-/** Crossings and the roads between them. Ways of the story run along it, see `wayBetween`. */
+/** Crossings and the roads between them. Ways of the story run along it, see `waysFrom`. */
 export interface WallNet { nodes: Pt[]; edges: { a: number; b: number; line: Pt[] }[] }
 
 export interface WallTitle { box: Box; name: BothWords; sheet: BothWords; dry: BothWords; /** Length of the ruler in sheet units and what it stands for. */ ruler: { long: number; text: BothWords } }
@@ -108,10 +113,8 @@ export interface WallMap {
   title: WallTitle;
   /** Middle of the compass rose. */
   rose: { x: number; y: number; r: number };
-  /** What the phone shows first, from x to x in full height. The own school with its pennant is always in it. */
+  /** What the phone shows first, from x to x in full height: own school, nearest school and the way between them. See `phoneView` for any other game. */
   phone: [number, number];
-  /** The small title of the phone print. */
-  plaque: Box;
   /** Land, as rings that are filled even-odd. */
   coast: Pt[][];
   shores: WallShore[];

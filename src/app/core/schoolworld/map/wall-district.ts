@@ -13,10 +13,12 @@ import { Box, Pt, along, area, boxOf, boxesMeet, dist, distToLine, distToSegment
 import type { BothWords, PlaceKind } from './sheet';
 import { Site, TINTS, fill, r1, round, scatter } from './town';
 import { cableCar, ferries, frontier, guard, infill, leftovers, rampart, solitaires, traffic } from './wall-life';
-import { phoneView, Lettering, ROSE, TAKEN, best, roseSpot, titleSpot } from './wall-names';
-import { LandKind, RemarkTag, ShoreLook, WALL_H, WALL_W, WallBridge, WallMap, WallPlace, WallRoad, WallShore } from './wall';
-import { BASIN_STOCK, DRY_LINES, Grain, HOME_REASON, LAKE_STOCK, LANDMARKS, LAND_LINES, QUARTER_STOCK, RANGE_STOCK, REASONS, SEA_STOCK, STREAM_STOCK } from './wall-words';
-import { cutLine, leaves, touches } from './ways';
+import { Lettering, ROSE, TAKEN, best, marginBox, roseSpot, titleSpot } from './wall-names';
+import { LandKind, RemarkTag, ShoreLook, WALL_H, WALL_W, WallBridge, WallMap, WallName, WallNet, WallPlace, WallRoad, WallShore, nameBoxes } from './wall';
+import { phoneView } from './wall-phone';
+import { districtLine, worldNames } from './wall-titles';
+import { BASIN_STOCK, DRY_LINES, Grain, HOME_REASON, LANDMARKS, QUARTER_STOCK, REASONS } from './wall-words';
+import { cutLine, leaves, reachOf, shortest, touches } from './ways';
 
 const both = ([de, en]: Pair): BothWords => ({ de, en });
 /** Sheet units for a kilometre. */
@@ -40,16 +42,24 @@ export function schoolHouse(school: School): string {
 }
 
 /** The district of a world. Always the same one for the same word, in every browser. */
-export function wallDistrict(world: SchoolWorld): WallMap {
+export const wallDistrict = (world: SchoolWorld): WallMap => heartOf(world).map;
+/** The district with the land under it. The three larger sheets are drawn around it, so the last ones are kept. */
+const known = new Map<string, { map: WallMap; land: Land }>();
+export function heartOf(world: SchoolWorld): { map: WallMap; land: Land } {
+  const old = known.get(world.word); if (old) return old;
+  const made = make(world); known.set(world.word, made); if (known.size > 2) known.delete(known.keys().next().value!);
+  return made;
+}
+function make(world: SchoolWorld): { map: WallMap; land: Land } {
   // Rivers and coast are the dear part: a few street plans are tried on the same ground before it is given up.
-  for (let ground = 0; ground < 40; ground++) { const land = makeLand(world.seed, ground); for (let plan = 0; plan < 3; plan++) { const map = draw(world, { ...land }, ground * 3 + plan); if (map) return map; } }
+  for (let ground = 0; ground < 40; ground++) { const land = makeLand(world.seed, ground); for (let plan = 0; plan < 3; plan++) { const map = draw(world, { ...land }, ground * 3 + plan); if (map) return { map, land }; } }
   throw new Error(`no district map for ${world.word}`);
 }
 
 function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
   const rng = new Rng(hash32(`${world.seed}|wall-district-v1|${attempt}`)), { ground } = land, kind = land.kind;
 
-  const title = titleSpot(ground, land.hub), roseBox = roseSpot(ground, land.hub, title);
+  const title = titleSpot(ground, land.hub, world.seed, land.mole), roseBox = roseSpot(ground, land.hub, title, world.seed, land.mole);
   const held: Box[] = [title, roseBox], steepOf = land.steep;
   land.steep = (x, y) => (held.some((b) => x > b[0] - 26 && x < b[2] + 26 && y > b[1] - 26 && y < b[3] + 26) ? 1 : steepOf(x, y));
 
@@ -59,6 +69,8 @@ function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
   room.fill(WATER, (x, y) => ground.at(x, y) < 14);
   room.fill(STEEP, (x, y) => steepOf(x, y) > 0.5);
   for (const box of held) room.box(TITLE, box);
+  // The pier waits for its school.
+  if (land.mole) { const [a, b, c, d] = land.mole, x = (a + c) / 2, y = (b + d) / 2; room.box(PLACE, [x - 135, y - 146, x + 135, y + 146]); }
   const wide = (s: Street): number => (s.main ? 26 : 19);
   for (const s of net.streets) room.line(ROAD, s.line, wide(s) + 8);
   const rail = layRail(land, room, rng);
@@ -70,65 +82,81 @@ function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
   const wood = rough(hash32(`${world.seed}|woods|${attempt}`), 3), high = (x: number, y: number): number => Math.max(steepOf(x, y), kind === 'hilltown' ? 1 - dist({ x, y }, land.hub) / 700 : 0);
   const places: WallPlace[] = [], letters = new Lettering(room, ground), site = new Site(rng, ground, hash32(`${world.seed}|site|${attempt}`)), lanes: Pt[][] = [];
 
-  /** Joins a box to the nearest street. The way ends beside the box, and it crosses nothing. */
+  /** Everything that lies between a door and the street in the way. */
+  type Gates = WallPlace['gates'];
+  const graph: WallNet = { nodes: net.nodes, edges: streets }, middles = streets.map((s) => s.line[s.line.length >> 1]);
   const joins = (s: Street, at: number): boolean => (net.inner.has(s.a) && !leaves(cutLine(s.line, at, 0))) || (net.inner.has(s.b) && !leaves(cutLine(s.line, at, lengthOf(s.line))));
-  const gateFor = (box: Box): { p: Pt; line: Pt[]; edge: number; at: number } | null => {
-    const mid = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }, doors: Pt[] = [];
-    for (const t of [0.5, 0.25, 0.75]) doors.push({ x: mix({ x: box[0], y: 0 }, { x: box[2], y: 0 }, t).x, y: box[3] + 14 }, { x: box[0] - 14, y: box[1] + (box[3] - box[1]) * t }, { x: box[2] + 14, y: box[1] + (box[3] - box[1]) * t }, { x: box[0] + (box[2] - box[0]) * t, y: box[1] - 14 });
-    let found: ReturnType<typeof gateFor> = null, least = 300;
-    for (const p of doors) for (let e = 0; e < streets.length; e++) {
-      const s = streets[e];
-      if (s.over || Math.min(dist(s.line[0], mid), dist(s.line[s.line.length - 1], mid)) > 900) continue;
-      let at = 0;
-      for (let i = 1; i < s.line.length; i++) {
-        const a = s.line[i - 1], b = s.line[i], l = dist(a, b), t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (l * l || 1))), q = mix(a, b, t), d = dist(p, q);
-        if (d < least - 1 && q.x > 70 && q.x < WALL_W - 70 && q.y > 70 && q.y < WALL_H - 70 && !touches([p, q], box) && room.lineFree(p, q, WATER | PLACE | TITLE | STEEP | NAME | PENNANT) && joins(s, at + l * t)) { least = d; found = { p, line: [p, q], edge: e, at: r1(at + l * t) }; }
-        at += l;
+  /** The nearest street for every door, the shortest lanes first. A lane crosses nothing, not even the house it belongs to. */
+  const gatesFor = (doors: readonly Pt[], solid: readonly Box[], most: number): Gates => {
+    const found: (Gates[number] & { long: number })[] = [];
+    for (const p of doors) {
+      let least = 330, one: (typeof found)[number] | null = null;
+      for (let e = 0; e < streets.length; e++) {
+        const s = streets[e]; if (s.over || Math.abs(middles[e].x - p.x) > 700 || Math.abs(middles[e].y - p.y) > 700) continue;
+        let at = 0;
+        for (let i = 1; i < s.line.length; i++) {
+          const a = s.line[i - 1], b = s.line[i], l = dist(a, b), t = Math.max(0, Math.min(1, ((p.x - a.x) * (b.x - a.x) + (p.y - a.y) * (b.y - a.y)) / (l * l || 1))), q = mix(a, b, t), d = dist(p, q);
+          if (d < least - 1 && q.x > 70 && q.x < WALL_W - 70 && q.y > 70 && q.y < WALL_H - 70 && !solid.some((o) => touches([p, q], o)) && room.lineFree(p, q, WATER | PLACE | TITLE | STEEP | NAME | PENNANT) && joins(s, at + l * t)) { least = d; one = { edge: e, at: r1(at + l * t), lane: [p, q].map(round), long: d }; }
+          at += l;
+        }
       }
+      if (one) found.push(one);
     }
-    return found;
+    const out: Gates = [];
+    for (const { long, ...g } of found.sort((a, b) => a.long - b.long)) if (out.length < most && long > 0 && !out.some((o) => dist(o.lane[1], g.lane[1]) < 90)) out.push(g);
+    return out;
   };
-  const settle = (place: Omit<WallPlace, 'x' | 'y' | 'gate'>, gate: NonNullable<ReturnType<typeof gateFor>>): WallPlace => {
-    const done: WallPlace = { ...place, x: r1(gate.p.x), y: r1(gate.p.y), gate: { edge: gate.edge, at: gate.at } };
-    room.box(PLACE, place.box); room.line(ROAD, gate.line, 12); lanes.push(gate.line.map(round)); places.push(done);
+  /** Doors of a box without a yard: the middle of every side and its thirds. */
+  const around = (box: Box): Pt[] => [0.5, 0.25, 0.75].flatMap((t) => [{ x: box[0] + (box[2] - box[0]) * t, y: box[3] + 8 }, { x: box[0] - 8, y: box[1] + (box[3] - box[1]) * t }, { x: box[2] + 8, y: box[1] + (box[3] - box[1]) * t }, { x: box[0] + (box[2] - box[0]) * t, y: box[1] - 8 }]);
+  const settle = (place: Omit<WallPlace, 'x' | 'y'>): WallPlace => {
+    const [door] = place.gates, done: WallPlace = { ...place, x: door.lane[0].x, y: door.lane[0].y }, yard = place.pitch ? 12 : 0;
+    // Tracing paper is a little larger than the school under it: no name may lie below its edge.
+    room.box(PLACE, [place.box[0] - yard, place.box[1] - yard, place.box[2] + yard, place.box[3] + yard]);
+    for (const g of place.gates) { room.line(ROAD, g.lane, 12); lanes.push(g.lane); }
+    places.push(done);
     return done;
   };
-  /** Best boxes first, until one of them can be reached. */
-  const seat = (w: number, h: number, step: number, value: (x: number, y: number, box: Box) => number | null, flag = false): { box: Box; gate: NonNullable<ReturnType<typeof gateFor>>; pennant: Box | null } | null => {
+  /** Best boxes first, until one of them passes. */
+  const seat = <T>(w: number, h: number, step: number, value: (x: number, y: number, box: Box) => number | null, tries: number, accept: (box: Box) => T | null, yard = 0): T | null => {
     const list: { v: number; box: Box }[] = [];
     for (let y = SAFE[1]; y + h <= SAFE[3]; y += step) for (let x = SAFE[0]; x + w <= SAFE[2]; x += step) {
       const box: Box = [x, y, x + w, y + h];
-      if (!room.free(box, TAKEN)) continue;
+      if (!room.free([x - yard, y - yard, x + w + yard, y + h + yard], TAKEN & ~WATER) || !room.free(box, WATER)) continue;
       const v = value(x + w / 2, y + h / 2, box);
       if (v !== null) list.push({ v: v - Math.max(0, nearStreet.at(x + w / 2, y + h / 2) - Math.min(w, h) / 2) / 160, box });
     }
     list.sort((a, b) => b.v - a.v || a.box[1] - b.box[1] || a.box[0] - b.box[0]);
-    for (let i = 0; i < list.length && i < (flag ? 180 : 60); i += i < 12 ? 1 : 4) { const { box } = list[i], gate = gateFor(box); if (!gate) continue; const pennant = flag ? pennantFor(box, gate.line) : null; if (pennant || !flag) return { box, gate, pennant }; }
+    // Where it did not work it will not work a step further on either: the next try goes somewhere else.
+    const failed: Box[] = [];
+    for (const { box } of list) { if (failed.length >= tries) break; if (failed.some((f, i) => Math.abs(f[0] - box[0]) + Math.abs(f[1] - box[1]) < (i < 8 ? 40 : 75))) continue; const done = accept(box); if (done) return done; failed.push(box); }
     return null;
   };
-  const pennantFor = (box: Box, lane: readonly Pt[]): Box | null => {
+  const pennantFor = (box: Box, gates: Gates): Box | null => {
     const [pw, ph] = PENNANT_SIZE, more = Math.min(6, attempt) * 20, mid = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }, list: Box[] = [];
     for (let y = box[1] - ph - 40 - more; y <= box[3] + 40 + more; y += 20) for (let x = box[0] - pw - 60 - more; x <= box[2] + 60 + more; x += 20) if (x > 80 && y > 170 && x + pw < WALL_W - 80 && y + ph < WALL_H - 90) list.push([x, y, x + pw, y + ph]);
-    return best(list, (b) => (room.free(b, PLACE | NAME | ROAD | RAIL | PENNANT | TITLE) && !boxesMeet(b, [box[0] - 6, box[1] - 6, box[2] + 6, box[3] + 6]) && !touches(lane, [b[0] - 8, b[1] - 8, b[2] + 8, b[3] + 8]) ? -dist({ x: b[0] + pw / 2, y: b[1] + ph / 2 }, mid) : null));
+    return best(list, (b) => (room.free(b, PLACE | NAME | ROAD | RAIL | PENNANT | TITLE) && !boxesMeet(b, [box[0] - 12, box[1] - 12, box[2] + 12, box[3] + 12]) && !gates.some((g) => touches(g.lane, [b[0] - 8, b[1] - 8, b[2] + 8, b[3] + 8])) ? -dist({ x: b[0] + pw / 2, y: b[1] + ph / 2 }, mid) : null));
   };
   const { names } = letters, label = letters.label.bind(letters);
 
   // The own school stands where the tram turns round, out of the way of everybody.
-  const home = seat(440, 306, 20, (x, y) => { const d = dist({ x, y }, land.hub); return -Math.abs(d - 760) / 260 + Math.min(1, ground.at(x, y) / 260) * 0.4 + (x > 420 && x < 2300 ? 0.5 : 0) + (x < 1900 ? 0.5 : 0) + wood(x / 300, y / 300) * 0.5; }, true);
+  const home = seat(440, 306, 20, (x, y) => { const d = dist({ x, y }, land.hub); return -Math.abs(d - 700) / 260 + Math.min(1, ground.at(x, y) / 260) * 0.4 + (x > 480 && x < 2520 ? 0.6 : 0) + wood(x / 300, y / 300) * 0.5; }, 60, (box) => {
+    const [x, y] = box, pitch: Box = [x + 128, y + 188, x + 312, y + 282], house: Box = [x + 84, y + 4, x + 344, y + 170], solid = [house, less(pitch, 2)], mx = (pitch[0] + pitch[2]) / 2, my = (pitch[1] + pitch[3]) / 2;
+    const gates = gatesFor([{ x: mx, y: pitch[3] + 3 }, { x: pitch[0] - 3, y: my }, { x: pitch[2] + 3, y: my }, { x: pitch[0] - 3, y: pitch[1] + 12 }, { x: pitch[2] + 3, y: pitch[1] + 12 }], solid, 4), pennant = gates.length > (attempt < 9 ? 1 : 0) ? pennantFor(box, gates) : null;
+    return pennant ? { box, gates, pennant, pitch } : null;
+  }, 12);
   if (!home) return null;
-  {
-    const [x, y] = home.box, pennant = home.pennant!;
-    room.box(PENNANT, pennant);
-    settle({ id: 'home', kind: 'home', sign: 'school-home', color: HOME_SCHOOL.primary, name: both(HOME_NAME), box: home.box, foot: { x: x + 214, y: y + 172 }, pitch: [x + 128, y + 188, x + 312, y + 282], ground: 'cinder', pennant, reason: both(HOME_REASON) }, home.gate);
-  }
-  const homeAt = { x: (home.box[0] + home.box[2]) / 2, y: (home.box[1] + home.box[3]) / 2 };
+  room.box(PENNANT, home.pennant);
+  settle({ id: 'home', kind: 'home', sign: 'school-home', color: HOME_SCHOOL.primary, name: both(HOME_NAME), box: home.box, foot: { x: home.box[0] + 214, y: home.box[1] + 172 }, pitch: home.pitch, ground: 'cinder', pennant: home.pennant, reason: both(HOME_REASON), gates: home.gates });
+  const homeAt = { x: (home.box[0] + home.box[2]) / 2, y: (home.box[1] + home.box[3]) / 2 }, reach = reachOf(graph, home.gates);
+  /** About how long the way from the own school is, over the nearest crossings. */
+  const walk = (x: number, y: number): number => { let least = Infinity; for (let i = 0; i < net.nodes.length; i++) { const d = reach.best[i] + dist(net.nodes[i], { x, y }); if (d < least) least = d; } return least; };
 
   // The others stand where their trade wants them, about as far away as the tram ride says.
-  const schools = world.schools.filter((s) => s.tier === 1).sort((a, b) => a.km - b.km || (a.id < b.id ? -1 : 1)), stands: { school: School; c: Pt }[] = [];
+  const schools = world.schools.filter((s) => s.tier === 1).sort((a, b) => a.km - b.km || (a.id < b.id ? -1 : 1)), stands: { school: School; c: Pt; box: Box; name: WallName }[] = [];
   const suits = (lay: Lay, x: number, y: number): number => {
     const g = ground.at(x, y), d = dist({ x, y }, land.hub);
     switch (lay) {
-      case 'coast': case 'river': return -Math.max(0, g - 190) / 110;
+      case 'coast': case 'river': return -Math.max(0, g - 190) / 100;
       case 'hill': return high(x, y) * 2 + Math.min(1, Math.max(0, 1 - (y - 190) / 700)) * (kind === 'mountain' ? 1.6 : 0.4);
       case 'wood': return Math.min(1, d / 1100) + wood(x / 420 + 7, y / 420) * 1.4;
       case 'plain': return Math.min(1, d / 1000) - wood(x / 420 + 7, y / 420) * 1.2;
@@ -137,25 +165,40 @@ function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
       case 'rich': return -Math.max(0, g - 220) / 180 + Math.min(1, d / 900);
     }
   };
-  const placeSchool = (school: School): boolean => {
-    const ring = [...stands.map((s) => s.c), homeAt], want = Math.max(430, Math.min(1900, school.km * KM));
-    const value = (x: number, y: number): number => suits(school.lay, x, y) * 1.5 - Math.abs(dist({ x, y }, homeAt) - want) / 420 - ring.reduce((sum, p) => sum + Math.max(0, 1 - dist({ x, y }, p) / 560) * 3, 0);
+  const groupAt = (x: number, y: number): number => { const i = net.quarters.findIndex((q) => inside(q.ring, x, y)); return i < 0 ? -1 - Math.floor(x) : net.quarters[i].group; }, off = (p: Pt, b: Box): number => dist(p, nearestOf(p, b));
+  // The shipyard and the school on the pier cannot do without the water.
+  const wharf = (school: School, x: number, y: number): number => (school.id === 'mole' || school.id === 'werft' ? -Math.max(0, ground.at(x, y) - 175) / 40 : 0);
+  const placeSchool = (school: School, nth: number, loose: boolean): boolean => {
+    const ring = [...stands.map((s) => s.c), homeAt], want = Math.max(470, Math.min(1900, school.km * KM)), limit = nth === 0 ? 1.74 : nth < 3 ? (loose ? 2.25 : 1.95) : loose ? 2.9 : 2.3;
+    const value = (x: number, y: number): number => { const far = dist({ x, y }, homeAt); return suits(school.lay, x, y) * 1.5 + wharf(school, x, y) - Math.abs(far - want) / (nth ? 420 : 260) - Math.max(0, walk(x, y) / Math.max(200, far - 130) - 1.35) * 2.2 - ring.reduce((sum, p) => sum + Math.max(0, 1 - dist({ x, y }, p) / 560) * 3, 0); };
+    const onPier = school.id === 'mole' && land.mole !== null, build = (box: Box): { box: Box; gates: Gates; pennant: Box; pitch: Box; foot: Pt } | null => {
+      const [x, y] = box, w = box[2] - x, side = w > 300, left = (hash32(`${world.seed}|${school.id}|hand`) & 1) === 0, foot = side ? { x: x + (left ? 122 : w - 122), y: y + 150 } : { x: x + w / 2, y: y + 150 }, px = side ? (left ? x + 246 : x + 10) : x + 31, py = side ? y + 58 : y + 166, pitch: Box = [px, py, px + 182, py + 92], mx = px + 91, my = py + 46;
+      const house: Box = [foot.x - 110, y + 4, foot.x + 110, foot.y - 2], doors = [{ x: mx, y: pitch[3] + 3 }, { x: px - 3, y: my }, { x: pitch[2] + 3, y: my }, ...(side ? [{ x: foot.x, y: foot.y + 3 }, { x: mx, y: py - 3 }] : [{ x: px - 3, y: py + 12 }, { x: pitch[2] + 3, y: py + 12 }])];
+      const gates = gatesFor(doors, [house, less(pitch, 2)], 4); if (!gates.length) return null;
+      if (shortest(graph, reach, home.gates, gates) > limit * Math.max(1, off(homeAt, box))) return null;
+      // A phone shows half the sheet: the first game lies in it together with the own school.
+      if (!nth && Math.max(home.box[2], box[2]) - Math.min(home.box[0], box[0]) > 1340) return null;
+      // Nobody moves in under the name of somebody else.
+      if (stands.some((s) => s.name && off({ x: (s.name.box[0] + s.name.box[2]) / 2, y: (s.name.box[1] + s.name.box[3]) / 2 }, box) < off({ x: (s.name.box[0] + s.name.box[2]) / 2, y: (s.name.box[1] + s.name.box[3]) / 2 }, s.box) + 30)) return null;
+      const pennant = pennantFor(box, gates); if (!pennant) return null;
+      // Its quarter is written in its own block and nearer to it than to any other school.
+      const paper: Box = [x - 13, y - 13, box[2] + 13, box[3] + 13], mid = { x: x + w / 2, y: (y + box[3]) / 2 }, beside = (q: Pt, swim: number): boolean => room.lineFree(q, nearestOf(q, paper), ROAD | RAIL | swim);
+      const fits = (swim: number) => (u: number, v: number, b: Box): number | null => { const q = { x: u, y: v }, d = off(q, box); return boxesMeet(b, paper) || boxesMeet(b, [pennant[0] - 6, pennant[1] - 6, pennant[2] + 6, pennant[3] + 6]) || gates.some((g) => touches(g.lane, [b[0] - 9, b[1] - 9, b[2] + 9, b[3] + 9])) || d > 190 || !beside(q, swim) || stands.some((s) => off(q, s.box) < d + 30) || off(q, home.box) < d + 30 ? null : -d * 1.5; };
+      const name = label(school.call, 'quarter', [37, 34], { x: mid.x, y: box[3] + 36 }, 420, 'land', { value: fits(WATER) }) ?? (onPier ? label(school.call, 'quarter', [37, 34], { x: mid.x, y: box[3] + 36 }, 420, 'water', { value: fits(0), step: 10 }) : null);
+      if (!name) return null;
+      stands.push({ school, c: mid, box, name });
+      return { box, gates, pennant, pitch, foot };
+    };
     const shapes = rng.bool(0.6) ? ([[244, 266], [438, 166]] as const) : ([[438, 166], [244, 266]] as const);
-    for (const [w, h] of shapes) {
-      const found = seat(w, h, 20, value, true);
-      if (!found) continue;
-      const [x, y] = found.box, side = w > 300, left = rng.bool(0.5), pennant = found.pennant!;
-      const foot = side ? { x: x + (left ? 122 : w - 122), y: y + 150 } : { x: x + w / 2, y: y + 150 }, px = side ? (left ? x + 246 : x + 10) : x + 31, py = side ? y + 58 : y + 166, c = { x: x + w / 2, y: y + h / 2 };
-      room.box(PENNANT, pennant);
-      settle({ id: school.id, kind: 'school', sign: `school-${schoolHouse(school)}`, color: school.primary, name: school.name, call: school.call, box: found.box, foot, pitch: [px, py, px + 182, py + 92], ground: school.ground, pennant, reason: both(REASONS[school.lay][hash32(`${world.seed}|why|${school.id}`) % REASONS[school.lay].length]), km: school.km }, found.gate);
-      const below = { x: c.x, y: found.box[3] + 30 }, above = { x: c.x, y: y - 26 };
-      if (!label(school.call, 'quarter', [37, 34], below, 90, 'land') && !label(school.call, 'quarter', [37, 34], above, 90, 'land') && !label(school.call, 'quarter', [37, 34], below, 300, 'land')) return false;
-      stands.push({ school, c });
-      return true;
-    }
-    return false;
+    let found: ReturnType<typeof build> = null;
+    if (onPier && land.mole) { const [a, b, c, d] = land.mole; found = build([(a + c) / 2 - 122, (b + d) / 2 - 133, (a + c) / 2 + 122, (b + d) / 2 + 133]); }
+    for (const [w, h] of shapes) found ??= seat(w, h, 20, value, 80, build, 12);
+    if (!found) return false;
+    room.box(PENNANT, found.pennant);
+    settle({ id: school.id, kind: 'school', sign: `school-${schoolHouse(school)}`, color: school.primary, name: school.name, call: school.call, ground: school.ground, reason: both(REASONS[school.lay][hash32(`${world.seed}|why|${school.id}`) % REASONS[school.lay].length]), km: school.km, ...found });
+    return true;
   };
-  for (const school of schools) if (!placeSchool(school)) return null;
+  for (let i = 0; i < schools.length; i++) if (!placeSchool(schools[i], i, false) && !(attempt > 2 && placeSchool(schools[i], i, true))) return null;
 
   // One big thing to steer by, then everything a story needs.
   const marks = LANDMARKS.filter((m) => !m.lands || m.lands.includes(kind)), mark = marks[hash32(`${world.seed}|mark`) % marks.length], markName = both(mark.names[hash32(`${world.seed}|mark-name`) % mark.names.length]);
@@ -166,7 +209,7 @@ function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
   label(markName, 'mark', [34], { x: (markAt[0] + markAt[2]) / 2, y: markAt[3] + 30 }, 240, 'land');
 
   for (const plan of PLAN) {
-    const text = both2(PLACE_WORDS[plan.kind][hash32(`${world.seed}|${plan.kind}`) % PLACE_WORDS[plan.kind].length]), others = places.map((p) => ({ x: (p.box[0] + p.box[2]) / 2, y: (p.box[1] + p.box[3]) / 2 }));
+    const text = PLACE_WORDS[plan.kind][hash32(`${world.seed}|${plan.kind}`) % PLACE_WORDS[plan.kind].length], others = places.map((p) => ({ x: (p.box[0] + p.box[2]) / 2, y: (p.box[1] + p.box[3]) / 2 }));
     const found = seat(plan.wide, plan.high, 20, (x, y) => {
       const d = dist({ x, y }, land.hub), g = ground.at(x, y), crowd = others.reduce((sum, p) => sum + Math.max(0, 1 - dist({ x, y }, p) / 380) * 1.6, 0), chanceOf = wood(x / 260 + plan.wide, y / 260);
       switch (plan.kind) {
@@ -177,21 +220,20 @@ function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
         case 'park': return -Math.abs(d - 620) / 400 - crowd + chanceOf;
         default: return -Math.abs(d - 560) / 700 - crowd + chanceOf * 1.4;
       }
-    });
-    if (!found) { if (plan.kind === 'stadium') return null; return null; }
+    }, 60, (box) => { const gates = gatesFor(around(box), [less(box, 2)], 2); return gates.length ? { box, gates } : null; });
+    if (!found) return null;
     const [x, y] = found.box;
-    settle({ id: plan.kind, kind: plan.kind, sign: plan.kind, name: text, box: found.box, foot: { x: x + plan.wide / 2, y: y + plan.foot }, ...(plan.kind === 'cage' ? { pitch: [x + 14, y + 34, x + 138, y + 96] as Box, ground: 'asphalt' as const } : plan.kind === 'stadium' ? { pitch: [x + 82, y + 94, x + 200, y + 150] as Box, ground: 'grass' as const } : {}) }, found.gate);
+    settle({ id: plan.kind, kind: plan.kind, sign: plan.kind, name: text, box: found.box, foot: { x: x + plan.wide / 2, y: y + plan.foot }, ...(plan.kind === 'cage' ? { pitch: [x + 14, y + 34, x + 138, y + 96] as Box, ground: 'asphalt' as const } : plan.kind === 'stadium' ? { pitch: [x + 82, y + 94, x + 200, y + 150] as Box, ground: 'grass' as const } : {}), gates: found.gates });
   }
 
   // Names that are not tied to a place: water first, because it has only one.
-  const words = new Rng(hash32(`${world.seed}|names`)), sea = words.pick(['harbour', 'islands', 'mills'].includes(kind) ? SEA_STOCK : LAKE_STOCK);
-  const deepest = best(pointsOf(ground, 6).filter((p) => p.x > 240 && p.x < 2760 && p.y > 230 && p.y < 1720 && room.free([p.x - 150, p.y - 40, p.x + 150, p.y + 40], TAKEN & ~WATER)), (p) => Math.min(300, -ground.at(p.x, p.y)));
-  const open = deepest && ground.at(deepest.x, deepest.y) < -90;
-  if (open) label(both(sea), 'water', [58, 48, 38], deepest, 420, 'water');
-  const flowing = words.shuffle(STREAM_STOCK);
-  land.streams.forEach((s, i) => { if (Math.max(...s.wide) > 70) label(both(flowing[i]), 'water', [35], s.line[Math.floor(s.line.length * (i ? 0.5 : 0.62))], 900, 'water', { step: 10 }); });
+  const words = new Rng(hash32(`${world.seed}|names`)), called = worldNames(world), lakes = [...land.lakes].sort((a, b) => b.rx * b.ry - a.rx * a.ry);
+  const deepest = best(pointsOf(ground, 6).filter((p) => p.x > 240 && p.x < 2760 && p.y > 230 && p.y < 1720 && room.free([p.x - 150, p.y - 40, p.x + 150, p.y + 40], TAKEN & ~WATER) && !lakes.some((l) => dist(l.c, p) < 400)), (p) => Math.min(300, -ground.at(p.x, p.y)));
+  if (land.sea && deepest) label(called.sea, 'water', [58, 48, 38], deepest, 420, 'water');
+  lakes.forEach((l, i) => { if (l.rx > 190) label(i ? called.lakes[i - 1] : called.lake, 'water', i ? [42, 36] : [56, 46, 36], l.c, 380, 'water'); });
+  land.streams.forEach((s, i) => { const most = Math.max(...s.wide), name = i ? called.rivers[i - 1] : called.river; if (most > 60 && !s.mute && !letters.along(name, s.line, i ? [35, 32] : [46, 40, 35, 32, 28], i ? 0.5 : 0.6) && !i) letters.along(name, s.line, [32, 28], 0.6, most / 2 + 8); });
   if (land.basins.length) label(both(words.pick(BASIN_STOCK)), 'water', [35], land.basins[0], 320, 'water', { step: 10 });
-  if (kind === 'mountain') label(both(words.pick(RANGE_STOCK)), 'range', [40, 34], { x: WALL_W / 2, y: 430 }, 900, 'land', { mask: TAKEN & ~STEEP });
+  if (kind === 'mountain') label(called.range, 'range', [44, 36], { x: WALL_W / 2, y: 430 }, 900, 'land', { mask: TAKEN & ~STEEP });
 
   // Quarters: what is built there follows from who lives there.
   const grains = grainsFor(land, net, places, stands, rng, steepOf, wood);
@@ -202,18 +244,17 @@ function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
   for (const { q, i } of free) {
     if (given >= 6) break;
     const grain = grains[i]!;
-    if ((count.get(grain) ?? 0) >= 2 || stands.some((s) => dist(s.c, q.c) < 330)) continue;
+    if ((count.get(grain) ?? 0) >= 2 || stands.some((s) => dist(s.c, q.c) < 330 || groupAt(s.c.x, s.c.y) === q.group)) continue;
     if (!stock.has(grain)) stock.set(grain, words.shuffle(QUARTER_STOCK[grain]));
     if (label(both(stock.get(grain)![count.get(grain) ?? 0]), 'quarter', [35], q.c, 170, 'land')) { given++; count.set(grain, (count.get(grain) ?? 0) + 1); }
   }
 
-  const own = places.find((p) => p.id === 'home')!, phone = phoneView([Math.min(own.box[0], own.pennant![0]), own.box[1], Math.max(own.box[2], own.pennant![2]), own.box[3]]), plaque = letters.phone(phone);
-  if (!plaque) return null;
+  letters.phone();
   const margins = spotsForRemarks(letters, land, net, grains, rng);
 
   // Now the town grows around all this. What must be seen keeps a strip below it free of houses.
   for (const p of places) room.box(SHADE, [p.box[0] - 6, p.box[3], p.box[2] + 6, p.box[3] + 44]);
-  for (const b of [...names.filter((n) => n.prints.includes('room')).map((n) => n.box), markAt, roseBox]) room.box(SHADE, [b[0] - 6, b[3], b[2] + 6, b[3] + 34]);
+  for (const b of [...names.filter((n) => n.prints.includes('room')).flatMap(nameBoxes), markAt, roseBox]) room.box(SHADE, [b[0] - 6, b[3], b[2] + 6, b[3] + 34]);
   const loop = homeLoop(home.box), roads = roadsOf(net, rail, lanes, loop), bridges = [...bridgesOf(net, kind), ...railBridges(rail, ground)], fir = FIRS[kind], street = frontage(streets), full = (TAKEN & ~PENNANT) | HOUSE | SHADE;
   for (const { p, turn, tower } of wall) site.sign(tower ? 'turret' : 'rampart', p.x, p.y, 1, { turn });
   if (border) { roads.push({ line: border, wide: 3, look: 'border' }); guard(site, room, border, net); }
@@ -234,19 +275,21 @@ function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
   if (kind === 'mountain') { const car = cableCar(site, room); if (car) roads.push(car); }
   traffic(site, room, net, rail, loop, kind === 'mine' || kind === 'harbour');
   const { coast, shores } = shoreline(land, hash32(`${world.seed}|shore|${attempt}`));
-  waterfront(site, land, shores, kind, [...names.filter((n) => n.prints.includes('room')).map((n) => n.box), ...margins.map((m): Box => [m.x - m.wide / 2, m.y - m.size, m.x + m.wide / 2, m.y + m.size * 0.3]), ...places.map((p) => p.box), markAt, ...held], bridges, rng, margins.find((m) => m.on === 'water') ?? null);
+  waterfront(site, land, shores, kind, [...names.filter((n) => n.prints.includes('room')).flatMap(nameBoxes), ...margins.map(marginBox), ...places.map((p) => p.box), markAt, ...held], bridges, rng, margins.find((m) => m.on === 'water') ?? null);
 
-  const ruler = { long: 280, text: { de: '400 m', en: '400 m' } };
+  const ruler = { long: 280, text: { de: '400 m', en: '400 m' } }, done = { net: { nodes: net.nodes.map(round), edges: streets.map((s) => ({ a: s.a, b: s.b, line: s.line.map(round) })) }, places, names, kept: [title, roseBox, markAt] }, phone = phoneView(done, schools[0].id); if (!phone.whole) return null;
   return {
-    scale: 'district', word: world.word, seed: world.seed, land: kind, phone, plaque, coast, shores, patches: site.patches, roads, bridges, houses: site.houses.sort((a, b) => a.y - b.y), signs: site.signs, names, places, margins,
-    title: { box: title, name: world.district, sheet: both(LAND_LINES[kind]), dry: both(DRY_LINES[hash32(`${world.seed}|dry`) % DRY_LINES.length]), ruler },
-    rose: { x: roseBox[0] + 112, y: roseBox[1] + 146, r: ROSE }, kept: [title, roseBox, markAt],
-    net: { nodes: net.nodes.map(round), edges: streets.map((s) => ({ a: s.a, b: s.b, line: s.line.map(round) })) },
+    ...done, phone: phone.view,
+    scale: 'district', word: world.word, seed: world.seed, land: kind, coast, shores, patches: site.patches, roads, bridges, houses: site.houses.sort((a, b) => a.y - b.y), signs: site.signs, margins,
+    title: { box: title, name: world.district, sheet: districtLine(world, kind, land.plan), dry: both(DRY_LINES[hash32(`${world.seed}|dry`) % DRY_LINES.length]), ruler },
+    rose: { x: roseBox[0] + 112, y: roseBox[1] + 146, r: ROSE },
   };
 }
 
 const HOME_NAME: Pair = [HOME_SCHOOL.name.de, HOME_SCHOOL.name.en];
-const both2 = (w: BothWords): BothWords => w;
+/** The point of a box that lies nearest. */
+const nearestOf = (p: Pt, [x0, y0, x1, y1]: Box): Pt => ({ x: Math.max(x0, Math.min(x1, p.x)), y: Math.max(y0, Math.min(y1, p.y)) });
+const less = ([a, b, c, d]: Box, by: number): Box => [a + by, b + by, c - by, d - by];
 
 /** Line 9 turns round the own pitch. */
 const homeLoop = ([x0, y0, x1, y1]: Box): Pt[] => { const a = x0 + 12, b = y0 + 166, c = x1 - 12, d = y1 - 10, r = 34, bend = (x: number, y: number, from: number): Pt[] => [0, 1, 2, 3, 4].map((i) => { const t = (from + i / 4) * (Math.PI / 2); return { x: x + exact.cos(t) * r, y: y + exact.sin(t) * r }; }); const ring = [...bend(c - r, d - r, 0), ...bend(a + r, d - r, 1), ...bend(a + r, b + r, 2), ...bend(c - r, b + r, 3)]; return [...ring, ring[0]].map(round); };

@@ -115,6 +115,21 @@ export class Grid {
     return rings.sort((a, b) => b.length - a.length);
   }
 
+  /** What it costs to get from some places to every other one. */
+  spread(from: readonly Pt[], cost: (index: number) => number): Float32Array {
+    const n = this.cols, best = new Float32Array(this.data.length).fill(Infinity), heap: number[] = [];
+    for (const p of from) { const i = this.index(p.x, p.y); best[i] = 0; push(heap, best, i); }
+    while (heap.length) {
+      const i = pop(heap, best), c = i % n, r = Math.floor(i / n);
+      for (const [dc, dr] of STEPS) {
+        const cc = c + dc, rr = r + dr; if (cc < 0 || rr < 0 || cc >= n || rr >= this.rows) continue;
+        const j = rr * n + cc, total = best[i] + cost(j) * this.step * (dc && dr ? 1.414 : 1);
+        if (total < best[j] - 1e-3) { best[j] = total; push(heap, best, j); }
+      }
+    }
+    return best;
+  }
+
   /** The cheapest way between two places. `cost` is per unit of length; Infinity blocks. */
   way(from: Pt, to: Pt, cost: (index: number, previous: number) => number): Pt[] | null {
     const start = this.index(from.x, from.y), goal = this.index(to.x, to.y), n = this.cols, best = new Float32Array(this.data.length).fill(Infinity), back = new Int32Array(this.data.length).fill(-1);

@@ -6,18 +6,23 @@ import { hash32 } from '../../visual-identity';
 import * as exact from '../exact';
 import type { School, SchoolWorld } from '../world';
 import { Grid, rough } from './field';
-import { Side, Stream, blobAt, bow, landOf, sideOf, smoothstep, stream, streamAt } from './lands';
-import { HOUSE, NAME, PENNANT, PLACE, RAIL, ROAD, Room, SHADE, STEEP, TITLE, WATER } from './room';
+import { HOUSE, KEEP, NAME, PENNANT, PLACE, RAIL, ROAD, Room, SHADE, STEEP, TITLE, WATER } from './room';
 import { Box, Pt, along, area, boxOf, boxesMeet, dist, distToLine, lengthOf, mix } from './shapes';
-import type { BothWords, SheetScale } from './sheet';
+import type { BothWords } from './sheet';
 import { Site, house, r1, r2, round, scatter } from './town';
-import { LandKind, Paint, RemarkTag, ShoreLook, WALL_H, WALL_W, WallBridge, WallMap, WallNet, WallPlace, WallRoad, WallShore } from './wall';
+import { LandKind, Paint, RemarkTag, ShoreLook, WALL_H, WALL_W, WallBridge, WallMap, WallPlace, WallRoad, WallShore, nameBoxes } from './wall';
+import { CityPlan, borders, build, nameCity, planCity } from './wall-city';
 import { railBridges, schoolHouse } from './wall-district';
+import { SALT, Wide, WideSheet, lie } from './wall-lie';
 import { hold } from './wall-life';
-import { phoneView, Lettering, ROSE, TAKEN, best, nameWidth, roseSpot, titleSpot } from './wall-names';
-import { DRY_LINES, HOME_REASON, LAKE_STOCK, LANDMARKS, RANGE_STOCK, REASONS, SEA_STOCK, STREAM_STOCK, WIDE_LINES } from './wall-words';
+import { Lettering, ROSE, TAKEN, best, marginBox, nameWidth, roseSpot, titleSpot } from './wall-names';
+import { phoneView } from './wall-phone';
+import { rails, walkFrom, weave } from './wall-roads';
+import { cityLine, countryLine, regionLine, worldNames } from './wall-titles';
+import { DRY_LINES, HOME_REASON, LANDMARKS, REASONS } from './wall-words';
+import { bow } from './waters';
+import { detour, waysFrom } from './ways';
 
-export type WideSheet = Exclude<SheetScale, 'district'>;
 interface Plan {
   tier: number;
   /** Sheet units for a kilometre; what the ruler says and how long it is. */
@@ -29,92 +34,48 @@ interface Plan {
   marks: number;
 }
 const PLAN: Record<WideSheet, Plan> = {
-  city: { tier: 2, unit: 108, ruler: 216, km: 2, school: 0.8, house: 1, tree: 0.82, mark: 0.86, others: 20, apart: 330, marks: 6 },
+  city: { tier: 2, unit: 108, ruler: 216, km: 2, school: 0.8, house: 1, tree: 0.82, mark: 0.86, others: 12, apart: 330, marks: 3 },
   region: { tier: 3, unit: 16.2, ruler: 243, km: 15, school: 0.64, house: 0.86, tree: 0.72, mark: 0.66, others: 15, apart: 300, marks: 5 },
   country: { tier: 4, unit: 2.85, ruler: 285, km: 100, school: 0.56, house: 0.78, tree: 0.62, mark: 0.56, others: 9, apart: 300, marks: 9 },
 };
-const both = ([de, en]: Pair): BothWords => ({ de, en }), STEP = 20, TAU = Math.PI * 2;
-const SALT: readonly LandKind[] = ['harbour', 'islands', 'mills'];
-
-interface Wide { kind: LandKind; side: Side; ground: Grid; steep: (x: number, y: number) => number; streams: Stream[]; /** Runs from deep inland (0) to the far side by the sea (1). */ inland: (p: Pt) => number }
+const both = ([de, en]: Pair): BothWords => ({ de, en }), TAU = Math.PI * 2;
 
 /** City, region or country of a world, as the same kind of wall map as the district. */
 export function wallWide(world: SchoolWorld, scale: WideSheet): WallMap {
-  for (let attempt = 0; attempt < 80; attempt++) { const map = draw(world, scale, attempt); if (map) return map; }
+  for (let attempt = 0; attempt < 240; attempt++) { const map = draw(world, scale, attempt); if (map) return map; }
   throw new Error(`no ${scale} map for ${world.word}`);
-}
-
-function lie(seed: number, scale: WideSheet, attempt: number): Wide {
-  const kind = landOf(seed), side = sideOf(seed, kind), W = WALL_W, H = WALL_H, rng = new Rng(hash32(`${seed}|${scale}-land-v3|${attempt}`)), upright = side === 'n' || side === 's', L = upright ? H : W, salt = SALT.includes(kind);
-  const at = (u: number, v: number): Pt => (side === 'e' ? { x: u * W, y: v * H } : side === 'w' ? { x: (1 - u) * W, y: v * H } : side === 's' ? { x: v * W, y: u * H } : { x: v * W, y: (1 - u) * H }), outward = (x: number, y: number): number => (side === 'e' ? x : side === 'w' ? W - x : side === 's' ? y : H - y);
-  const big = rough(hash32(`${seed}|${scale}|big|${attempt}`), 4), small = rough(hash32(`${seed}|${scale}|small|${attempt}`), 3), waters: { shape: (x: number, y: number) => number; sway: number; own?: boolean }[] = [], isles: typeof waters = [], streams: Stream[] = [];
-  const flow = (points: Pt[], wide: number[], sway: number): void => { const s = stream(points, wide); streams.push(s); waters.push({ shape: streamAt(s), sway }); }, lake = (c: Pt, rx: number, ry: number, sway: number): void => { waters.push({ shape: blobAt(c, rx, ry, rng.float(-0.5, 0.5)), sway: Math.max(sway, ry * 0.42), own: true }); }, isle = (c: Pt, r: number): void => { isles.push({ shape: blobAt(c, r, r * rng.float(0.45, 0.8), rng.float(-0.9, 0.9)), sway: r * 0.46, own: true }); };
-  const ragged = rough(hash32(`${seed}|${scale}|ragged|${attempt}`), 2);
-  const ridge = rough(hash32(`${seed}|${scale}|ridge|${attempt}`), 3);
-  let steep = (_x: number, _y: number): number => 0;
-  const range = (a: Pt, b: Pt, wide: number): void => { const shape = streamAt(stream([a, mix(a, b, 0.5), b], [wide, wide * 1.25, wide])), before = steep; steep = (x, y) => Math.max(before(x, y), smoothstep((-shape(x, y) + ridge(x / 420, y / 420) * 130) / 90 + 0.35)); };
-  const across = (v0: number, v1: number, wide: readonly number[], sway: number): void => flow([at(1.06, v0), at(0.8, v0 + rng.float(-0.05, 0.05)), at(0.55, (v0 + v1) / 2 + rng.float(-0.12, 0.12)), at(0.28, v1 + rng.float(-0.08, 0.08)), at(-0.08, v1)], [...wide], sway);
-  if (scale === 'country') {
-    // A land mass with the sea on one side and bites out of two others. Behind the back of it somebody else lives.
-    const edge = 0.83 * L;
-    waters.push({ shape: (x, y) => edge - outward(x, y), sway: 210 });
-    for (const v of [0, 1]) { const c = at(rng.float(0.5, 0.86), v === 0 ? -0.06 : 1.06), r = rng.float(300, 560); waters.push({ shape: blobAt(c, upright ? r * 0.8 : r * 1.5, upright ? r * 1.5 : r * 0.72), sway: 130 }); }
-    for (let i = 0; i < (kind === 'islands' ? 8 : 4); i++) isle(at(rng.float(0.86, 0.97), rng.float(0.1, 0.9)), rng.float(46, kind === 'islands' ? 150 : 90));
-    const peak = at(rng.float(0.2, 0.34), rng.float(0.2, 0.4)), other = at(rng.float(0.16, 0.34), rng.float(0.62, 0.84)); range(peak, mix(peak, other, rng.float(0.5, 0.8)), kind === 'mountain' ? 300 : 210);
-    for (const v of [0.24, 0.5, 0.78]) { const from = at(rng.float(0.3, 0.4), v + rng.float(-0.06, 0.06)); flow([from, at(0.55, v + rng.float(-0.1, 0.1)), at(0.74, v + rng.float(-0.08, 0.08)), at(0.98, v + rng.float(-0.05, 0.05))], [20, 22, 26, 34], 1.5); }
-    for (let i = 0; i < (kind === 'lakes' ? 7 : 2); i++) lake(at(rng.float(0.35, 0.7), rng.float(0.14, 0.86)), rng.float(70, 130), rng.float(45, 80), 34);
-  } else {
-    const city = scale === 'city';
-    if (kind === 'islands') { if (city) { waters.push({ shape: () => -4000, sway: 0 }); for (const [x, y, rx, ry] of rng.pick([[[0.31, 0.44, 900, 760], [0.8, 0.28, 560, 400], [0.79, 0.77, 590, 390]], [[0.66, 0.5, 960, 760], [0.17, 0.3, 480, 420], [0.18, 0.78, 500, 360]]])) isles.push({ shape: blobAt({ x: x * W, y: y * H }, rx, ry), sway: 110 }); } else { const e = 0.62 * L; waters.push({ shape: (x, y) => e - outward(x, y), sway: 190 }); for (let i = 0; i < 9; i++) isle(at(rng.float(0.74, 0.96), 0.06 + i * 0.11), rng.float(120, 260)); } }
-    else if (salt) { const e = (city ? 0.8 : 0.77) * L; waters.push({ shape: (x, y) => e - outward(x, y), sway: city ? 110 : 190 }); if (!city) for (let i = 0; i < 4; i++) isle(at(rng.float(0.86, 0.96), rng.float(0.1, 0.9)), rng.float(50, 130)); }
-    else if (kind === 'mountain') lake(at(1.0, rng.float(0.4, 0.6)), upright ? 900 : 640, upright ? 480 : 620, 90);
-    const v = rng.float(0.36, 0.62), w = city ? [150, 112, 92, 78, 64] : [52, 40, 32, 24, 18];
-    if (kind !== 'islands') across(v, rng.float(0.3, 0.7), kind === 'mills' || kind === 'mine' ? w.map((x) => x * 0.8) : w, kind === 'mills' || kind === 'mine' ? 2 : city ? 20 : 4);
-    if (!city || kind === 'mills') { const k = rng.float(0.2, 0.8), from = at(rng.float(0.1, 0.3), k < 0.5 ? -0.05 : 1.05), to = streams[0]?.line[18] ?? at(0.6, 0.5); flow([from, mix(from, to, 0.5), to], city ? [34, 40, 46] : [21, 24, 28], city ? 8 : 2); }
-    if (kind === 'lakes') for (const [u, q] of [[0.78, 0.2], [0.24, 0.24], [0.3, 0.84], [0.82, 0.8]].slice(0, city ? 3 : 4)) lake(at(u + rng.float(-0.05, 0.05), q + rng.float(-0.05, 0.05)), city ? rng.float(250, 360) : rng.float(160, 290), city ? rng.float(150, 220) : rng.float(100, 170), 60);
-    else if (kind === 'mine' || (!city && !salt)) lake(at(rng.float(0.16, 0.84), rng.pick([0.16, 0.84])), city ? 300 : 170, city ? 190 : 110, 40);
-    if (kind === 'mountain') range({ x: -60, y: 150 }, { x: W + 60, y: 190 }, city ? 380 : 560); else if (!city && (kind === 'hilltown' || kind === 'border' || kind === 'lakes')) range(at(0.02, 0.1), at(rng.float(0.1, 0.3), 0.95), 190);
-  }
-  const ground = new Grid(Math.round(W / 10) + 1, Math.round(H / 10) + 1, 10).fill((x, y) => {
-    const wave = big(x / 420, y / 420) + small(x / 90, y / 90) * 0.24;
-    const own = ragged(x / 120, y / 120);
-    let value = 4000;
-    for (const q of waters) value = Math.min(value, q.shape(x, y) + (q.own ? own : wave) * q.sway);
-    for (const q of isles) value = Math.max(value, -q.shape(x, y) + (q.own ? own : wave) * q.sway);
-    return value;
-  });
-  return { kind, side, ground, steep, streams, inland: (p) => outward(p.x, p.y) / L };
 }
 
 interface Spot { id: string; c: Pt; lay: Lay; name: BothWords; school?: School; home?: boolean; box: Box; size: number; town: number }
 
 function draw(world: SchoolWorld, scale: WideSheet, attempt: number): WallMap | null {
-  const plan = PLAN[scale], land = lie(world.seed, scale, attempt), { ground, steep, kind } = land, rng = new Rng(hash32(`${world.seed}|wall-${scale}-v1|${attempt}`)), salt = SALT.includes(kind), k = plan.school, city = scale === 'city', country = scale === 'country';
-  const middle = { x: WALL_W / 2, y: WALL_H / 2 }, title = titleSpot(ground, middle), roseBox = roseSpot(ground, middle, title), held: Box[] = [title, roseBox], room = new Room(), wood = rough(hash32(`${world.seed}|${scale}|woods|${attempt}`), 3);
+  const plan = PLAN[scale], k = plan.school, hw = Math.ceil(336 * k), pitchH = Math.ceil(66 * k) + 8, hh = Math.ceil(146 * k) + pitchH + 8, land = lie(world, scale, attempt, [hw, hh]), { ground, steep, kind } = land, rng = new Rng(hash32(`${world.seed}|wall-${scale}-v1|${attempt}`)), salt = SALT.includes(kind), city = scale === 'city', country = scale === 'country';
+  const homeAt = land.home, title = titleSpot(ground, homeAt, hash32(`${world.seed}|${scale}`)), roseBox = roseSpot(ground, homeAt, title, hash32(`${world.seed}|${scale}`)), held: Box[] = [title, roseBox], room = new Room(), wood = rough(hash32(`${world.seed}|${scale}|woods|${attempt}`), 3);
   room.fill(WATER, (x, y) => ground.at(x, y) < 12); room.fill(STEEP, (x, y) => steep(x, y) > 0.5);
   for (const b of held) room.box(TITLE, b);
   const mainland = largest(ground), onMain = (p: Pt): boolean => mainland[ground.index(p.x, p.y)] === 1, toWater = room.gap(WATER), toStream = (p: Pt): number => Math.min(2000, ...land.streams.map((s) => distToLine(p, s.line)));
   // Nobody lives beyond the frontier.
   const border = country || kind === 'border' ? line(land, country ? 0.1 : 0.085, rng) : null, abroad = (p: Pt): boolean => !!border && land.inland(p) < (country ? 0.145 : 0.125);
+  for (const b of land.brooks) for (let i = 1; i < b.line.length; i++) room.line(WATER, [b.line[i - 1], b.line[i]], b.wide[i] + 8);
   if (border) room.line(STEEP, border, 30);
-  const spots: Spot[] = [], FREE = WATER | PLACE | TITLE | STEEP | NAME | PENNANT;
+  const spots: Spot[] = [], FREE = WATER | PLACE | TITLE | STEEP | NAME | PENNANT | KEEP;
   const fits = (box: Box): boolean => box[0] > 100 && box[1] > 176 && box[2] < WALL_W - 100 && box[3] < WALL_H - 130 && room.free(box, FREE) && onMain({ x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }) && !abroad({ x: box[0], y: box[1] }) && !abroad({ x: box[2], y: box[3] });
   // A box holds the building, its pitch and a border of grass. Names come later and lie beside it.
-  const bw = Math.ceil(252 * k), pitchH = Math.ceil(66 * k) + 8, bh = Math.ceil(154 * k) + pitchH + 8, hw = Math.ceil(336 * k), hh = Math.ceil(146 * k) + pitchH + 8;
+  const bw = Math.ceil(252 * k), bh = Math.ceil(154 * k) + pitchH + 8;
 
-  const far = Math.max(...world.schools.filter((s) => s.tier === plan.tier).map((s) => s.km)) * plan.unit, seats: Pt[] = [];
-  for (let y = 320; y < WALL_H - 300; y += 40) for (let x = 300; x < WALL_W - 300; x += 40) seats.push({ x, y });
-  const homeAt = best(seats, (p) => {
-    if (!fits([p.x - hw / 2, p.y - hh / 2, p.x + hw / 2, p.y + hh / 2])) return null;
-    let open = 0;
-    for (let a = 0; a < 20; a++) for (const r of [0.5, 0.95]) { const x = p.x + exact.cos((a * TAU) / 20) * far * r, y = p.y + exact.sin((a * TAU) / 20) * far * r; if (x > 260 && y > 300 && x < WALL_W - 260 && y < WALL_H - 300 && ground.at(x, y) > 60 && steep(x, y) < 0.3) open++; }
-    const shore = ground.at(p.x, p.y) - hh / 2;
-    return Math.min(open, 22) * 0.5 - (salt ? Math.abs(shore - 60) / 70 : city ? Math.abs(shore - 90) / 140 : Math.abs(shore - 60) / 200) + noiseAt(rng, p);
-  });
-  if (!homeAt) return null;
-  const put = (spot: Omit<Spot, 'box'>, w: number, h: number): Spot => { const box: Box = [spot.c.x - w / 2, spot.c.y - h / 2, spot.c.x + w / 2, spot.c.y + h / 2], done = { ...spot, box }; room.box(PLACE, box); spots.push(done); return done; };
+  if (!fits([homeAt.x - hw / 2, homeAt.y - hh / 2, homeAt.x + hw / 2, homeAt.y + hh / 2])) return null;
+  // The middle of every pitch lies on the lattice of the roads: so a road meets it straight.
+  /** Keeps the ground before the three doors open until the roads come. */
+  const porch = ([x0, , x1, y1]: Box): void => { const my = y1 - (pitchH + 5) / 2, x = (x0 + x1) / 2; room.box(KEEP, [x0 - 56, my - 20, x1 + 56, my + 20]); room.box(KEEP, [x - 20, y1, x + 20, y1 + 56]); };
+  const put = (spot: Omit<Spot, 'box'>, w: number, h: number): Spot => { const deep = h / 2 - (pitchH + 5) / 2, c = { x: Math.round(spot.c.x / 20) * 20, y: Math.round((spot.c.y + deep) / 20) * 20 - deep }, box: Box = [c.x - w / 2, c.y - h / 2, c.x + w / 2, c.y + h / 2], done = { ...spot, c, box }; room.box(PLACE, [box[0] - 10, box[1] - 12, box[2] + 10, box[3] + 10]); porch(box); spots.push(done); return done; };
   put({ id: 'home', c: homeAt, lay: salt ? 'coast' : 'river', name: country || scale === 'region' ? { de: world.city, en: world.city } : world.district, home: true, size: k * 0.94, town: city ? 0 : country ? 205 : 290 }, hw, hh);
 
+  // How far one would have to walk to a school that stood there, by the crow's flight: what lies behind a river or with its back to us would only make detours.
+  const doorsOf = (c: Pt, w: number, h: number): Pt[] => { const my = c.y + h / 2 - (pitchH + 5) / 2; return [{ x: c.x - w / 2 - 40, y: my }, { x: c.x + w / 2 + 40, y: my }, { x: c.x, y: c.y + h / 2 + 40 }]; }, hb = spots[0].box, walk = walkFrom(land, doorsOf(spots[0].c, hw, hh), hb);
+  const stretch = (p: Pt): number => { const dx = Math.max(Math.abs(p.x - spots[0].c.x) - bw / 2, 0), dy = Math.max(Math.abs(p.y - spots[0].c.y) - bh / 2, 0); return (Math.min(...doorsOf(p, bw, bh).map(walk)) + hw / 2 + 60) / Math.sqrt(dx * dx + dy * dy); };
+  const town: CityPlan | null = city ? planCity(world, land, room, spots[0].box, rng, fits, attempt > 14 ? 1 : attempt > 5 ? 3 : 4, attempt > 14 ? 120 : attempt > 7 ? 150 : 186) : null;
+  // Between harbour basins an old town may find no ground at all. A city without one is better than none.
+  if (city && !town && attempt < 24) return null;
   const suits = (lay: Lay, p: Pt): number => {
     const g = toWater.at(p.x, p.y);
     switch (lay) { case 'coast': return -Math.abs(ground.at(p.x, p.y) - bh / 2 - 40) / 110; case 'river': return -Math.max(0, toStream(p) - bh / 2 - 60) / 130; case 'hill': return -Math.max(0, 320 - g) / 500 + steep(p.x, p.y - 170) * 1.4; case 'wood': return wood(p.x / 420, p.y / 420) * 2; case 'plain': return -Math.max(0, wood(p.x / 420, p.y / 420)) * 2 - steep(p.x, p.y - 200); case 'rich': return Math.min(1, g / 300) * 0.4 + wood(p.x / 300, p.y / 300); default: return -toStream(p) / 1100; }
@@ -124,10 +85,12 @@ function draw(world: SchoolWorld, scale: WideSheet, attempt: number): WallMap | 
     let found: Pt | null = null;
     for (const loose of [0.08, 0.2, 0.36, 0.52, ...(attempt > 3 ? [0.7, 0.9] : [])]) {
       const list: Pt[] = [], away = Math.max(plan.apart * 1.05, school.km * plan.unit);
-      for (let a = 0; a < 72; a++) for (const r of [-1, -0.5, 0, 0.5]) { const d = Math.max(plan.apart, away * (1 + r * loose)), p = { x: Math.round(homeAt.x + exact.cos((a * TAU) / 72) * d), y: Math.round(homeAt.y + exact.sin((a * TAU) / 72) * d) }; if (fits([p.x - bw / 2 - 12, p.y - bh / 2 - 12, p.x + bw / 2 + 12, p.y + bh / 2 + 54]) && spots.every((s) => dist(s.c, p) > plan.apart)) list.push(p); }
-      found = best(list, (p) => suits(school.lay, p) - spots.reduce((sum, s) => sum + Math.max(0, 1 - dist(s.c, p) / 520) * 2, 0) + noiseAt(rng, p) * 0.4);
+      for (let a = 0; a < 72; a++) for (const r of [-1, -0.5, 0, 0.5]) { const d = Math.max(plan.apart, away * (1 + r * loose)), p = { x: Math.round(homeAt.x + exact.cos((a * TAU) / 72) * d), y: Math.round(homeAt.y + exact.sin((a * TAU) / 72) * d) }; if (fits([p.x - bw / 2 - 12, p.y - bh / 2 - 12, p.x + bw / 2 + 12, p.y + bh / 2 + 54]) && spots.every((s) => dist(s.c, p) > plan.apart) && stretch(p) < (school === schools[schools.length - 1] ? 1.6 : loose > 0.4 ? 2 : 1.8) + (attempt > 8 && school !== schools[schools.length - 1] ? 0.4 : 0)) list.push(p); }
+      found = best(list, (p) => suits(school.lay, p) - Math.max(0, stretch(p) - 1.3) * 2 - spots.reduce((sum, s) => sum + Math.max(0, 1 - dist(s.c, p) / 520) * 2, 0) + noiseAt(rng, p) * 0.4);
       if (found) break;
     }
+    // Islands and canals leave no ring free: then the free ground that fits the distance best.
+    if (!found) { const list: Pt[] = [], want = school.km * plan.unit, last = school === schools[schools.length - 1]; for (let y = 320; y < WALL_H - 200; y += 40) for (let x = 240; x < WALL_W - 220; x += 40) { const p = { x, y }; if (fits([x - bw / 2 - 12, y - bh / 2 - 12, x + bw / 2 + 12, y + bh / 2 + 54]) && spots.every((s) => dist(s.c, p) > plan.apart) && stretch(p) < (last ? 1.6 : 2.1)) list.push(p); } found = best(list, (p) => -Math.abs(dist(p, homeAt) - want) / 260 + suits(school.lay, p) * 0.3 - Math.max(0, stretch(p) - 1.3)); }
     if (!found) return null;
     put({ id: school.id, c: found, lay: school.lay, name: school.call, school, size: k, town: city ? 0 : country ? rng.float(136, 168) : rng.float(176, 222) }, bw, bh);
   }
@@ -143,6 +106,7 @@ function draw(world: SchoolWorld, scale: WideSheet, attempt: number): WallMap | 
   const flags = new Map<string, Box>();
   for (const t of spots) { const flag = pennantFor(room, t.box); if (!flag) return null; room.box(PENNANT, flag); flags.set(t.id, flag); }
 
+  if (town) nameCity(world, town, letters);
   // One big thing to steer by in every corner, then places without a team: the others have to lie somewhere.
   const site = new Site(rng, ground, hash32(`${world.seed}|${scale}|site|${attempt}`)), kept: Box[] = [...held], stock = rng.shuffle(LANDMARKS.filter((m) => !m.lands || m.lands.includes(kind) || !city)), marked: { box: Box; name: BothWords }[] = [];
   for (const mark of stock) {
@@ -166,41 +130,46 @@ function draw(world: SchoolWorld, scale: WideSheet, attempt: number): WallMap | 
     others.push({ c: p, name: name ? { de: name, en: name } : null, town: city ? 0 : country ? rng.float(54, 78) : rng.float(64, 96) });
   }
 
-  const roads = weave(land, room, spots, others, wood, border, city ? 3 : 2);
+  const exits = [{ x: 80, y: 620 }, { x: WALL_W - 80, y: 980 }, { x: 1180, y: 80 }, { x: 1820, y: WALL_H - 80 }, ...(city ? [{ x: 80, y: 1380 }, { x: WALL_W - 80, y: 460 }] : [])].filter((e) => ground.at(e.x, e.y) > (border ? 60 : 24)), pw = 138 * k, pitchOf = (s: Spot): Box => [s.c.x - pw / 2, s.box[3] - pitchH, s.c.x + pw / 2, s.box[3] - 5];
+  const roads = weave(land, room, { stations: spots.map((s) => ({ id: s.id, c: s.c, box: s.box, pitch: pitchOf(s) })), stops: city ? [] : others.map((o) => o.c), rings: town ? [town.core.road] : [], exits, wood, city, links: 2 });
   if (!roads) return null;
   for (const e of roads.net.edges) room.line(ROAD, e.line, 22);
-  const tracks = rails(land, room, spots, country ? 3 : 2);
+  const tracks = rails(land, room, spots.map((s) => ({ id: s.id, c: s.c, box: s.box, pitch: pitchOf(s) })), country ? 3 : 2);
   for (const t of tracks) room.line(RAIL, t, 18);
 
   const places: WallPlace[] = [];
   for (const s of [spots[0], ...spots.slice(1).sort((a, b) => a.c.y - b.c.y)]) {
     const pennant = flags.get(s.id)!;
-    const [x0, y0, x1, y1] = s.box, x = s.c.x, pw = 138 * k, gate = roads.gates.get(s.id)!, e = roads.net.edges[gate.edge], door = roads.net.nodes[gate.at ? e.b : e.a];
+    const [x0, y0, x1, y1] = s.box, x = s.c.x, gates = roads.gates.get(s.id)!, [door] = gates[0].lane;
     places.push({
       id: s.id, kind: s.home ? 'home' : 'school', sign: s.home ? 'school-home' : `school-${schoolHouse(s.school!)}`, color: s.home ? HOME_SCHOOL.primary : s.school!.primary, name: s.home ? { de: HOME_SCHOOL.name.de, en: HOME_SCHOOL.name.en } : s.school!.name, size: s.size,
       ...(s.school ? { call: s.school.call } : {}),
-      x: door.x, y: door.y, box: [x0, y0, x1, y1].map(r1) as Box, foot: { x: r1(x), y: r1(y1 - pitchH - 6) }, pitch: [x - pw / 2, y1 - pitchH, x + pw / 2, y1 - 5].map(r1) as Box, ground: s.home ? 'cinder' : s.school!.ground, pennant, km: s.school?.km, gate,
+      x: door.x, y: door.y, box: [x0, y0, x1, y1].map(r1) as Box, foot: { x: r1(x), y: r1(y1 - pitchH - 6) }, pitch: pitchOf(s).map(r1) as Box, ground: s.home ? 'cinder' : s.school!.ground, pennant, km: s.school?.km, gates,
       reason: both(s.home ? HOME_REASON : REASONS[s.lay][hash32(`${world.seed}|why|${s.id}`) % REASONS[s.lay].length]),
     });
   }
-  const words = new Rng(hash32(`${world.seed}|${scale}|names`)), deepest = best(pointsOf(ground, 6).filter((p) => p.x > 260 && p.x < 2740 && p.y > 230 && p.y < 1740 && room.free([p.x - 170, p.y - 40, p.x + 170, p.y + 40], TAKEN & ~WATER)), (p) => Math.min(340, -ground.at(p.x, p.y)));
-  if (deepest && ground.at(deepest.x, deepest.y) < -70) letters.label(both(words.pick(salt || country ? SEA_STOCK : LAKE_STOCK)), 'water', [64, 52, 40], deepest, 440, 'water');
-  if (country) stateNames(world, land, room, letters, homeAt);
-  const flowing = words.shuffle(STREAM_STOCK);
-  if (city) land.streams.forEach((s, i) => { letters.label(both(flowing[i]), 'water', [34, 28], s.line[Math.floor(s.line.length * 0.5)], 900, 'water', { step: 10 }); });
-  if (room.count([80, 80, WALL_W - 80, WALL_H - 80], STEEP) > 900) { const high = best(pointsOf(ground, 8).filter((p) => p.x > 300 && p.x < 2700 && p.y > 230 && p.y < 1700), (p) => steep(p.x, p.y) - Math.abs(p.x - 1500) / 9000); if (high) letters.label(both(words.pick(RANGE_STOCK)), 'range', [44, 36], high, 420, 'land', { mask: TAKEN & ~STEEP }); }
-  if (border) letters.label({ de: 'Ausland', en: 'Abroad' }, 'note', [38, 30], best(border.filter((p) => p.x > 130 && p.y > 160 && p.x < 2870 && p.y < 1850), (p) => -Math.abs(p.y - 900) - Math.abs(p.x - 1500)) ?? middle, 420, 'land', { value: (x, y) => (land.inland({ x, y }) < (country ? 0.07 : 0.06) ? 900 : 0) });
+  // A way that goes three times round would make nobody believe the map.
+  const schoolsNear = places.filter((p) => p.kind === 'school').sort((a, b) => a.km! - b.km! || (a.id < b.id ? -1 : 1)), walked = { net: roads.net, places, kept, names: letters.names }, own = places.find((p) => p.id === 'home')!;
+  for (let i = 0; i < schoolsNear.length; i++) { const r = detour(waysFrom(walked, 'home', [schoolsNear[i].id])[0], own.box, schoolsNear[i].box); if (!i && !phoneView(walked, schoolsNear[0].id).whole) return null; if (r < 0.2 || r > (i ? 2.3 : 1.74) + (attempt > 24 ? 0.5 : 0) * Math.sign(i)) return null; }
+  const words = new Rng(hash32(`${world.seed}|${scale}|names`)), called = worldNames(world), deepest = best(pointsOf(ground, 6).filter((p) => p.x > 260 && p.x < 2740 && p.y > 230 && p.y < 1740 && room.free([p.x - 170, p.y - 40, p.x + 170, p.y + 40], TAKEN & ~WATER) && !land.lakes.some((l) => dist(l.c, p) < l.rx + 60)), (p) => Math.min(340, -ground.at(p.x, p.y)));
+  if (land.sea && deepest && ground.at(deepest.x, deepest.y) < -60) letters.label(called.sea, 'water', [64, 52, 40], deepest, 440, 'water');
+  const states = country ? statesOf(world, land, border, attempt) : null; if (states) stateNames(world, states, room, letters, homeAt);
+  land.streams.forEach((s, i) => { if (s.mute) return; const wide = Math.max(...s.wide), name = i ? called.rivers[i - 1] : called.river; if (city && letters.along(name, s.line, i ? [32, 27] : [42, 36, 30, 27], 0.55)) return; if (!i || !country) letters.along(name, s.line, i ? [27] : [36, 31, 27, 26], i ? 0.5 : 0.62, wide / 2 + 6); });
+  [...land.lakes].sort((a, b) => b.rx * b.ry - a.rx * a.ry).slice(0, city ? 6 : 3).forEach((l, i) => { if (l.rx > 90) letters.label(i ? called.lakes[i - 1] : called.lake, 'water', [44, 34, 27], l.c, 260, 'water', { step: 10 }); });
+  if (room.count([80, 80, WALL_W - 80, WALL_H - 80], STEEP) > 900) { const high = best(pointsOf(ground, 8).filter((p) => p.x > 300 && p.x < 2700 && p.y > 230 && p.y < 1700), (p) => steep(p.x, p.y) - Math.abs(p.x - 1500) / 9000); if (high) letters.label(called.range, 'range', [44, 36], high, 420, 'land', { mask: TAKEN & ~STEEP }); }
+  if (border) letters.label({ de: 'Ausland', en: 'Abroad' }, 'note', [38, 30], best(border.filter((p) => p.x > 130 && p.y > 160 && p.x < 2870 && p.y < 1850), (p) => -Math.abs(p.y - 900) - Math.abs(p.x - 1500)) ?? homeAt, 420, 'land', { value: (x, y) => (land.inland({ x, y }) < (country ? 0.07 : 0.06) ? 900 : 0) });
   for (const note of words.shuffle([...NOTES[scale]]).slice(0, 3)) letters.label(note, 'note', [32], { x: words.float(400, 2600), y: words.float(400, 1700) }, 700, 'land', { value: () => 0 });
-  const own = places.find((p) => p.id === 'home')!, phone = phoneView([Math.min(own.box[0], own.pennant![0]), own.box[1], Math.max(own.box[2], own.pennant![2]), own.box[3]]), plaque = letters.phone(phone);
-  if (!plaque) return null;
+  letters.phone();
   const green = (x: number, y: number): boolean => wood(x / 420, y / 420) > 0.12, tag: RemarkTag = salt || country ? 'sea' : 'lake';
   const margins = letters.remarks([{ about: tag, on: 'water', fits: () => true }, { about: tag, on: 'water', fits: () => true }, { about: 'wood', on: 'land', fits: green }, { about: 'field', on: 'land', fits: (x, y) => !green(x, y) }, { about: 'height', on: 'land', fits: (x, y) => steep(x, y) > 0.6 }, { about: 'road', on: 'land', fits: () => true }], rng);
 
   // Now it is filled: houses first, then fields, woods, peaks and whatever swims.
-  for (const b of [...places.map((p) => p.box), ...marked.map((m) => m.box), ...letters.names.filter((n) => n.prints.includes('room')).map((n) => n.box), roseBox]) room.box(SHADE, [b[0] - 6, b[3], b[2] + 6, b[3] + 26]);
+  for (const b of [...places.map((p) => p.box), ...marked.map((m) => m.box), ...letters.names.filter((n) => n.prints.includes('room')).flatMap(nameBoxes), roseBox]) room.box(SHADE, [b[0] - 6, b[3], b[2] + 6, b[3] + 26]);
   const full = (TAKEN & ~PENNANT) | HOUSE | SHADE, wallRoads: WallRoad[] = [...roads.list, ...tracks.map((t): WallRoad => ({ line: t.map(round), wide: 12, look: 'rail' }))], bridges: WallBridge[] = [...roads.bridges, ...tracks.flatMap((t) => railBridges(t, ground))];
   if (border) wallRoads.push({ line: border.map(round), wide: 3, look: 'border' });
-  washes(site, land, wood, world, spots, others, scale, border, attempt);
+  for (const b of land.brooks) wallRoads.unshift({ line: b.line.map(round), wide: 3, look: 'stream', grow: b.wide.map(r1) });
+  washes(site, land, wood, world, spots, scale, border, states, attempt);
+  if (town) { wallRoads.push(...borders(site, land, world, [...spots.map((s) => ({ c: s.c, own: !!s.home })), ...others.map((o) => ({ c: o.c, own: false }))], town, attempt)); wallRoads.push(...build(site, room, town, kind === 'mountain' || kind === 'border' ? 0.7 : 0.25)); }
   loners(site, room, land, scale, wood, abroad);
   site.gap = room.gap(full);
   towns(site, [...spots.map((s) => ({ c: s.c, lay: s.lay, town: s.town, big: !!s.home })), ...others.map((o) => ({ c: o.c, lay: (['town', 'works', 'plain', 'rich'] as const)[rng.int(0, 3)], town: o.town, big: false }))], scale, rough(hash32(`${world.seed}|${scale}|edge`), 3));
@@ -211,13 +180,13 @@ function draw(world: SchoolWorld, scale: WideSheet, attempt: number): WallMap | 
   site.gap = room.gap((full & ~SHADE) | HOUSE);
   const whole: Pt[] = [{ x: 64, y: 64 }, { x: WALL_W - 64, y: 64 }, { x: WALL_W - 64, y: WALL_H - 64 }, { x: 64, y: WALL_H - 64 }], firs = kind === 'mountain' || kind === 'border' || kind === 'lakes' ? 0.72 : 0.4;
   scatter(site, whole, city ? 900 : country ? 2500 : 2100, (p) => { if (wood(p.x / 420, p.y / 420) < 0.1 && !rng.bool(0.1)) return; if (rng.bool(firs)) site.sign('fir', p.x, p.y, rng.float(20, 31) * plan.tree); else site.sign('tree', p.x, p.y, rng.float(7, 10.5) * plan.tree); }, 10, 15);
-  sail(site, ground, [...held, ...letters.names.filter((n) => n.prints.includes('room')).map((n) => n.box), ...margins.map((m): Box => [m.x - m.wide / 2, m.y - m.size, m.x + m.wide / 2, m.y + 10]), ...places.map((p) => p.box), ...marked.map((m) => m.box), ...bridges.map((b) => boxOf(b.line, 20))], salt || country, margins.find((m) => m.on === 'water') ?? null);
+  sail(site, ground, [...held, ...letters.names.filter((n) => n.prints.includes('room')).flatMap(nameBoxes), ...margins.map(marginBox), ...places.map((p) => p.box), ...marked.map((m) => m.box), ...bridges.map((b) => boxOf(b.line, 20))], land.sea, margins.find((m) => m.on === 'water') ?? null);
   run(site, room, roads.list, tracks, city);
-  const { coast, shores } = coasts(ground, kind, spots[0].c, hash32(`${world.seed}|${scale}|shore`), city);
+  const { coast, shores } = coasts(ground, kind, spots[0].c, hash32(`${world.seed}|${scale}|shore`), city), far = schoolsNear[schoolsNear.length - 1], done = { net: roads.net, places, kept, names: letters.names };
 
   return {
-    scale, word: world.word, seed: world.seed, land: kind, phone, plaque, coast, shores, patches: site.patches, roads: wallRoads, bridges, houses: site.houses.sort((a, b) => a.y - b.y), signs: site.signs, names: letters.names, places, margins, kept, net: roads.net,
-    title: { box: title, name: city ? { de: world.city, en: world.city } : scale === 'region' ? { de: world.region, en: world.region } : { de: world.country, en: world.country }, sheet: both(WIDE_LINES[scale]), dry: both(DRY_LINES[hash32(`${world.seed}|dry|${scale}`) % DRY_LINES.length]), ruler: { long: plan.ruler, text: { de: `${plan.km} km`, en: `${plan.km} km` } } },
+    scale, word: world.word, seed: world.seed, land: kind, phone: phoneView(done, schoolsNear[0].id).view, coast, shores, patches: site.patches, roads: wallRoads, bridges, houses: site.houses.sort((a, b) => a.y - b.y), signs: site.signs, ...done, margins,
+    title: { box: title, name: city ? { de: world.city, en: world.city } : scale === 'region' ? { de: world.region, en: world.region } : { de: world.country, en: world.country }, sheet: city ? cityLine(world, kind) : scale === 'region' ? regionLine(world.city, placeOf(world, far)) : countryLine(world, land.side), dry: both(DRY_LINES[hash32(`${world.seed}|dry|${scale}`) % DRY_LINES.length]), ruler: { long: plan.ruler, text: { de: `${plan.km} km`, en: `${plan.km} km` } } },
     rose: { x: roseBox[0] + 112, y: roseBox[1] + 146, r: ROSE },
   };
 }
@@ -248,116 +217,43 @@ function largest(grid: Grid): Uint8Array {
 function pennantFor(room: Room, box: Box): Box | null {
   const [pw, ph] = [128, 186], mid = centre4(box), list: Box[] = [];
   for (let y = box[1] - ph - 60; y <= box[3] + 60; y += 20) for (let x = box[0] - pw - 80; x <= box[2] + 80; x += 20) if (x > 80 && y > 170 && x + pw < WALL_W - 80 && y + ph < WALL_H - 90) list.push([x, y, x + pw, y + ph]);
-  return best(list, (b) => (room.free(b, PLACE | NAME | ROAD | RAIL | PENNANT | TITLE) ? -dist(centre4(b), mid) : null));
-}
-
-interface Woven { net: WallNet; list: WallRoad[]; bridges: WallBridge[]; gates: Map<string, { edge: number; at: number }> }
-/** Roads between everybody, laid on the lattice, then taken apart again into crossings and the stretches between them. */
-function weave(land: Wide, room: Room, spots: readonly Spot[], others: readonly { c: Pt; town: number }[], wood: (x: number, y: number) => number, border: readonly Pt[] | null, links: number): Woven | null {
-  const { ground, steep } = land, grid = new Grid(WALL_W / STEP + 1, WALL_H / STEP + 1, STEP), bend = rough(hash32(`bend|${spots[0].c.x}|${spots[0].c.y}`), 2);
-  for (let i = 0; i < grid.data.length; i++) { const p = grid.point(i), g = ground.at(p.x, p.y), blocked = !room.free([p.x - 14, p.y - 14, p.x + 14, p.y + 14], PLACE | TITLE | NAME | PENNANT); grid.data[i] = blocked || p.x < 70 || p.y < 70 || p.x > WALL_W - 70 || p.y > WALL_H - 70 ? Infinity : g < -150 ? Infinity : g < 22 ? 13 + Math.max(0, -g - 30) / 2 : 1 + steep(p.x, p.y) * 9 + Math.max(0, 1 - g / 60) * 1.4 + Math.max(0, wood(p.x / 420, p.y / 420)) + (bend(p.x / 130, p.y / 130) + 1) * 2.2; }
-  /** The next free crossing of the lattice: a gate stands beside its box, never in it. */
-  const open = (p: Pt): Pt => best([0, -1, 1, -2, 2, -3, 3].flatMap((c) => [0, 1, -1, 2, 3].map((q) => grid.point(grid.index(p.x + c * STEP, p.y + q * STEP)))), (q) => (grid.data[grid.index(q.x, q.y)] > 9 ? null : -dist(p, q))) ?? p;
-  const door = (b: Box): Pt => best([{ x: (b[0] + b[2]) / 2, y: b[3] + 28 }, { x: b[0] - 28, y: b[3] - 30 }, { x: b[2] + 28, y: b[3] - 30 }, { x: (b[0] + b[2]) / 2, y: b[1] - 28 }].map(open), (q) => { const i = grid.index(q.x, q.y), d = Math.max(Math.max(b[0] - q.x, q.x - b[2], 0), Math.max(b[1] - q.y, q.y - b[3], 0)); return grid.data[i] > 9 ? null : -d - (q.y > b[3] ? 0 : 12); }) ?? { x: b[0], y: b[3] + 28 };
-  const nodes = [...spots.map((s) => ({ id: s.id, p: door(s.box), main: true })), ...others.map((o, i) => ({ id: `v${i}`, p: open(o.c), main: false }))];
-  for (const s of nodes.slice(0, spots.length)) if (grid.data[grid.index(s.p.x, s.p.y)] === Infinity) return null;
-  const pairs: [number, number][] = [], joined = [0], left = nodes.map((_, i) => i).slice(1), known = (a: number, b: number): boolean => pairs.some(([p, q]) => (p === a && q === b) || (p === b && q === a));
-  while (left.length) { let pick = [0, left[0]], least = Infinity; for (const a of joined) for (const b of left) { const d = dist(nodes[a].p, nodes[b].p) * (a === 0 ? 0.85 : 1); if (d < least) { least = d; pick = [a, b]; } } pairs.push([pick[0], pick[1]]); joined.push(pick[1]); left.splice(left.indexOf(pick[1]), 1); }
-  nodes.forEach((a, i) => { for (const { j } of nodes.map((b, j) => ({ j, d: dist(a.p, b.p) })).filter(({ j }) => j !== i).sort((x, y) => x.d - y.d || x.j - y.j).slice(0, links)) if (!known(i, j)) pairs.push([i, j]); });
-  const used = new Map<number, number>(), step = new Map<string, number>(), key = (a: number, b: number): string => (a < b ? `${a}/${b}` : `${b}/${a}`);
-  const lay = (from: Pt, to: Pt, weight: number): boolean => { const way = grid.way(from, to, (i) => (grid.data[i] === Infinity ? Infinity : used.has(i) ? 0.45 : grid.data[i])); if (!way) return false; const ids = way.map((p) => grid.index(p.x, p.y)); ids.forEach((i, q) => { used.set(i, 1); if (q) { const e = key(ids[q - 1], i); step.set(e, Math.max(step.get(e) ?? 0, weight)); } }); return true; };
-  for (const [a, b] of pairs) lay(nodes[a].p, nodes[b].p, nodes[a].main && nodes[b].main ? 2 : 1);
-  // The long way from home to every school carries the most traffic.
-  for (const s of nodes.slice(1, spots.length)) if (!lay(nodes[0].p, s.p, 2)) return null;
-  // Roads that leave the sheet, so that the world does not end at the frame.
-  for (const e of [{ x: 70, y: 620 }, { x: WALL_W - 80, y: 980 }, { x: 1180, y: 80 }, { x: 1820, y: WALL_H - 80 }]) { const i = grid.index(e.x, e.y); if (grid.data[i] === Infinity || grid.data[i] > 9 || (border && ground.at(e.x, e.y) < 60)) continue; const near = best(nodes, (m) => -dist(m.p, e))!; lay(near.p, grid.point(i), 1); }
-  // Diagonals that only cut a corner of the lattice would leave tiny triangles.
-  const around = new Map<number, number[]>();
-  for (const e of step.keys()) { const [a, b] = e.split('/').map(Number); around.set(a, [...(around.get(a) ?? []), b]); around.set(b, [...(around.get(b) ?? []), a]); }
-  for (const [a, list] of around) for (const b of [...list]) for (const c of list) if (b < c && around.get(b)?.includes(c)) { const worst = [[a, b], [b, c], [a, c]].map(([p, q]) => ({ p, q, d: dist(grid.point(p), grid.point(q)) })).sort((x, y) => y.d - x.d || x.p - y.p)[0]; if (!around.get(worst.p)!.includes(worst.q)) continue; around.set(worst.p, around.get(worst.p)!.filter((x) => x !== worst.q)); around.set(worst.q, around.get(worst.q)!.filter((x) => x !== worst.p)); const w = step.get(key(worst.p, worst.q)) ?? 1; for (const o of [a, b, c]) for (const q of [a, b, c]) if (o < q && step.has(key(o, q))) step.set(key(o, q), Math.max(w, step.get(key(o, q))!)); step.delete(key(worst.p, worst.q)); }
-  // A road that ends after a few houses at nobody's door is not worth its ink.
-  const doors = new Set(nodes.slice(0, spots.length).map((m) => grid.index(m.p.x, m.p.y))), short = links === 3 ? 13 : 5, rim = (i: number): boolean => { const p = grid.point(i); return p.x < 120 || p.y < 120 || p.x > WALL_W - 120 || p.y > WALL_H - 120; };
-  for (const tip of [...around.keys()].sort((a, b) => a - b)) {
-    if (doors.has(tip) || rim(tip) || around.get(tip)!.length !== 1) continue;
-    const walk = [tip]; let next = around.get(tip)![0];
-    while (around.get(next)!.length === 2 && !doors.has(next) && walk.length <= short) { walk.push(next); next = around.get(next)!.find((x) => x !== walk[walk.length - 2])!; }
-    if (walk.length > short || doors.has(next)) continue;
-    for (const i of walk) around.set(i, []);
-    around.set(next, around.get(next)!.filter((x) => x !== walk[walk.length - 1]));
-  }
-  const stops = new Map(nodes.filter((m) => around.get(grid.index(m.p.x, m.p.y))?.length).map((m) => [grid.index(m.p.x, m.p.y), m.id])), isNode = (i: number): boolean => around.get(i)!.length !== 2 || stops.has(i), index = new Map<number, number>(), points: Pt[] = [], edges: WallNet['edges'] = [], list: WallRoad[] = [], bridges: WallBridge[] = [], seen = new Set<string>();
-  const nodeOf = (i: number): number => { if (!index.has(i)) { index.set(i, points.length); points.push(grid.point(i)); } return index.get(i)!; };
-  for (const start of [...around.keys()].sort((a, b) => a - b)) {
-    if (!around.get(start)!.length || !isNode(start)) continue;
-    for (const first of around.get(start)!) {
-      if (seen.has(key(start, first))) continue;
-      const ids = [start, first]; seen.add(key(start, first)); let weight = step.get(key(start, first)) ?? 1;
-      while (!isNode(ids[ids.length - 1])) { const here = ids[ids.length - 1], next = around.get(here)!.find((x) => x !== ids[ids.length - 2])!; if (next === undefined || seen.has(key(here, next))) break; seen.add(key(here, next)); weight = Math.max(weight, step.get(key(here, next)) ?? 1); ids.push(next); }
-      const raw = ids.map((i) => grid.point(i)), line = soften(raw, (p, from) => room.free([p.x - 11, p.y - 11, p.x + 11, p.y + 11], PLACE | TITLE | NAME | PENNANT) && (ground.at(p.x, p.y) > 24 || ground.at(from.x, from.y) <= 24));
-      edges.push({ a: nodeOf(ids[0]), b: nodeOf(ids[ids.length - 1]), line: line.map(round) });
-      const look: WallRoad['look'] = links === 3 ? (weight > 1 ? 'main' : 'road') : weight > 1 ? 'motorway' : 'road', wide = links === 3 ? (weight > 1 ? 19 : 13) : weight > 1 ? 15 : 8;
-      list.push({ line: line.map(round), wide, look });
-      for (const b of railBridges(line, ground)) bridges.push({ ...b, wide: wide - 1, look: lengthOf(b.line) > 130 ? 'arch' : 'stone' });
-    }
-  }
-  const gates = new Map<string, { edge: number; at: number }>();
-  for (const s of spots) { const p = nodes.find((m) => m.id === s.id)!.p, node = index.get(grid.index(p.x, p.y)); if (node === undefined) return null; const e = edges.findIndex((x) => x.a === node || x.b === node); gates.set(s.id, { edge: e, at: edges[e].a === node ? 0 : r1(lengthOf(edges[e].line)) }); }
-  return { net: { nodes: points.map(round), edges }, list: list.sort((a, b) => a.wide - b.wide), bridges, gates };
-}
-
-/** Takes the eight directions of the lattice out of a way. A point only moves where it may stand, and so may what joins it to the next. */
-function soften(raw: readonly Pt[], may: (to: Pt, from: Pt) => boolean): Pt[] {
-  let run: Pt[] = raw.slice();
-  for (let pass = 0; pass < 44; pass++) for (let i = 1 + (pass % 2); i < run.length - 1; i += 2) { const p = run[i], a = run[i - 1], b = run[i + 1], q = mix(p, mix(a, b, 0.5), 0.8); if (may(q, p) && may(mix(a, q, 0.5), p) && may(mix(q, b, 0.5), p)) run[i] = q; }
-  for (let round = 0; round < 2; round++) run = run.flatMap((p, i) => { if (!i || i === run.length - 1) return [p]; const a = mix(p, run[i - 1], 0.25), b = mix(p, run[i + 1], 0.25); return may(a, p) && may(b, p) && may(mix(a, b, 0.5), p) ? [a, b] : [p]; });
-  return run;
-}
-
-/** Railways from home to the farthest towns and on to the edge of the sheet. */
-function rails(land: Wide, room: Room, spots: readonly Spot[], count: number): Pt[][] {
-  const { ground, steep } = land, grid = new Grid(WALL_W / STEP + 1, WALL_H / STEP + 1, STEP), gap = room.gap(ROAD), out: Pt[][] = [], laid = new Set<number>();
-  for (let i = 0; i < grid.data.length; i++) { const p = grid.point(i), g = ground.at(p.x, p.y); grid.data[i] = !room.free([p.x - 16, p.y - 16, p.x + 16, p.y + 16], PLACE | TITLE | NAME | PENNANT) || g < -130 || steep(p.x, p.y) > 0.5 ? Infinity : g < 22 ? 16 : 1 + Math.max(0, 1 - gap.at(Math.min(p.x, WALL_W - 6), Math.min(p.y, WALL_H - 6)) / 30) * 5; }
-  const near = ({ box: b }: Spot): Pt | null => best([b[3] - 20, b[1] + 20, (b[1] + b[3]) / 2].flatMap((y) => [b[2] + 30, b[0] - 30, b[2] + 50, b[0] - 50].map((x) => grid.point(grid.index(x, y)))), (p) => (grid.data[grid.index(p.x, p.y)] < 16 ? 0 : null)), home = near(spots[0]), ends = spots.slice(1).sort((a, b) => dist(b.c, spots[0].c) - dist(a.c, spots[0].c)), chosen: Spot[] = [];
-  for (const e of ends) if (chosen.length < count && chosen.every((c) => dist(c.c, e.c) > 800)) chosen.push(e);
-  for (const e of chosen) {
-    const stop = near(e), way = home && stop && grid.way(home, stop, (i) => (grid.data[i] === Infinity ? Infinity : laid.has(i) ? 0.4 : grid.data[i]));
-    if (!way || way.length < 12) continue;
-    // Where the new line joins one that lies already, it ends.
-    const ids = way.map((p) => grid.index(p.x, p.y)), from = out.length ? Math.max(0, ids.reduce((last, i, q) => (laid.has(i) ? q : last), 0)) : 0;
-    ids.forEach((i) => laid.add(i));
-    if (way.length - from > 8) out.push(soften(way.slice(from), (p) => room.free([p.x - 9, p.y - 9, p.x + 9, p.y + 9], PLACE | TITLE | NAME | PENNANT)));
-  }
-  return out;
+  return best(list, (b) => (room.free(b, PLACE | NAME | ROAD | RAIL | PENNANT | TITLE | KEEP) ? -dist(centre4(b), mid) : null));
 }
 
 const STATES = ['#e8cfa0', '#d3d69a', '#e9c3a0', '#dfd3b4', '#c9d3a8', '#ead79a'];
-/** Names of the regions, each in the widest open spot of its own land. The home region lies around home, and what is called after a direction lies there if it can. */
-function stateNames(world: SchoolWorld, land: Wide, room: Room, letters: Lettering, home: Pt): void {
-  const left = stateSeeds(world, land), take = (value: (p: Pt) => number): Pt => { const p = best(left, value)!; left.splice(left.indexOf(p), 1); return p; }, put = (name: string, c: Pt): void => { letters.label({ de: name, en: name }, 'state', [42, 34, 28], c, 330, 'land', { mask: TAKEN & ~STEEP, value: (x, y) => -room.count([x - 90, y - 30, x + 90, y + 30], STEEP) * 9 }); };
+/** On which side of the frontier a point lies: above zero is abroad. */
+function beyondOf(land: Wide, border: readonly Pt[] | null): (x: number, y: number) => number {
+  return (x, y) => { if (!border) return -9999; let least = Infinity, side = 1; for (let i = 1; i < border.length; i++) { const a = border[i - 1], b = border[i], m = mix(a, b, 0.5), d = dist(m, { x, y }); if (d < least) { least = d; side = land.side === 'e' ? m.x - x : land.side === 'w' ? x - m.x : land.side === 's' ? m.y - y : y - m.y; } } return side; };
+}
+interface States { seeds: Pt[]; /** Distance to the border of a state, below zero outside of it. */ inside: (state: number, x: number, y: number) => number }
+/** The regions of the country: where their capitals would be, if anybody had asked, and where they end. */
+function statesOf(world: SchoolWorld, land: Wide, border: readonly Pt[] | null, attempt: number): States {
+  const rng = new Rng(hash32(`${world.seed}|states`)), seeds: Pt[] = [], list = Array.from({ length: 260 }, () => ({ x: rng.float(300, WALL_W - 300), y: rng.float(280, WALL_H - 240) })).filter((p) => land.ground.at(p.x, p.y) > 110 && land.inland(p) > 0.16), beyond = beyondOf(land, border);
+  while (seeds.length < 6) { const p = best(list, (q) => (seeds.length ? Math.min(...seeds.map((o) => dist(o, q))) : -dist(q, { x: WALL_W / 2, y: WALL_H / 2 }))); if (!p) break; seeds.push(p); }
+  const wave = rough(hash32(`${world.seed}|country|wash|${attempt}`), 3);
+  return { seeds, inside: (state, x, y) => { const p = { x: x + wave(x / 300, y / 300) * 170, y: y + wave(x / 300 + 40, y / 300) * 170 }; let other = Infinity; for (let i = 0; i < seeds.length; i++) if (i !== state) other = Math.min(other, dist(seeds[i], p)); return Math.min((other - dist(seeds[state], p)) / 2, land.ground.at(x, y) + 40, -beyond(x, y)); } };
+}
+/** Names of the regions, each wholly within its own land. The home region lies around home, and what is called after a direction lies there if it can. */
+function stateNames(world: SchoolWorld, states: States, room: Room, letters: Lettering, home: Pt): void {
+  const left = states.seeds.map((p, i) => ({ p, i })), take = (value: (p: Pt) => number): { p: Pt; i: number } => { const s = best(left, (o) => value(o.p))!; left.splice(left.indexOf(s), 1); return s; };
+  const put = (name: string, { p, i }: { p: Pt; i: number }): void => { letters.label({ de: name, en: name }, 'state', [42, 36, 30, 26], p, 420, 'land', { mask: TAKEN & ~STEEP, value: (x, y, b) => { let least = Infinity; for (let t = 0; t <= 6; t++) for (const v of [b[1], b[3]]) least = Math.min(least, states.inside(i, b[0] + ((b[2] - b[0]) * t) / 6, v)); return least < 12 ? null : Math.min(60, least) * 2 - room.count([x - 90, y - 30, x + 90, y + 30], STEEP) * 9; } }); };
   const way = (name: string): ((p: Pt) => number) | null => (name.startsWith('Nord') ? (p) => -p.y : name.startsWith('Süd') ? (p) => p.y : name.startsWith('Ost') ? (p) => p.x : name.startsWith('West') ? (p) => -p.x : null);
-  put(world.region, take((p) => -dist(p, home)));
+  const own = best(states.seeds.map((_, i) => i), (i) => states.inside(i, home.x, home.y)); if (own === null) return;
+  const [mine] = left.splice(left.findIndex((o) => o.i === own), 1); put(world.region, mine);
   const rest = world.regions.filter((n) => n !== world.region).sort((a, b) => Number(!way(a)) - Number(!way(b)));
   for (const name of rest) if (left.length) put(name, take(way(name) ?? (() => 0)));
 }
-/** Where the capitals of the regions would be, if anybody had asked. */
-function stateSeeds(world: SchoolWorld, land: Wide): Pt[] {
-  const rng = new Rng(hash32(`${world.seed}|states`)), out: Pt[] = [], list = Array.from({ length: 260 }, () => ({ x: rng.float(300, WALL_W - 300), y: rng.float(280, WALL_H - 240) })).filter((p) => land.ground.at(p.x, p.y) > 110 && land.inland(p) > 0.16);
-  while (out.length < 6) { const p = best(list, (q) => (out.length ? Math.min(...out.map((o) => dist(o, q))) : -dist(q, { x: WALL_W / 2, y: WALL_H / 2 }))); if (!p) break; out.push(p); }
-  return out;
-}
+/** Town of a school, for the line under the title. */
+const placeOf = (world: SchoolWorld, far: WallPlace): string => world.schools.find((s) => s.id === far.id)!.place;
 
 /** The colours of the ground: quarters of the city, woods of the region, states of the country. */
-function washes(site: Site, land: Wide, wood: (x: number, y: number) => number, world: SchoolWorld, spots: readonly Spot[], others: readonly { c: Pt }[], scale: WideSheet, border: readonly Pt[] | null, attempt: number): void {
+function washes(site: Site, land: Wide, wood: (x: number, y: number) => number, world: SchoolWorld, spots: readonly Spot[], scale: WideSheet, border: readonly Pt[] | null, states: States | null, attempt: number): void {
   const { ground } = land, cell = 20, wave = rough(hash32(`${world.seed}|${scale}|wash|${attempt}`), 3), warp = (x: number, y: number): Pt => ({ x: x + wave(x / 300, y / 300) * 170, y: y + wave(x / 300 + 40, y / 300) * 170 });
   const rings = (value: (x: number, y: number) => number): Pt[][] => new Grid(WALL_W / cell + 1, WALL_H / cell + 1, cell).fill(value).rings(0).filter((r) => Math.abs(area(r)) > 5000).map((r) => bow(r.filter((_, i) => i % 2 === 0), 2).map(round));
-  const beyond = (x: number, y: number): number => { if (!border) return -9999; let least = Infinity, side = 1; for (let i = 1; i < border.length; i++) { const a = border[i - 1], b = border[i], m = mix(a, b, 0.5), d = dist(m, { x, y }); if (d < least) { least = d; side = land.side === 'e' ? m.x - x : land.side === 'w' ? x - m.x : land.side === 's' ? m.y - y : y - m.y; } } return side; };
-  if (scale === 'country') {
-    const seeds = stateSeeds(world, land), sunk = (x: number, y: number): number => ground.at(x, y) + 40;
-    seeds.forEach((s, i) => { for (const r of rings((x, y) => { const p = warp(x, y); let other = Infinity; for (const o of seeds) if (o !== s) other = Math.min(other, dist(o, p)); return Math.min((other - dist(s, p)) / 2, sunk(x, y), -beyond(x, y)); })) site.patch('state', r, STATES[i % STATES.length], { edge: 2.2 }); });
-  } else {
-    const all = [...spots.map((s) => ({ c: s.c, lay: s.lay })), ...others.map((o, i) => ({ c: o.c, lay: (['town', 'works', 'plain', 'rich', 'hill'] as const)[i % 5] }))], tint: Record<Lay, string> = { coast: '#eddcb2', river: '#eed6ac', hill: '#dadaa3', wood: '#c6cf8d', plain: '#d8d99c', town: '#f0d3a8', works: '#dfcba4', rich: '#d5d79c' };
-    if (scale === 'city') for (const s of all) for (const r of rings((x, y) => { const p = warp(x, y); let other = Infinity; for (const o of all) if (o !== s) other = Math.min(other, dist(o.c, p)); return Math.min((other - dist(s.c, p)) / 2, 420 - dist(s.c, p)); })) site.patch('tint', r, tint[s.lay]);
-    else for (const s of spots) for (const r of rings((x, y) => 190 - dist(s.c, warp(x, y)))) site.patch('tint', r, '#f1d9b0');
+  const beyond = beyondOf(land, border);
+  if (states) states.seeds.forEach((_, i) => { for (const r of rings((x, y) => states.inside(i, x, y))) site.patch('state', r, STATES[i % STATES.length], { edge: 2.2 }); });
+  else {
+    if (scale === 'region') for (const s of spots) for (const r of rings((x, y) => 190 - dist(s.c, warp(x, y)))) site.patch('tint', r, '#f1d9b0');
     const soil = rough(hash32(`${world.seed}|${scale}|soil`), 3);
     if (scale === 'region') { for (const r of rings((x, y) => (soil(x / 380, y / 380) - 0.16) * 300)) site.patch('tint', r, '#dcdf9e'); for (const r of rings((x, y) => (-soil(x / 380, y / 380) - 0.2) * 300)) site.patch('tint', r, '#ead9a6'); }
     for (const r of rings((x, y) => (wood(x / 420, y / 420) - 0.14) * 300)) site.patch('tint', r, '#c6cf8d');
