@@ -1,5 +1,5 @@
 import { Player } from '../../models/player.model';
-import type { MatchFacts, StoryMatch, StoryState } from '../../models/story-mode.model';
+import type { MatchFacts, MatchRecord, StoryMatch, StoryState } from '../../models/story-mode.model';
 import { RIVAL_SCHOOL } from '../../data/story-mode/written-schools';
 import { Rng } from '../util';
 import type { CastRule, FactName, Scene, When } from './scene';
@@ -26,8 +26,15 @@ export function factNames(state: StoryState, facts: MatchFacts, match: StoryMatc
   say('final', match.kind === 'final'); say('friendly', match.kind === 'friendly'); say('cage', match.kind === 'cage'); say('cup', match.kind === 'tournament' || match.kind === 'final'); say('injury', facts.injured.length > 0);
   say('brothers', facts.started.includes('ole') && facts.started.includes('arne')); say('gustlScored', facts.scorers.some((s) => s.id === 'gustl')); say('gustlPlayed', facts.played.includes('gustl')); say('keeperBest', facts.best === 'piet'); say('conceded3', facts.against >= 3);
   say('comeback', won(facts) && facts.against >= 2);
+  const first = firstMeeting(state, match.schoolId);
+  say('revenge', won(facts) && !!first && !first.won && !first.drawn && !state.records.some((r, i) => i < state.records.length - 1 && r.schoolId === match.schoolId && r.won));
   return out;
 }
+
+/** Our first match against a school in an earlier year. */
+export const firstMeeting = (state: StoryState, school: string): MatchRecord | null => state.records.find((r) => r.schoolId === school && r.year < state.year) ?? null;
+/** Schools that won the first meeting with us. */
+export const beatUsFirst = (state: StoryState): string[] => [...new Set(state.records.map((r) => r.schoolId))].filter((id) => { const first = state.records.find((r) => r.schoolId === id)!; return !first.won && !first.drawn; });
 
 export interface Around { facts?: ReadonlySet<FactName>; school?: string }
 
@@ -59,7 +66,7 @@ export function castOf(state: StoryState, scene: Scene, rng: Rng): string[] | nu
 
 function suits(state: StoryState, player: Player, rule: CastRule): boolean {
   const id = storyId(player);
-  return (!rule.group || player.positionGroup === rule.group) && (!rule.of || (rule.of as readonly string[]).includes(id)) && (!rule.newcomer || !isWritten(id)) && within(state.trust[id] ?? 50, rule.trust);
+  return (!rule.group || player.positionGroup === rule.group) && (!rule.of || (rule.of as readonly string[]).includes(id)) && (!rule.newcomer || !isWritten(id)) && (!rule.written || isWritten(id)) && within(state.trust[id] ?? 50, rule.trust);
 }
 
 /** Men who speak in a scene must be there, unless the scene says that they have left. */

@@ -1,7 +1,9 @@
 <section class="ways" aria-labelledby="ways-title">
   <div class="next">
     <h2 id="ways-title" class="kit-sign">{{ view.text('Wohin jetzt?', 'Where to now?') }}</h2>
-    @if (story().marks < line) { <p class="warn">{{ view.text('Noten unter ' + line + ': Der beste Feldspieler sitzt beim nächsten Turnier erst mal nach.', 'Marks below ' + line + ': your best outfield man starts the next tournament in detention.') }}</p> }
+    @if (house().length) { <p class="house"><b>{{ view.text('Hausregeln dieses Jahr', 'House rules this year') }}:</b> {{ house().join(' ') }}</p> }
+    @if (story().marks < line && dieter()) { <p class="house">{{ view.text('Noten unter ' + line + '. Dieter sitzt für euch nach.', 'Marks below ' + line + '. Dieter will sit your detention.') }}</p> }
+    @else if (story().marks < line) { <p class="warn">{{ view.text('Noten unter ' + line + ': Der beste Feldspieler sitzt beim nächsten Turnier erst mal nach.', 'Marks below ' + line + ': your best outfield man starts the next tournament in detention.') }}</p> }
     <div class="tickets">
       @for (way of ways(); track way.stop.id) {
         <button type="button" appThing class="ticket" [attr.data-kind]="way.kind" (click)="go.emit(way.stop.id)">

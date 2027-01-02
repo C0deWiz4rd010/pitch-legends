@@ -18,7 +18,7 @@ import { hash32 } from '../visual-identity';
 import { FIRST_NAMES } from '../../data/story-mode/first-names';
 import { dress } from './dress';
 import { ownFinds } from './rules';
-import { storyId } from './squad';
+import { bringTo, storyId } from './squad';
 
 /** How each way of playing looks in the tactics of the game. */
 export const STYLE_PLAN: Record<SchoolStyle, { formation: string; tactics: Partial<Tactics> }> = {
@@ -30,7 +30,7 @@ export const STYLES: readonly SchoolStyle[] = ['balanced', 'possession', 'gegenp
 const captainSpot: Record<SchoolStyle, PositionGroup> = { balanced: 'MID', possession: 'MID', gegenpress: 'MID', counter: 'ATT', 'low-block': 'DEF', wing: 'ATT' };
 
 /** The same men every year, as strong as their school is then. */
-export function theirTeam(school: School, strength: number, small: boolean, year = 1): Team {
+export function theirTeam(school: School, strength: number, small: boolean, year = 1, borrowed: readonly Player[] = []): Team {
   const plan = STYLE_PLAN[school.style], rng = new Rng(hash32(`squad|${school.id}|${school.captain.lastName}`));
   const team = generateTeam(rng, { name: school.call.de, short: school.short, primary: school.primary, secondary: school.secondary }, strength, false, undefined, { id: `story-${school.id}`, cityId: 'story', managerId: `story-${school.id}`, worldSeed: hash32(`${school.id}|${school.captain.lastName}|names`) });
   dress(team);
@@ -47,10 +47,19 @@ export function theirTeam(school: School, strength: number, small: boolean, year
   }
   const captain = stand(team, captainSpot[school.style], school.captain, 6);
   if (school.id === RIVAL_SCHOOL) stand(team, 'GK', year > 5 ? RIVAL_KEEPERS.after : RIVAL_KEEPERS.voigt, 10);
+  for (const man of borrowed) {
+    const at = team.players.filter((p) => p !== captain && p.positionGroup === man.positionGroup).sort((a, b) => Number(b.position === man.position) - Number(a.position === man.position) || b.overall - a.overall)[0], copy = structuredClone(man);
+    Object.assign(copy, { fitness: 100, morale: 65, kitNumber: at.kitNumber });
+    bringTo(copy, Math.max(copy.overall, at.overall));
+    team.players[team.players.indexOf(at)] = copy;
+  }
   place(team, team.players);
   team.tactics.captainId = captain.id;
   return small ? smallSidedTeam(team) : team;
 }
+
+/** Our men whom the rival has bought play for him from then on. */
+export const poached = (state: Pick<StoryState, 'gone'>, schoolId: string): Player[] => (schoolId === RIVAL_SCHOOL ? state.gone.filter((g) => g.why === 'poached').map((g) => g.player) : []);
 
 /** Puts a known man on the best place of his line, and makes him a little better than the rest. */
 function stand(team: Team, group: PositionGroup, name: { firstName: string; lastName: string }, better: number): Player {
@@ -78,7 +87,7 @@ const groupFar = (p: Player, position: string): boolean => p.positionGroup !== (
 export function ourTeam(state: StoryState, match: StoryMatch, lineup: readonly string[]): Team {
   const rng = new Rng(hash32('story-home')), team = generateTeam(rng, { name: HOME_SCHOOL.call.de, short: HOME_SCHOOL.short, primary: HOME_SCHOOL.primary, secondary: HOME_SCHOOL.secondary }, 50, true, undefined, { id: 'story-home', cityId: 'story', managerId: 'story-home', worldSeed: 1 });
   dress(team);
-  const fit = state.players.filter((p) => !(state.out[storyId(p)] > 0)), starters = lineup.map((id) => fit.find((p) => storyId(p) === id)).filter((p): p is Player => !!p);
+  const fit = state.players.filter((p) => !(state.out[storyId(p)] > 0)), starters = lineup.map((id) => state.players.find((p) => storyId(p) === id)).filter((p): p is Player => !!p);
   const bench = fit.filter((p) => !starters.includes(p)).sort((a, b) => b.overall - a.overall).slice(0, match.small ? 3 : 7);
   const extra = bonuses(state);
   team.players = [...starters, ...bench].map((player) => {
@@ -125,7 +134,7 @@ export interface StoryKickoff {
 }
 
 export function kickoff(world: SchoolWorld, state: StoryState, match: StoryMatch, lineup: readonly string[]): StoryKickoff {
-  const school = schoolOf(world, match.schoolId), us = ourTeam(state, match, lineup), them = theirTeam(school, match.strength, match.small, state.year), home = match.home ? us : them;
+  const school = schoolOf(world, match.schoolId), us = ourTeam(state, match, lineup), them = theirTeam(school, match.strength, match.small, state.year, poached(state, school.id)), home = match.home ? us : them;
   home.visuals.stadium.atmosphere = match.night ? 'night' : 'day';
   home.facilities.stadium = Math.min(5, state.tier + (match.kind === 'final' ? 1 : 0));
   if (match.derby) { us.rivalTeamIds = [them.id]; them.rivalTeamIds = [us.id]; }

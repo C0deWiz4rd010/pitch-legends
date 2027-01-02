@@ -37,6 +37,7 @@ interface Row { a: string; b: string; score: string; own: boolean; note: string 
         </app-sheet>
         <dl class="facts">
           <div><dt>{{ rule().name }}</dt><dd>{{ rule().text }}</dd></div>
+          @if (stronger(); as stronger) { <div><dt>{{ view.text('Die anderen', 'The others') }}</dt><dd>{{ stronger }}</dd></div> }
           <div><dt>{{ view.text('Preis', 'Prize') }}</dt><dd>{{ prize() }}</dd></div>
           <div><dt>{{ view.text('Aufstieg', 'Going up') }}</dt><dd>{{ scale() }}</dd></div>
         </dl>
@@ -93,6 +94,14 @@ export class StoryCupComponent {
   private readonly plan = computed(() => this.story().tournament!);
   protected readonly rows = computed(() => (this.plan().mode === 'group' ? table(this.plan()) : []));
   protected readonly rule = computed(() => { const words = RULE_WORDS[this.plan().rule]; return { name: this.view.pair(words.name), text: this.view.pair(words.text) }; });
+  /** Why the opponents are stronger or weaker than their school. */
+  protected readonly stronger = computed(() => {
+    const s = this.story(), t = this.view.text.bind(this.view), out: string[] = [];
+    if (s.part === 'autumn') out.push(s.tier === 1 ? t('Im Herbst kommen die Kleinsten. Zu denen gehört ihr.', 'In autumn the smallest turn up. That includes you.') : t('Im Herbst kommen Schulen, die ihr schon hinter euch habt.', 'In autumn the schools you have left behind turn up.'));
+    if (s.part === 'summer') out.push(t(`Im Sommer bringt jeder sein Bestes: +${this.plan().edge}.`, `In summer everybody brings his best: +${this.plan().edge}.`));
+    if (s.idle) out.push(t(`Sie haben trainiert, während ihr frei hattet: +${s.idle}.`, `They trained while you took it easy: +${s.idle}.`));
+    return out.join(' ');
+  });
   protected readonly prize = computed(() => { const size = this.plan().teams.length, what = this.view.pair(PRIZE_WORDS[this.plan().prize]); return size === 8 ? this.view.text(`Endspiel erreicht: ${what}`, `Reach the final: ${what}`) : this.view.text(`Erster Platz: ${what}`, `First place: ${what}`); });
   protected readonly scale = computed(() => { const list = YEAR_POINTS[this.plan().teams.length].join(', '); return this.story().tier === 4 ? this.view.text(`Ihr seid ganz oben. Punkte nach Platz: ${list}.`, `You are at the top. Points by place: ${list}.`) : this.view.text(`Ab ${POINTS_TO_RISE} Punkten im Jahr geht es eine Stufe höher. Punkte nach Platz: ${list}.`, `${POINTS_TO_RISE} points in a year take you one step up. Points by place: ${list}.`); });
   protected readonly changes = computed(() => this.gained().filter((c) => c.what !== 'points').map((c) => this.view.change(this.story(), c)).filter((text) => text));

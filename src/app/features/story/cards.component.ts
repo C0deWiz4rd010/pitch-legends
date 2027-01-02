@@ -1,13 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { BUILDINGS, findOf } from '../../data/story-mode/finds';
+import { BUILDINGS, TRADE_PRICE, findOf } from '../../data/story-mode/finds';
+import { RULE_WORDS } from '../../data/story-mode/year-words';
 import { lessonOf } from '../../data/story-mode/lessons';
 import type { StoryState, Waiting } from '../../models/story-mode.model';
-import { Action, harder } from '../../core/story/engine';
-import { DRILLS, findsMax } from '../../core/story/rules';
-import { strengthOf } from '../../core/story/year';
+import { Action, cupStrength } from '../../core/story/engine';
+import { DRILLS, findsMax, nextStep } from '../../core/story/rules';
+import { schoolWorld } from '../../core/schoolworld/world';
 import { attributeName } from '../../shared/attribute-name';
 import { KIT } from '../../shared/kit/kit';
 import { I18nService } from '../../core/services/i18n.service';
+import { StoryService } from '../../core/services/story.service';
 import { StoryFaceComponent } from './face.component';
 import { Face, StoryView } from './story-view';
 
@@ -67,6 +69,7 @@ interface Desk { title: string; text: string; cards: Card[]; leave?: { text: str
 export class StoryCardsComponent {
   private readonly view = inject(StoryView);
   private readonly i18n = inject(I18nService);
+  private readonly service = inject(StoryService);
   readonly story = input.required<StoryState>();
   readonly item = input.required<Waiting>();
   readonly act = output<Action>();
@@ -91,7 +94,10 @@ export class StoryCardsComponent {
       };
       case 'build': return {
         title: v.text('Werkraum', 'Workshop'), text: v.text(`Ihr habt ${s.bricks} Ziegel. Was steht, bleibt stehen.`, `You have ${s.bricks} bricks. What stands, stays.`),
-        cards: BUILDINGS.filter((b) => !s.built.includes(b.id)).map((b) => ({ id: b.id, title: v.pair(b.name), text: '', gain: v.pair(b.does), cost: v.text(`${b.price} Ziegel`, `${b.price} bricks`), closed: b.price > s.bricks ? v.text(`${b.price} Ziegel, ${b.price - s.bricks} fehlen`, `${b.price} bricks, ${b.price - s.bricks} short`) : undefined, action: { do: 'build', building: b.id } as const })),
+        cards: [
+          ...BUILDINGS.map((b) => ({ id: b.id, next: nextStep(s, b) })).flatMap(({ id, next }) => (next ? [{ id, title: v.pair(next.name), text: '', gain: v.pair(next.does), ...this.price(s, next.price), action: { do: 'build', building: id } as const }] : [])),
+          { id: 'trade', title: v.text('Tausch mit Reimers', 'A swap with Reimers'), text: v.text('Er fragt nicht, wofür. Ihr fragt nicht, woher.', 'He doesn’t ask what for. You don’t ask where from.'), gain: v.text('eine von drei Fundsachen, bis zum Sommer', 'one of three finds, until summer'), ...this.price(s, TRADE_PRICE), action: { do: 'build', building: 'trade' } as const },
+        ],
         leave: { text: v.text('Weiter sparen', 'Keep saving'), action: { do: 'build', building: null } },
       };
       case 'lesson': return {
@@ -100,7 +106,20 @@ export class StoryCardsComponent {
       };
       case 'opponent': return {
         title: v.text('Freie Wahl', 'Free choice'), text: v.text('Ihr habt das letzte Turnier gewonnen. Sucht euch den Gegner aus.', 'You won the last tournament. Choose your opponent.'),
-        cards: item.offer.map((id) => ({ id, school: v.school(id)! })).map(({ id, school }) => ({ id, title: v.both(school.call), text: v.both(school.said[0]), gain: undefined, cost: v.text(`Stärke ${strengthOf(school, s.tier, s.part, harder(s, id))}`, `Rating ${strengthOf(school, s.tier, s.part, harder(s, id))}`), face: v.captain(school), action: { do: 'opponent', school: id } as const })),
+        cards: item.offer.map((id) => ({ id, school: v.school(id)! })).map(({ id, school }) => ({ id, title: v.both(school.call), text: v.both(school.said[0]), gain: undefined, cost: v.text(`Stärke ${this.cupStrength(s, id)}`, `Rating ${this.cupStrength(s, id)}`), face: v.captain(school), action: { do: 'opponent', school: id } as const })),
+      };
+      case 'sky': return {
+        title: v.text('Wohin zeigt der Hahn?', 'Where does the cock point?'), text: v.text('Das Wetter bleibt das ganze Turnier.', 'The weather stays for the whole tournament.'),
+        cards: item.offer.map((id) => ({ id, title: { clear: v.text('Trocken', 'Dry'), rain: v.text('Regen', 'Rain'), storm: v.text('Sturm', 'Gale'), snow: v.text('Schnee', 'Snow') }[id], text: { clear: v.text('Der Ball macht, was er soll.', 'The ball does as it is told.'), rain: v.text('Der Ball läuft schneller und bleibt in Pfützen liegen.', 'The ball runs faster, and stops in puddles.'), storm: v.text('Hohe Bälle gehören dem Wind.', 'High balls belong to the wind.'), snow: '' }[id], action: { do: 'sky', weather: id } as const })),
+      };
+      case 'rule': return {
+        title: v.text('Kopf', 'Heads'), text: v.text('Der andere Kapitän hat Zahl gesagt. Ihr bestimmt die Sonderregel.', 'The other captain said tails. You choose the special rule.'),
+        cards: item.offer.map((id) => ({ id, title: v.pair(RULE_WORDS[id].name), text: v.pair(RULE_WORDS[id].text), action: { do: 'rule', rule: id } as const })),
+      };
+      case 'again': return {
+        title: v.text(`${item.facts.goals}:${item.facts.against}. Hat jemand den Schlusspfiff gehört?`, `${item.facts.goals}–${item.facts.against}. Did anybody hear the final whistle?`), text: v.text('Die Pfeife ohne Kugel gilt einmal im Jahr. Die Beine werden davon nicht frischer, und Versprechen zählen erst im neuen Spiel.', 'The whistle without its pea works once a year. It does not freshen your legs, and promises only count in the new match.'),
+        cards: [{ id: 'again', title: v.text('Noch einmal spielen', 'Play it again'), text: v.text('Dieses Ergebnis ist dann weg. Das neue gilt.', 'This result is gone then. The new one counts.'), action: { do: 'again', yes: true } }],
+        leave: { text: v.text('Doch, es war Schluss', 'Yes, it was over'), action: { do: 'again', yes: false } },
       };
       case 'newcomer': {
         const p = item.player;
@@ -113,4 +132,11 @@ export class StoryCardsComponent {
       default: return null;
     }
   });
+
+  private cupStrength(s: StoryState, id: string): number { return cupStrength(this.service.world() ?? schoolWorld(s.word), s, id); }
+
+  private price(s: StoryState, price: number): Pick<Card, 'cost' | 'closed'> {
+    const v = this.view, cost = v.text(`${price} Ziegel`, `${price} ${price === 1 ? 'brick' : 'bricks'}`);
+    return { cost, closed: price > s.bricks ? v.text(`${cost}, ${price - s.bricks} fehlen`, `${cost}, ${price - s.bricks} short`) : undefined };
+  }
 }

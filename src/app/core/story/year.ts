@@ -39,6 +39,8 @@ export interface TournamentPlan {
   /** Points taken or given by the rule, by team. */
   extra: Record<string, number>;
   place?: number;
+  /** Points every opponent brings on top: the autumn cup is one we have outgrown, the summer one a mountain. */
+  edge: number;
 }
 
 /** The others train too: points they gain from one part of the year to the next. */
@@ -54,7 +56,7 @@ export function strengthOf(school: School, tier: Tier, part: SeasonPart, harder 
   return Math.round(base + PARTS.indexOf(part) * PART_STEP + harder);
 }
 
-const MODES: Record<SeasonPart, { mode: TournamentPlan['mode']; small: boolean; rules: readonly CupRule[] }> = {
+export const MODES: Record<SeasonPart, { mode: TournamentPlan['mode']; small: boolean; rules: readonly CupRule[] }> = {
   autumn: { mode: 'group', small: false, rules: ['three-goals', 'no-draws', 'fair', 'short-break'] }, winter: { mode: 'semis', small: true, rules: ['pick', 'pick', 'short-break'] },
   spring: { mode: 'group', small: true, rules: ['two-of-three', 'no-draws', 'three-goals'] }, summer: { mode: 'knockout', small: false, rules: ['old-boy', 'short-break'] },
 };
@@ -70,13 +72,25 @@ export interface CupWishes {
   night: boolean;
   /** German names of earlier cups. */
   usedNames: readonly string[];
+  /** Schools that won the first meeting. */
+  beatUs: readonly string[];
+  houseRules: readonly string[];
 }
 
+/** In autumn of the first step there is nobody we have outgrown yet: the weakest come, on a bad day. */
+export const AUTUMN_EDGE = -4;
+export const SUMMER_EDGE = 3;
+
 export function drawCup(world: SchoolWorld, rng: Rng, wish: CupWishes): TournamentPlan {
-  const { mode, small, rules } = MODES[wish.part], size = mode === 'knockout' ? 8 : 4;
-  const pool = rng.shuffle(world.schools.filter((school) => school.tier === wish.tier && school.id !== RIVAL_SCHOOL)).sort((a, b) => Number(wish.met.includes(a.id)) - Number(wish.met.includes(b.id)));
-  // The rival pays every entry fee; only in spring he sometimes prefers a training camp.
-  const rival = wish.part !== 'spring' || rng.bool(0.5), others = pool.slice(0, size - 1 - (rival ? 1 : 0)).map((school) => school.id);
+  const { mode, rules } = MODES[wish.part], size = mode === 'knockout' ? 8 : 4, small = MODES[wish.part].small || (wish.part === 'autumn' && wish.houseRules.includes('cramped'));
+  const easy = wish.part === 'autumn', high = wish.part === 'summer', from = easy ? Math.max(1, wish.tier - 1) : wish.tier;
+  const of = (tier: number): School[] => world.schools.filter((school) => school.tier === tier && school.id !== RIVAL_SCHOOL), owes = (school: School): number => Number(wish.beatUs.includes(school.id));
+  const all = rng.shuffle(of(from)), pool = easy ? (wish.tier === 1 ? all.sort((a, b) => a.edge - b.edge) : all.sort((a, b) => owes(b) - owes(a))) : all.sort((a, b) => Number(wish.met.includes(a.id)) - Number(wish.met.includes(b.id)));
+  // The rival pays every entry fee, but he does not play for leaves; in spring he sometimes prefers a training camp.
+  const rival = !easy && (wish.part !== 'spring' || rng.bool(0.5)), guests = high && wish.tier < 4 ? [rng.pick(of(wish.tier + 1))] : [];
+  const old = high && wish.houseRules.includes('old-scores') ? rng.shuffle(world.schools.filter((school) => owes(school) && school.id !== RIVAL_SCHOOL)) : [];
+  const others = [...new Set([...old, ...guests, ...pool].map((school) => school.id))].slice(0, size - 1 - (rival ? 1 : 0));
+  if (high) rng.shuffle(others);
   const teams = [US, ...others, ...(rival ? [RIVAL_SCHOOL] : [])], host = schoolOf(world, rng.pick(others));
   const words = rng.shuffle(CUP_WORDS[wish.part]), word = words.find((w) => !wish.usedNames.some((used) => used.startsWith(`${w[0]}pokal`))) ?? words[0];
   const first = wish.year === 1, name = first ? { autumn: CUP_WORDS.autumn[0], winter: CUP_WORDS.winter[0], spring: CUP_WORDS.spring[0], summer: CUP_WORDS.summer[0] }[wish.part] : word;
@@ -84,7 +98,7 @@ export function drawCup(world: SchoolWorld, rng: Rng, wish: CupWishes): Tourname
   const rule = first ? ({ autumn: 'three-goals', winter: 'pick', spring: 'two-of-three', summer: 'short-break' } as const)[wish.part] : rng.pick(usable);
   const plan: TournamentPlan = {
     part: wish.part, tier: wish.tier, name: { de: `${name[0]}pokal ${host.call.de}`, en: `${host.call.en} ${name[1]} Cup` }, mode, small, night: wish.part === 'winter' || wish.night || (wish.part === 'summer' && rng.bool(0.5)), host: host.id, rule,
-    prize: wish.part === 'summer' ? 'bricks' : rng.pick(['find', 'bricks', 'mood', 'grow'] as const), teams, fixtures: [], round: 0, extra: {},
+    prize: wish.part === 'summer' ? 'bricks' : rng.pick(['find', 'bricks', 'mood', 'grow'] as const), teams, fixtures: [], round: 0, extra: {}, edge: high ? SUMMER_EDGE : easy && wish.tier === 1 ? AUTUMN_EDGE : 0,
   };
   if (mode === 'group') {
     // The rival, when he is there, waits until the last round.

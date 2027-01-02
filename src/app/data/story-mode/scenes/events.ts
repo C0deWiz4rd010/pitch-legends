@@ -20,7 +20,7 @@ export const EVENTS: readonly Scene[] = [
       ['arne', 'Ich mach das. Ich kenne Vögel vom Dach.', 'Leave it to me. I know birds from the roof.'],
     ],
     choices: [
-      { text: ['Arne machen lassen', 'Leave it to Arne'], risk: { odds: 50, good: [{ trust: 'arne', by: 8 }, { mood: 5 }], bad: [{ trust: 'arne', by: -3 }, { mood: 9 }], goodLines: [['tell', 'Arne redet leise mit ihr. Sie geht. Sie dreht sich zweimal um.', 'Arne talks to it quietly. It leaves. It looks back twice.']], badLines: [['tell', 'Die Möwe hat jetzt den Ball und Arnes Mütze.', 'The gull now has the ball and Arne’s cap.']] } },
+      { text: ['Arne machen lassen', 'Leave it to Arne'], risk: { odds: 60, good: [{ trust: 'arne', by: 8 }, { mood: 5 }], bad: [{ trust: 'arne', by: -3 }, { mood: 9 }], goodLines: [['tell', 'Arne redet leise mit ihr. Sie geht. Sie dreht sich zweimal um.', 'Arne talks to it quietly. It leaves. It looks back twice.']], badLines: [['tell', 'Die Möwe hat jetzt den Ball und Arnes Mütze.', 'The gull now has the ball and Arne’s cap.']] } },
       { text: ['Ohne Ball trainieren', 'Train without a ball'], then: [{ grow: 'all', key: 'stamina', by: 1 }, { mood: -3 }], lines: [['gustl', 'Ohne Ball war ich schon immer gut.', 'Without the ball I was always good.']] },
     ],
   },
@@ -345,7 +345,7 @@ export const EVENTS: readonly Scene[] = [
       ['onno', 'Ich kenne die. Die betrügen. Ich auch.', 'I know them. They cheat. So do I.'],
     ],
     choices: [
-      { text: ['Mit Onno einsteigen', 'Join in with Onno'], risk: { odds: 50, good: [{ bricks: 2 }, { trust: 'onno', by: 4 }], bad: [{ bricks: -1 }, { mood: 2 }], goodLines: [['onno', 'Fünf Asse. Das war knapp.', 'Five aces. That was close.']], badLines: [['onno', 'Sie hatten sechs.', 'They had six.']] } },
+      { text: ['Mit Onno einsteigen', 'Join in with Onno'], risk: { odds: 45, good: [{ bricks: 2 }, { trust: 'onno', by: 4 }], bad: [{ bricks: -1 }, { mood: 2 }], goodLines: [['onno', 'Fünf Asse. Das war knapp.', 'Five aces. That was close.']], badLines: [['onno', 'Sie hatten sechs.', 'They had six.']] } },
       { text: ['Den Matrosen Fußball beibringen', 'Teach the sailors football'], then: [{ mood: 5 }, { grow: 'hero', key: 'dribbling', by: 1 }], lines: [['tell', 'Sie spielen, wie sie gehen. Man weiß nie, wohin.', 'They play the way they walk. You never know where to.']] },
     ],
   },

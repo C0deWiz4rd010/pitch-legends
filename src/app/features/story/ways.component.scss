@@ -2,6 +2,7 @@
 .ways { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 30px; align-items: start; max-width: 1080px; margin: 0 auto; font: 400 16px/1.45 var(--font-read); }
 h2 { font-size: 30px; }
 .warn { margin: 8px 0 0; padding: 7px 14px; color: #3d0f14; background: #f0c6bd; line-height: 1.4; }
+.house { margin: 8px 0 0; color: var(--on-wall-dim); line-height: 1.4; b { color: var(--on-wall); font-weight: 600; } }
 .tickets { display: grid; gap: 16px; margin-top: 16px; }
 .ticket {
   --ring-gap: -8px; --edge: #8a7a55;

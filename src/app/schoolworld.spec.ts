@@ -7,7 +7,7 @@ import { drawCup, closeRound, ownFixture, pickOpponent, strengthOf, US } from '.
 import { FIRST_NAMES } from './data/story-mode/first-names';
 import { theirTeam } from './core/story/match';
 import { Rng } from './core/util';
-import { HOME_SCHOOL } from './data/story-mode/written-schools';
+import { HOME_SCHOOL, RIVAL_KEEPERS } from './data/story-mode/written-schools';
 
 const words = Array.from({ length: 120 }, (_, i) => wordFor(i * 7907 + 11));
 
@@ -27,7 +27,7 @@ describe('the world behind a word', () => {
       expect(schools.some((s) => s.short === HOME_SCHOOL.short), word).toBe(false);
       for (const school of schools) {
         expect(school.written || FIRST_NAMES.includes(school.captain.firstName), school.captain.firstName).toBe(true);
-        if (word === words[0]) expect(theirTeam(school, 55, false).players.every((p) => FIRST_NAMES.includes(p.firstName) || p.lastName === school.captain.lastName)).toBe(true);
+        if (word === words[0]) expect(theirTeam(school, 55, false).players.every((p) => FIRST_NAMES.includes(p.firstName) || p.lastName === school.captain.lastName || p.lastName === RIVAL_KEEPERS.voigt.lastName)).toBe(true);
         for (const text of [school.name.de, school.name.en, school.captain.line.de, school.captain.line.en, ...school.said.flatMap((line) => [line.de, line.en])]) { expect(text.trim().length).toBeGreaterThan(1); expect(text).not.toMatch(/undefined|\{|\}| {2}/); }
       }
     }
@@ -75,11 +75,12 @@ describe('the tournaments of a year', () => {
   const world = schoolWorld('KRAN-KREIDE-07'), strength = (id: string): number => strengthOf(world.schools.find((s) => s.id === id)!, 1, 'autumn');
   it('give every side a place, whatever we do', () => {
     for (const part of ['autumn', 'winter', 'spring', 'summer'] as const) for (const year of [1, 2, 3, 6]) for (const tier of [1, 2, 3, 4] as const) for (const [mine, theirs] of [[0, 5], [5, 0], [1, 1]]) {
-      const cup = drawCup(world, new Rng(year * 31 + tier), { year, part, tier, met: [], oldBoys: true, night: false, usedNames: [] });
+      const cup = drawCup(world, new Rng(year * 31 + tier), { year, part, tier, met: [], oldBoys: true, night: false, usedNames: [], beatUs: [], houseRules: [] });
       expect(cup.teams).toHaveLength(part === 'summer' ? 8 : 4);
       expect(new Set(cup.teams).size).toBe(cup.teams.length);
       expect(cup.teams).toContain(US);
-      if (part !== 'spring') expect(cup.teams).toContain('mole');
+      if (part === 'winter' || part === 'summer') expect(cup.teams).toContain('mole');
+      if (part === 'autumn') expect(cup.teams).not.toContain('mole');
       if (cup.rule === 'pick') pickOpponent(cup, cup.teams.find((id) => id !== US)!);
       let rounds = 0;
       while (cup.place === undefined && rounds < 5) {

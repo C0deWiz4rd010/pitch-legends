@@ -151,7 +151,7 @@ describe('five years', () => {
       expect(ENDINGS.some((e) => e.id === s.ending), s.ending ?? 'none').toBe(true);
       expect(s.players.length).toBeGreaterThanOrEqual(13);
       expect(s.trophies).toHaveLength(28);
-      expect(s.rules).toHaveLength(3);
+      expect(s.rules).toHaveLength(2);
       expect(s.tier).toBeGreaterThanOrEqual(3);
       for (const p of s.players) { expect(p.overall).toBeLessThanOrEqual(99); expect(p.fitness).toBeGreaterThanOrEqual(0); expect(Number.isInteger(p.attributes.passing)).toBe(true); }
     }

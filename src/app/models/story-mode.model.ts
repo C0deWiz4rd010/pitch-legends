@@ -1,4 +1,5 @@
 import type { SeasonPart, StoryStyle, TournamentPlan } from '../core/story/year';
+import type { CupRule } from '../data/story-mode/year-words';
 import type { Tier } from '../core/schoolworld/world';
 import type { Term } from '../core/schoolworld/term-path';
 import type { AttributeKey, PositionGroup } from './enums';
@@ -87,6 +88,12 @@ export type Waiting =
   | { is: 'newcomer'; player: Player; job: [string, string]; reason: [string, string] }
   | { is: 'lesson'; offer: string[] }
   | { is: 'opponent'; offer: string[] }
+  | { is: 'sky'; offer: StoryMatch['weather'][] }
+  | { is: 'rule'; offer: CupRule[] }
+  /** A lost match that could be played once more. */
+  | { is: 'again'; match: StoryMatch; facts: MatchFacts }
+  /** A scene that waits for its turn and is looked at again before it is shown. Never stands on the page. */
+  | { is: 'due'; scene: string; cast: string[]; school?: string }
   | { is: 'draw' }
   | { is: 'standings' }
   | { is: 'prize'; place: number; points: number; changes: Change[] }
@@ -95,7 +102,7 @@ export type Waiting =
 
 /** A change worth telling, shown as it is: name, number, sign. */
 export interface Change {
-  what: 'mood' | 'strength' | 'marks' | 'bricks' | 'trust' | 'respect' | 'friction' | 'grow' | 'trait' | 'find' | 'link' | 'promise' | 'injury' | 'points' | 'plan' | 'joins' | 'leaves' | 'tamed';
+  what: 'mood' | 'strength' | 'marks' | 'bricks' | 'trust' | 'respect' | 'friction' | 'grow' | 'trait' | 'find' | 'link' | 'promise' | 'injury' | 'points' | 'plan' | 'joins' | 'leaves' | 'tamed' | 'next';
   by?: number;
   who?: string;
   key?: string;
@@ -129,7 +136,7 @@ export interface StoryState {
   points: number;
   players: Player[];
   /** Jobs and reasons of generated men, by player id. */
-  about: Record<string, { job: [string, string]; reason: [string, string] }>;
+  about: Record<string, { job: [string, string]; reason: [string, string]; /** Terms before he came, counted from the first. */ since?: number }>;
   /** Trust of each of our men in the hero, 0 to 100. */
   trust: Record<string, number>;
   /** Shared time of two men, "a|b", 0 to 1. */
@@ -158,6 +165,12 @@ export interface StoryState {
   styles: StoryStyle[];
   /** Men who are out, with the number of matches left. */
   out: Record<string, number>;
+  /** Why they are out. */
+  why: Record<string, 'hurt' | 'red' | 'detention' | 'away'>;
+  /** Free periods of this term: the others used them. */
+  idle: number;
+  /** The weather we asked for in this tournament. */
+  sky: StoryMatch['weather'] | null;
   /** People who left and why, so that they can come back. */
   gone: { id: string; player: Player; year: number; why: 'graduated' | 'poached' | 'moved' | 'quarrel' }[];
   memory: Record<string, number>;

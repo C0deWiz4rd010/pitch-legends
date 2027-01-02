@@ -13,7 +13,7 @@
         <li [class.open]="open() === man.id">
           <button type="button" appThing class="man" [attr.aria-expanded]="open() === man.id" [attr.data-man]="man.id" (click)="toggle(man.id)">
             <app-story-face [face]="man.face" [size]="76" />
-            <span class="who"><b>{{ man.name }}</b><small>{{ man.place }}@if (man.out) { · {{ view.text('fehlt', 'out for') }} {{ man.out }} }</small></span>
+            <span class="who"><b>{{ man.name }}</b><small>{{ man.place }}@if (man.out) { · {{ man.why }}, {{ man.out }} {{ man.out === 1 ? view.text('Spiel', 'match') : view.text('Spiele', 'matches') }} }</small></span>
             <app-rate [value]="man.rate" />
             <span class="bars">
               <span>{{ view.text('Kraft', 'Strength') }} {{ man.fit }}</span><app-stroke [value]="man.fit" [label]="view.text('Kraft', 'Strength')" />

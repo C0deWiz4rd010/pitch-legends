@@ -19,6 +19,7 @@ import { StoryView } from './story-view';
         @if (best(); as best) { <figure><app-story-face [face]="best" [size]="150" /><figcaption>{{ view.text('Mann des Spiels', 'Man of the match') }}: {{ best.name }}</figcaption></figure> }
         <div class="text">
           @if (goals().length) { <p><b>{{ view.text('Tore', 'Goals') }}</b> {{ goals().join(', ') }}</p> }
+          @if (before(); as before) { <p><b>{{ before }}</b></p> }
           @if (extras().length) { <p>{{ extras().join(' ') }}</p> }
           <h3>{{ view.text('Was bleibt', 'What remains') }}</h3>
           <ul>@for (change of changes(); track $index) { <li>{{ change }}</li> } @empty { <li>{{ view.text('Müde Beine.', 'Tired legs.') }}</li> }</ul>
@@ -58,12 +59,14 @@ export class StoryReportComponent {
   protected readonly score = computed(() => { const { goals, against } = this.facts(), dash = this.view.text(':', '–'); return this.item().match.home ? `${goals}${dash}${against}` : `${against}${dash}${goals}`; });
   protected readonly best = computed(() => (this.facts().best && this.view.man(this.story(), this.facts().best!) ? this.view.face(this.story(), this.facts().best as never, []) : null));
   protected readonly goals = computed(() => this.facts().scorers.map((goal) => `${this.view.first(this.story(), goal.id)} ${goal.minute}’`));
+  protected readonly before = computed(() => this.view.meeting(this.story(), this.item().match.schoolId));
   protected readonly extras = computed(() => {
     const f = this.facts(), v = this.view, s = this.story(), out: string[] = [];
     if (f.ownGoals) out.push(v.text('Eines hat der Gegner selbst erledigt.', 'They scored one of ours themselves.'));
     if (f.cleanSheet) out.push(v.text('Hinten stand die Null.', 'A clean sheet.'));
     for (const id of f.reds) out.push(v.text(`Rot für ${v.first(s, id)}.`, `Red card for ${v.first(s, id)}.`));
     if (f.missedPenalties) out.push(v.text('Ein Elfmeter ging daneben.', 'A penalty was missed.'));
+    if (f.forfeit) out.push(v.text('Abgebrochen und am grünen Tisch gewertet.', 'Broken off and awarded.'));
     if (f.simulated) out.push(v.text('Ohne dich am Ball entschieden.', 'Decided without you on the ball.'));
     return out;
   });

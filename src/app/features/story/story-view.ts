@@ -17,6 +17,7 @@ import type { Stop } from '../../core/schoolworld/term-path';
 import { School, schoolOf } from '../../core/schoolworld/world';
 import { I18nService } from '../../core/services/i18n.service';
 import { StoryService } from '../../core/services/story.service';
+import { firstMeeting } from '../../core/story/cast';
 import { ourTeam, theirTeam } from '../../core/story/match';
 import type { Choice, Effect, Who } from '../../core/story/scene';
 import { byId, playerOf, storyId } from '../../core/story/squad';
@@ -90,6 +91,15 @@ export class StoryView {
     return { name: voice ? this.pair(voice.name) : id, role: voice ? this.pair(voice.role) : '', player: null, team: null };
   }
 
+  /** Why somebody cannot play. */
+  absence(s: StoryState, id: string): string { return { hurt: this.text('verletzt', 'injured'), red: this.text('gesperrt', 'suspended'), detention: this.text('sitzt nach', 'in detention'), away: this.text('fehlt', 'away') }[s.why[id] ?? 'away']; }
+
+  /** The first match against a school in an earlier year, as a sentence. */
+  meeting(s: StoryState, school: string): string {
+    const first = firstMeeting(s, school);
+    return first ? this.text(`Das erste Mal, Jahr ${first.year}, ${this.part(first.part)}: ${first.goals}:${first.against}.`, `The first time, year ${first.year}, ${this.part(first.part).toLowerCase()}: ${first.goals}–${first.against}.`) : '';
+  }
+
   job(s: StoryState, id: string): string { const spec = personSpec(id); return spec ? this.pair(spec.job) : s.about[id] ? this.pair(s.about[id].job) : ''; }
 
   /** Puts the names into a line. */
@@ -124,6 +134,8 @@ export class StoryView {
     if ('out' in e) return this.change(s, { what: 'injury', who: who(e.out), by: e.rounds });
     if ('plan' in e) return s.styles.includes(e.plan) ? '' : this.change(s, { what: 'plan', key: e.plan });
     if ('find' in e) return e.find === 'offer' ? this.text('eine von drei Fundsachen', 'one of three finds') : this.change(s, { what: 'find', key: e.find });
+    if ('nextYear' in e) return this.change(s, { what: 'next', key: e.nextYear });
+    if ('leaves' in e && e.leaves === 'A') return '';
     if ('respect' in e) return this.change(s, { what: 'respect', by: e.respect });
     if ('friction' in e) return this.change(s, { what: 'friction', by: e.friction });
     return '';
@@ -153,6 +165,7 @@ export class StoryView {
       case 'injury': return this.text(`${name} fehlt ${by} ${by === 1 ? 'Spiel' : 'Spiele'}`, `${name} is out for ${by} ${by === 1 ? 'match' : 'matches'}`);
       case 'plan': return this.text(`Neue Spielweise: ${this.style(c.key as SchoolStyle).name}`, `New way to play: ${this.style(c.key as SchoolStyle).name}`);
       case 'joins': return this.text(`${name} ist wieder da`, `${name} is back`);
+      case 'next': return c.key === 'find' ? this.text('im Herbst: eine von drei Fundsachen', 'in autumn: one of three finds') : this.text('im Herbst: +15 Noten', 'in autumn: +15 marks');
       case 'leaves': return this.text(`${name} geht`, `${name} leaves`);
     }
   }

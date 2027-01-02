@@ -1,11 +1,11 @@
-import { BUILDINGS } from '../../data/story-mode/finds';
+import { BUILDINGS, TRADE_PRICE } from '../../data/story-mode/finds';
 import type { MatchFacts, StoryMatch, StoryState } from '../../models/story-mode.model';
-import { waysFrom } from '../schoolworld/term-path';
 import { SchoolWorld } from '../schoolworld/world';
 import { Rng, clamp } from '../util';
 import { sceneOf } from '../../data/story-mode/scenes';
 import { strengthNow } from './cast';
-import { Action, act, lineupFor } from './engine';
+import { Action, act, lineupFor, waysOf } from './engine';
+import { nextStep } from './rules';
 import { bonuses } from './match';
 import { byId } from './squad';
 import { holds } from './cast';
@@ -42,8 +42,8 @@ export function guess(bot: Bot, s: StoryState, match: StoryMatch, lineup: readon
   const drawn = mine === theirs && match.knockout, attack = lineup.filter((_, i) => i >= lineup.length - 4), scorers = Array.from({ length: mine }, () => ({ id: lineup.includes('hero') && rng.bool(0.34) ? 'hero' : rng.pick(attack), minute: rng.int(2, 92) })).sort((a, b) => a.minute - b.minute).map((g) => ({ ...g, late: g.minute >= 85 }));
   const bench = s.players.map((p) => p.id.replace(/^story-/, '')).filter((id) => !lineup.includes(id) && !(s.out[id] > 0)).slice(0, match.small ? 2 : 3);
   return {
-    goals: mine, against: theirs, ...(drawn ? { shootout: rng.bool(0.5) ? ('won' as const) : ('lost' as const) } : {}), extraTime: drawn, scorers, assists: scorers.filter(() => rng.bool(0.6)).map(() => rng.pick(lineup)), started: [...lineup], played: [...lineup, ...bench], reds: rng.bool(0.02) ? [rng.pick(lineup)] : [], theirReds: 0, missedPenalties: rng.bool(0.04) ? 1 : 0, ownGoals: 0,
-    cleanSheet: theirs === 0, heroSaved: lineup.includes('hero') ? rng.int(0, 3) : 0, best: rng.bool(0.55) ? rng.pick(lineup) : null, injured: rng.bool(0.05) ? [{ id: rng.pick(lineup), rounds: 2 }] : [], ending: Object.fromEntries(men.map((p, i) => [lineup[i], clamp(p.fitness - rng.int(18, 34), 10, 100)])), simulated: true,
+    goals: mine, against: theirs, ...(drawn ? { shootout: rng.bool(0.5) ? ('won' as const) : ('lost' as const) } : {}), extraTime: drawn, scorers, assists: scorers.filter(() => rng.bool(0.6)).map(() => rng.pick(lineup)), started: [...lineup], played: [...lineup, ...bench], reds: rng.bool(0.004) ? [rng.pick(lineup)] : [], theirReds: 0, missedPenalties: rng.bool(0.04) ? 1 : 0, ownGoals: 0,
+    cleanSheet: theirs === 0, heroSaved: lineup.includes('hero') ? rng.int(0, 3) : 0, best: rng.bool(0.55) ? rng.pick(lineup) : null, injured: rng.bool(0.004) ? [{ id: rng.pick(lineup), rounds: 2 }] : [], ending: Object.fromEntries(men.map((p, i) => [lineup[i], clamp(p.fitness - rng.int(18, 34), 10, 100)])), simulated: true,
   };
 }
 
@@ -52,7 +52,7 @@ export function decide(bot: Bot, s: StoryState): Action | null {
   const first = s.waiting[0], rng = bot.rng;
   if (!first) {
     if (s.stage !== 'term' || !s.term) return null;
-    const ways = waysFrom(s.term);
+    const ways = waysOf(s);
     if (!ways.length) return null;
     const liked = ways.find((w) => w.kind === bot.likes);
     if (liked) return { do: 'go', stop: liked.id };
@@ -71,7 +71,10 @@ export function decide(bot: Bot, s: StoryState): Action | null {
     case 'drill': return { do: 'drill', group: rng.pick(['DEF', 'MID', 'ATT', 'MID', 'ATT', 'GK'] as const) };
     case 'finds': return { do: 'take', find: bot.wants && first.offer.includes(bot.wants) ? bot.wants : rng.pick(first.offer) };
     case 'drop': return { do: 'drop', find: s.finds.includes(bot.wants ?? '') ? (s.finds.find((f) => f !== bot.wants) ?? first.find) : rng.pick([...s.finds, first.find]) };
-    case 'build': { const can = BUILDINGS.filter((b) => !s.built.includes(b.id) && b.price <= s.bricks); return { do: 'build', building: can.length ? rng.pick(can).id : null }; }
+    case 'build': { const can = BUILDINGS.filter((b) => (nextStep(s, b)?.price ?? 99) <= s.bricks); return { do: 'build', building: can.length ? rng.pick(can).id : s.finds.length < 4 && s.bricks >= TRADE_PRICE ? 'trade' : null }; }
+    case 'sky': return { do: 'sky', weather: s.finds.includes('raincoats') ? 'rain' : rng.pick(first.offer) };
+    case 'rule': return { do: 'rule', rule: rng.pick(first.offer) };
+    case 'again': return { do: 'again', yes: true };
     case 'newcomer': return { do: 'welcome', yes: rng.bool(0.8) };
     case 'lesson': return { do: 'lesson', lesson: rng.pick(first.offer) };
     case 'opponent': return { do: 'opponent', school: rng.pick(first.offer) };

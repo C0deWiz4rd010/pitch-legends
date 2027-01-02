@@ -11,11 +11,11 @@ export type Who = PersonId | VoiceId | Role;
 export type Line = readonly [Who, string, string];
 
 /** When a scene comes up by itself. */
-export type Moment = 'yearStart' | 'partStart' | 'event' | 'feud' | 'beforeCup' | 'after' | 'afterCup' | 'yearEnd';
+export type Moment = 'yearStart' | 'partStart' | 'event' | 'feud' | 'beforeCup' | 'after' | 'afterCup' | 'yearEnd' | 'farewell';
 
 export type FactName =
   | 'won' | 'lost' | 'drawn' | 'bigWin' | 'bigLoss' | 'heroScored' | 'heroTwice' | 'heroBlank' | 'lateWinner' | 'cleanSheet' | 'missedPenalty' | 'red' | 'shootoutWon' | 'shootoutLost' | 'threeLost' | 'threeWon' | 'firstWin'
-  | 'vsRival' | 'heldByRival' | 'scoredOnRival' | 'neverBeatenRival' | 'final' | 'friendly' | 'cage' | 'cup' | 'injury' | 'trophy' | 'lastPlace' | 'secondPlace' | 'brothers' | 'gustlScored' | 'gustlPlayed' | 'keeperBest' | 'conceded3' | 'comeback' | 'forfeit';
+  | 'vsRival' | 'heldByRival' | 'scoredOnRival' | 'neverBeatenRival' | 'final' | 'friendly' | 'cage' | 'cup' | 'injury' | 'trophy' | 'lastPlace' | 'secondPlace' | 'brothers' | 'gustlScored' | 'gustlPlayed' | 'keeperBest' | 'conceded3' | 'comeback' | 'forfeit' | 'revenge';
 
 export interface When {
   year?: number | readonly [number, number];
@@ -55,10 +55,12 @@ export type Effect =
   | { link: readonly [Who, Who]; by: number }
   | { find: 'offer' | string }
   | { plan: SchoolStyle }
-  | { leaves: PersonId; why: 'graduated' | 'poached' | 'moved' | 'quarrel' }
+  | { leaves: PersonId | 'A'; why: 'graduated' | 'poached' | 'moved' | 'quarrel' }
   | { back: PersonId }
   | { out: Who; rounds: number }
   | { points: number }
+  /** Waits until autumn, when everything else begins from the start. */
+  | { nextYear: 'find' | 'marks' }
   | { tonic: AttributeKey; by: number; group: PositionGroup | 'all' }
   | { scene: string };
 
@@ -99,5 +101,7 @@ export interface CastRule {
   of?: readonly PersonId[];
   /** Only generated men. */
   newcomer?: boolean;
+  /** Only men who were written. */
+  written?: boolean;
   trust?: readonly [number, number];
 }

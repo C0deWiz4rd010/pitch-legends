@@ -35,15 +35,17 @@ export const STOP_WORDS: Record<StopKind, { name: Pair; gain: Pair; cost: Pair }
   friendly: { name: ['Testspiel', 'Friendly'], gain: ['Erfahrung, du kennst den Gegner', 'Experience, and you know them'], cost: ['ein Spiel lang Kraft', 'a match worth of strength'] },
   cage: { name: ['Käfig', 'Cage'], gain: ['Sieg: eine Fundsache', 'Win: a find'], cost: ['Niederlage: 6 Stimmung', 'Defeat: 6 mood'] },
   event: { name: ['Begegnung', 'Encounter'], gain: ['weiß man vorher nie', 'you never know'], cost: ['du entscheidest', 'you decide'] },
-  rest: { name: ['Freistunde', 'Free period'], gain: ['22 Kraft, 3 Stimmung', '22 strength, 3 mood'], cost: ['Zeit', 'time'] },
+  rest: { name: ['Freistunde', 'Free period'], gain: ['22 Kraft, 3 Stimmung', '22 strength, 3 mood'], cost: ['die anderen trainieren: im Turnier um 1 stärker', 'the others train: 1 stronger in the tournament'] },
   newcomer: { name: ['Neuzugang', 'Newcomer'], gain: ['ein Mann mehr', 'one more man'], cost: ['4 Noten für Papierkram', '4 marks for paperwork'] },
   study: { name: ['Lernen', 'Study'], gain: ['14 Noten', '14 marks'], cost: ['2 Stimmung', '2 mood'] },
   feud: { name: ['Neue Mole', 'New Pier'], gain: ['Voigt, der früher hier war', 'Voigt, who used to be here'], cost: ['Achtung oder Reibung', 'respect or friction'] },
   lost: { name: ['Fundbüro', 'Lost property'], gain: ['eine von drei Fundsachen', 'one of three finds'], cost: ['8 Noten, du schwänzt', '8 marks, you skip class'] },
   workshop: { name: ['Werkraum', 'Workshop'], gain: ['2 Ziegel für die Schule', '2 bricks for the school'], cost: ['10 Kraft', '10 strength'] },
 };
-/** House rules of the endless years, one more every year. */
+/** House rules of the endless years: two of them hold for a year, then two others. */
 export const HOUSE_RULES: readonly { id: string; text: Pair }[] = [
-  { id: 'tough', text: ['Alle Gegner sind um 2 Punkte stärker.', 'All opponents are 2 points stronger.'] }, { id: 'strict', text: ['Noten sinken um ein Drittel schneller.', 'Marks drop a third faster.'] }, { id: 'poor', text: ['Höchstens vier Fundsachen.', 'Four finds at most.'] },
+  { id: 'tough', text: ['Alle Gegner sind um 2 Punkte stärker.', 'All opponents are 2 points stronger.'] }, { id: 'strict', text: ['Noten sinken um ein Drittel schneller.', 'Marks drop a third faster.'] }, { id: 'poor', text: ['Höchstens drei Fundsachen.', 'Three finds at most.'] },
   { id: 'far', text: ['Lange Wege kosten doppelt Kraft.', 'Long journeys cost twice the strength.'] }, { id: 'grim', text: ['Niederlagen drücken doppelt auf die Stimmung.', 'Defeats weigh twice on the mood.'] },
+  { id: 'fee', text: ['Jedes Turnier kostet einen Ziegel. Ohne Ziegel: 6 Stimmung.', 'Every tournament costs a brick. No brick: 6 mood.'] }, { id: 'cramped', text: ['Der Herbstpokal wird zu fünft gespielt. Der Platz ist noch verpachtet.', 'The autumn cup is played five a side. The pitch is still let.'] },
+  { id: 'old-scores', text: ['Im Sommer kommen die Schulen, gegen die ihr das erste Mal verloren habt.', 'In summer come the schools you lost to the first time.'] }, { id: 'hurry', text: ['Zwischen zwei Turnierspielen kommt nur die Hälfte der Kraft zurück.', 'Only half the strength comes back between two tournament matches.'] },
 ];

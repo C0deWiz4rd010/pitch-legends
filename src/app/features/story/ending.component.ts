@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, output } from '@angular/core';
-import { HOUSE_RULES } from '../../data/story-mode/year-words';
 import type { StoryState, Waiting } from '../../models/story-mode.model';
 import { POINTS_TO_RISE } from '../../core/story/year';
 import { KIT } from '../../shared/kit/kit';
@@ -22,7 +21,7 @@ import { StoryView } from './story-view';
         @for (line of end.after; track line.who) { <div class="line"><app-story-face [face]="view.face(story(), $any(line.who), [])" [size]="76" /><p>{{ view.fill(story(), view.pair(line.text), []) }}</p></div> }
         <p class="sum">{{ sum() }}</p>
         <div class="go"><button type="button" appBand data-testid="story-next" (click)="goOn.emit()"><span>{{ view.text('Weiterlernen', 'Stay another year') }}</span></button></div>
-        <p class="dim">{{ view.text('Ab jetzt kommt jedes Jahr eine Hausregel dazu. Die erste: ', 'From now on every year adds a house rule. The first: ') }}{{ view.pair(rules[0].text) }}</p>
+        <p class="dim">{{ view.text('Ab jetzt hat jedes Jahr zwei Hausregeln. Im Jahr darauf sind es andere.', 'From now on every year has two house rules. The year after has others.') }}</p>
       } @else {
         <p class="eyebrow">{{ view.text('Zeugnistag', 'Report day') }}</p>
         <h2 id="end-title" class="kit-sign">{{ view.text('Jahr', 'Year') }} {{ story().year }}: {{ view.year(story()) }}</h2>
@@ -52,7 +51,6 @@ export class StoryEndingComponent {
   readonly story = input.required<StoryState>();
   readonly item = input.required<Waiting>();
   readonly goOn = output<void>();
-  protected readonly rules = HOUSE_RULES;
   protected readonly ending = computed(() => { const item = this.item(); return item.is === 'ending' ? endingOf(this.story(), item.ending) : null; });
   protected readonly sum = computed(() => {
     const s = this.story(), all = this.item().is === 'ending', games = s.records.filter((r) => all || r.year === s.year), won = games.filter((g) => g.won).length, cups = s.trophies.filter((t) => t.place === 1 && (all || t.year === s.year)).length;

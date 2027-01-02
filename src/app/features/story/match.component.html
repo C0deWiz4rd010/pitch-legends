@@ -16,10 +16,13 @@
       <p><b>{{ captain().name }}</b> {{ view.both(school().captain.line) }}.</p>
       <p>{{ view.both(school().said[0]) }} {{ view.both(school().said[2]) }}</p>
       <p>@if (known()) { {{ view.both(school().said[1]) }} <b>({{ view.style(school().style).name }})</b> } @else { {{ view.text('Wie sie spielen, weiß hier noch keiner.', 'Nobody here knows yet how they play.') }} }</p>
+      @if (before(); as before) { <p>{{ before }}</p> }
       @if (rule(); as rule) { <p class="rule"><b>{{ rule.name }}.</b> {{ rule.text }}</p> }
       @if (match().knockout) { <p>{{ view.text('Steht es am Ende gleich, entscheiden Elfmeter.', 'If it is level at the end, penalties decide.') }}</p> }
     </div>
   </div>
+
+  @if (owed().length && !kicked()) { <ul class="owed" [attr.aria-label]="view.text('Versprochen', 'Promised')">@for (one of owed(); track one.id) { <li [class.on]="one.on"><b>{{ one.text }}</b> <span>{{ one.now }}</span></li> }</ul> }
 
   @if (kicked()) {
     <div class="left" data-testid="story-left">
@@ -51,6 +54,7 @@
       <p class="dim">{{ view.text('Erst den einen antippen, dann den anderen: Sie tauschen.', 'Press one man, then another: they swap.') }}</p>
       <ul class="men">@for (man of starters(); track man.id) { <li><button type="button" appThing class="magnet" [armed]="picked() === man.id" [chosen]="picked() === man.id" [attr.data-man]="man.id" (click)="press(man.id)"><span class="rate kit-num">{{ man.rate }}</span><span class="who"><b>{{ man.name }}</b><small>{{ man.place }}</small></span><span class="fit" [class.low]="man.fit < 50">{{ man.fit }} %</span></button></li> }</ul>
       <h3>{{ view.text('Draußen', 'Not starting') }}</h3>
+      <p class="refused" role="status">{{ refused() }}</p>
       <ul class="men">@for (man of bench(); track man.id) { <li><button type="button" appThing class="magnet" [armed]="picked() === man.id" [chosen]="picked() === man.id" [attr.aria-disabled]="man.note ? true : null" [attr.data-man]="man.id" (click)="press(man.id)"><span class="rate kit-num">{{ man.rate }}</span><span class="who"><b>{{ man.name }}</b><small>{{ man.note || man.place }}</small></span><span class="fit" [class.low]="man.fit < 50">{{ man.fit }} %</span></button></li> }</ul>
       <p class="reset"><button type="button" appChalk (click)="reset()"><span>{{ view.text('Die Besten aufstellen', 'Pick the best') }}</span></button></p>
     </div>

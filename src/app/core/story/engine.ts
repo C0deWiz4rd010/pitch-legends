@@ -1,11 +1,10 @@
-import { findOf } from '../../data/story-mode/finds';
+import { TRADE_PRICE, buildingOf, findOf } from '../../data/story-mode/finds';
 import { LESSONS, lessonOf } from '../../data/story-mode/lessons';
-import { NEWCOMER_JOBS, PersonId, personSpec } from '../../data/story-mode/people';
+import { NEWCOMER_JOBS, personSpec } from '../../data/story-mode/people';
 import { promiseOf } from '../../data/story-mode/promises';
 import { SCENES, sceneOf } from '../../data/story-mode/scenes';
 import { RIVAL_SCHOOL } from '../../data/story-mode/written-schools';
-import { HOUSE_RULES } from '../../data/story-mode/year-words';
-import { BUILDINGS, buildingOf } from '../../data/story-mode/finds';
+import { CupRule, HOUSE_RULES } from '../../data/story-mode/year-words';
 import type { AttributeKey, PositionGroup } from '../../models/enums';
 import type { Player, PlayerArchetype } from '../../models/player.model';
 import { Change, MatchFacts, STORY_VERSION, StoryMatch, StoryState, Waiting } from '../../models/story-mode.model';
@@ -16,18 +15,18 @@ import { Stop, makeTerm, stopOf, termOver, waysFrom } from '../schoolworld/term-
 import { School, SchoolWorld, Tier, neighbours, schoolOf } from '../schoolworld/world';
 import { Rng, clamp } from '../util';
 import { hash32 } from '../visual-identity';
-import { castOf, factNames, holds, isOut, lost, speakersHere, won } from './cast';
+import { beatUsFirst, castOf, factNames, holds, isOut, lost, speakersHere, won } from './cast';
 import { STYLE_PLAN } from './match';
 import { report } from './paper';
-import { BREAK, DRIFT, LESSON, DRILLS, MARKS_LINE, MATCH_MOOD, SQUAD_MAX, STOPS, atNight, findPool, findsMax, ruleOf } from './rules';
+import { BREAK, GIFT_MARKS, DRIFT, DRILLS, ENDLESS_MAX, LESSON, MARKS_LINE, MATCH_MOOD, NEXT_LINE, RULES_A_YEAR, SQUAD_MAX, STOPS, atNight, builtFor, canBuild, findPool, findsMax, nextStep, ruleOf, stylesOf } from './rules';
 import type { Effect, Moment, Scene, Who } from './scene';
 import { SMALL_SLOTS, byId, fillLineup, firstSquad, fullSlots, isWritten, newcomer, playerOf, storyId } from './squad';
-import { PARTS, PART_STEP, POINTS_TO_RISE, SMALL_EDGE, TIER_STRENGTH, US, YEAR_POINTS, closeRound, drawCup, ownFixture, pickOpponent, strengthOf } from './year';
+import { MODES, PARTS, PART_STEP, POINTS_TO_RISE, SMALL_EDGE, TIER_STRENGTH, US, YEAR_POINTS, closeRound, drawCup, ownFixture, pickOpponent, strengthOf } from './year';
 
 export type Action =
   | { do: 'next' } | { do: 'choose'; index: number } | { do: 'go'; stop: string } | { do: 'drill'; group: PositionGroup } | { do: 'take'; find: string | null } | { do: 'drop'; find: string } | { do: 'build'; building: string | null }
   | { do: 'welcome'; yes: boolean } | { do: 'lesson'; lesson: string } | { do: 'opponent'; school: string } | { do: 'played'; facts: MatchFacts } | { do: 'lineup'; small: boolean; ids: (string | null)[] } | { do: 'style'; style: StoryState['style'] }
-  | { do: 'onlyFootball'; on: boolean } | { do: 'goOn' } | { do: 'kickoff' } | { do: 'forfeit' };
+  | { do: 'onlyFootball'; on: boolean } | { do: 'goOn' } | { do: 'kickoff' } | { do: 'forfeit' } | { do: 'sky'; weather: StoryMatch['weather'] } | { do: 'rule'; rule: CupRule } | { do: 'again'; yes: boolean };
 
 export interface NewStory { word: string; firstName: string; lastName: string; archetype: PlayerArchetype; onlyFootball: boolean; run: number; now: string; look?: Player['appearanceOverride'] }
 
@@ -45,12 +44,19 @@ export function startStory(world: SchoolWorld, wish: NewStory): StoryState {
   const s: StoryState = {
     version: STORY_VERSION, word: tidyWord(wish.word), run: wish.run, startedAt: wish.now, hero: { firstName: hero.firstName, lastName: hero.lastName }, onlyFootball: wish.onlyFootball, year: 1, part: 'autumn', tier: 1, yearsOnTier: 0, points: 0, players, about: {},
     trust: Object.fromEntries(players.filter((p) => storyId(p) !== 'hero').map((p) => [storyId(p), 50])), links: {}, marks: 60, bricks: 0, built: [], finds: [], tonic: [], rival: { respect: 10, friction: 20, scored: 0, saved: 0, won: 0, lost: 0 }, flags: {}, promises: [], stage: 'term', term: null,
-    tournament: null, cupStarts: {}, lastWinner: RIVAL_SCHOOL, waiting: [], lineups: { full: [], small: [] }, style: 'balanced', styles: ['balanced', 'counter'], out: {}, gone: [], memory: {}, step: 0, seen: {}, known: [RIVAL_SCHOOL], beaten: {}, records: [], chronicle: [], trophies: [], ending: null, rules: [],
+    tournament: null, cupStarts: {}, lastWinner: RIVAL_SCHOOL, waiting: [], lineups: { full: [], small: [] }, style: 'balanced', styles: ['balanced', 'counter'], out: {}, why: {}, idle: 0, sky: null, gone: [], memory: {}, step: 0, seen: {}, known: [RIVAL_SCHOOL], beaten: {}, records: [], chronicle: [], trophies: [], ending: null, rules: [],
   };
   for (const player of players) player.morale = 60;
   openPart(world, s);
   settle(world, s);
   return s;
+}
+
+/** Where the way leads now: the two next stops, or the whole next row for whoever has the map. */
+export function waysOf(s: StoryState): Stop[] {
+  if (!s.term) return [];
+  const ways = waysFrom(s.term), layer = ways[0]?.layer;
+  return ways.length && ruleOf(s, 'ways') ? s.term.stops.filter((stop) => stop.layer === layer) : ways;
 }
 
 /** Nil to three, and nobody was there. */
@@ -71,26 +77,39 @@ export function act(world: SchoolWorld, before: StoryState, action: Action): Sto
       else return before;
       break;
     case 'choose': if (first?.is !== 'scene' || first.picked !== undefined || !pick(world, s, first, action.index)) return before; break;
-    case 'go': if (s.waiting.length || s.stage !== 'term' || !s.term || !waysFrom(s.term).some((stop) => stop.id === action.stop)) return before; go(world, s, action.stop); break;
+    case 'go': if (s.waiting.length || s.stage !== 'term' || !s.term || !waysOf(s).some((stop) => stop.id === action.stop)) return before; go(world, s, action.stop); break;
     case 'drill': if (first?.is !== 'drill') return before; s.waiting.shift(); drill(s, action.group); break;
     case 'take': if (first?.is !== 'finds' || (action.find && !first.offer.includes(action.find))) return before; s.waiting.shift(); if (action.find) takeFind(s, action.find); break;
     case 'drop': if (first?.is !== 'drop' || (action.find !== first.find && !s.finds.includes(action.find))) return before; s.waiting.shift(); s.finds = [...s.finds, first.find].filter((id) => id !== action.find); break;
     case 'build': {
       if (first?.is !== 'build') return before;
-      const building = action.building ? buildingOf(action.building) : undefined;
-      if (action.building && (!building || s.built.includes(building.id) || building.price > s.bricks)) return before;
+      if (action.building === 'trade') { if (s.bricks < TRADE_PRICE || !findPool(s).length) return before; s.waiting.shift(); s.bricks -= TRADE_PRICE; offerFinds(s, stream(s, 'trade'), true); break; }
+      const building = action.building ? buildingOf(action.building) : undefined, next = building ? nextStep(s, building) : null;
+      if (action.building && (!next || next.price > s.bricks)) return before;
       s.waiting.shift();
-      if (building) { s.bricks -= building.price; s.built.push(building.id); note(s, [`Gebaut: ${building.name[0]}.`, `Built: ${building.name[1]}.`]); }
+      if (next) { s.bricks -= next.price; s.built.push(next.mark); note(s, [`Gebaut: ${next.name[0]}.`, `Built: ${next.name[1]}.`]); }
       break;
     }
     case 'welcome': if (first?.is !== 'newcomer') return before; s.waiting.shift(); if (action.yes) join(s, first.player, first.job, first.reason); break;
     case 'lesson': { const lesson = first?.is === 'lesson' && first.offer.includes(action.lesson) ? lessonOf(action.lesson) : undefined; if (!lesson) return before; s.waiting.shift(); s.flags[`lesson:${lesson.id}`] = 1; run(world, s, [...lesson.gives, { trust: lesson.from, by: 4 }], [], []); break; }
     case 'opponent': if (first?.is !== 'opponent' || !first.offer.includes(action.school)) return before; s.waiting.shift(); pickOpponent(s.tournament!, action.school); break;
-    case 'played': if (first?.is !== 'match') return before; s.waiting.shift(); afterMatch(world, s, first.match, action.facts); break;
+    case 'played': if (first?.is !== 'match') return before; s.waiting.shift(); if (mayRepeat(s, first.match, action.facts)) s.waiting.unshift({ is: 'again', match: first.match, facts: action.facts }); else afterMatch(world, s, first.match, action.facts); break;
+    case 'again': {
+      if (first?.is !== 'again') return before;
+      s.waiting.shift();
+      if (!action.yes) { afterMatch(world, s, first.match, first.facts); break; }
+      // The legs were on the pitch all the same.
+      s.flags['whistled'] = s.year;
+      for (const p of s.players) if (first.facts.played.includes(storyId(p))) p.fitness = clamp(first.facts.ending[storyId(p)] ?? p.fitness, 10, 100);
+      s.waiting.unshift({ is: 'match', match: { ...first.match, id: `${first.match.id}-again` } });
+      break;
+    }
+    case 'sky': if (first?.is !== 'sky' || !first.offer.includes(action.weather)) return before; s.waiting.shift(); s.sky = action.weather; break;
+    case 'rule': if (first?.is !== 'rule' || !first.offer.includes(action.rule)) return before; s.waiting.shift(); s.tournament!.rule = action.rule; enterCup(world, s); break;
     case 'kickoff': if (first?.is !== 'match') return before; first.kicked = (first.kicked ?? 0) + 1; s.step--; return s;
     case 'forfeit': if (first?.is !== 'match' || !first.kicked) return before; s.waiting.shift(); afterMatch(world, s, first.match, GIVEN_AWAY); break;
     case 'lineup': if (first?.is === 'match' && first.kicked) return before; s.lineups[action.small ? 'small' : 'full'] = [...action.ids]; s.step--; return s;
-    case 'style': if ((first?.is === 'match' && first.kicked) || !s.styles.includes(action.style)) return before; if (STYLE_PLAN[action.style].formation !== STYLE_PLAN[s.style].formation) s.lineups.full = []; s.style = action.style; s.step--; return s;
+    case 'style': if ((first?.is === 'match' && first.kicked) || !stylesOf(s).includes(action.style)) return before; if (STYLE_PLAN[action.style].formation !== STYLE_PLAN[s.style].formation) s.lineups.full = []; s.style = action.style; s.step--; return s;
     case 'onlyFootball': s.onlyFootball = action.on; s.step--; return s;
     case 'goOn': if (first?.is !== 'ending') return before; s.waiting.shift(); s.ending = first.ending; nextYear(world, s, s.flags['lastUp'] > 0); break;
   }
@@ -105,9 +124,12 @@ function openPart(world: SchoolWorld, s: StoryState): void {
   s.stage = 'term';
   s.cupStarts = {};
   s.tonic = [];
+  s.idle = 0;
+  s.sky = null;
+  if (!stylesOf(s).includes(s.style)) { s.style = 'balanced'; s.lineups.full = []; }
   if (index) s.marks = clamp(s.marks + 12, 0, 100);
   const met = s.records.filter((r) => r.year === s.year).map((r) => r.schoolId);
-  s.tournament = drawCup(world, rng, { year: s.year, part: s.part, tier: s.tier, met, oldBoys: s.gone.some((g) => isWritten(g.id) && g.why !== 'quarrel'), night: atNight(s), usedNames: s.trophies.map((t) => t.cup[0]) });
+  s.tournament = drawCup(world, rng, { year: s.year, part: s.part, tier: s.tier, met, oldBoys: oldBoys(s).length > 0, night: atNight(s), usedNames: s.trophies.map((t) => t.cup[0]), beatUs: beatUsFirst(s), houseRules: s.rules });
   const near = world.schools.filter((school) => school.tier <= s.tier && school.tier >= s.tier - 1 && school.id !== RIVAL_SCHOOL), free = near.filter((school) => !s.tournament!.teams.includes(school.id));
   s.term = makeTerm(rng, { newcomer: s.players.length < SQUAD_MAX && (s.part !== 'summer') && rng.bool(s.players.length < 15 ? 0.9 : 0.5), feud: rng.bool(0.7), schools: [...rng.shuffle(free), ...rng.shuffle(near.filter((school) => !free.includes(school)))].map((school) => school.id) });
   for (let guard = 0; s.players.length < 14 && guard < 6; guard++) { const man = newcomer(new Rng(hash32(`${s.word}|${s.run}|${s.year}|${s.part}|stopgap-${guard}`)), s.players, average(s.players) - 3, new Set(s.players.flatMap((p) => [p.firstName, p.lastName]))); join(s, man.player, [...man.job], [...man.reason]); }
@@ -125,17 +147,31 @@ export function mend(world: SchoolWorld, s: StoryState): StoryState {
 
 /** Runs on until the player has something to do. */
 function settle(world: SchoolWorld, s: StoryState): void {
-  for (let guard = 0; guard < 40 && !s.waiting.length && !(s.stage === 'term' && s.term && !termOver(s.term)); guard++) {
+  for (let guard = 0; guard < 40; guard++) {
+    const due = s.waiting[0];
+    if (due?.is === 'due') {
+      // What came before may have changed who is there.
+      const scene = sceneOf(due.scene);
+      s.waiting.shift();
+      if (scene && speakersHere(s, scene) && due.cast.every((id) => byId(s.players, id)) && holds(s, { ...scene.when, facts: undefined, notFacts: undefined }, { school: due.school })) enter(world, s, scene, due.cast, due.school, true);
+      continue;
+    }
+    if (due || (s.stage === 'term' && s.term && !termOver(s.term))) return;
     if (s.stage === 'term') openCup(world, s);
     else if (s.stage === 'cup') { if (s.tournament!.place === undefined) queueCupMatch(world, s); else closeCup(world, s); }
     else closePart(world, s);
   }
 }
 
+/** Men who left in peace and could come back for a day. */
+const oldBoys = (s: StoryState): StoryState['gone'] => s.gone.filter((g) => g.why !== 'quarrel' && g.why !== 'poached' && !byId(s.players, g.id)).sort((a, b) => b.player.overall - a.player.overall);
+const keepOut = (s: StoryState, id: string, rounds: number, why: StoryState['why'][string]): void => { if (rounds > (s.out[id] ?? 0)) { s.out[id] = rounds; s.why[id] = why; } };
+const letIn = (s: StoryState, id: string): void => { delete s.out[id]; delete s.why[id]; };
+
 /** Who has to stay behind when the marks are too low: the best man who is neither the keeper nor the hero. Known in advance. */
 export function detention(s: StoryState): string | null {
   const man = s.players.filter((p) => p.positionGroup !== 'GK' && storyId(p) !== 'hero' && !isOut(s, storyId(p))).sort((a, b) => b.overall - a.overall || (a.id < b.id ? -1 : 1))[0];
-  return s.marks < MARKS_LINE && man ? storyId(man) : null;
+  return s.marks < MARKS_LINE && man && !ruleOf(s, 'dieter') ? storyId(man) : null;
 }
 
 function openCup(world: SchoolWorld, s: StoryState): void {
@@ -143,23 +179,36 @@ function openCup(world: SchoolWorld, s: StoryState): void {
   s.stage = 'cup';
   for (const p of s.players) p.fitness = clamp(p.fitness + BREAK.arrive, 0, 100);
   const kept = detention(s);
-  if (kept) s.out[kept] = Math.max(s.out[kept] ?? 0, 1);
-  if (cup.rule === 'old-boy') { const old = s.gone.filter((g) => isWritten(g.id) && g.why !== 'quarrel').sort((a, b) => b.player.overall - a.player.overall)[0]; if (old && !byId(s.players, old.id)) { const guest = structuredClone(old.player); guest.fitness = 100; guest.morale = 75; s.players.push(guest); s.flags[`guest:${old.id}`] = 1; } }
+  if (kept) keepOut(s, kept, 1, 'detention');
+  else if (s.marks < MARKS_LINE && ruleOf(s, 'dieter')) note(s, ['Dieter hat nachgesessen. Es ist keinem aufgefallen.', 'Dieter sat the detention. Nobody noticed.']);
+  if (s.rules.includes('fee')) { if (s.bricks) s.bricks--; else mood(s, -6); }
   queueMoment(world, s, 'beforeCup');
+  if (ruleOf(s, 'coin')) { s.waiting.push({ is: 'rule', offer: [...new Set(MODES[cup.part].rules)].filter((rule) => rule !== 'old-boy' || oldBoys(s).length) }); return; }
+  enterCup(world, s);
+}
+
+/** The special rule is fixed: guests, opponents and the weather follow from it. */
+function enterCup(world: SchoolWorld, s: StoryState): void {
+  const cup = s.tournament!;
+  if (cup.rule === 'old-boy') { const old = oldBoys(s)[0]; if (old) { const guest = structuredClone(old.player); guest.fitness = 100; guest.morale = 75; s.players.push(guest); s.flags[`guest:${old.id}`] = 1; } }
   if (cup.rule === 'pick') {
     const others = cup.teams.filter((id) => id !== US);
     if (s.lastWinner === US) s.waiting.push({ is: 'opponent', offer: others });
-    else pickOpponent(cup, others.includes(s.lastWinner ?? '') ? s.lastWinner! : [...others].sort((a, b) => strengthOf(schoolOf(world, b), s.tier, s.part) - strengthOf(schoolOf(world, a), s.tier, s.part))[0]);
+    else pickOpponent(cup, others.includes(s.lastWinner ?? '') ? s.lastWinner! : [...others].sort((a, b) => cupStrength(world, s, b) - cupStrength(world, s, a))[0]);
   }
+  if (ruleOf(s, 'sky') && s.part !== 'winter') s.waiting.push({ is: 'sky', offer: ['clear', 'rain', 'storm'] });
   s.waiting.push({ is: 'draw' });
 }
 
 /** Extra strength of the opponents: the house rules of later years, and a rival who has lost to us too often. */
-export const harder = (s: StoryState, school: string): number => (s.rules.includes('tough') ? 2 : 0) + Math.max(0, s.year - 5) + (school === RIVAL_SCHOOL ? clamp(s.rival.won - s.rival.lost, -1, 3) : 0);
+export const harder = (s: StoryState, school: string): number => (s.rules.includes('tough') ? 2 : 0) + clamp(s.year - 5, 0, ENDLESS_MAX) + (school === RIVAL_SCHOOL ? clamp(s.rival.won - s.rival.lost, -1, 3) : 0);
+
+/** What a school of the running tournament is worth on the day. */
+export const cupStrength = (world: SchoolWorld, s: StoryState, id: string): number => strengthOf(schoolOf(world, id), s.tier, s.part, harder(s, id) + s.idle + s.tournament!.edge);
 
 function weatherAt(world: SchoolWorld, s: StoryState, schoolId: string, rng: Rng, hall: boolean): StoryMatch['weather'] {
   if (hall) return 'clear';
-  const lay = schoolId === US ? 'works' : schoolOf(world, schoolId).lay, wet = { autumn: 0.34, winter: 0.2, spring: 0.36, summer: 0.12 }[s.part] + (lay === 'coast' ? 0.12 : lay === 'hill' ? 0.06 : 0), luck = rng.next() - ruleOf(s, 'rain');
+  const lay = schoolId === US ? 'works' : schoolOf(world, schoolId).lay, wet = { autumn: 0.34, winter: 0.2, spring: 0.36, summer: 0.12 }[s.part] + (lay === 'coast' ? 0.12 : lay === 'hill' ? 0.06 : 0), luck = rng.next();
   if (luck >= wet) return s.part === 'winter' && rng.bool(0.5) ? 'snow' : 'clear';
   return lay === 'coast' && s.part === 'autumn' && rng.bool(0.4) ? 'storm' : 'rain';
 }
@@ -167,8 +216,9 @@ function weatherAt(world: SchoolWorld, s: StoryState, schoolId: string, rng: Rng
 function queueCupMatch(world: SchoolWorld, s: StoryState): void {
   const cup = s.tournament!, f = ownFixture(cup)!, other = f.a === US ? f.b : f.a, school = schoolOf(world, other), rng = stream(s, 'cup');
   const decider = cup.mode !== 'group' || cup.rule === 'no-draws';
+  if (ruleOf(s, 'sugar')) tire(s, ruleOf(s, 'sugar'));
   s.waiting.push({ is: 'match', match: {
-    id: `${s.year}-${s.part}-${cup.round}`, kind: f.for === 1 ? 'final' : 'tournament', schoolId: other, small: cup.small, home: f.a === US, weather: weatherAt(world, s, cup.host, rng, s.part === 'winter'), night: cup.night, derby: other === RIVAL_SCHOOL || neighbours(school), knockout: decider, strength: strengthOf(school, s.tier, s.part, harder(s, other)) + (cup.small ? SMALL_EDGE : 0),
+    id: `${s.year}-${s.part}-${cup.round}`, kind: f.for === 1 ? 'final' : 'tournament', schoolId: other, small: cup.small, home: f.a === US, weather: s.sky && s.part !== 'winter' ? s.sky : weatherAt(world, s, cup.host, rng, s.part === 'winter'), night: cup.night, derby: other === RIVAL_SCHOOL || neighbours(school), knockout: decider, strength: cupStrength(world, s, other) + (cup.small ? SMALL_EDGE : 0),
     round: f.for === 1 ? 'final' : f.for === 3 ? 'third' : f.for === 5 && cup.round === 2 ? 'fifth' : f.for === 7 ? 'seventh' : f.for === 5 ? 'lower' : cup.mode === 'group' ? `group${cup.round + 1}` : cup.mode === 'semis' || cup.round === 1 ? 'semi' : 'quarter',
   } });
 }
@@ -195,7 +245,7 @@ function closeCup(world: SchoolWorld, s: StoryState): void {
   queueMoment(world, s, 'afterCup', { facts });
   const lessons = rng.shuffle(LESSONS.filter((l) => !s.flags[`lesson:${l.id}`] && byId(s.players, l.from) && (s.trust[l.from] ?? 50) >= 45)).sort((a, b) => Number((s.trust[b.from] ?? 50) >= 70) - Number((s.trust[a.from] ?? 50) >= 70)).slice(0, 3);
   if (lessons.length) s.waiting.push({ is: 'lesson', offer: lessons.map((l) => l.id) });
-  if (BUILDINGS.some((b) => !s.built.includes(b.id) && b.price <= s.bricks)) s.waiting.push({ is: 'build' });
+  if (canBuild(s) || (s.bricks >= 2 * TRADE_PRICE && findPool(s).length)) s.waiting.push({ is: 'build' });
   s.cupStarts = {};
 }
 
@@ -208,13 +258,28 @@ function winnerOf(s: StoryState): string | null {
 function closePart(world: SchoolWorld, s: StoryState): void {
   const index = PARTS.indexOf(s.part);
   for (const p of s.players) { p.fitness = clamp(p.fitness + 22, 0, 100); p.morale += Math.round((DRIFT.calm - p.morale) * 0.3); }
-  for (const id of Object.keys(s.out)) { s.out[id] = Math.max(0, s.out[id] - 2); if (!s.out[id]) delete s.out[id]; }
+  for (const id of Object.keys(s.out)) { s.out[id] = Math.max(0, s.out[id] - 2); if (!s.out[id]) letIn(s, id); }
   if (index < 3) { s.part = PARTS[index + 1]; openPart(world, s); return; }
-  if (s.flags['yearClosing'] !== s.year) { s.flags['yearClosing'] = s.year; settlePromises(s, 'year', []); queueMoment(world, s, 'yearEnd'); return; }
+  if (s.flags['yearClosing'] !== s.year) { s.flags['yearClosing'] = s.year; settlePromises(s, 'year', []); queueMoment(world, s, 'yearEnd'); queueFarewell(world, s); return; }
   const served = s.points < POINTS_TO_RISE && s.yearsOnTier >= 1, up = s.tier < 4 && (s.points >= POINTS_TO_RISE || served);
   s.flags['lastUp'] = up ? 1 : 0;
   if (s.year === 5) s.waiting.push({ is: 'ending', ending: endingOf(s) });
   else s.waiting.push({ is: 'yearEnd', up, served: up && served });
+}
+
+/** Who goes this summer: a man who came along the way and has been here three terms, and after the fifth year whoever is oldest. Nobody, when we need him. */
+export function leaver(s: StoryState): Player | null {
+  const now = (s.year - 1) * 4 + PARTS.indexOf(s.part), since = (p: Player): number => s.about[storyId(p)]?.since ?? -99;
+  const free = s.players.filter((p) => storyId(p) !== 'hero' && (p.positionGroup !== 'GK' || s.players.filter((x) => x.positionGroup === 'GK').length > 1) && (isWritten(storyId(p)) ? s.year > 5 : now - since(p) >= 2));
+  if (s.players.length < 14 || !free.length) return null;
+  return [...free].sort((a, b) => (s.year > 5 ? b.age - a.age : 0) || since(a) - since(b) || (a.id < b.id ? -1 : 1))[0];
+}
+
+function queueFarewell(world: SchoolWorld, s: StoryState): void {
+  const man = leaver(s), rng = stream(s, 'farewell');
+  if (!man) return;
+  const id = storyId(man), fits = playable(s, 'farewell').filter((scene) => castOf({ ...s, players: [man] }, scene, rng) && scene.lines.every(([who]) => who !== id)), scene = choose(rng, fits, s.memory, s.step, 400);
+  if (scene) enter(world, s, scene, [id]);
 }
 
 /** Which of the five endings five years have earned. */
@@ -234,13 +299,16 @@ function nextYear(world: SchoolWorld, s: StoryState, up: boolean): void {
   s.points = 0;
   s.finds = [];
   s.out = {};
-  s.marks = 60;
-  for (const id of ['trophy', 'yearClosing']) delete s.flags[id];
-  for (const p of s.players) { p.age++; p.fitness = 100; p.morale = clamp(Math.round(p.morale * 0.5 + 31) + (s.built.includes('lights') ? 6 : 0), 20, 90); }
-  if (s.year > 5 && s.rules.length < HOUSE_RULES.length) s.rules.push(HOUSE_RULES[s.rules.length].id);
+  s.why = {};
+  s.marks = 60 + (s.flags['next-marks'] ? GIFT_MARKS : 0);
+  const gift = s.flags['next-find'];
+  for (const id of ['trophy', 'yearClosing', 'next-marks', 'next-find']) delete s.flags[id];
+  for (const p of s.players) { p.age++; p.fitness = 100; p.morale = clamp(Math.round(p.morale * 0.5 + 31) + builtFor(s, 'lights'), 20, 90); }
+  if (s.year > 5) s.rules = stream(s, 'house').shuffle(HOUSE_RULES.map((rule) => rule.id).filter((id) => !s.rules.includes(id))).slice(0, RULES_A_YEAR);
   const nils = personSpec('nils')!;
   if (s.year >= 2 && !byId(s.players, 'nils') && !s.gone.some((g) => g.id === 'nils')) { s.players.push(playerOf(nils, world.seed, nils.start + (s.year - 2) * 4)); s.trust['nils'] = 40; }
   openPart(world, s);
+  if (gift) offerFinds(s, stream(s, 'gift'));
 }
 
 // --- Stops ------------------------------------------------------------------------------------------------------------------
@@ -250,13 +318,13 @@ function go(world: SchoolWorld, s: StoryState, id: string): void {
   term.at = id;
   term.done.push(id);
   for (const p of s.players) { p.fitness = clamp(p.fitness + DRIFT.strength, 0, 100); p.morale += Math.round((DRIFT.calm - p.morale) * DRIFT.calmer); }
-  s.marks = clamp(s.marks + Math.round(DRIFT.marks * (s.built.includes('library') ? 0.5 : 1) * (s.rules.includes('strict') ? 1.34 : 1)), 0, 100);
+  s.marks = clamp(s.marks + Math.round(DRIFT.marks * builtFor(s, 'library') * (s.rules.includes('strict') ? 1.34 : 1)), 0, 100);
   switch (stop.kind) {
     case 'training': tire(s, STOPS.training.strength); s.waiting.push({ is: 'drill' }); break;
-    case 'rest': tire(s, STOPS.rest.strength + ruleOf(s, 'rest')); mood(s, STOPS.rest.mood); count(s, 'rests', null, []); break;
-    case 'study': s.marks = clamp(s.marks + STOPS.study.marks + ruleOf(s, 'learn'), 0, 100); mood(s, STOPS.study.mood); count(s, 'studies', null, []); break;
+    case 'rest': tire(s, STOPS.rest.strength + ruleOf(s, 'rest')); mood(s, STOPS.rest.mood); if (!ruleOf(s, 'rest')) s.idle++; count(s, 'rests', null, []); break;
+    case 'study': s.marks = clamp(s.marks + STOPS.study.marks + ruleOf(s, 'learn'), 0, 100); mood(s, STOPS.study.mood); tire(s, ruleOf(s, 'nap')); count(s, 'studies', null, []); break;
     case 'lost': s.marks = clamp(s.marks + STOPS.lost.marks, 0, 100); offerFinds(s, rng); break;
-    case 'workshop': tire(s, STOPS.workshop.strength); s.bricks += STOPS.workshop.bricks + ruleOf(s, 'bricks'); if (BUILDINGS.some((b) => !s.built.includes(b.id) && b.price <= s.bricks)) s.waiting.push({ is: 'build' }); break;
+    case 'workshop': tire(s, STOPS.workshop.strength); s.bricks += STOPS.workshop.bricks + ruleOf(s, 'bricks'); if (canBuild(s) || (s.bricks >= TRADE_PRICE && findPool(s).length)) s.waiting.push({ is: 'build' }); break;
     case 'newcomer': {
       const taken = new Set(s.players.flatMap((p) => [p.firstName, p.lastName])), middle = average(s.players), man = newcomer(rng, s.players, clamp(middle + rng.int(-3, 4), 42, 80), taken), jobs = new Set(Object.values(s.about).map((a) => a.job[0]));
       const job = jobs.has(man.job[0]) ? (NEWCOMER_JOBS.find((j) => !jobs.has(j[0])) ?? man.job) : man.job;
@@ -281,10 +349,10 @@ function queueTest(world: SchoolWorld, s: StoryState, stop: Stop, rng: Rng): voi
 }
 
 function drill(s: StoryState, group: PositionGroup): void {
-  const plan = DRILLS.find((d) => d.id === group)!, more = (1 + ruleOf(s, 'grow')) * (s.built.includes('pitch') ? 1.25 : 1), rng = stream(s, 'drill');
+  const plan = DRILLS.find((d) => d.id === group)!, more = builtFor(s, 'pitch'), rng = stream(s, 'drill'), second = ruleOf(s, 'lines') ? NEXT_LINE[group] : group;
   for (const p of s.players) {
-    const mine = p.positionGroup === group;
-    for (const key of plan.key) grow(p, key, (mine ? STOPS.training.grow : STOPS.training.others) * more, rng);
+    const mine = p.positionGroup === group || p.positionGroup === second;
+    for (const key of p.positionGroup === second ? DRILLS.find((d) => d.id === second)!.key : plan.key) grow(p, key, (mine ? STOPS.training.grow : STOPS.training.others) * more, rng);
   }
 }
 
@@ -301,11 +369,11 @@ export const teamStrength = average;
 const mood = (s: StoryState, by: number): void => { for (const p of s.players) p.morale = clamp(p.morale + by, 5, 98); };
 const tire = (s: StoryState, by: number): void => { for (const p of s.players) p.fitness = clamp(p.fitness + by, 10, 100); };
 
-function offerFinds(s: StoryState, rng: Rng): void {
-  const pool = findPool(s), offer: string[] = [];
+function offerFinds(s: StoryState, rng: Rng, now = false): void {
+  const pool = findPool(s), offer: string[] = [], many = ruleOf(s, 'offers') ? 4 : 3;
   // A matching partner of something we already carry turns up a little more often: combinations should be findable.
-  while (offer.length < 3) { const find = choose(rng, pool.filter((f) => !offer.includes(f.id)).map((f) => ({ ...f, weight: (f.weight ?? 1) * (s.finds.some((id) => f.with === id || findOf(id)?.with === f.id) ? 2.2 : 1) })), s.memory, s.step, 40); if (!find) break; offer.push(find.id); s.memory[find.id] = s.step; }
-  if (offer.length) s.waiting.push({ is: 'finds', offer });
+  while (offer.length < many) { const find = choose(rng, pool.filter((f) => !offer.includes(f.id)).map((f) => ({ ...f, weight: (f.weight ?? 1) * (s.finds.some((id) => f.with === id || findOf(id)?.with === f.id) ? 2.2 : 1) })), s.memory, s.step, 40); if (!find) break; offer.push(find.id); s.memory[find.id] = s.step; }
+  if (offer.length) { if (now) s.waiting.unshift({ is: 'finds', offer }); else s.waiting.push({ is: 'finds', offer }); }
 }
 
 function takeFind(s: StoryState, id: string): void {
@@ -318,11 +386,14 @@ function join(s: StoryState, player: Player, job: [string, string], reason: [str
   player.morale = 65;
   s.players.push(player);
   s.trust[storyId(player)] = 50;
-  s.about[storyId(player)] = { job, reason };
+  s.about[storyId(player)] = { job, reason, since: (s.year - 1) * 4 + PARTS.indexOf(s.part) };
   note(s, [`${player.firstName} ${player.lastName} ist jetzt einer von uns.`, `${player.firstName} ${player.lastName} is one of us now.`]);
 }
 
 // --- Matches ----------------------------------------------------------------------------------------------------------------
+
+/** The whistle without its pea: a lost tournament match, once a year, and never one that was given away. */
+const mayRepeat = (s: StoryState, match: StoryMatch, facts: MatchFacts): boolean => ruleOf(s, 'again') > 0 && lost(facts) && !facts.forfeit && (match.kind === 'tournament' || match.kind === 'final') && s.flags['whistled'] !== s.year && !match.id.endsWith('-again');
 
 /** Who may not start: men who are out, and by the rule of two out of three. */
 export function barred(s: StoryState, match: StoryMatch): Set<string> {
@@ -342,10 +413,11 @@ function afterMatch(world: SchoolWorld, s: StoryState, match: StoryMatch, facts:
   s.records.push({ year: s.year, part: s.part, schoolId: match.schoolId, kind: match.kind, goals: facts.goals, against: facts.against, won: win, drawn: !win && !loss });
   if (!s.known.includes(match.schoolId)) s.known.push(match.schoolId);
   if (win) s.beaten[match.schoolId] = s.year;
-  const swing = (win ? MATCH_MOOD.won + (s.built.includes('stand') ? 2 : 0) + (facts.goals - facts.against >= 3 ? MATCH_MOOD.big : 0) : loss ? (MATCH_MOOD.lost - (facts.against - facts.goals >= 3 ? MATCH_MOOD.big : 0)) * (s.rules.includes('grim') ? 2 : 1) * (ruleOf(s, 'morale') || 1) : MATCH_MOOD.drawn) * (cup ? 1 : 0.6) + (match.kind === 'cage' && loss ? STOPS.cage.lostMood : 0);
+  const quiet = (s.rules.includes('grim') ? 2 : 1) * (ruleOf(s, 'morale') || 1);
+  const swing = (win ? MATCH_MOOD.won + builtFor(s, 'stand') + (facts.goals - facts.against >= 3 ? MATCH_MOOD.big : 0) : loss ? (MATCH_MOOD.lost - (facts.against - facts.goals >= 3 ? MATCH_MOOD.big : 0)) * quiet : MATCH_MOOD.drawn) * (cup ? 1 : 0.6) + (match.kind === 'cage' && loss ? STOPS.cage.lostMood * quiet : 0);
   if (Math.round(swing)) { mood(s, Math.round(swing)); changes.push({ what: 'mood', by: Math.round(swing) }); }
   // Experience: nearly as much from a defeat as from a win.
-  const lesson = facts.forfeit ? 0 : (match.small ? LESSON.small : LESSON.full) * (s.built.includes('gym') ? 1.2 : 1) * (win ? 1.08 : 1) * (cup ? 1 : 1.25);
+  const lesson = facts.forfeit ? 0 : (match.small ? LESSON.small : LESSON.full) * builtFor(s, 'gym') * (win ? 1.08 : 1) * (cup ? 1 : 1.25);
   for (const p of s.players) {
     const id = storyId(p), on = facts.played.includes(id), plan = DRILLS.find((d) => d.id === p.positionGroup)!;
     const before = p.overall;
@@ -353,9 +425,9 @@ function afterMatch(world: SchoolWorld, s: StoryState, match: StoryMatch, facts:
     if (p.overall > before && on) changes.push({ what: 'grow', who: id, by: p.overall - before });
     if (on) p.fitness = clamp(facts.ending[id] ?? p.fitness - 24, 10, 100);
   }
-  for (const id of Object.keys(s.out)) { s.out[id]--; if (s.out[id] <= 0) delete s.out[id]; }
-  for (const hurt of facts.injured) if (byId(s.players, hurt.id)) { s.out[hurt.id] = hurt.rounds; changes.push({ what: 'injury', who: hurt.id, by: hurt.rounds }); }
-  for (const red of facts.reds) if (byId(s.players, red) && cup) s.out[red] = Math.max(s.out[red] ?? 0, 1);
+  for (const id of Object.keys(s.out)) { s.out[id]--; if (s.out[id] <= 0) letIn(s, id); }
+  for (const hurt of facts.injured) { const rounds = hurt.rounds - (ruleOf(s, 'sweep') ? 1 : 0); if (byId(s.players, hurt.id) && rounds > 0) { keepOut(s, hurt.id, rounds, 'hurt'); changes.push({ what: 'injury', who: hurt.id, by: rounds }); } }
+  for (const red of facts.reds) if (byId(s.players, red) && cup && !ruleOf(s, 'sweep')) keepOut(s, red, 1, 'red');
   for (let i = 0; i < facts.started.length; i++) for (let k = i + 1; k < facts.started.length; k++) { const key = pair(facts.started[i], facts.started[k]); s.links[key] = Math.min(1, (s.links[key] ?? 0) + (match.small ? 0.045 : 0.03)); }
   if (rival) {
     const r = s.rival, scored = facts.scorers.filter((x) => x.id === 'hero').length;
@@ -364,22 +436,22 @@ function afterMatch(world: SchoolWorld, s: StoryState, match: StoryMatch, facts:
     r.respect = clamp(r.respect + respect, 0, 100); r.friction = clamp(r.friction + friction, 0, 100);
     changes.push({ what: 'respect', by: respect }); if (friction) changes.push({ what: 'friction', by: friction });
   }
-  for (const id of facts.played) count(s, 'plays', id, changes, cup || undefined);
-  for (const id of facts.started) { if (cup) s.cupStarts[id] = (s.cupStarts[id] ?? 0) + 1; count(s, 'starts', id, changes, cup || undefined); }
-  for (const scorer of facts.scorers) if (scorer.id === 'hero') count(s, 'scores', null, changes, cup || undefined);
-  for (const id of facts.assists) count(s, 'assists', id, changes, cup || undefined);
+  for (const id of facts.played) count(s, 'plays', id, changes, cup);
+  for (const id of facts.started) { if (cup) s.cupStarts[id] = (s.cupStarts[id] ?? 0) + 1; count(s, 'starts', id, changes, cup); }
+  for (const scorer of facts.scorers) if (scorer.id === 'hero') count(s, 'scores', null, changes, cup);
+  for (const id of facts.assists) count(s, 'assists', id, changes, cup);
   if (win && cup) count(s, 'wins', null, changes);
   if (facts.scorers.some((x) => x.id === 'gustl')) s.flags['gustl-scored'] = 1;
   s.tonic = [];
   if (cup) {
-    closeRound(s.tournament!, { goals: facts.goals, against: facts.against, pens: facts.shootout, reds: facts.reds.length }, (id) => strengthOf(schoolOf(world, id), s.tier, s.part, harder(s, id)), hash32(`${s.word}|${s.run}|${s.year}`));
-    if (s.tournament!.place === undefined && !facts.forfeit) { const back = (BREAK.strength + (s.built.includes('canteen') ? 6 : 0)) * (s.tournament!.rule === 'short-break' ? 0.5 : 1); for (const p of s.players) p.fitness = clamp(p.fitness + back, 0, 100); }
+    closeRound(s.tournament!, { goals: facts.goals, against: facts.against, pens: facts.shootout, reds: facts.reds.length }, (id) => cupStrength(world, s, id), hash32(`${s.word}|${s.run}|${s.year}`));
+    if (s.tournament!.place === undefined && !facts.forfeit) { const back = (BREAK.strength + builtFor(s, 'canteen')) * (s.tournament!.rule === 'short-break' || s.rules.includes('hurry') ? 0.5 : 1) * (ruleOf(s, 'pause') ? 2 : 1); for (const p of s.players) p.fitness = clamp(p.fitness + back, 0, 100); }
   } else if (!facts.forfeit) tire(s, 6);
   const text = report(world, s, match, facts, rng);
   s.chronicle.push({ year: s.year, part: s.part, school: match.schoolId, text });
   s.waiting.push({ is: 'report', facts, match, text, changes });
   if (!facts.forfeit) queueMoment(world, s, 'after', { facts: factNames(s, facts, match), school: match.schoolId });
-  if (match.kind === 'cage' && win) offerFinds(s, rng);
+  if (match.kind === 'cage' && (win || (ruleOf(s, 'offers') && !facts.forfeit))) offerFinds(s, rng);
   if (cup) s.waiting.push({ is: 'standings' });
 }
 
@@ -387,8 +459,8 @@ const pair = (a: string, b: string): string => (a < b ? `${a}|${b}` : `${b}|${a}
 
 // --- Promises ---------------------------------------------------------------------------------------------------------------
 
-/** Counts something for the open promises. `cupOnly` is false outside of tournaments, where only promises for the year count. */
-function count(s: StoryState, what: string, who: string | null, changes: Change[], inCup: boolean | undefined = true): void {
+/** Counts something for the open promises. Outside of tournaments only promises for the whole year count. */
+function count(s: StoryState, what: string, who: string | null, changes: Change[], inCup = true): void {
   for (const open of s.promises) {
     const spec = promiseOf(open.id)!;
     if (open.state !== 'open' || spec.counts !== what || (who !== null && who !== open.to) || (spec.until === 'cup' && !inCup)) continue;
@@ -417,6 +489,14 @@ function settlePromises(s: StoryState, at: 'cup' | 'year', changes: Change[]): v
 
 // --- Scenes -----------------------------------------------------------------------------------------------------------------
 
+/** Whether a scene could not come any later: its year and its part of the year end now, or it is about the match just played. */
+export function lastChance(s: StoryState, scene: Scene): boolean {
+  const when = scene.when;
+  if (when?.facts?.length) return true;
+  const year = typeof when?.year === 'number' ? when.year : when?.year?.[1], parts = when?.part ? [when.part].flat() : PARTS, once = scene.moment === 'yearStart' || scene.moment === 'yearEnd';
+  return year === s.year && (once || PARTS.indexOf(s.part) >= Math.max(...parts.map((part) => PARTS.indexOf(part as StoryState['part']))));
+}
+
 /** All scenes of a moment that could be played now. */
 export function playable(s: StoryState, moment: Moment, around: Parameters<typeof holds>[2] = {}, stop?: Stop): Scene[] {
   return SCENES.filter((scene) => scene.moment === moment && !(scene.once && s.seen[scene.id] !== undefined) && (!stop || !scene.at || scene.at.includes(stop.place)) && holds(s, scene.when, around) && speakersHere(s, scene) && !s.waiting.some((w) => w.is === 'scene' && w.scene === scene.id));
@@ -426,21 +506,27 @@ function queueMoment(world: SchoolWorld, s: StoryState, moment: Moment, around: 
   const rng = stream(s, `scene-${moment}`), ready = playable(s, moment, around, stop), must = ready.filter((scene) => scene.must);
   // Small talk after a match is not wanted every time; what must be said always is.
   const quiet = moment === 'after' && !must.length && rng.bool(0.35);
-  for (let guard = 0, pool = must.length ? must : quiet ? [] : ready; guard < 8 && pool.length; guard++) {
+  let told = 0;
+  for (let guard = 0, pool = must.length ? must : quiet ? [] : ready; guard < 12 && pool.length; guard++) {
     const scene = choose(rng, pool, s.memory, s.step, 90), cast = scene && castOf(s, scene, rng);
-    if (scene && cast) { enter(world, s, scene, cast, around.school); return; }
     pool = pool.filter((other) => other !== scene);
+    if (!scene || !cast) continue;
+    if (!told++) enter(world, s, scene, cast, around.school);
+    else { s.waiting.push({ is: 'due', scene: scene.id, cast, school: around.school }); }
+    // What can still be told another day waits; what belongs to this day is told today.
+    pool = must.length && told < 4 ? pool.filter((other) => lastChance(s, other)) : [];
   }
+  if (told) return;
   if (moment === 'event') { const fallback = choose(rng, playable(s, 'event', around), s.memory, s.step, 90), cast = fallback && castOf(s, fallback, rng); if (fallback && cast) enter(world, s, fallback, cast, around.school); }
 }
 
-function enter(world: SchoolWorld, s: StoryState, scene: Scene, cast: string[], school?: string): void {
+function enter(world: SchoolWorld, s: StoryState, scene: Scene, cast: string[], school?: string, front = false): void {
   s.seen[scene.id] = s.step;
   s.memory[scene.id] = s.step + ((scene.rest ?? 90) - 90);
   if (s.onlyFootball && !scene.choices) { s.chronicle.push({ year: s.year, part: s.part, scene: scene.id, cast, school }); run(world, s, scene.then ?? [], cast, []); return; }
   if (!scene.choices) s.chronicle.push({ year: s.year, part: s.part, scene: scene.id, cast, school });
   const item: Extract<Waiting, { is: 'scene' }> = { is: 'scene', scene: scene.id, cast, school };
-  s.waiting.push(item);
+  if (front) s.waiting.unshift(item); else s.waiting.push(item);
   if (!scene.choices && scene.then) { item.changes = []; run(world, s, scene.then, cast, item.changes); }
 }
 
@@ -488,23 +574,27 @@ export function run(world: SchoolWorld, s: StoryState, effects: readonly Effect[
     else if ('link' in e) { const [a, b] = e.link.map((w) => whoIs(w, cast)), key = pair(a, b); s.links[key] = clamp((s.links[key] ?? 0) + e.by, 0, 1); changes.push({ what: 'link', who: a, key: b, by: Math.round(e.by * 100) }); }
     else if ('find' in e) { if (e.find === 'offer') offerFinds(s, rng); else if (!s.finds.includes(e.find)) { takeFind(s, e.find); changes.push({ what: 'find', key: e.find }); } }
     else if ('plan' in e) { if (!s.styles.includes(e.plan)) { s.styles.push(e.plan); changes.push({ what: 'plan', key: e.plan }); } }
-    else if ('leaves' in e) leave(s, e.leaves, e.why, changes);
+    else if ('leaves' in e) leave(s, whoIs(e.leaves, cast), e.why, changes);
     else if ('back' in e) { const gone = s.gone.find((g) => g.id === e.back); if (gone && !byId(s.players, e.back)) { const p = structuredClone(gone.player); p.fitness = 90; p.morale = 70; const lift = Math.max(0, average(s.players) - p.overall); for (const key of ['passing', 'stamina', 'pace', 'physical', 'shooting', 'defending'] as const) p.attributes[key] = clamp(p.attributes[key] + Math.round(lift * 0.7), 20, 99); p.overall = computeOverall(p.attributes, p.positionGroup); s.players.push(p); s.gone = s.gone.filter((g) => g !== gone); s.trust[e.back] = 66; changes.push({ what: 'joins', who: e.back }); } }
-    else if ('out' in e) { const id = whoIs(e.out, cast); if (byId(s.players, id)) { s.out[id] = Math.max(s.out[id] ?? 0, e.rounds); changes.push({ what: 'injury', who: id, by: e.rounds }); } }
+    else if ('out' in e) { const id = whoIs(e.out, cast); if (byId(s.players, id)) { keepOut(s, id, e.rounds, 'away'); changes.push({ what: 'injury', who: id, by: e.rounds }); } }
+    else if ('nextYear' in e) { s.flags[`next-${e.nextYear}`] = 1; changes.push({ what: 'next', key: e.nextYear }); }
     else if ('points' in e) { s.points = Math.max(0, s.points + e.points); changes.push({ what: 'points', by: e.points }); }
     else if ('tonic' in e) { s.tonic.push({ id: 'scene', attribute: e.tonic, by: e.by, group: e.group }); changes.push({ what: 'grow', who: e.group, key: `${e.tonic}:next`, by: e.by }); }
     else if ('scene' in e) { const scene = sceneOf(e.scene)!; if (speakersHere(s, scene)) { const more = castOf(s, scene, rng); if (more) enter(world, s, scene, scene.cast?.length ? [...cast, ...more].slice(0, 3) : [...cast]); } }
   }
 }
 
-function leave(s: StoryState, id: PersonId, why: StoryState['gone'][number]['why'], changes: Change[]): void {
+function leave(s: StoryState, id: string, why: StoryState['gone'][number]['why'], changes: Change[]): void {
   const player = byId(s.players, id);
   if (!player) return;
   s.players = s.players.filter((p) => p !== player);
   s.gone.push({ id, player, year: s.year, why });
+  // The last of those who came along the way; the written ones are never forgotten.
+  const strangers = s.gone.filter((g) => !isWritten(g.id));
+  if (strangers.length > 8) s.gone = s.gone.filter((g) => g !== strangers[0]);
   for (const open of s.promises) if (open.state === 'open' && open.to === id) settleOne(s, open, false, changes);
   delete s.trust[id];
-  delete s.out[id];
+  letIn(s, id);
   for (const key of Object.keys(s.links)) if (key.split('|').includes(id)) delete s.links[key];
   changes.push({ what: 'leaves', who: id });
 }
