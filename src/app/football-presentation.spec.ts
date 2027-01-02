@@ -14,7 +14,7 @@ class FakeAudioContext {
   // The audio clock runs with the (fake) wall clock, like a real context; the beat scheduler plans notes ahead of it.
   get currentTime() { return Date.now() / 1000; }
   sampleRate=100; state='running'; destination={};
-  private param() {return {value:0,setValueAtTime:vi.fn(),setTargetAtTime:vi.fn(),linearRampToValueAtTime:vi.fn(),exponentialRampToValueAtTime:vi.fn()};}
+  private param() {return {value:0,setValueAtTime:vi.fn(),setTargetAtTime:vi.fn(),cancelScheduledValues:vi.fn(),linearRampToValueAtTime:vi.fn(),exponentialRampToValueAtTime:vi.fn()};}
   private node() {const node={connect:(_:unknown)=>node,disconnect:vi.fn(),start:vi.fn(),stop:()=>FakeAudioContext.stopped++};return node;}
   createOscillator(){FakeAudioContext.oscillators++;return {...this.node(),frequency:this.param()};}
   createGain(){return {...this.node(),gain:this.param()};}

@@ -47,7 +47,9 @@ import { ROLE_GOALS, ROLE_GOAL_LABELS } from '../../core/rpg/role-contributions'
 import { matchRoleRating } from '../../core/rpg/stat-block';
 import { getRole } from '../../data/roles';
 import { I18nService } from '../../core/services/i18n.service';
-import { IMPACT_TIME, impactTimeScale } from './impact-time';
+import { HitStop, IMPACT_TIME, STOP_RANGE, impactTimeScale } from './impact-time';
+import { ImpactWatch } from './impact-watch';
+import { CrowdMood } from './crowd-mood';
 import { AimMemory, aimFromSticks } from './aim-input';
 import { pickReplayShot } from './replay-director';
 import { LowerThird, LowerThirdQueue, lowerThirdFor } from './lower-third';
@@ -74,7 +76,7 @@ import { MiniKitComponent } from '../../shared/components/mini-kit.component';
 import { ManagerPortraitComponent } from '../../shared/components/manager-portrait.component';
 import { TravelService } from '../../core/services/travel.service';
 import { BufferedButton, TickInputBuffer } from '../../core/football/tick-input';
-import { Impact, eventImpact, impactOf } from '../../core/football/impact';
+import { Impact, eventImpact, impactOf, impactStop } from '../../core/football/impact';
 import { holdsBall } from '../../core/football/actions/release';
 import { keepsByHand } from '../../core/football/ai/keeper-body';
 import { keeperIsNext } from '../../core/football/switching';
@@ -313,11 +315,16 @@ export class MatchPage implements OnDestroy {
   /** How hard the ball was going at the events that make a noise. */
   private readonly impacts = new WeakMap<MatchEvent, Impact>();
   private impactEventCount = 0;
+  /** Tackles, shoulders and falls, read off the match before and after every tick, and the short stop a hard one earns. */
+  private readonly impactWatch = new ImpactWatch();
+  private readonly hitStop = new HitStop();
+  /** Milliseconds of stop since the last tick: a button pressed meanwhile is no older for it. */
+  private stoodStill = 0;
+  private readonly crowdMood = new CrowdMood();
   private prevHome = 0;
   private prevAway = 0;
   private previousRule = '';
   private lastAudioEvent = 0;
-  private lastCrowdIntensity = -1;
   private introTimer: ReturnType<typeof setTimeout> | null = null;
   /** Seconds of the walk-on drawn so far; it only counts once the stadium is ready. */
   private introElapsed = 0;
@@ -327,9 +334,10 @@ export class MatchPage implements OnDestroy {
   private readonly touchEdges = new Set<TouchAction>();
   /** Direction of a swipe on the switch button that no tick has used yet. */
   private touchPick: readonly [number, number] | null = null;
+  /** The same for a tap on the keys that pick a team-mate. */
+  private keyPick: readonly [number, number] | null = null;
   protected readonly pausedForHelp = signal(false);
   private readonly padGate = new PressGate();
-  private prevTackles = 0;
   private readonly steadyHint = new SteadyValue<HintSituation | null>(null);
   private readonly hintState = signal<{ situation: HintSituation | null; keeper: boolean; ultimate: boolean; locked: boolean }>({ situation: null, keeper: false, ultimate: false, locked: false },
     { equal: (a, b) => a.situation === b.situation && a.keeper === b.keeper && a.ultimate === b.ultimate && a.locked === b.locked });
@@ -851,6 +859,7 @@ export class MatchPage implements OnDestroy {
     if (!checkpoint || !home || !away) return;
     this.arcade = this.engine.createSession(home, away, checkpoint.config, this.gs.manager()?.perks.tactics ?? 0);
     this.arcade.config.camera.reducedMotion = this.reducedMotion();
+    this.arcade.config.camera.shake = this.gs.game()?.settings.cameraShake ?? true;
     this.applyCamera();
     renameInCheckpoint(checkpoint, [...home.players, ...away.players]);
     if (!this.arcade.restore(checkpoint)) {
@@ -1019,7 +1028,10 @@ export class MatchPage implements OnDestroy {
       const simulationSpeed = this.selectedMode() === 'coach' && this.autoEnabled() ? this.speed() : 1;
       // A big moment freezes and slows the picture for the player; never in coach fast-forward, drills or with reduced motion.
       const impactScale = simulationSpeed === 1 && !this.drill && !this.arcade.config.camera.reducedMotion ? impactTimeScale((timestamp - this.impactAt) / 1000) : 1;
-      this.fixedAccumulator += Math.min(rawDelta, 0.5) * simulationSpeed * tacticalTimeScale * impactScale;
+      const passed = Math.min(rawDelta, 0.5), moving = this.hitStop.take(passed);
+      this.stoodStill += (passed - moving) * 1000;
+      this.fixedAccumulator += moving * simulationSpeed * tacticalTimeScale * impactScale;
+      const mayStop = simulationSpeed === 1 && tacticalTimeScale === 1 && impactScale === 1 && !this.arcade.config.camera.reducedMotion;
       const input = this.arcade.controllerMode === 'human' ? this.readInput() : EMPTY_MATCH_COMMAND;
       while (this.fixedAccumulator >= MATCH_TICK && steps < ARCADE_MATCH_TUNING.maxCatchUpSteps) {
         // Two alternating frames: the one no longer displayed is rewritten in place.
@@ -1027,7 +1039,7 @@ export class MatchPage implements OnDestroy {
         this.previousRenderState = this.currentRenderState ?? this.arcade.renderState();
         // A new try: a button still down from the last one would kick, slide or trick again at once.
         if (this.drill && this.heldFor !== this.arcade.placedEpoch) this.holdBack();
-        const command = this.inputBuffer.consume(input, timestamp);
+        const command = this.inputBuffer.consume(input, timestamp - this.stoodStill);
         const eventAt = this.inputBuffer.takeConsumedAt();
         if (eventAt !== null && eventAt < inputAt) {
           inputAt = eventAt;
@@ -1035,8 +1047,11 @@ export class MatchPage implements OnDestroy {
         }
         const before = this.arcade.ball, speedBefore = Math.hypot(before.vx, before.vy, before.vz);
         const eventsBefore = this.arcade.events.length, striker = this.arcade.selectedPlayerId;
+        this.impactWatch.before(this.arcade);
         this.arcade.step(MATCH_TICK, command);
-        this.touchPick = null;
+        this.impactWatch.after(this.arcade);
+        this.touchPick = this.keyPick = null;
+        let stop = this.feelBodies(striker);
         // How hard the ball came decides how a save, the woodwork, a block or a goal sounds and feels.
         for (let index = eventsBefore; index < this.arcade.events.length; index++) {
           const kind = eventImpact(this.arcade.events[index]);
@@ -1044,6 +1059,7 @@ export class MatchPage implements OnDestroy {
           const impact = impactOf(kind, speedBefore);
           this.impacts.set(this.arcade.events[index], impact);
           this.renderer?.impact(impact);
+          stop = Math.max(stop, impactStop(impact));
         }
         this.drill?.afterStep();
         this.currentRenderState = this.arcade.renderState(spare);
@@ -1056,9 +1072,8 @@ export class MatchPage implements OnDestroy {
         }
         if (lastContact) {
           // When two players touch the ball in a tick, the final contact controls the audible outcome.
-          const pan = Math.max(-0.7, Math.min(0.7, (lastContact.x - FIELD_LENGTH / 2) / (FIELD_LENGTH / 2) * this.arcade.currentAttackDirection * 0.7));
           const speed = Math.hypot(ball.vx, ball.vy);
-          this.audio.contact(lastContact, speed, pan);
+          this.audio.contact(lastContact, speed, this.panAt(lastContact.x));
           // Struck, not just touched. A pass hands the control to its receiver in the same tick, so the player before the step counts.
           if (!lastContact.dribble && speed > 6 && ball.ownerId === null) {
             const shot = this.arcade.activeShot?.releasedTick === this.arcade.tick && !this.arcade.activeShot.deflectedBy;
@@ -1069,8 +1084,10 @@ export class MatchPage implements OnDestroy {
         }
         this.fixedAccumulator -= MATCH_TICK;
         steps++;
-        if (this.drill?.done) break;
+        // The picture stands on the tick of the hit; what is left of the frame is played after it.
+        if (this.drill?.done || mayStop && this.hitStop.hit(stop)) break;
       }
+      if (steps) this.stoodStill = 0;
       this.watchImpacts(timestamp);
       if (this.fixedAccumulator > 0.25) {
         // A delayed GPU frame must not strand the player in a pause menu.
@@ -1163,9 +1180,7 @@ export class MatchPage implements OnDestroy {
 
   private syncMatch(timestamp: number, forceView = false): void {
     if (!this.arcade) return;
-    const goalDistance=Math.min(this.arcade.ball.x,FIELD_LENGTH-this.arcade.ball.x);
-    const crowd=this.arcade.phase==='goalReplay'?1:.1+Math.max(0,30-goalDistance)/50;
-    if(Math.abs(crowd-this.lastCrowdIntensity)>.02) { this.audio.setCrowdIntensity(crowd); this.lastCrowdIntensity=crowd; }
+    this.audio.setCrowdIntensity(this.arcade.phase === 'goalReplay' ? 1 : this.crowdMood.level(this.arcade));
     this.audio.setChant(this.arcade.homeScore > this.arcade.awayScore && this.arcade.phase !== 'goalReplay');
     const eventChanged = this.arcade.events.length !== this.matchView().eventRevision;
     if (eventChanged) this.revealed.set([...this.arcade.events]);
@@ -1173,17 +1188,17 @@ export class MatchPage implements OnDestroy {
       const event = this.arcade.events[index];
       const strength = this.impacts.get(event)?.strength;
       this.audio.matchEvent(event, strength);
+      this.crowdMood.note(event);
       if (event.side !== this.arcade.controlledSide) continue;
       if (event.type === 'goal') this.vibrate('goal', strength);
       else if (event.type === 'save') this.vibrate('save', strength);
       else if (event.messageKey === 'match.post') this.vibrate('post', strength);
       else if (event.type === 'foul' && event.messageKey !== 'match.offside') this.vibrate('foul');
+      else if (event.playerId === this.arcade.selectedPlayerId && eventImpact(event) === 'block') this.vibrate('tackle', strength);
     }
     this.lastAudioEvent = this.arcade.events.length;
     this.queueLowerThirds(timestamp);
     const controlledStats = this.arcade.controlledSide === 'home' ? this.arcade.homeStats : this.arcade.awayStats;
-    if (controlledStats.tacklesWon > this.prevTackles) this.vibrate('tackle');
-    this.prevTackles = controlledStats.tacklesWon;
     if (this.pendingPassAttempt >= 0 && controlledStats.passesAttempted > this.pendingPassAttempt) {
       if (!this.practice) this.controlHelp.complete('pass');
       this.pendingPassAttempt = -1;
@@ -1234,6 +1249,28 @@ export class MatchPage implements OnDestroy {
     this.keeperRole.set(inHands ? 'hands' : inGoal ? 'goal' : 'field');
   }
 
+  /**
+   * Tackles, shoulders, falls and a shot that goes just past, as the last tick left them: camera, turf, ears and hands. Returns the
+   * seconds the hardest of them stops the picture for; what happens far from the ball stops nothing. `selected` was steered before the tick.
+   */
+  private feelBodies(selected: string): number {
+    const match = this.arcade!, { hits, nearMiss } = this.impactWatch;
+    let stop = 0;
+    for (const hit of hits) {
+      this.renderer?.impact(hit);
+      this.audio.thud(hit.landing ? 'landing' : hit.kind, hit.strength, this.panAt(hit.x), Math.max(0.2, 1 - Math.max(0, hit.ballDistance - STOP_RANGE) / 30));
+      if (hit.actorId === selected || hit.victimId === selected || hit.victimId === match.selectedPlayerId) this.vibrate(hit.landing ? 'fall' : hit.kind, hit.landing ? 1 / 3 : hit.strength);
+      if (!hit.landing && hit.ballDistance <= STOP_RANGE) stop = Math.max(stop, impactStop(hit));
+    }
+    if (nearMiss) this.audio.crowdGroan(nearMiss.closeness, nearMiss.side === 'home');
+    return stop;
+  }
+
+  /** Where a sound lies between the speakers: as the camera sees the pitch. */
+  private panAt(x: number): number {
+    return Math.max(-0.7, Math.min(0.7, (x - FIELD_LENGTH / 2) / (FIELD_LENGTH / 2) * this.arcade!.currentAttackDirection * 0.7));
+  }
+
   /** Vibration for what the player does himself, on the device he plays with. */
   private vibrate(kind: HapticKind, strength?: number): void {
     if (this.arcade?.controllerMode === 'human') this.haptics.pulse(kind, this.inputDevice(), strength, this.arcade.config.camera.reducedMotion);
@@ -1241,6 +1278,9 @@ export class MatchPage implements OnDestroy {
 
   private initializeMatchProjection(): void {
     this.audio.resetContacts();
+    this.hitStop.reset();
+    this.stoodStill = 0;
+    this.crowdMood.reset(this.arcade?.tick);
     this.switchPolicy.set(this.arcade?.config.autoSwitch ?? 'receivers');
     if (!this.arcade) return;
     // A resumed match goes by what is chosen on this device now.
@@ -1249,7 +1289,6 @@ export class MatchPage implements OnDestroy {
     this.previousRenderState = state;
     this.currentRenderState = state;
     this.lastViewSync = 0;
-    this.prevTackles = this.matchStats(this.arcade.controlledSide)?.tacklesWon ?? 0;
     this.steadyHint.reset(null);
     this.matchView.set(this.projectMatchView());
   }
@@ -1698,6 +1737,7 @@ export class MatchPage implements OnDestroy {
     const prefs = this.controlPrefs.prefs(), pickKeys = freePickKeys(prefs);
     const pickKeyX = pickHeld(pickKeys.right) - pickHeld(pickKeys.left);
     const pickKeyY = pickHeld(pickKeys.down) - pickHeld(pickKeys.up);
+    if (pickKeyX || pickKeyY) this.keyPick = [pickKeyX, pickKeyY];
     const held = (direction: 'up' | 'down' | 'left' | 'right') => keysFor(prefs, `move-${direction}`).some((key) => this.keys.has(key)) ? 1 : 0;
     const keyboardX = held('right') - held('left');
     const keyboardY = held('down') - held('up');
@@ -1745,8 +1785,8 @@ export class MatchPage implements OnDestroy {
       ultimate: pressed('ultimate'),
       modifier: pressed('modifier'),
       request: pressed('request'),
-      pickX: this.touchPick?.[0] ?? (pickKeyX || (aim.aiming ? 0 : pickX)),
-      pickY: this.touchPick?.[1] ?? (pickKeyY || (aim.aiming ? 0 : pickY)),
+      pickX: this.touchPick?.[0] ?? this.keyPick?.[0] ?? (aim.aiming ? 0 : pickX),
+      pickY: this.touchPick?.[1] ?? this.keyPick?.[1] ?? (aim.aiming ? 0 : pickY),
       tacticX: 0,
       tacticY: 0,
       pause: false,
@@ -1800,7 +1840,7 @@ export class MatchPage implements OnDestroy {
     this.aimMemory.clear();
     this.edgeKeys.clear();
     this.touchEdges.clear();
-    this.touchPick = null;
+    this.touchPick = this.keyPick = null;
     this.previousLearningPass = false;
     this.pendingPassAttempt = -1;
   }
@@ -1819,7 +1859,7 @@ export class MatchPage implements OnDestroy {
     this.keys.clear();
     this.edgeKeys.clear();
     this.touchEdges.clear();
-    this.touchPick = null;
+    this.touchPick = this.keyPick = null;
     this.previousLearningPass = false;
     this.pendingPassAttempt = -1;
     this.touchX.set(0);

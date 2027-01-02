@@ -13,7 +13,7 @@ class PanContext {
   static pans: number[] = [];
   get currentTime() { return Date.now() / 1000; }
   sampleRate = 100; state = 'running'; destination = {};
-  private param() { return { value: 0, setValueAtTime: vi.fn(), setTargetAtTime: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }; }
+  private param() { return { value: 0, setValueAtTime: vi.fn(), setTargetAtTime: vi.fn(), cancelScheduledValues: vi.fn(), linearRampToValueAtTime: vi.fn(), exponentialRampToValueAtTime: vi.fn() }; }
   private node() { const node = { connect: (_: unknown) => node, disconnect: vi.fn(), start: vi.fn(), stop: vi.fn(), onended: null as null | (() => void) }; return node; }
   createOscillator() { return { ...this.node(), frequency: this.param() }; }
   createGain() { return { ...this.node(), gain: this.param() }; }

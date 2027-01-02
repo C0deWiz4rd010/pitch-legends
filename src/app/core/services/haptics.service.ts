@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HudPrefsService } from './hud-prefs.service';
 
-export type HapticKind = 'tap' | 'kick' | 'shot' | 'tackle' | 'save' | 'foul' | 'post' | 'goal';
+export type HapticKind = 'tap' | 'kick' | 'shot' | 'tackle' | 'slide' | 'shoulder' | 'fall' | 'save' | 'foul' | 'post' | 'goal';
 export type HapticDevice = 'touch' | 'gamepad' | 'keyboard';
 
 interface HapticPattern {
@@ -20,6 +20,10 @@ const PATTERNS: Record<HapticKind, HapticPattern> = {
   kick: { phone: [18], duration: 60, strong: 0.15, weak: 0.45, rank: 1 },
   shot: { phone: [28], duration: 100, strong: 0.45, weak: 0.55, rank: 2 },
   tackle: { phone: [35], duration: 110, strong: 0.5, weak: 0.4, rank: 2 },
+  // The heavy motor carries the weight of a body, the light one the scrape along the ground.
+  shoulder: { phone: [32], duration: 120, strong: 0.6, weak: 0.15, rank: 2 },
+  slide: { phone: [45], duration: 170, strong: 0.55, weak: 0.5, rank: 2 },
+  fall: { phone: [30, 35, 30], duration: 190, strong: 0.75, weak: 0.3, rank: 3 },
   save: { phone: [32], duration: 130, strong: 0.6, weak: 0.35, rank: 3 },
   post: { phone: [25, 30, 25], duration: 160, strong: 0.6, weak: 0.7, rank: 3 },
   foul: { phone: [40, 40, 60], duration: 200, strong: 0.8, weak: 0.5, rank: 4 },

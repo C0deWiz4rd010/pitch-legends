@@ -9,6 +9,9 @@ import { MatchRenderFrame, MatchRenderState, MatchSnapshot, PlayerRuntimeSnapsho
 import { Player } from '../../models/player.model';
 import { MATCH_TICK } from '../../core/football/match-types';
 import { Impact, impactShake } from '../../core/football/impact';
+import type { BodyImpact } from './impact-watch';
+import { CameraKick } from './camera-kick';
+import { TurfSpray, burstOf } from './turf-spray';
 import { RefereeRig } from './animation/referee';
 import { Touchline } from './animation/touchline';
 import { CelebrationStage, slidesOnTurf } from './animation/celebration-stage';
@@ -137,12 +140,12 @@ export class ThreePitchRenderer {
   private goalBy: 'home' | 'away' | null = null;
   private seenHome = 0;
   private seenAway = 0;
-  private turf!: THREE.Points;
-  private readonly turfVelocity = new Float32Array(64 * 3);
-  private readonly turfLife = new Float32Array(64);
-  private turfCursor = 0;
-  private readonly turfSpawned = new Map<string, number>();
+  private readonly spray: TurfSpray;
+  /** The last slide and the last hard kick of each player that threw up turf. */
+  private readonly sliding = new Map<string, number>();
+  private readonly struck = new Map<string, number>();
   private shake = 0;
+  private readonly kick = new CameraKick();
   /** Camera of the goal replay, chosen by the page from what happened (see replay-director). */
   private replayShot: ReplayShot = 'broadcast';
   private celebration: { scorerId: string; elapsed: number; staged: boolean } | null = null;
@@ -448,9 +451,6 @@ export class ThreePitchRenderer {
     this.trail = new THREE.Mesh(trailGeometry, new THREE.MeshBasicMaterial({ color: '#fff8c8', vertexColors: true, transparent: true, opacity: 0.45, depthWrite: false, side: THREE.DoubleSide }));
     this.trail.frustumCulled = false;
     this.scene.add(this.trail);
-    // Turf and dust kicked up by slide tackles and hard strikes.
-    const turfGeometry = new THREE.BufferGeometry();
-    turfGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(64 * 3).fill(-100), 3));
     this.softDot = createSoftDot();
     this.aimDots = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(72 * 3), 3)),
       new THREE.PointsMaterial({ color: '#fff3b0', size: 0.5, map: this.softDot, alphaTest: 0.02, transparent: true, opacity: 0.9, depthWrite: false, depthTest: false, toneMapped: false }));
@@ -490,9 +490,7 @@ export class ThreePitchRenderer {
       this.scene.add(mark);
     }
     this.receiverMark.renderOrder = 5;
-    this.turf = new THREE.Points(turfGeometry, new THREE.PointsMaterial({ color: '#3f7a3c', size: 0.17, map: this.softDot, alphaTest: 0.02, transparent: true, opacity: 0.9, depthWrite: false }));
-    this.turf.frustumCulled = false;
-    this.scene.add(this.turf);
+    this.spray = new TurfSpray(this.scene);
     const breathGeometry = new THREE.BufferGeometry();
     breathGeometry.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(40 * 3).fill(-100), 3));
     breathGeometry.setAttribute('color', new THREE.Float32BufferAttribute(new Float32Array(40 * 4), 4));
@@ -619,8 +617,14 @@ export class ThreePitchRenderer {
   }
 
   /** A hit the player should feel: the camera jolts by its strength, and the woodwork shakes the net hanging from it. */
-  impact(impact: Impact): void {
+  impact(impact: Impact | BodyImpact): void {
     this.shake = Math.max(this.shake, impactShake(impact));
+    if ('landing' in impact) {
+      const mirror = this.lastDirection;
+      if (this.quality !== 'low') this.spray.burst(burstOf(impact, (impact.x - FIELD_LENGTH / 2) * mirror, impact.y - FIELD_WIDTH / 2, mirror));
+      if (!impact.landing) this.kick.hit(impact, impact.dirX * mirror, impact.dirY);
+      return;
+    }
     if (impact.kind !== 'post' || this.netEntry) return;
     const { x, y, z } = this.ball.position, side = x > 0 ? 1 : -1;
     if (Math.abs(x) < FIELD_LENGTH / 2 - 4) return;
@@ -761,14 +765,7 @@ export class ThreePitchRenderer {
       const mood = this.intro ? undefined : this.celebration?.staged ? this.stage.moodAt(place) : (replay ? undefined : touchline?.moodOf(player.id, state.tick)) ?? this.moods.of(player.id, state.tick, mirror);
       // Injuries are known to the match, not to the render state; the limp is a render-only flag that never feeds back.
       poseFootballer(model, playerInCameraSpace(player,mirror,this.mirroredPlayer), state.tick, this.poseClock, match.config.camera.reducedMotion,player.id===state.controlledPlayerId&&!replay?match.actionPower:0, lookAt, match.isInjured(player.id) ? 1 : 0, mood);
-      if (player.action === 'slide' && state.tick - player.actionStartedTick < 3 && this.turfSpawned.get(player.id) !== player.actionStartedTick) {
-        this.turfSpawned.set(player.id, player.actionStartedTick);
-        this.spawnTurf(model.mesh.position.x, model.mesh.position.z, 12, 3.2);
-      }
-      if (player.contact && state.tick - player.contact.tick < 2 && Math.hypot(state.ball.vx, state.ball.vy) > 24 && this.turfSpawned.get(`${player.id}:c`) !== player.contact.tick) {
-        this.turfSpawned.set(`${player.id}:c`, player.contact.tick);
-        this.spawnTurf((player.contact.x - FIELD_LENGTH / 2) * mirror, player.contact.y - FIELD_WIDTH / 2, 7, 2.4);
-      }
+      if (this.quality !== 'low') this.throwTurf(player, state, model.mesh.position, mirror);
       // Footsteps wear the turf: ten stamps a second are plenty; the camera mirror is undone so wear stays where it happened.
       if (!replay && player.action === 'slide' && state.tick - player.actionStartedTick < 34 && Math.hypot(player.vx, player.vy) > 1.5) { stampScuff(this.scuff, player.x, player.y, FIELD_LENGTH, FIELD_WIDTH, 44); this.scuffDirty = true; }
       if (this.wearStamp) stampWear(this.wear, player.x, player.y, FIELD_LENGTH, FIELD_WIDTH, Math.hypot(player.vx, player.vy) > 3 ? 3 : 1);
@@ -861,7 +858,9 @@ export class ThreePitchRenderer {
       camera: this.camera, frustum: this.cullFrustum, height: this.height, pixelRatio: this.pixelRatio, now: this.time,
     });
     this.updateAtmosphere(match, dt);
-    this.updateTurf(dt);
+    this.spray.setWeather(match.config.weather);
+    this.spray.calm = match.config.camera.reducedMotion;
+    this.spray.update(dt, this.camera.quaternion);
     this.updateBreath(dt);
     if (this.bloom) this.bloom.strength = 0.25 + Math.max(0, 1 - (this.time - this.goalTime) / 1.5) * 0.45;
     this.renderer.info.reset();
@@ -995,6 +994,7 @@ export class ThreePitchRenderer {
     this.touchline?.destroy();
     this.touchline = null;
     this.softDot?.dispose();
+    this.spray.dispose();
     this.scene.environment?.dispose();
     disposeTree(this.scene);
     for (const { ring, edge } of [...this.receiverShapes, ...this.switchMarks.flatMap((entry) => entry.shapes)]) { ring.dispose(); edge.dispose(); }
@@ -1124,6 +1124,8 @@ export class ThreePitchRenderer {
       position.x += Math.sin(this.time * 71) * this.shake * 0.22;
       position.y += Math.sin(this.time * 53 + 1.3) * this.shake * 0.16;
     }
+    if (match.config.camera.shake && !reduced && !replay) this.kick.apply(position, look, dt);
+    else this.kick.clear();
     this.shake *= Math.exp(-6 * dt);
     // Inside a replay the lens eases to its new angle instead of jumping.
     if (replay && !celebration && Math.abs(this.camera.fov - fov) > 0.05 && Math.abs(this.camera.fov - fov) < 9) this.camera.fov += (fov - this.camera.fov) * (1 - Math.exp(-9 * dt));
@@ -1145,17 +1147,21 @@ export class ThreePitchRenderer {
     return preset && preset in CAMERA_PRESETS ? preset : 'arcade';
   }
 
-  private spawnTurf(x: number, z: number, count: number, speed: number): void {
-    if (this.quality === 'low') return;
-    const pos = this.turf.geometry.getAttribute('position') as THREE.BufferAttribute;
-    for (let n = 0; n < count; n++) {
-      const i = this.turfCursor = (this.turfCursor + 1) % 64;
-      const angle = (hash32(`turf-${this.time}-${n}`) % 628) / 100;
-      pos.setXYZ(i, x, 0.06, z);
-      this.turfVelocity.set([Math.cos(angle) * speed * 0.5, speed * (0.6 + (n % 3) * 0.2), Math.sin(angle) * speed * 0.5], i * 3);
-      this.turfLife[i] = 0.7;
+  /** A slide ploughs up the ground for as long as it has pace, a hard kick tears out a little of it. */
+  private throwTurf(player: PlayerRuntimeSnapshot, state: VisualState, at: THREE.Vector3, mirror: number): void {
+    const age = state.tick - player.actionStartedTick, pace = Math.hypot(player.vx, player.vy);
+    if (player.action === 'slide' && age >= 0 && age < 20 && (age < 3 || pace > 2)) {
+      const part = Math.floor(age / 5), key = player.actionStartedTick * 4 + part;
+      if (this.sliding.get(player.id) !== key) {
+        this.sliding.set(player.id, key);
+        this.spray.burst({ x: at.x, z: at.z, dirX: player.facingX * mirror, dirZ: player.facingY, clods: part ? 4 : 10, puffs: part ? 1 : 3, speed: part ? 2.2 : 3.2, size: part ? 0.9 : 1.1 });
+      }
     }
-    pos.needsUpdate = true;
+    const { contact } = player;
+    if (contact && state.tick - contact.tick < 2 && Math.hypot(state.ball.vx, state.ball.vy) > 24 && this.struck.get(player.id) !== contact.tick) {
+      this.struck.set(player.id, contact.tick);
+      this.spray.burst({ x: (contact.x - FIELD_LENGTH / 2) * mirror, z: contact.y - FIELD_WIDTH / 2, dirX: player.facingX * mirror, dirZ: player.facingY, clods: 6, puffs: 1, speed: 2.4, size: 0.85 });
+    }
   }
 
   private spawnBreath(x: number, y: number, z: number): void {
@@ -1181,21 +1187,6 @@ export class ThreePitchRenderer {
     if (alive) { position.needsUpdate = true; color.needsUpdate = true; }
   }
 
-  private updateTurf(dt: number): void {
-    const pos = this.turf.geometry.getAttribute('position') as THREE.BufferAttribute;
-    let alive = false;
-    for (let i = 0; i < 64; i++) {
-      if (this.turfLife[i] <= 0) continue;
-      alive = true;
-      this.turfLife[i] -= dt;
-      this.turfVelocity[i * 3 + 1] -= 9.81 * dt;
-      const y = Math.max(0.03, pos.getY(i) + this.turfVelocity[i * 3 + 1] * dt);
-      pos.setXYZ(i, pos.getX(i) + this.turfVelocity[i * 3] * dt, this.turfLife[i] > 0 ? y : -100, pos.getZ(i) + this.turfVelocity[i * 3 + 2] * dt);
-    }
-    this.turf.visible = alive;
-    if (alive) pos.needsUpdate = true;
-  }
-
   private ensureMatch(match: ArcadeMatch): void {
     // Draw with the dimensions of this match (full pitch or five-a-side cage).
     applyPitch(match.pitch);
@@ -1211,6 +1202,9 @@ export class ThreePitchRenderer {
       this.moods.reset();
       this.lastLiveTraceTick = -1;
       this.breathLife.fill(0);
+      this.spray.clear();
+      this.sliding.clear();
+      this.struck.clear();
       this.referee?.destroy();
       this.referee = null;
       this.touchline?.destroy();
@@ -2232,7 +2226,7 @@ export function lightningFlash(seconds: number): number {
   return Math.max(0, 1 - age / 0.5) * (age < 0.12 ? 1 : 0.55 + 0.45 * Math.sin(age * 60));
 }
 
-/** A soft round dot for turf and confetti, so they are not hard squares. */
+/** A soft round dot for confetti and snow, so they are not hard squares. */
 function createSoftDot(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 32;

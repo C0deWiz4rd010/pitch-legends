@@ -2,7 +2,7 @@ import { Location } from '@angular/common';
 import { WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
-import { bindButton, bindKey, defaultControlPrefs, keysFor } from '../../core/controls/control-prefs';
+import { bindButton, bindKey, defaultControlPrefs, freePickKeys, keysFor } from '../../core/controls/control-prefs';
 import { CHALLENGES, ChallengeController, challengeRequest } from '../../core/football/challenges';
 import { drillState } from '../../core/football/drill-link';
 import { LESSONS, TutorialController, lessonRequest } from '../../core/football/tutorial';
@@ -15,6 +15,8 @@ import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { LastDeviceService } from '../../core/services/last-device.service';
 import { MatchCommand } from '../../models/match.model';
+import { impactOf } from '../../core/football/impact';
+import { ImpactWatch } from './impact-watch';
 import { MatchPage } from './match.page';
 
 interface PageInternals {
@@ -146,6 +148,71 @@ describe('Match page', () => {
     page.syncMatch(0, true);
     press();
     expect(page.showTactics()).toBe(true);
+  });
+
+  describe('on a hard hit', () => {
+    const FRAME = 1000 / 60;
+    let time = 0;
+    const frames = (count: number) => { const from = page.arcade.tick; for (let i = 0; i < count; i++) page.loop(time += FRAME); return page.arcade.tick - from; };
+    const press = (type: 'keydown' | 'keyup', code: string) => document.body.dispatchEvent(new KeyboardEvent(type, { code, bubbles: true }));
+    /** The next tick brings a slide with full force, `distance` metres from the ball; everything in it is made up, only the page is real. */
+    const slideNext = (distance = 1) => {
+      const { impactWatch } = page as unknown as { impactWatch: ImpactWatch }, after = impactWatch.after.bind(impactWatch);
+      vi.spyOn(impactWatch, 'after').mockImplementationOnce((match) => {
+        after(match);
+        impactWatch.hits.push({ ...impactOf('slide', 20), kind: 'slide', actorId: null, victimId: null, x: 50, y: 30, dirX: 1, dirY: 0, landing: false, ballDistance: distance });
+      });
+    };
+    const impacts: unknown[] = [];
+
+    beforeEach(() => {
+      vi.stubGlobal('requestAnimationFrame', () => 1);
+      vi.stubGlobal('cancelAnimationFrame', () => undefined);
+      impacts.length = 0;
+      page.renderer = { render: () => undefined, impact: (impact: unknown) => impacts.push(impact), startSubstitution: () => false, setHud: () => undefined, stepDownQuality: () => undefined, destroy: () => undefined };
+      page.phase.set('match');
+      page.playing.set(true);
+      // The clock of the page and that of the keys are one.
+      time = 5000;
+      vi.spyOn(performance, 'now').mockImplementation(() => time);
+      page.lastTs = time;
+      frames(10);
+    });
+
+    it('stands still for a moment, loses no tick and takes the button pressed meanwhile', () => {
+      slideNext();
+      expect(frames(1)).toBe(1);
+      expect(impacts).toHaveLength(1);
+      // 55 ms: three pictures without a tick, and the rest of the fourth.
+      expect(frames(3)).toBe(0);
+      const pass = keysFor(defaultControlPrefs(), 'pass')[0];
+      for (const code of [pass, freePickKeys(defaultControlPrefs()).right!]) { press('keydown', code); press('keyup', code); }
+      // A picture without a tick reads the keys as well and must not swallow them.
+      page.loop(time + 0.01);
+      const seen: boolean[] = [], picked: number[] = [];
+      for (let i = 0; i < 4; i++) { frames(1); seen.push(page.arcade.previousInput.pass); picked.push(page.arcade.previousInput.pickX); }
+      expect(picked.filter(Boolean)).toEqual([1]);
+      expect(seen).toContain(true);
+      expect(seen.at(-1)).toBe(false);
+      expect(frames(30)).toBeGreaterThanOrEqual(29);
+    });
+
+    it('does not stop again right away, nor for something far from the ball', () => {
+      slideNext(30);
+      expect(frames(6)).toBeGreaterThanOrEqual(5);
+      slideNext();
+      frames(8);
+      slideNext();
+      expect(frames(10)).toBeGreaterThanOrEqual(9);
+      expect(impacts).toHaveLength(3);
+    });
+
+    it('never stops with reduced motion', () => {
+      page.arcade.config.camera.reducedMotion = true;
+      slideNext();
+      expect(frames(10)).toBeGreaterThanOrEqual(9);
+      expect(impacts).toHaveLength(1);
+    });
   });
 
   it('waits for a substitution shown at the touchline and goes on after a key, a pause or its end', () => {
