@@ -778,9 +778,10 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
   }
   /** Waits for the modelled figure the first time; without it the figure built in code stands in. */
   private async showModel(): Promise<void> {
-    if (this.modelled() && !figureAssets()) {
+    const levels = ['near', 'medium'] as const;
+    if (this.modelled() && levels.some((level) => !figureAssets()?.levels[level])) {
       this.figuresLoading.set(true);
-      await loadFigureAssets();
+      await loadFigureAssets(levels);
       if (this.disposed) return;
       this.figuresLoading.set(false);
     }

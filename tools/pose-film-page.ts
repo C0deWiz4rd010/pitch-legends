@@ -144,7 +144,7 @@ function lowest(model: ProceduralFootballer): number {
 let ready: Promise<Awaited<ReturnType<typeof loadFigureAssets>>> | null = null;
 
 async function film(spec: FilmSpec): Promise<{ image: string; notes: string[] }> {
-  const assets = await (ready ??= loadClipSet(`${location.origin}/assets/anim/`).then(() => loadFigureAssets(`${location.origin}/assets/figures/`)));
+  const assets = await (ready ??= loadClipSet(`${location.origin}/assets/anim/`).then(() => loadFigureAssets(['medium'], `${location.origin}/assets/figures/`)));
   setClipsEnabled(spec.clips);
   const identity = createPlayerVisualIdentity(spec.seed), leftFooted = spec.footed === 'left';
   if (spec.figure === 'modelled' && !assets) throw new Error('The modelled figure could not be loaded');

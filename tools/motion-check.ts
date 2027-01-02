@@ -33,7 +33,7 @@ let assets: FigureAssets | null = null;
 if (given['figure'] !== 'built') {
   // The far model is enough: only its bones are measured.
   (globalThis as { self?: unknown }).self ??= globalThis;
-  const far = files('far'); assets = await parseFigureAssets({ near: far, medium: far, far });
+  assets = await parseFigureAssets({ far: files('far') });
 }
 const kit: KitDesign = { shirt: '#19b8a6', shorts: '#0d4f4a', socks: '#19b8a6', trim: '#f4f7f5', secondary: '#0d4f4a', number: '#ffffff', pattern: 'solid', collar: 'crew', sleeve: 'cuff' } as KitDesign;
 

@@ -49,7 +49,7 @@ describe('Modelled footballer', () => {
       model.destroy();
     }
     for (const detail of ['near', 'medium', 'far'] as const) {
-      expect([...assets.parts[detail].keys()].length).toBe(HEAD_PARTS.length + GEAR_PARTS.length - (detail === 'far' ? 5 : 0));
+      expect([...assets.parts[detail]!.keys()].length).toBe(HEAD_PARTS.length + GEAR_PARTS.length - (detail === 'far' ? 5 : 0));
       const model = figure('weights', detail);
       expect(checkWeights(model)).toMatchObject({ badWeights: 0, invalid: 0 });
       model.destroy();
@@ -165,7 +165,7 @@ describe('Modelled footballer', () => {
   });
 
   it('bends faces and builds without folding the surface or turning a normal', () => {
-    const level = assets.levels.near;
+    const level = assets.levels.near!;
     const warps = [
       ...Array.from({ length: 32 }, (_, i) => [`face ${i}`, faceWarp({ shape: i % 8, nose: i % 4, eyes: (i >> 2) % 4, brows: (i >> 3) % 4, skin: 0, detailSeed: Math.imul(i + 1, 0x9e3779b1) >>> 0 })] as const),
       ...(['lean', 'compact', 'powerful'] as const).map((frame) => [frame, buildWarp(frame)!] as const),

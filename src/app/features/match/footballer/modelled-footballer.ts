@@ -4,7 +4,7 @@ import { Player } from '../../../models/player.model';
 import { KitDesign, PLAYER_HAIR_STYLES, PlayerLook, PlayerVisualIdentity } from '../../../models/visual.model';
 import { acquirePrint, createFootballerMaterial, KIT_PATTERN_ID, setBibColor, ShirtCrest, Surface } from '../player-material';
 import { createAppearanceRecipe, createPlayerFootballer, createProceduralFootballer, FootballerDetail, PlayerAppearanceRecipe, ProceduralFootballer } from '../three-player.factory';
-import { FigureAssets, figureAssets, FigureLevel } from './figure-assets';
+import { availableDetail, FigureAssets, figureAssets, FigureLevel } from './figure-assets';
 import { composeFigure, gearPartsOf, wearTrousers } from './figure-shape';
 import { HELPER_BONES, HelperBones, poseHelperBones } from './helper-bones';
 import { setSkinMarks } from './skin-marks';
@@ -185,7 +185,8 @@ export function createModelledFootballer(assets: FigureAssets, options: FigureOp
   const print = options.backName ? acquirePrint(kit, options.kitNumber ?? 10, options.backName, options.crest) : null;
   const second = new THREE.Color(kit.secondary);
   const geometries = new Map<FootballerDetail, THREE.BufferGeometry>();
-  const build = (detail: FootballerDetail): THREE.BufferGeometry => {
+  const build = (wanted: FootballerDetail): THREE.BufferGeometry => {
+    const detail = availableDetail(assets, wanted);
     let geometry = geometries.get(detail);
     if (geometry) return geometry;
     const level = composeFigure(assets, detail, recipe.look, gearPartsOf(recipe.style, recipe.look, goalkeeper)), count = level.slot.length;

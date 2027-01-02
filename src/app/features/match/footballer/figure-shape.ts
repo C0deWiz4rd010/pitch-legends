@@ -145,7 +145,7 @@ export function applyWarps(position: Float32Array, normal: Float32Array, warps: 
 
 /** Body, head and gear of one player joined into a single mesh (one draw call), bent into his face and build. */
 export function composeFigure(assets: FigureAssets, detail: FootballerDetail, look: PlayerLook, gear: readonly string[]): FigureLevel {
-  const pieces = [assets.levels[detail], ...[...headPartsOf(look), ...gear].flatMap((name) => assets.parts[detail].get(name) ?? [])];
+  const pieces = [assets.levels[detail]!, ...[...headPartsOf(look), ...gear].flatMap((name) => assets.parts[detail]!.get(name) ?? [])];
   const count = pieces.reduce((sum, piece) => sum + piece.slot.length, 0);
   const position = new Float32Array(count * 3), normal = new Float32Array(count * 3), skinIndex = new Uint8Array(count * 4), skinWeight = new Float32Array(count * 4);
   const slot = new Uint8Array(count), shade = new Float32Array(count), index = new Uint16Array(pieces.reduce((sum, piece) => sum + piece.index.length, 0));

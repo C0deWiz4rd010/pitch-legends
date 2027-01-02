@@ -17,9 +17,9 @@ export function footballerPortrait(player: Player, kit: KitDesign, full: boolean
     await new Promise<void>(resolve => setTimeout(resolve, 0));
     // Unmounted menus must not keep building models and reading GPU pixels during a match.
     if (!needed()) return '';
-    const software = usesSoftwareGraphics(), modelled = wantsModelledFigures(prefs);
+    const software = usesSoftwareGraphics(), modelled = wantsModelledFigures(prefs), detail = software || (full && modelled) ? 'medium' : 'near';
     if (modelled) {
-      await loadFigureAssets();
+      await loadFigureAssets([detail]);
       if (!needed()) return '';
     }
     clearTimeout(releaseTimer);
@@ -40,7 +40,7 @@ export function footballerPortrait(player: Player, kit: KitDesign, full: boolean
     const rim = new THREE.DirectionalLight('#86dbef', 1.8);
     rim.position.set(3, 2, -2);
     scene.add(rim);
-    const model = createMatchFootballer(player, kit, modelled, software, false, software || (full && modelled) ? 'medium' : 'near');
+    const model = createMatchFootballer(player, kit, modelled, software, false, detail);
     scene.add(model.mesh);
     model.mesh.rotation.y = full ? -.3 : .28;
     // The head joint of the modelled figure sits at the top of the neck, the one of the classic figure higher up.

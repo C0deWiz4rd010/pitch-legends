@@ -79,13 +79,13 @@ export class MenuStage {
     if (this.building) return;
     this.building = true;
     try {
-      const modelled = wantsModelledFigures(this.prefs);
-      if (modelled) await loadFigureAssets();
+      const modelled = wantsModelledFigures(this.prefs), detail = this.software ? 'medium' : 'near';
+      if (modelled) await loadFigureAssets([detail]);
       while (this.wanted && !this.disposed) {
         const { player: next, kit: wear } = this.wanted;
         this.wanted = undefined;
         this.model?.destroy();
-        this.model = createMatchFootballer(next, wear, modelled, this.software, false, this.software ? 'medium' : 'near');
+        this.model = createMatchFootballer(next, wear, modelled, this.software, false, detail);
         this.turn.add(this.model.mesh);
         this.canvas.dataset['ready'] = 'true';
         this.resize();
