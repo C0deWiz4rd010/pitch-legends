@@ -28,7 +28,7 @@ import { I18nService } from '../../core/services/i18n.service';
               <li>🥇 {{ challenge.lowerIsBetter ? '≤' : '≥' }} {{ challenge.medals[2] }}</li>
             </ul>
             <p class="best">{{ text('Bestleistung', 'Personal best') }}: <b>{{ record ? best(challenge, record.best) : '—' }}</b> {{ record?.medal === 'gold' ? '🥇' : record?.medal === 'silver' ? '🥈' : record?.medal === 'bronze' ? '🥉' : '' }}</p>
-            <button type="button" class="btn btn--primary" (click)="play(challenge)">{{ text('Starten', 'Start') }}</button>
+            <button type="button" class="btn btn--primary" [attr.aria-label]="text('Starten', 'Start') + ': ' + text(challenge.de, challenge.en)" (click)="play(challenge)">{{ text('Starten', 'Start') }}</button>
           </article>
         }
       </div>

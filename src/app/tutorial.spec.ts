@@ -234,6 +234,16 @@ describe('Tutorial', () => {
     expect(attempt('shoot', 0, () => ({ moveX: 1, aimX: 1, sprint: true })).said).toBe('Bitte schießen, nicht hineinlaufen');
   });
 
+  it('calls a pass or a lob into the empty goal a pass, whether it goes in or not', () => {
+    const scored: string[] = [];
+    for (const kind of ['pass', 'lob'] as const) for (let at = 60; at <= 150; at += 10) for (const hold of [6, 20, 34]) {
+      const { said, match } = attempt('shoot', 0, (_match, tick) => ({ moveX: tick < at + hold ? 1 : 0, aimX: 1, [kind]: tick >= at && tick < at + hold }));
+      if (match.homeScore) scored.push(said);
+    }
+    expect(scored.length).toBeGreaterThan(3);
+    expect(new Set(scored)).toEqual(new Set(['Das war ein Pass, bitte schießen']));
+  });
+
   it('places a failed try again at once and keeps what has already worked', () => {
     const run = begin(lessonById('shoot')!), { match, drill } = run;
     play(run, (current, step) => step === 1 && drill.hud().lesson!.count === 1 ? { ...EMPTY_MATCH_COMMAND } : lessonPlayerOnce(current, step), 60);

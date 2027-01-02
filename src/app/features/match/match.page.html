@@ -27,6 +27,16 @@
     </section>
   }
 
+  @if (resumeFailed()) {
+    <section class="card resume-card fade-up" role="alert" data-testid="resume-failed">
+      <div>
+        <strong>{{ i18n.pick('Dieses Spiel lässt sich nicht fortsetzen.', 'This match cannot be resumed.') }}</strong>
+        <span>{{ i18n.pick('Der gespeicherte Stand passt nicht zu den Mannschaften. Mit dem Anpfiff beginnt es von vorn.', 'The saved state does not fit the teams. Kicking off starts it from the beginning.') }}</span>
+      </div>
+      @if (practice) { <div class="row-actions"><a appTape [routerLink]="leaveUrl"><span>{{ leaveLabel() }}</span></a></div> }
+    </section>
+  }
+
   @if (homeTeam() && awayTeam()) {
     @if (tutorialOffer()) { <app-tutorial-offer (open)="openTutorial()" (dismiss)="dismissTutorial(); kickOffButton.focus()" /> }
     <section class="card preview fade-up">
@@ -174,12 +184,14 @@
 @if (phase() === 'match' || phase() === 'halftime' || phase() === 'intro') {
   <section class="match-shell" [class.match-shell--parked]="phase() === 'halftime'">
       <div class="canvas-wrap">
-        <canvas #pitch aria-label="Live football pitch"></canvas>
+        <canvas #pitch aria-label="Live football pitch" aria-labelledby="pitch-name"></canvas>
+        <span class="unseen" id="pitch-name">{{ i18n.pick('Spielfeld', 'Football pitch') }}</span>
+        <span class="unseen" role="status" data-testid="match-news">{{ news() }}</span>
         @if (graphicsLoading()) { <div class="graphics-loading" role="status">{{ i18n.pick('Dein Stadion wird vorbereitet …', 'Preparing your stadium …') }}</div> }
         @if (graphicsError()) { <div class="graphics-loading" role="alert"><p>{{ graphicsError() }}</p><a routerLink="/" class="btn btn--primary">← {{ i18n.pick('Zurück', 'Back') }}</a></div> }
         @if (lowerThird(); as banner) {
           @if (phase() === 'match' && matchPhase() !== 'goalReplay') {
-            <div class="lower-third" role="status" [attr.data-kind]="banner.kind" [style]="captionStyle()" [style.--lt-team]="banner.side === 'away' ? chartColors().away : chartColors().home">
+            <div class="lower-third" aria-hidden="true" [attr.data-kind]="banner.kind" [style]="captionStyle()" [style.--lt-team]="banner.side === 'away' ? chartColors().away : chartColors().home">
               <span class="lt-kicker"><i aria-hidden="true"></i>{{ banner.kicker }}</span>
               <strong>{{ banner.title }}</strong>
               <small>{{ banner.detail }}</small>
@@ -196,12 +208,12 @@
                 <div><app-club-crest [team]="$any(awayTeam())" [size]="44" /><strong>{{ awayTeam()?.name }}</strong><small>{{ awayTeam()?.formation?.name }}</small></div>
               </div>
             </div>
-            <button class="intro-skip" (click)="skipIntro()">{{ i18n.pick('Intro überspringen', 'Skip intro') }} <kbd>↵</kbd></button>
+            <button class="intro-skip" (click)="skipIntro()">{{ i18n.pick('Intro überspringen', 'Skip intro') }} @if (lessonDevice() !== 'touch') { <kbd>{{ lessonDevice() === 'gamepad' ? 'A' : '↵' }}</kbd> }</button>
           </div>
         }
         <div class="rotate-notice"><strong>{{ i18n.pick('Gerät drehen', 'Rotate device') }}</strong><span>{{ i18n.pick('Touch-Spiele benötigen das Querformat.', 'Touch matches need landscape.') }}</span></div>
         <div class="zoom-note" role="status">@if (zoomNote(); as note) { <span>{{ note }}</span> }</div>
-        @if (flash(); as scorer) { @if (!drillHud()) { <div class="goal-flash" role="status"><strong>{{ i18n.pick('Tor!', 'Goal!') }}</strong><span>{{ scorer }}</span></div> } }
+        @if (flash(); as scorer) { @if (!drillHud()) { <div class="goal-flash" aria-hidden="true"><strong>{{ i18n.pick('Tor!', 'Goal!') }}</strong><span>{{ scorer }}</span></div> } }
         @if (drillHud(); as hud) { @if (hud.lesson) {
           @if (livePlay()) { <app-lesson-panel [hud]="hud" [device]="lessonDevice()" [repeatButton]="repeatButton()" (repeat)="repeatDrill()" /> }
         } @else if (hud.training) {
@@ -265,7 +277,7 @@
 }
 
 @if (phase() === 'halftime') {
-  <section class="halftime fade-up">
+  <section class="halftime fade-up" data-stay>
     <app-match-broadcast [home]="homeTeam()" [away]="awayTeam()" [homeScore]="homeScore()" [awayScore]="awayScore()" [kicker]="arcadeInExtraTime() ? i18n.pick('Vor der Verlängerung', 'Before extra time') : i18n.pick('Halbzeit', 'Half-time')"
       [colors]="chartColors()" [rows]="broadcastRows()" [scenes]="scenes()" [reducedMotion]="reducedMotion()" />
     <div class="card half-management">
@@ -279,7 +291,7 @@
       <figure><figcaption>{{ i18n.pick('xG-Verlauf', 'xG over time') }}</figcaption><app-xg-timeline [shots]="shotsSoFar()" [minute]="matchView().footballMinute" [homeColor]="chartColors().home" [awayColor]="chartColors().away" [label]="i18n.pick('Erwartete Tore im Verlauf', 'Expected goals over time')" /></figure>
       <figure><figcaption>{{ i18n.pick('Schüsse', 'Shots') }}</figcaption><app-shot-map [shots]="shotsSoFar()" [homeColor]="chartColors().home" [awayColor]="chartColors().away" [label]="i18n.pick('Schusskarte', 'Shot map')" /></figure>
     </div>
-    <div class="half-next"><button class="btn btn--primary big" (click)="resumeSecondHalf()">{{ arcadeInExtraTime() ? i18n.pick('Verlängerung →', 'Extra time →') : i18n.pick('2. Halbzeit →', '2nd half →') }}</button></div>
+    <div class="half-next" appResultFocus><button class="btn btn--primary big" (click)="resumeSecondHalf()">{{ arcadeInExtraTime() ? i18n.pick('Verlängerung →', 'Extra time →') : i18n.pick('2. Halbzeit →', '2nd half →') }}</button></div>
   </section>
 }
 
@@ -300,7 +312,7 @@
       </div>
     </section>
   } @else if (result(); as report) {
-    <section class="report fade-up">
+    <section class="report fade-up" [attr.data-stay]="practice ? null : ''">
       <app-match-broadcast [home]="homeTeam()" [away]="awayTeam()" [homeScore]="report.homeScore" [awayScore]="report.awayScore" [kicker]="finalKicker()" [note]="finalNote()"
         [colors]="chartColors()" [rows]="broadcastRows()" [scenes]="scenes()" [reducedMotion]="reducedMotion()">
         @if (report.shootout; as shootout) {
@@ -455,7 +467,7 @@
         }
       </div>
 
-      <div class="report-actions">
+      <div class="report-actions" appResultFocus>
         @if (commitRejected()) { <p role="alert">{{ i18n.pick('Dieses Ergebnis passt nicht mehr zum offenen Spieltag.', 'This result no longer matches the pending fixture.') }}</p> }
         @if (practice && exhibition && !exhibition.rematch) {
           <button class="btn btn--primary big continue" (click)="confirm()">{{ i18n.pick('Ergebnis übernehmen →', 'Continue →') }}</button>

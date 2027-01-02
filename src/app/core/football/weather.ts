@@ -1,4 +1,5 @@
 import { MatchWeather } from '../../models/match.model';
+import { hash32 } from '../visual-identity';
 
 /** The middle of the season is winter: a tenth of the weeks before and after the turn of the year. */
 export function isWinterWeek(week: number, totalWeeks: number): boolean {
@@ -10,6 +11,11 @@ export function isWinterWeek(week: number, totalWeeks: number): boolean {
 export function weatherFor(roll: number, week: number, totalWeeks: number): MatchWeather {
   if (isWinterWeek(week, totalWeeks) && roll < 4) return 'snow';
   return roll < 6 ? 'clear' : roll < 9 ? 'rain' : 'storm';
+}
+
+/** The weather a league or cup match is played in. Everybody who names it beforehand asks here, or the ticket says rain and the sun shines. */
+export function fixtureWeather(fixture: { id: string; week: number }, totalWeeks: number): MatchWeather {
+  return weatherFor(hash32(`${fixture.id}|weather`) % 10, fixture.week, totalWeeks);
 }
 
 /** Standing water on the pitch, in pitch coordinates (metres). */

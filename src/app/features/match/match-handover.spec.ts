@@ -61,9 +61,20 @@ describe('A match handed to the match page', () => {
     expect(second.phase()).toBe('match');
     expect(second.arcade).toMatchObject({ homeScore: 2, tick: 900 });
     fixture.destroy();
-    // One that cannot be restored: the match is kicked off anew.
-    const third = await open({ autoStart: true, walkOn: true, resume: { ...at, matchId: 'another' } });
-    expect(third.phase()).toBe('intro');
+    // One that cannot be restored stays as it is until the player himself kicks off anew.
+    const kept = seen.length, third = await open({ autoStart: true, walkOn: true, resume: { ...at, matchId: 'another' } });
+    fixture.detectChanges();
+    expect(third.phase()).toBe('preview');
+    const notice = (fixture.nativeElement as HTMLElement).querySelector('[data-testid="resume-failed"]')!;
+    expect(notice.getAttribute('role')).toBe('alert');
+    expect(notice.textContent).toContain('lässt sich nicht fortsetzen');
+    fixture.destroy();
+    expect(seen).toHaveLength(kept);
+    const fourth = await open({ autoStart: true, walkOn: true, resume: { ...at, matchId: 'another' } });
+    fixture.detectChanges();
+    (fixture.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.pv-actions .btn--primary')!.click();
+    expect(fourth.phase()).toBe('intro');
+    expect(seen).toHaveLength(kept + 1);
     expect(clear).not.toHaveBeenCalled();
     expect(save).not.toHaveBeenCalled();
   });

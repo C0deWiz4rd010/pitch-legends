@@ -16,6 +16,7 @@ import { I18nService } from '../../core/services/i18n.service';
 import { LastDeviceService } from '../../core/services/last-device.service';
 import { MatchCommand } from '../../models/match.model';
 import { impactOf } from '../../core/football/impact';
+import { fixtureWeather } from '../../core/football/weather';
 import { ImpactWatch } from './impact-watch';
 import { MatchPage } from './match.page';
 
@@ -200,6 +201,32 @@ describe('Match page', () => {
     expect(page.showTactics()).toBe(true);
   });
 
+  it('puts the way on under the thumb at half-time and after the match, and says goals in a line that is always there', () => {
+    const element = fixture.nativeElement as HTMLElement, internals = page as unknown as { flash: WritableSignal<string | null>; result: WritableSignal<unknown>; simulateRemainder(): void };
+    document.body.append(element);
+    page.phase.set('match');
+    page.playing.set(true);
+    fixture.detectChanges();
+    const news = element.querySelector('[data-testid="match-news"]')!;
+    expect(news.textContent).toBe('');
+    internals.flash.set('Muster · 12');
+    fixture.detectChanges();
+    expect(element.querySelector('[data-testid="match-news"]')).toBe(news);
+    expect(news.getAttribute('role')).toBe('status');
+    expect(news.textContent).toBe('Tor! Muster · 12');
+    expect(element.querySelector('.goal-flash')!.getAttribute('aria-hidden')).toBe('true');
+    page.enterHalftime();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(document.activeElement).toBe(element.querySelector('.half-next .btn--primary'));
+    expect(element.querySelector('.halftime')!.hasAttribute('data-stay')).toBe(true);
+    internals.simulateRemainder();
+    fixture.detectChanges();
+    TestBed.tick();
+    expect(page.phase()).toBe('result');
+    expect(document.activeElement).toBe(element.querySelector('.report-actions .btn--primary'));
+  });
+
   describe('on a hard hit', () => {
     const FRAME = 1000 / 60;
     let time = 0;
@@ -245,6 +272,17 @@ describe('Match page', () => {
       expect(seen).toContain(true);
       expect(seen.at(-1)).toBe(false);
       expect(frames(30)).toBeGreaterThanOrEqual(29);
+    });
+
+    it('does not let a press grow old while the picture stands still', () => {
+      const step = vi.spyOn(page.arcade, 'step'), pass = keysFor(defaultControlPrefs(), 'pass')[0];
+      slideNext();
+      frames(1);
+      step.mockClear();
+      for (const type of ['keydown', 'keyup'] as const) press(type, pass);
+      // One slow picture: 160 ms, of which play stood still for 55. A press is kept for 120.
+      page.loop(time += 160);
+      expect(step.mock.calls.some(([, command]) => (command as MatchCommand).pass)).toBe(true);
     });
 
     it('does not stop again right away, nor for something far from the ball', () => {
@@ -731,6 +769,18 @@ describe('Match page before the first match of a career', () => {
     fixture.destroy();
     i18n.setLocale('de');
     expect(message()).toContain('Verletzte Spieler müssen');
+  });
+
+  it('plays in the weather the ticket in the office has promised', () => {
+    const state = TestBed.inject(GameStateService), game = state.game()!, seen = new Set<string>();
+    for (const fixture of game.league.fixtures.slice(0, 40)) {
+      vi.spyOn(state, 'nextFixture').mockReturnValue(fixture);
+      const other = TestBed.createComponent(MatchPage).componentInstance as unknown as { expectedWeather(): string };
+      const promised = fixtureWeather(fixture, game.league.totalWeeks);
+      expect(other.expectedWeather()).toBe(promised);
+      seen.add(promised);
+    }
+    expect(seen.size).toBeGreaterThan(1);
   });
 
   it('tells the career what it is played with, also when that is clear from the start', () => {

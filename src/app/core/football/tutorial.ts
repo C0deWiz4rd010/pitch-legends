@@ -221,7 +221,8 @@ function circles(places: readonly (readonly [number, number, number])[], counts:
 /** A try at goal: over when it has gone in, wide or into somebody's hands. */
 function shotCheck(goal: (watch: LessonWatch) => true | Text) {
   return (watch: LessonWatch): boolean | Text | undefined => {
-    if (watch.scored) return goal(watch);
+    // A pass that rolls into the goal is no shot, and "do not run it in" would be the wrong advice.
+    if (watch.scored) return watch.kick && watch.kick.type !== 'shoot' ? PASSED : goal(watch);
     const { kick, owner, ball } = watch, resting = !owner && watch.sinceKick > 90 && len2(ball.vx, ball.vy) < 1.5;
     if (watch.live && owner?.side !== 'away' && !resting) return undefined;
     if (!kick) return LOST;

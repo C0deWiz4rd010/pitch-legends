@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { I18nService } from '../../core/services/i18n.service';
 import { MetaService } from '../../core/services/meta.service';
 import { FILLED_ICONS } from '../kit/icon-shapes';
@@ -13,7 +13,7 @@ import { IconComponent } from './icon.component';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="toasts" aria-live="polite">
-      @for (toast of meta.toasts(); track toast.id) {
+      @for (toast of shown(); track toast.id) {
         <button type="button" appThing class="stub" [class.level]="toast.kind === 'level'" (click)="meta.dismiss(toast.id)">
           <app-icon [name]="toast.kind === 'achievement' ? 'trophy' : 'trend'" />
           <span class="words"><strong>{{ i18n.pick(toast.title[0], toast.title[1]) }}</strong>
@@ -45,16 +45,15 @@ import { IconComponent } from './icon.component';
 export class MetaToastsComponent {
   protected readonly meta = inject(MetaService);
   protected readonly i18n = inject(I18nService);
-  private readonly timers = new Set<number>();
+  protected readonly shown = computed(() => this.meta.quiet() ? [] : this.meta.toasts());
+  private readonly timers = new Map<number, ReturnType<typeof setTimeout>>();
 
   constructor() {
-    // Every toast stays six seconds, then leaves; a click closes it sooner.
+    // Every toast stays six seconds, then leaves; a click closes it sooner. One that play has interrupted gets its time again.
     effect(() => {
-      for (const toast of this.meta.toasts()) {
-        if (this.timers.has(toast.id)) continue;
-        this.timers.add(toast.id);
-        setTimeout(() => this.meta.dismiss(toast.id), 6000);
-      }
+      const shown = this.shown();
+      for (const [id, timer] of this.timers) if (!shown.some((toast) => toast.id === id)) { clearTimeout(timer); this.timers.delete(id); }
+      for (const toast of shown) if (!this.timers.has(toast.id)) this.timers.set(toast.id, setTimeout(() => this.meta.dismiss(toast.id), 6000));
     });
   }
 }

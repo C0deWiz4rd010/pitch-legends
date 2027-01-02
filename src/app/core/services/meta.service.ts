@@ -48,6 +48,8 @@ export class MetaService {
   readonly progress = computed(() => pathProgress(this.stateSignal().xp));
   readonly worn = computed(() => wornCosmetics(this.stateSignal()));
   readonly toasts = signal<MetaToast[]>([]);
+  /** While the ball is in play nothing is laid over the pitch: the notices wait for the next pause or the result. */
+  readonly quiet = signal(false);
   private toastSerial = 0;
   private readonly pending = new Map<string, StoreOperation>();
 

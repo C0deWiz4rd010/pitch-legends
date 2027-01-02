@@ -127,6 +127,8 @@ kbd { min-width: 68px; padding: 5px; border: 1px solid var(--border); background
 .match-shell.match-shell--parked { display: none !important; }
 .canvas-wrap { position: relative; overflow: hidden; aspect-ratio: 16 / 9; border: 1px solid var(--border); background: var(--ink-950); box-shadow: var(--shadow-2); }
 canvas { display: block; width: 100%; height: 100%; image-rendering: auto; touch-action: none; }
+/* Only for a screen reader. */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .graphics-loading { position: absolute; inset: 0; z-index: 9; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; background: var(--ink-850); color: var(--text); padding: 24px; text-align: center; font: 16px var(--font-body); }
 .goal-flash { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 10px; background: radial-gradient(circle, color-mix(in srgb, var(--accent) 30%, transparent), color-mix(in srgb, var(--ink-950) 65%, transparent)); pointer-events: none; }
 .goal-flash strong { color: var(--text); font: 700 48px var(--font-display); text-shadow: 0 4px 24px var(--ink-shadow); }

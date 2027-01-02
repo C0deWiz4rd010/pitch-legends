@@ -51,7 +51,7 @@ import { HitStop, IMPACT_TIME, STOP_RANGE, impactTimeScale } from './impact-time
 import { ImpactWatch } from './impact-watch';
 import { CrowdMood } from './crowd-mood';
 import { AimMemory, aimFromSticks } from './aim-input';
-import { pickReplayShot } from './replay-director';
+import { goalEnd, pickReplayShot } from './replay-director';
 import { LowerThird, LowerThirdQueue, lowerThirdFor, rivalBanner } from './lower-third';
 import { INTRO_SECONDS, INTRO_SECONDS_REDUCED } from './intro-director';
 import { resolveMatchKits } from '../../core/kit-visuals';
@@ -69,7 +69,7 @@ import { BINDABLE_ACTIONS, BUTTON_ACTIONS, ButtonAction, REPEAT_BUTTON, ZOOM_BUT
 import { ControlPrefsService } from '../../core/services/control-prefs.service';
 import { HumanInputDevice, TouchAction, TouchRole } from '../../data/control-bindings';
 import { TouchControlsComponent } from '../../shared/components/touch-controls.component';
-import { weatherFor } from '../../core/football/weather';
+import { fixtureWeather } from '../../core/football/weather';
 import { ClubCrestComponent } from '../../shared/components/club-crest.component';
 import { IconComponent } from '../../shared/components/icon.component';
 import { MiniKitComponent } from '../../shared/components/mini-kit.component';
@@ -119,6 +119,7 @@ import { MatchScoreComponent } from './live/match-score.component';
 import { MatchTacticsComponent, TacticPreset } from './live/match-tactics.component';
 import { PressGate } from './live/press-gate';
 import { ResultFocusDirective } from './live/result-focus.directive';
+import { KitTape } from '../../shared/kit/band';
 
 type PagePhase = 'preview' | 'intro' | 'simulating' | 'match' | 'halftime' | 'result';
 
@@ -153,7 +154,7 @@ const EMPTY_MATCH_VIEW: PageMatchView = {
 @Component({
   selector: 'app-match',
   host: { '[class.practice-mode]': 'practice', '[class.live-match]': "phase() === 'match' || phase() === 'intro'", '[class.high-contrast]': 'hud.prefs().highContrast', '[style.--hud-scale]': 'hud.prefs().scale' },
-  imports: [RouterLink, DecimalPipe, ClubCrestComponent, IconComponent, MiniKitComponent, ManagerPortraitComponent, SubstitutionPanelComponent, ConfirmDialogComponent, HeatmapComponent, ShootoutBoardComponent, ShootoutPanelComponent, ShotMapComponent, XgTimelineComponent, TouchControlsComponent, MatchBroadcastComponent, MatchComparisonComponent, LessonPanelComponent, LessonResultComponent, TrainingPanelComponent, TutorialOfferComponent, MatchHintsComponent, MatchPauseMenuComponent, MatchScoreComponent, MatchTacticsComponent, ResultFocusDirective],
+  imports: [RouterLink, DecimalPipe, ClubCrestComponent, IconComponent, MiniKitComponent, ManagerPortraitComponent, SubstitutionPanelComponent, ConfirmDialogComponent, HeatmapComponent, ShootoutBoardComponent, ShootoutPanelComponent, ShotMapComponent, XgTimelineComponent, TouchControlsComponent, MatchBroadcastComponent, MatchComparisonComponent, LessonPanelComponent, LessonResultComponent, TrainingPanelComponent, TutorialOfferComponent, MatchHintsComponent, MatchPauseMenuComponent, MatchScoreComponent, MatchTacticsComponent, ResultFocusDirective, KitTape],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './match.page.html',
   styleUrls: ['./match.page.scss', './live-match.scss', './mobile-match.scss', './match-development.scss'],
@@ -240,11 +241,19 @@ export class MatchPage implements OnDestroy {
   protected readonly playerLock = signal(false);
   protected readonly playerLockId = signal('');
   protected readonly resumeOffer = signal<MatchCheckpoint | null>(null);
+  /** A saved match that could not be taken up again: the player decides what happens now, nothing starts by itself. */
+  protected readonly resumeFailed = signal(false);
   protected readonly playing = signal(true);
   protected readonly speed = signal(1);
   protected readonly flash = signal<string | null>(null);
   /** The broadcast caption on screen (goal, card, substitution, injury), and the ones waiting for their turn. */
   protected readonly lowerThird = signal<LowerThird | null>(null);
+  /** What the captions in the picture say, in one line that is always there: a screen reader passes over an element that appears together with its text. */
+  protected readonly news = computed(() => {
+    const scorer = this.drillHud() ? null : this.flash(), banner = this.phase() === 'match' && this.matchPhase() !== 'goalReplay' ? this.lowerThird() : null;
+    if (scorer) return `${this.i18n.pick('Tor!', 'Goal!')} ${scorer}`;
+    return banner ? [banner.kicker, banner.title, banner.detail].filter(Boolean).join(', ') : '';
+  });
   private readonly lowerThirds = new LowerThirdQueue();
   private lowerThirdEvent = 0;
   protected readonly performanceMessage = signal('');
@@ -452,9 +461,7 @@ export class MatchPage implements OnDestroy {
   protected readonly expectedWeather = computed<MatchWeather>(() => {
     if (this.practice) return this.exhibition?.weather ?? 'clear';
     const fixture = this.gs.nextFixture();
-    if (!fixture) return 'clear';
-    const roll = this.stableSeed(fixture.id) % 10;
-    return weatherFor(roll, fixture.week, this.gs.game()?.league.totalWeeks ?? 0);
+    return fixture ? fixtureWeather(fixture, this.gs.game()?.league.totalWeeks ?? 0) : 'clear';
   });
   protected readonly lineupErrors = computed(() => this.validateLineup(this.controlledTeam()));
   protected readonly starters = computed(() => {
@@ -550,6 +557,7 @@ export class MatchPage implements OnDestroy {
     document.addEventListener('fullscreenchange', this.fullscreenChange);
     effect(() => {
       this.document.body.classList.toggle('match-immersive', this.phase() === 'match' || this.phase() === 'intro');
+      this.meta.quiet.set(this.phase() === 'intro' || (this.phase() === 'match' && this.playing()));
       if(this.phase()==='match' && this.playing()) this.audio.startCrowd();
       else this.audio.stopCrowd();
     });
@@ -598,7 +606,7 @@ export class MatchPage implements OnDestroy {
     });
     const practiceAutoStart = this.practice && (!this.exhibition || this.exhibition.autoStart);
     if (this.autoStartRequested || this.instantStartRequested || practiceAutoStart) queueMicrotask(() => {
-      if (this.exhibition?.resume) { this.resumeOffer.set(this.exhibition.resume); this.resumeMatch(); if (this.phase() !== 'preview') return; }
+      if (this.exhibition?.resume) { this.resumeOffer.set(this.exhibition.resume); this.resumeMatch(); if (this.phase() !== 'preview' || this.resumeFailed()) return; }
       this.kickOff();
       if (this.practice && !this.exhibition?.walkOn) this.skipIntro();
     });
@@ -680,7 +688,7 @@ export class MatchPage implements OnDestroy {
 
   private applyHud(): void {
     const { scale, minimap, safeColors, highContrast, passTarget, shotCone, switchMarks } = this.hud.prefs();
-    this.renderer?.setHud({ scale, minimap, safeColors, highContrast, passTarget, shotCone, switchMarks, named: this.restartNamed, quiet: !this.playing() || this.showTactics() });
+    this.renderer?.setHud({ scale, minimap, safeColors, highContrast, passTarget, shotCone, switchMarks, thumbs: this.controlPrefs.prefs().touch, named: this.restartNamed, quiet: !this.playing() || this.showTactics() });
   }
 
   protected askConfirm(action: 'forfeit' | 'simulate'): void {
@@ -807,6 +815,7 @@ export class MatchPage implements OnDestroy {
     const settings = this.gs.game()?.settings;
     if (!home || !away || !fixture || this.lineupErrors().length) return;
     this.dismissTutorial();
+    this.resumeFailed.set(false);
     if (!this.practice) this.travel.resolveSafeForFixture(fixture.id);
     if (this.selectedMode() === 'instant') {
       this.phase.set('simulating');
@@ -888,6 +897,9 @@ export class MatchPage implements OnDestroy {
       // The checkpoint of the career is not ours to drop.
       if (!this.practice) this.checkpoints.clear();
       this.resumeOffer.set(null);
+      this.resumeFailed.set(true);
+      // Leaving the page saves the match it holds, and this one is an empty 0:0.
+      this.arcade = null;
       return;
     }
     this.selectedMode.set(this.arcade.config.mode);
@@ -1409,9 +1421,10 @@ export class MatchPage implements OnDestroy {
     const name = scorer?.ownGoal ? this.i18n.pick('Eigentor', 'Own goal') : scorer?.playerName ?? 'GOAL';
     const by = scorer?.params?.['by'], deflected = by ? ` · ${this.i18n.pick('abgefälscht von', 'deflected off')} ${by}` : '';
     this.flash.set(scorer ? `${name} · ${scorer.minute}'${deflected}` : name);
-    this.renderer?.triggerGoal();
+    const frames = this.arcade?.replaySnapshots() ?? [], { length, width } = this.arcade?.pitch ?? { length: FIELD_LENGTH, width: FIELD_WIDTH };
+    this.renderer?.triggerGoal(goalEnd(frames, length));
     // The replay camera follows the goal: a long-range strike, a header, a solo run and a tap-in are each shown differently.
-    this.renderer?.setReplayShot(pickReplayShot(this.arcade?.replaySnapshots() ?? [], scorer?.ownGoal ? null : scorer?.playerId ?? null, FIELD_LENGTH, FIELD_WIDTH));
+    this.renderer?.setReplayShot(pickReplayShot(frames, scorer?.ownGoal ? null : scorer?.playerId ?? null, length, width));
     this.replayElapsed = 0;
     setTimeout(() => this.flash.set(null), 1500);
   }
@@ -2022,6 +2035,7 @@ export class MatchPage implements OnDestroy {
     document.removeEventListener('visibilitychange', this.visibilityChange);
     document.removeEventListener('fullscreenchange', this.fullscreenChange);
     this.document.body.classList.remove('match-immersive');
+    this.meta.quiet.set(false);
     if (!this.goesOnPlaying) void this.exitImmersiveMode();
     this.audio.stopMusic();
     this.audio.stopCrowd();
