@@ -50,6 +50,7 @@
     --on-wall: #fff; --on-wall-dim: #fff; --chalk: #fff; --ring: url('../../../styles/kit/ring.svg');
     :is(h2, h3) { font-size: 32px; }
   }
+  &[data-kind='place'] { width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 0; color: var(--on-wall); background: var(--wall); animation: none; }
 }
 @keyframes kit-laid { from { transform: translateY(-26px) rotate(-3deg); opacity: 0; } }
 // The row of answers under a question: the next step last, where the thumb is.

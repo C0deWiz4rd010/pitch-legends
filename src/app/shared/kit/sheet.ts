@@ -25,10 +25,11 @@ class DialogSheet {}
 
 /**
  * Dresses a native dialog; `[appModal]` still opens it and keeps the focus. Note: questions. Contract: something that is signed.
- * Redcard: something that hurts and cannot be undone. Shoebox: a collection to look through.
+ * Redcard: something that hurts and cannot be undone. Shoebox: a collection to look through. Place: no paper at all, one walks into another
+ * room; it fills the window and an `app-room` goes inside.
  */
 @Directive({ selector: 'dialog[appSheet]', host: { class: 'kit-dialog', '[attr.data-kind]': 'appSheet()' } })
 export class KitDialog {
-  readonly appSheet = input.required<'note' | 'contract' | 'redcard' | 'shoebox'>();
+  readonly appSheet = input.required<'note' | 'contract' | 'redcard' | 'shoebox' | 'place'>();
   constructor() { withSheet(DialogSheet); }
 }

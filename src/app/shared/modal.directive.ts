@@ -31,8 +31,9 @@ export class ModalDirective implements OnInit, OnDestroy {
     queueMicrotask(() => this.focusFirst());
   }
 
+  /** A dialog that is taken away while it is open never closes, so its opener has to get the focus here. */
   ngOnDestroy(): void {
-    if (!(this.host.nativeElement instanceof HTMLDialogElement)) this.restore();
+    this.restore();
   }
 
   protected onKeydown(event: KeyboardEvent): void {
