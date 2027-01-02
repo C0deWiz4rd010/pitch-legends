@@ -41,7 +41,7 @@ function hardcodedTexts(template) {
     .replace(/<svg[\s\S]*?<\/svg>/g, (svg) => svg.replace(/<[^>]*>/g, ' '))
     .replace(/<[^>]*>/g, '\u0001')
     .replace(
-      /@(?:if|else if|for|switch|case|default|empty|else|defer|placeholder)\b[^{]*\{/g,
+      /@(?:if|else if|for|switch|case|default|empty|else|defer|placeholder|loading|error)\b[^{]*\{/g,
       '\u0001',
     )
     .replace(/[{}]/g, '\u0001');

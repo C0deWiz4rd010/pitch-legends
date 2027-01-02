@@ -1,0 +1,69 @@
+// A sheet on the clipboard of the kit man. It scrolls inside itself, so the men in the gate stay in sight while they change.
+:host {
+  display: block; container-type: inline-size; box-sizing: border-box; color-scheme: light;
+  --on-wall: #16262b; --on-wall-dim: #47534d; --chalk: #16303a; --chalk-faint: rgb(7 20 27 / 24%); --ring: url('../../../styles/kit/ring-ink.svg');
+  // The cards of a list and the chosen words need the signs of a bright room.
+  filter: drop-shadow(0 5px 8px rgb(30 12 2 / 45%));
+}
+// The clip that holds the sheet.
+:host::before {
+  content: ''; position: absolute; z-index: 2; left: 50%; top: -11px; width: 92px; height: 24px; margin-left: -46px; border-radius: 5px 5px 9px 9px; background: linear-gradient(#f4f7f2, #aab6b6 42%, #6d7c7f 46%, #c9d2d0); box-shadow: 0 2px 3px rgb(30 12 2 / 50%); mask: radial-gradient(circle at 50% 30%, transparent 4px, #000 5px);
+}
+.setup {
+  --pad: clamp(16px, 4cqw, 34px); box-sizing: border-box; height: 100%; padding: 22px var(--pad) 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-color: #8b7d5f transparent; color: var(--on-wall); font: 400 15px/1.45 var(--font-read);
+  background: linear-gradient(112deg, #f4ecd9, #ece2cb 45%, #ddd0b2); border-radius: 4px 6px 0 0;
+  > * { margin: 0 0 22px; }
+}
+header { h2 { margin: 0 0 6px; font-size: clamp(30px, 5vh, 42px); } h2:focus { outline: none; } p { margin: 0; color: var(--on-wall-dim); } }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+.names { display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 16px 18px; .whole { grid-column: 1 / -1; } }
+
+// ---- the kit trolley: crest on the board, three shirts on the rail, two wheels ----
+.trolley {
+  position: relative; display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 10px; margin: 6px 0 26px; padding: 0 12px 10px; background: linear-gradient(#456b74, #2c4b54 70%, #223b43); border-radius: 5px; box-shadow: inset 0 0 0 3px rgb(255 255 255 / 10%), 0 3px 5px rgb(40 20 4 / 30%);
+  &::before, &::after { content: ''; position: absolute; bottom: -15px; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle, #d8dedb 0 4px, #2b2b28 5px 11px, #11110f 12px); }
+  &::before { left: 26px; }
+  &::after { right: 26px; }
+  app-club-crest { justify-self: center; }
+}
+.hangers {
+  position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding-top: 12px;
+  &::before { content: ''; position: absolute; left: 0; right: 0; top: 9px; height: 6px; border-radius: 3px; background: linear-gradient(#dbe5e4, #7e9497 45%, #37494e); }
+  button { --ring: url('../../../styles/kit/ring.svg'); flex-direction: column; gap: 2px; padding: 8px 2px 4px; transform-origin: 50% 0; }
+  button > span { color: #f3f6ec; font-size: 16px; }
+  button:hover { transform: rotate(calc(-2deg * var(--tilt))); }
+  // The one he has on is taken off the rail and held up.
+  button > app-mini-kit { transition: transform var(--snap); }
+  button[aria-pressed='true'] > app-mini-kit { transform: translateY(5px) scale(1.14); }
+  button[aria-pressed='true'] > span { padding: 4px 9px 1px; margin-top: 5px; background: #f3f6ec; color: #07141b; clip-path: polygon(2% 6%, 98% 0, 100% 92%, 0 100%); }
+}
+// Six pots of paint with the colour run down the side.
+.paints { display: flex; flex-wrap: wrap; gap: 8px 12px; margin-bottom: 16px; }
+.paint {
+  --ring-gap: -4px; width: 46px; height: 48px;
+  &::before { content: ''; inset: 3px 4px; border: 0; border-radius: 50% 50% 7px 7px / 26% 26% 7px 7px; background: radial-gradient(ellipse 46% 16% at 50% 14%, var(--paint) 92%, transparent), radial-gradient(ellipse 50% 19% at 50% 14%, #eef2f0 96%, transparent), linear-gradient(var(--paint), var(--paint)) 30% 22% / 9px 40% no-repeat, linear-gradient(90deg, #93a3a3, #dfe6e4 35%, #7f9090); }
+  &:hover::before { transform: rotate(calc(-5deg * var(--tilt))); }
+  &[aria-pressed='true']::before { box-shadow: 0 0 0 3px #f4ecd9, 0 0 0 6px #16303a; }
+}
+.selects { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.choice { display: grid; justify-items: start; gap: 2px; .kit-picks { margin-left: -10px; } .kit-help { padding-left: 6px; } }
+.world { display: grid; gap: 20px; padding-top: 18px; background: linear-gradient(var(--chalk-faint), var(--chalk-faint)) 0 0 / 100% 2px no-repeat; }
+.you { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; p { flex: 1; min-width: 150px; margin: 0; } b { display: block; font-size: 23px; line-height: 1.1; } }
+.seed { display: flex; flex-wrap: wrap; align-items: end; gap: 8px 14px; label { flex: 1 1 190px; } }
+
+.notice, .recovery { padding: 12px 16px; background: #f6dfa4; clip-path: polygon(0 1%, 99% 0, 100% 97%, 1% 100%); color: #2d2208; }
+.recovery { display: grid; gap: 12px; background: #f3d3cd; clip-path: none; border-left: 7px solid #c93a50; color: #33100f; p { margin: 0; } h3 { font-size: 22px; } }
+.setup > footer { position: sticky; z-index: 3; bottom: 0; display: grid; justify-items: start; gap: 12px; margin: 0 calc(var(--pad) * -1); padding: 24px var(--pad) 20px; background: linear-gradient(transparent, #e6dabd 26%); }
+
+@container (max-width: 430px) { .selects { grid-template-columns: 1fr 1fr; } .trolley { grid-template-columns: 84px 1fr; } }
+:host-context(body.high-contrast) {
+  filter: none;
+  --on-wall: #000508; --on-wall-dim: #000508; --chalk: #000508;
+  .setup { background: #fff; border: 3px solid #000508; }
+  .trolley { background: #000508; }
+  .kit-pick[aria-pressed='true'] { color: #fff; }
+  .kit-pick[aria-pressed='true']::before { border: 0; border-image: none; background: #000508; }
+  .notice, .recovery { background: #fff; border: 2px solid #000508; clip-path: none; }
+  .recovery { border-left: 9px solid #c93a50; }
+  footer { background: #fff; border-top: 3px solid #000508; }
+}

@@ -1,6 +1,6 @@
 {
   "controls": {
-    "total": 501,
+    "total": 465,
     "files": {
       "features/academy/academy.page.ts": 13,
       "features/challenges/challenges.page.ts": 2,
@@ -23,7 +23,6 @@
       "features/season-review/season-review.page.ts": 3,
       "features/settings/settings.page.ts": 27,
       "features/squad/squad.page.ts": 7,
-      "features/start/start.component.ts": 36,
       "features/tactics/tactics.page.ts": 33,
       "features/training/training.page.ts": 30,
       "features/transfer/transfer.page.ts": 57,
@@ -39,7 +38,7 @@
     }
   },
   "dress": {
-    "total": 417,
+    "total": 414,
     "files": {
       "features/academy/academy.page.ts": 9,
       "features/controls/controls.page.ts": 7,
@@ -56,7 +55,6 @@
       "features/quick/quick.page.ts": 15,
       "features/settings/settings.page.ts": 9,
       "features/squad/squad.page.ts": 13,
-      "features/start/start.component.ts": 3,
       "features/tactics/tactics.page.ts": 27,
       "features/training/training.page.ts": 36,
       "features/transfer/transfer.page.ts": 36,

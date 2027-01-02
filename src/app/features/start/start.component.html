@@ -1,169 +1,79 @@
-<div class="start" [class.career]="view() === 'career'" [style.--club]="shirtColour()">
-  <div class="backdrop" [style.background-image]="stadiumArt" aria-hidden="true"></div>
-  <canvas #stage class="stage" [class.ready]="stageReady()" aria-hidden="true"></canvas>
-  <div class="shade" aria-hidden="true"></div>
-
-  <header class="top">
-    @if (view() === 'career') {
-      <button type="button" class="back" (click)="closeCareer()"><app-icon name="back" />{{ i18n.pick('Hauptmenü', 'Main menu') }}</button>
-    }
-    @if (view() === 'menu') { <a class="guide-link" routerLink="/tutorial">{{ i18n.pick('Tutorial', 'Tutorial') }}</a> }
-    <a class="guide-link" routerLink="/controls">{{ i18n.pick('Steuerung', 'Controls') }}</a>
-    <div class="language" role="group" [attr.aria-label]="i18n.pick('Sprache', 'Language')">
-      <button type="button" [attr.aria-pressed]="i18n.locale() === 'de'" (click)="i18n.setLocale('de')">DE</button>
-      <button type="button" [attr.aria-pressed]="i18n.locale() === 'en'" (click)="i18n.setLocale('en')">EN</button>
-    </div>
-  </header>
+<div class="start" [class]="layout().kind" [class.career]="view() === 'career'" [class.leaving]="leaving()" [class.keys]="keys()" [class.tight]="layout().row < 52" [class.large]="large()" [style.--club]="shirt()" [style.--on-stripe]="onPaint()" [style.--under]="onPaint() === '#07141b' ? '#fff' : '#000'"
+  [style.--ledge.px]="layout().ledge" [style.--row.px]="layout().row" [style.--letters.px]="layout().letters" [style.--lead-letters.px]="layout().leadLetters" [style.--sort.px]="layout().sort" [style.--column.px]="layout().column"
+  (pointerdown)="keys.set(false)">
+  <app-title-gate [layout]="layout()" [window]="window()" [shirt]="shirt()" [chosen]="view() === 'career' ? 'career' : active()" [men]="men()" [back]="back()" [calm]="calm()" />
+  @if (layout().ledge) { <div class="parapet" aria-hidden="true"><i class="wall"></i><i class="paint" [style.top.px]="layout().hint.y - layout().ledge" [style.height.px]="layout().hint.h"></i><i class="cap" [style]="cap()"></i></div> }
 
   @if (view() === 'menu') {
-    <section class="menu" aria-labelledby="game-title">
-      <h1 id="game-title">PITCH <span>LEGENDS</span></h1>
-      @if (gs.loadIssue()) {
-        <button type="button" class="damaged" (click)="openCareer()">
-          <strong>{{ i18n.pick('Dein Spielstand ist beschädigt', 'Your save is damaged') }}</strong>
-          {{ i18n.pick('Hier wiederherstellen oder exportieren', 'Restore or export it here') }}
-        </button>
+    <h1 class="logo" [style]="px(layout().logo)"><img [src]="logo" alt="PITCH LEGENDS" /></h1>
+    <nav #list class="entries" [class.fresh]="!gs.playerTeam()" [attr.aria-label]="i18n.pick('Hauptmenü', 'Main menu')">
+      <i class="coat" aria-hidden="true" [style]="px(layout().rows)"></i>
+      <span #mark class="mark" aria-hidden="true"></span>
+      @if (lead(); as entry) {
+        <a appThing class="entry lead" [attr.data-id]="entry.id" [style]="px(layout().lead)" [class.active]="active() === entry.id" [href]="href(entry)" [attr.aria-description]="entry.hint" (mouseenter)="activate(entry)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></a>
       }
-      <nav #list [attr.aria-label]="i18n.pick('Hauptmenü', 'Main menu')">
-        @for (entry of entries(); track entry.id) {
-          @if (entry.path) {
-            <a class="entry" [routerLink]="entry.path" [class.lead]="$first" [class.active]="active() === entry.id" [attr.aria-description]="entry.hint"
-              (mouseenter)="activate(entry)" (focus)="activate(entry)"><span>{{ entry.label }}</span></a>
-          } @else {
-            <button type="button" class="entry" [class.lead]="$first" [class.active]="active() === entry.id" [attr.aria-description]="entry.hint"
-              (mouseenter)="activate(entry)" (focus)="activate(entry)" (click)="run(entry)"><span>{{ entry.label }}</span></button>
-          }
+      <div class="rows" [style]="px(layout().rows)">
+        @for (group of groups(); track $index) {
+          <div class="group" role="group" [attr.aria-label]="group.name">
+            <span class="sort" aria-hidden="true"><i>{{ group.name }}</i></span>
+            @for (entry of group.entries; track entry.id) {
+              @if (entry.path) {
+                <a appThing class="entry" [attr.data-id]="entry.id" [class.active]="active() === entry.id" [href]="href(entry)" [attr.aria-description]="entry.hint" (mouseenter)="activate(entry)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></a>
+              } @else {
+                <button type="button" appThing class="entry" [attr.data-id]="entry.id" [class.active]="active() === entry.id" [attr.aria-description]="entry.hint" (mouseenter)="activate(entry)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></button>
+              }
+            }
+          </div>
         }
-      </nav>
-      <p class="hint" aria-hidden="true">{{ hint() }}</p>
-    </section>
-  } @else {
-    <section class="setup" aria-labelledby="career-title">
-      <header class="career-heading">
-        <h2 #careerTitle id="career-title" tabindex="-1">{{ i18n.pick('Deine Karriere', 'Your career') }}</h2>
-        <p>{{ i18n.pick('Gestalte den Verein, bestimme die Spielwelt und geh mit deinem Team in die erste Saison.', 'Design your club, set up the world, and take your team into its first season.') }}</p>
-      </header>
-      @if (gs.loadIssue(); as issue) {
-        <div class="recovery" role="alert">
-          <strong>{{ i18n.pick('Spielstand beschädigt', 'Save damaged') }}</strong>
-          <p>{{ i18n.pick('Deine Karriere ließ sich nicht lesen. Sie wurde nicht gelöscht, sondern als Sicherung aufbewahrt.', 'Your career could not be read. It was not deleted but kept as a backup.') }}</p>
-          @if (issue.hasBackup) {
-            <button type="button" class="solid" (click)="restoreBackup()">{{ i18n.pick('Letzte Sicherung laden', 'Load last backup') }}</button>
-          }
-          <button type="button" class="quiet" (click)="exportDamaged()">{{ i18n.pick('Beschädigte Datei exportieren', 'Export damaged file') }}</button>
-          <button type="button" class="quiet" (click)="discardDamaged()">{{ confirmDiscard() ? i18n.pick('Wirklich verwerfen?', 'Really discard?') : i18n.pick('Verwerfen und neu beginnen', 'Discard and start over') }}</button>
-        </div>
-      } @else if (gs.playerTeam(); as team) {
-        <p class="notice">{{ i18n.pick('Es gibt nur einen Karriereplatz. Eine neue oder geladene Karriere ersetzt „' + team.name + '“.', 'There is one career slot. A new or loaded career replaces “' + team.name + '”.') }}</p>
-      }
-
-      @if (hasLegacySave) {
-        <p class="notice">{{ 'start.legacy' | t }}</p>
-      }
-
-      <div class="form">
-        <label>
-          <span class="caption">{{ 'start.manager' | t }}</span>
-          <input [ngModel]="managerName()" (ngModelChange)="managerName.set($event)" placeholder="Alex Stone" />
-        </label>
-        <div class="two">
-          <label>
-            <span class="caption">{{ 'start.club' | t }}</span>
-            <input [ngModel]="clubName()" (ngModelChange)="clubName.set($event)" placeholder="Harbour City" />
-          </label>
-          <label>
-            <span class="caption">{{ 'start.short' | t }}</span>
-            <input maxlength="3" [ngModel]="clubShort()" (ngModelChange)="clubShort.set($event)" [placeholder]="shortName()" />
-          </label>
-        </div>
-
-        <div role="group" [attr.aria-label]="'start.colors' | t">
-          <span class="caption">{{ 'start.colors' | t }}</span>
-          <div class="presets">
-            @for (p of presets; track p.primary) {
-              <button type="button" class="preset" [class.active]="primary() === p.primary" [style.--preset]="p.primary"
-                (click)="selectPalette(p.primary, p.secondary)" [attr.aria-pressed]="primary() === p.primary" [attr.aria-label]="i18n.pick('Vereinsfarbe wählen', 'Choose kit colour')"></button>
-            }
-          </div>
-        </div>
-
-        <section class="club-studio" [attr.aria-label]="i18n.pick('Vereinsstudio', 'Club studio')">
-          <div class="studio-head">
-            <span class="caption">{{ i18n.pick('Vereinsstudio', 'Club studio') }}</span>
-            <button type="button" class="dice" (click)="rollAll()">{{ i18n.pick('Design würfeln', 'Roll design') }}</button>
-          </div>
-          <div class="studio-stage" [style.--club]="primary()">
-            <app-club-crest
-              [visuals]="visuals()"
-              [clubName]="clubName() || 'Harbour City'"
-              [clubShort]="shortName()"
-              [size]="92"
-            />
-            <div class="kit-line">
-              <button type="button" [attr.aria-pressed]="shownKit() === 'home'" (click)="shownKit.set('home')"><app-mini-kit [kit]="visuals().kits.home" [size]="58" [label]="i18n.pick('Heimtrikot', 'Home kit')" /><small>{{ i18n.pick('Heim', 'Home') }}</small></button>
-              <button type="button" [attr.aria-pressed]="shownKit() === 'away'" (click)="shownKit.set('away')"><app-mini-kit [kit]="visuals().kits.away" [size]="58" [label]="i18n.pick('Auswärtstrikot', 'Away kit')" /><small>{{ i18n.pick('Auswärts', 'Away') }}</small></button>
-              <button type="button" [attr.aria-pressed]="shownKit() === 'goalkeeper'" (click)="shownKit.set('goalkeeper')"><app-mini-kit [kit]="visuals().kits.goalkeeper" [size]="58" [label]="i18n.pick('Torwarttrikot', 'Goalkeeper kit')" /><small>{{ i18n.pick('Tor', 'Keeper') }}</small></button>
-            </div>
-          </div>
-          <div class="studio-actions">
-            <button type="button" (click)="rollCrest()">{{ i18n.pick('Neues Wappen', 'New crest') }}</button>
-            <button type="button" (click)="rollKits()">{{ i18n.pick('Neue Trikots', 'New kits') }}</button>
-            <button type="button" (click)="swapColors()">{{ i18n.pick('Farben tauschen', 'Swap colours') }}</button>
-          </div>
-          <div class="studio-selects">
-            <label>{{ i18n.pick('Form', 'Shape') }}
-              <select [ngModel]="visuals().crest.shape" (ngModelChange)="setCrestShape($event)">
-                @for (shape of crestShapes; track shape) { <option [value]="shape">{{ crestLabel(shape) }}</option> }
-              </select>
-            </label>
-            <label>{{ i18n.pick('Muster', 'Pattern') }}
-              <select [ngModel]="visuals().crest.pattern" (ngModelChange)="setCrestPattern($event)">
-                @for (pattern of crestPatterns; track pattern) { <option [value]="pattern">{{ crestLabel(pattern) }}</option> }
-              </select>
-            </label>
-            <label>{{ i18n.pick('Symbol', 'Emblem') }}
-              <select [ngModel]="visuals().crest.emblem" (ngModelChange)="setCrestEmblem($event)">
-                @for (emblem of crestEmblems; track emblem) { <option [value]="emblem">{{ crestLabel(emblem) }}</option> }
-              </select>
-            </label>
-          </div>
-        </section>
-
-        <div>
-          <span class="caption">{{ 'start.difficulty' | t }}</span>
-          <div class="levels">
-            @for (d of ['easy', 'normal', 'hard']; track d) {
-              <button type="button" [attr.aria-pressed]="difficulty() === d" [class.active]="difficulty() === d" (click)="difficulty.set($any(d))">{{ 'difficulty.' + d | t }}</button>
-            }
-          </div>
-        </div>
-
-        <section class="world-studio">
-          <div class="world-head"><span class="caption">{{ i18n.pick('Spielwelt', 'Game world') }}</span><button type="button" (click)="rollEverything()">{{ i18n.pick('Alles würfeln', 'Roll everything') }}</button></div>
-          <div class="seed-row"><label>{{ i18n.pick('Welt-Seed', 'World seed') }}<input type="number" [ngModel]="worldSeed()" (ngModelChange)="worldSeed.set(+$event)" /></label><button type="button" (click)="copySeed()">{{ i18n.pick('Kopieren', 'Copy') }}</button><button type="button" (click)="rollWorld()">{{ i18n.pick('Neue Welt', 'New world') }}</button></div>
-          <div class="manager-preview"><app-manager-portrait [manager]="managerPreview()" [size]="72" /><div><small>{{ i18n.pick('Du als Manager', 'You as manager') }}</small><b>{{ managerPreview().firstName }} {{ managerPreview().lastName }}</b><button type="button" (click)="rollManager()">{{ i18n.pick('Manager würfeln', 'Roll manager') }}</button></div></div>
-          <div class="philosophies" role="group" [attr.aria-label]="i18n.pick('Spielphilosophie', 'Playing philosophy')">@for (philosophy of philosophies; track philosophy) { <button type="button" [class.active]="managerPhilosophy() === philosophy" [attr.aria-pressed]="managerPhilosophy() === philosophy" (click)="managerPhilosophy.set(philosophy)">{{ label(philosophy) }}</button> }</div>
-          <div class="start-tier" role="group" [attr.aria-label]="i18n.pick('Startliga', 'Starting division')">
-            <span class="caption">{{ i18n.pick('Startliga', 'Starting division') }}</span>
-            <button type="button" [class.active]="startTier() === 1" [attr.aria-pressed]="startTier() === 1" (click)="startTier.set(1)">{{ i18n.pick('1. Liga', 'Top flight') }}<small>{{ i18n.pick('Mittelfeldklub', 'Mid-table club') }}</small></button>
-            <button type="button" [class.active]="startTier() === 2" [attr.aria-pressed]="startTier() === 2" (click)="startTier.set(2)">{{ i18n.pick('2. Liga', 'Division 2') }}<small>{{ i18n.pick('Aufstieg als Ziel', 'Aim for promotion') }}</small></button>
-          </div>
-        </section>
-
-        <button type="button" class="quiet import" (click)="importInput.click()">{{ 'start.import' | t }}</button>
-        <input #importInput type="file" accept="application/json" (change)="onImport($event)" hidden />
       </div>
+      <div class="prize" [style]="px(layout().prize)">
+        <span class="cup" aria-hidden="true"><img [src]="picture(layout().picture.name + '-prize')" alt="" /><i [style.mask-image]="'url(' + picture(layout().picture.name + '-prize-club') + ')'"></i></span>
+        @if (honours(); as entry) {
+          <a appThing class="entry shelf" data-id="meta" [class.active]="active() === entry.id" [href]="href(entry)" [attr.aria-description]="entry.hint" (mouseenter)="activate(entry)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></a>
+        }
+      </div>
+    </nav>
+    <nav class="signs" [style]="px(layout().signs)" [attr.aria-label]="i18n.pick('Hilfe und Sprache', 'Help and language')">
+      @if (gs.playerTeam() && layout().kind !== 'upright') { <a appPlate class="guide-link" routerLink="/tutorial"><span>{{ i18n.pick('Tutorial', 'Tutorial') }}</span></a> }
+      <a appPlate class="guide-link" routerLink="/controls"><span>{{ i18n.pick('Steuerung', 'Controls') }}</span></a>
+      @if (layout().kind === 'wide') {
+        <span class="pair" role="group" [attr.aria-label]="i18n.pick('Sprache', 'Language')">
+          <button type="button" appPlate class="tongue" lang="de" title="Deutsch" [attr.aria-current]="i18n.locale() === 'de' ? 'true' : null" (click)="i18n.setLocale('de')"><span>DE</span></button>
+          <button type="button" appPlate class="tongue" lang="en" title="English" [attr.aria-current]="i18n.locale() === 'en' ? 'true' : null" (click)="i18n.setLocale('en')"><span>EN</span></button>
+        </span>
+      } @else {
+        <button type="button" appPlate class="tongue" [lang]="other()" [title]="other() === 'en' ? 'Switch to English' : 'Auf Deutsch umstellen'" (click)="i18n.setLocale(other())"><span>{{ other().toUpperCase() }}</span></button>
+      }
+    </nav>
+    <p class="hint" aria-hidden="true" [style]="px(layout().hint)"><span>{{ hint() }}</span></p>
 
-      <footer class="begin">
-        @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-        <button type="button" class="solid" (click)="start()">{{ confirmReplace() ? i18n.pick('Alte Karriere wirklich ersetzen', 'Really replace the old career') : ('start.begin' | t) }}</button>
-      </footer>
-    </section>
+    <div class="ticket-place" [style]="px(layout().ticket)">
+      @if (gs.loadIssue()) {
+        <button type="button" appThing class="note damaged" (click)="openCareer()"><span><b>{{ i18n.pick('Dein Spielstand ist beschädigt', 'Your save is damaged') }}</b> {{ i18n.pick('Hier wiederherstellen oder exportieren', 'Restore or export it here') }}</span></button>
+      } @else if (next(); as match) {
+        <a appThing class="ticket" routerLink="/match" [attr.aria-label]="match.spoken">
+          <span class="cloths" aria-hidden="true">
+            @for (team of [gs.playerTeam()!, match.opponent]; track team.id) { <span class="pennant" [style.--cloth]="team.visuals.kits.home.shirt" [style.--edge]="team.visuals.kits.home.secondary"><app-club-crest [team]="team" [cloth]="true" [size]="layout().kind === 'wide' ? layout().row * .8 : 24" /></span> }
+          </span>
+          @if (layout().ticket.w >= 90) { <span class="stub" aria-hidden="true"><b>{{ layout().kind === 'upright' && layout().ticket.w < 300 ? match.short : match.time }}</b>@for (line of layout().ticket.w > 125 && layout().kind === 'wide' ? match.lines : [match.brief]; track $index) { <span>{{ line }}</span> }</span> }
+        </a>
+      }
+      @if (gs.playerTeam() && layout().kind === 'upright') { <a appThing class="note guide-link" routerLink="/tutorial"><span><b>{{ i18n.pick('Tutorial', 'Tutorial') }}</b></span></a> }
+    </div>
+    @if (!gs.playerTeam() && !gs.loadIssue()) {
+      <a appThing class="note lesson guide-link" routerLink="/tutorial" [style.left.px]="layout().kind === 'wide' ? layout().rows.x + layout().sort + layout().column : null" [style.right.px]="layout().kind === 'wide' ? null : window().width - layout().rows.x - layout().rows.w" [style.top.px]="layout().rows.y"><span><b>{{ i18n.pick('Neu hier?', 'New here?') }}</b> {{ i18n.pick('Sechs kurze Übungen', 'Six short drills') }}</span></a>
+    }
+    @if (lineUp()) { <p class="kit-sr">{{ i18n.pick('Im Tunnel stehen:', 'In the tunnel:') }} {{ lineUp() }}</p> }
+    @if (layout().kind === 'wide') {
+      <p class="chalked" aria-hidden="true" [style.left.px]="layout().hint.x" [style.top.px]="layout().hint.y + layout().hint.h * 1.75"><span>↑ ↓ {{ i18n.pick('wählen', 'choose') }}</span><span>{{ i18n.pick('Enter öffnet', 'Enter opens') }}</span></p>
+      <p class="version" [style.left.px]="layout().hint.x">v{{ version }}</p>
+    }
+  } @else {
+    <button type="button" appPlate class="back" (click)="closeCareer()"><span>{{ i18n.pick('Hauptmenü', 'Main menu') }}</span></button>
   }
-
-  <p class="plate" [class.ready]="stageReady()" aria-hidden="true"><strong>{{ plate().name }}</strong><span>{{ plate().detail }}</span></p>
-  <footer class="keys" aria-hidden="true">
-    @if (view() === 'menu') { <span><kbd>↑</kbd><kbd>↓</kbd> {{ i18n.pick('wählen', 'choose') }}</span><span><kbd>Enter</kbd> {{ i18n.pick('öffnen', 'open') }}</span> }
-    <span class="version">v{{ version }}</span>
-  </footer>
+  @defer (when view() === 'career'; prefetch on idle) {
+    @if (view() === 'career') { <app-club-founding #founding [style]="px(layout().rows)" (begin)="found($event)" /> }
+  } @error {
+    @if (view() === 'career') { <p class="note damaged" role="alert" [style]="px(layout().rows)"><b>{{ i18n.pick('Das Gründungsblatt fehlt', 'The founding sheet is missing') }}</b> {{ i18n.pick('Bitte prüfe die Verbindung und lade das Spiel neu.', 'Please check the connection and reload the game.') }}</p> }
+  }
 </div>

@@ -1,0 +1,35 @@
+// The picture is as large as it has to be and the window looks at a part of it. Nothing in here can be pressed or read aloud.
+:host { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.frame { position: absolute; transform-origin: 0 0; opacity: 0; transition: opacity 180ms; }
+:host(.seen) .frame { opacity: 1; }
+.layer, .layer > :is(img, i), .pose > :is(img, i, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+.layer > img, .pose > img { max-width: none; }
+.layer { transform-origin: 0 0; isolation: isolate; }
+.layer > i, .pose > i { background: var(--shirt); mix-blend-mode: multiply; mask-size: 100% 100%; }
+// Another club: the colour runs in, nothing is built again.
+.layer > i, .pose > i { transition: background-color 260ms; }
+.layer > i { mask-mode: luminance; }
+canvas { position: absolute; }
+// On a tall window the picture of the pitch ends below the upper edge; the sky goes on.
+.view { background: linear-gradient(#1f2f72 30%, transparent 30%); }
+
+.man { position: absolute; inset: 0; animation: breathe 3.9s ease-in-out infinite; }
+// A change of posture is one frame of a flip book: he dips, and there he stands.
+.pose { position: absolute; isolation: isolate; opacity: 0; transform-origin: 50% 88%; transform: scale(1.012, .97); transition: opacity 60ms 50ms; }
+.pose.shown { opacity: 1; transform: none; transition: opacity 60ms, transform 190ms cubic-bezier(.3, 1.9, .5, 1); }
+@keyframes breathe { 50% { transform: scale(1.0015, 1.0055); } }
+:host(.walking) .man { animation: none; }
+:host(.alive) .pose { visibility: hidden; }
+svg text { fill: var(--on-stripe, #f3f6ec); font-family: var(--font-sign); text-anchor: middle; }
+.pose > svg { inset: 16% auto auto 25%; width: 24%; height: 16.5%; opacity: .9; }
+
+:host-context(body.reduce-motion) { .man { animation: none; } .pose, .pose.shown { transition: none; transform: none; } .frame { transition: none; } .tag { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .man { animation: none; } .pose, .pose.shown { transition: none; transform: none; } .frame { transition: none; } .tag { animation: none; } }
+
+// A strip of tape with a name on it, like the ones over the hooks in the dressing room.
+.tag {
+  position: absolute; margin: 0; padding: 7px 14px 6px; width: max-content; transform: translate(-50%, -100%) rotate(-1.2deg); color: #16262b; white-space: nowrap; font: 400 14px/1.15 var(--font-read);
+  background: linear-gradient(100deg, #f8f1dd, #e6d9b8); clip-path: polygon(2% 6%, 5% 0, 97% 4%, 100% 14%, 98% 32%, 100% 50%, 97% 70%, 99% 88%, 96% 100%, 4% 97%, 0 86%, 2% 68%, 0 48%, 2% 30%); animation: tape 160ms cubic-bezier(.3, 1.7, .5, 1);
+  b { margin-right: 5px; font: 400 17px/1.1 var(--font-sign); letter-spacing: .015em; }
+}
+@keyframes tape { from { opacity: 0; transform: translate(-50%, -80%) rotate(-5deg) scale(1.1); } }

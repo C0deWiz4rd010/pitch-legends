@@ -1,0 +1,105 @@
+<section class="setup" aria-labelledby="career-title">
+  <header>
+    <h2 #title id="career-title" class="kit-sign" tabindex="-1">{{ i18n.pick('Deine Karriere', 'Your career') }}</h2>
+    <p>{{ i18n.pick('Gib dem Verein Namen, Farben und Wappen. Die Mannschaft im Tunnel zieht an, was du aussuchst.', 'Give the club a name, colours and a crest. The men in the tunnel put on whatever you choose.') }}</p>
+  </header>
+
+  @if (gs.loadIssue(); as issue) {
+    <div class="recovery" role="alert">
+      <h3 class="kit-sign">{{ i18n.pick('Spielstand beschädigt', 'Save damaged') }}</h3>
+      <p>{{ i18n.pick('Deine Karriere ließ sich nicht lesen. Sie wurde nicht gelöscht, sondern als Sicherung aufbewahrt.', 'Your career could not be read. It was not deleted but kept as a backup.') }}</p>
+      <div class="row">
+        @if (issue.hasBackup) { <button type="button" appTape (click)="restoreBackup()"><span>{{ i18n.pick('Letzte Sicherung laden', 'Load last backup') }}</span></button> }
+        <button type="button" appTape (click)="exportDamaged()"><span>{{ i18n.pick('Beschädigte Datei exportieren', 'Export damaged file') }}</span></button>
+        <button type="button" appPocket [armLabel]="i18n.pick('Wirklich verwerfen?', 'Really discard?')" (confirmed)="discardDamaged()">{{ i18n.pick('Verwerfen und neu beginnen', 'Discard and start over') }}</button>
+      </div>
+    </div>
+  } @else if (gs.playerTeam(); as team) {
+    <p class="notice">{{ i18n.pick('Es gibt nur einen Karriereplatz. Eine neue oder geladene Karriere ersetzt „' + team.name + '“.', 'There is one career slot. A new or loaded career replaces “' + team.name + '”.') }}</p>
+  }
+  @if (hasLegacySave) { <p class="notice">{{ 'start.legacy' | t }}</p> }
+
+  <div class="names">
+    <label class="kit-field whole"><span class="kit-caption">{{ 'start.manager' | t }}</span>
+      <input appStrip autocomplete="off" [ngModel]="managerName()" (ngModelChange)="managerName.set($event)" [attr.aria-invalid]="error() && !managerName().trim() ? true : null" placeholder="Alex Stone" /></label>
+    <label class="kit-field"><span class="kit-caption">{{ 'start.club' | t }}</span>
+      <input appStrip autocomplete="off" [ngModel]="clubName()" (ngModelChange)="clubName.set($event)" [attr.aria-invalid]="error() && !clubName().trim() ? true : null" placeholder="Harbour City" /></label>
+    <label class="kit-field"><span class="kit-caption">{{ 'start.short' | t }}</span>
+      <input appStrip autocomplete="off" maxlength="3" [ngModel]="clubShort()" (ngModelChange)="clubShort.set($event)" [placeholder]="shortName()" /></label>
+  </div>
+
+  <section class="studio" [attr.aria-label]="i18n.pick('Vereinsstudio', 'Club studio')">
+    <div class="trolley">
+      <app-club-crest [visuals]="visuals()" [clubName]="clubName() || 'Harbour City'" [clubShort]="shortName()" [size]="86" />
+      <div class="hangers" role="group" [attr.aria-label]="i18n.pick('Trikot zum Anprobieren', 'Shirt to try on')">
+        @for (kit of kits; track kit) {
+          <button type="button" appThing [chosen]="shownKit() === kit" (click)="shownKit.set(kit)"><app-mini-kit aria-hidden="true" [kit]="visuals().kits[kit]" [size]="66" /><span>{{ kitLabel(kit) }}</span></button>
+        }
+      </div>
+    </div>
+    <div class="paints" role="group" [attr.aria-label]="'start.colors' | t">
+      @for (p of presets; track p.primary) {
+        <button type="button" appThing class="paint" [chosen]="primary() === p.primary" [style.--paint]="p.primary" (click)="selectPalette(p.primary, p.secondary)" [attr.aria-label]="colourLabel(p.primary)"></button>
+      }
+    </div>
+    <div class="row">
+      <button type="button" appTape="small" (click)="rollAll()"><span>{{ i18n.pick('Design würfeln', 'Roll design') }}</span></button>
+      <button type="button" appChalk (click)="rollCrest()"><span>{{ i18n.pick('Neues Wappen', 'New crest') }}</span></button>
+      <button type="button" appChalk (click)="rollKits()"><span>{{ i18n.pick('Neue Trikots', 'New kits') }}</span></button>
+      <button type="button" appChalk (click)="swapColors()"><span>{{ i18n.pick('Farben tauschen', 'Swap colours') }}</span></button>
+    </div>
+    <div class="selects">
+      <label class="kit-field"><span class="kit-caption">{{ i18n.pick('Form', 'Shape') }}</span><span class="kit-list kit-wide"><select appList [ngModel]="visuals().crest.shape" (ngModelChange)="setCrestShape($event)">
+        @for (shape of crestShapes; track shape) { <option [value]="shape">{{ crestLabel(shape) }}</option> }
+      </select></span></label>
+      <label class="kit-field"><span class="kit-caption">{{ i18n.pick('Muster', 'Pattern') }}</span><span class="kit-list kit-wide"><select appList [ngModel]="visuals().crest.pattern" (ngModelChange)="setCrestPattern($event)">
+        @for (pattern of crestPatterns; track pattern) { <option [value]="pattern">{{ crestLabel(pattern) }}</option> }
+      </select></span></label>
+      <label class="kit-field"><span class="kit-caption">{{ i18n.pick('Symbol', 'Emblem') }}</span><span class="kit-list kit-wide"><select appList [ngModel]="visuals().crest.emblem" (ngModelChange)="setCrestEmblem($event)">
+        @for (emblem of crestEmblems; track emblem) { <option [value]="emblem">{{ crestLabel(emblem) }}</option> }
+      </select></span></label>
+    </div>
+  </section>
+
+  <div class="choice">
+    <span class="kit-caption" id="level-caption">{{ 'start.difficulty' | t }}</span>
+    <div class="kit-picks" role="group" aria-labelledby="level-caption">
+      @for (d of levels; track d) { <button type="button" appPick [chosen]="difficulty() === d" (click)="difficulty.set(d)"><span>{{ 'difficulty.' + d | t }}</span></button> }
+    </div>
+  </div>
+  <div class="choice">
+    <span class="kit-caption" id="tier-caption">{{ i18n.pick('Startliga', 'Starting division') }}</span>
+    <div class="kit-picks" role="group" aria-labelledby="tier-caption">
+      <button type="button" appPick [chosen]="startTier() === 1" (click)="startTier.set(1)"><span>{{ i18n.pick('1. Liga', 'Top flight') }}</span></button>
+      <button type="button" appPick [chosen]="startTier() === 2" (click)="startTier.set(2)"><span>{{ i18n.pick('2. Liga', 'Division 2') }}</span></button>
+    </div>
+    <p class="kit-help">{{ startTier() === 1 ? i18n.pick('Als Klub aus dem Mittelfeld.', 'As a mid-table club.') : i18n.pick('Mit dem Aufstieg als Ziel.', 'With promotion as the aim.') }}</p>
+  </div>
+
+  <section class="world" [attr.aria-label]="i18n.pick('Spielwelt', 'Game world')">
+    <div class="you"><app-manager-portrait [manager]="managerPreview()" [size]="72" />
+      <p><span class="kit-caption">{{ i18n.pick('Du als Manager', 'You as manager') }}</span><b class="kit-num">{{ managerPreview().firstName }} {{ managerPreview().lastName }}</b></p>
+      <button type="button" appChalk (click)="rollManager()"><span>{{ i18n.pick('Manager würfeln', 'Roll manager') }}</span></button></div>
+    <div class="choice">
+      <span class="kit-caption" id="style-caption">{{ i18n.pick('Spielphilosophie', 'Playing philosophy') }}</span>
+      <div class="kit-picks" role="group" aria-labelledby="style-caption">
+        @for (philosophy of philosophies; track philosophy) { <button type="button" appPick [chosen]="managerPhilosophy() === philosophy" (click)="managerPhilosophy.set(philosophy)"><span>{{ label(philosophy) }}</span></button> }
+      </div>
+    </div>
+    <div class="seed">
+      <label class="kit-field"><span class="kit-caption">{{ i18n.pick('Welt-Seed', 'World seed') }}</span><input appStrip inputmode="numeric" maxlength="10" [ngModel]="worldSeed()" (ngModelChange)="seed($event)" /></label>
+      <button type="button" appChalk (click)="copySeed()"><span>{{ i18n.pick('Kopieren', 'Copy') }}</span></button>
+      <button type="button" appChalk (click)="rollWorld()"><span>{{ i18n.pick('Neue Welt', 'New world') }}</span></button>
+    </div>
+    <div class="row">
+      <button type="button" appTape="small" (click)="rollEverything()"><span>{{ i18n.pick('Alles würfeln', 'Roll everything') }}</span></button>
+      <button type="button" appTape="small" (click)="file.click()"><span>{{ 'start.import' | t }}</span></button>
+      <input #file type="file" accept="application/json" (change)="onImport($event)" hidden />
+    </div>
+  </section>
+
+  <footer>
+    @if (error()) { <p class="kit-fault" role="alert">{{ error() }}</p> }
+    <button type="button" appBand (click)="start()"><span>{{ confirmReplace() ? i18n.pick('Alte Karriere wirklich ersetzen', 'Really replace the old career') : ('start.begin' | t) }}</span></button>
+  </footer>
+</section>

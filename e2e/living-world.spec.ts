@@ -10,7 +10,7 @@ async function createSeededCareer(page: Page): Promise<void> {
   await page.getByPlaceholder('Alex Stone').fill('Atlas Coach');
   await page.getByPlaceholder('Harbour City').fill('Northstar AFC');
   await page.getByLabel(/Kürzel/).fill('NSA');
-  await page.locator('.world-studio input[type="number"]').fill('441407');
+  await page.getByLabel('Welt-Seed').fill('441407');
   await page.getByRole('button', { name: /gegenpress/i }).click();
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
   await expect(page.getByTestId('career')).toBeVisible();

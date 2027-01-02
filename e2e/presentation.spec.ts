@@ -104,6 +104,7 @@ test('the main menu takes players to career setup, the studio and the current co
   const firstDesign = await designs.evaluateAll(items => items.map(item => item.innerHTML));
   await clubStudio.getByRole('button', { name: /design würfeln/i }).click();
   await expect.poll(() => designs.evaluateAll(items => items.map(item => item.innerHTML))).not.toEqual(firstDesign);
+  await page.getByRole('button', { name: 'Hauptmenü' }).click();
   await page.getByRole('link', { name: 'Steuerung', exact: true }).click();
   await page.getByRole('button', { name: 'Ändern: Kurzpass / Stellungstackling' }).click();
   await page.keyboard.press('KeyN');
@@ -134,6 +135,7 @@ test('player identity loads offline and live AUTO remains reversible', { tag: '@
 
   await page.goto('/');
   await page.setViewportSize({ width: 844, height: 390 });
+  await page.getByRole('link', { name: 'Karriere fortsetzen' }).click();
   await page.getByRole('link', { name: /auto-match/i }).click();
   await expect(page.locator('canvas[aria-label="Live football pitch"]')).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
