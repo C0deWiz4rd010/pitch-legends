@@ -96,7 +96,7 @@ export class StoryCardsComponent {
       };
       case 'lesson': return {
         title: v.text('Wer zeigt dir etwas?', 'Who shows you something?'), text: v.text('Nach dem Turnier bleiben drei länger. Du hast Zeit für einen.', 'After the tournament three of them stay behind. You have time for one.'),
-        cards: item.offer.map((id) => lessonOf(id)!).map((l) => ({ id: l.id, title: v.pair(l.name), text: `„${v.pair(l.says)}“`, gain: v.pair(l.does), face: v.face(s, l.from, []), action: { do: 'lesson', lesson: l.id } as const })),
+        cards: item.offer.map((id) => lessonOf(id)!).map((l) => ({ id: l.id, title: v.pair(l.name), text: v.pair([`„${l.says[0]}“`, `“${l.says[1]}”`]), gain: v.pair(l.does), face: v.face(s, l.from, []), action: { do: 'lesson', lesson: l.id } as const })),
       };
       case 'opponent': return {
         title: v.text('Freie Wahl', 'Free choice'), text: v.text('Ihr habt das letzte Turnier gewonnen. Sucht euch den Gegner aus.', 'You won the last tournament. Choose your opponent.'),
@@ -105,7 +105,7 @@ export class StoryCardsComponent {
       case 'newcomer': {
         const p = item.player;
         return {
-          title: v.text('Einer steht am Zaun', 'Somebody is at the fence'), text: v.pair(item.reason),
+          title: v.text('Einer steht am Zaun', 'Somebody is at the fence'), text: v.sentence(item.reason),
           cards: [{ id: 'yes', title: v.nameOf(p), text: `${v.pair(item.job)}, ${p.age}. ${v.group(p.positionGroup)}.`, gain: v.text(`Stärke ${p.overall}, kann ${p.potential} werden`, `Rating ${p.overall}, could reach ${p.potential}`), face: { name: v.nameOf(p), role: '', player: p, team: v.ourKit() }, action: { do: 'welcome', yes: true } }],
           leave: { text: v.text('Diesmal nicht', 'Not this time'), action: { do: 'welcome', yes: false } },
         };

@@ -1,6 +1,6 @@
 # Pitch Legends 4.0: Geschichte („Kolleg Endstation“)
 
-Stand: 02.01.2027. Paket R6 der Welle 5, vorgezogen. Ein eigener Modus neben der Karriere: eine Schulmannschaft, die keiner ernst nimmt, vier Turniere im Schuljahr, und jedes Jahr eine Stufe weiter hinaus: Schulhof, Bezirk, Stadt, Region, Land.
+Stand: 02.01.2027. Paket R6 der Welle 5, vorgezogen. Ein eigener Modus neben der Karriere: eine Schulmannschaft, die keiner ernst nimmt, vier Turniere im Schuljahr, und jedes Jahr eine Stufe weiter hinaus: Bezirk, Stadt, Region, Land.
 
 Alles, was vom Schauplatz abhängt (Namen, Wörter, Orte), steht in `src/app/data/story-mode/`. Der Code kennt nur Stufen, Abschnitte, Stationen und Personen. Ein Wechsel des Schauplatzes ist ein Wechsel der Daten.
 
@@ -54,7 +54,7 @@ Die Schulverwaltung will die Endstation schließen: zu wenige Schüler, zu lange
 
 | Jahr | Kapitel | Stufe im besten Fall | Was anders ist |
 |---|---|---|---|
-| 1 | Falsch ausgestiegen | Schulhof, dann Bezirk | Einer fehlt immer. Aus Leuten wird eine Mannschaft. |
+| 1 | Falsch ausgestiegen | Bezirk | Einer fehlt immer. Aus Leuten wird eine Mannschaft. |
 | 2 | Die Liste | Stadt | Die Endstation steht auf der Schließliste. Der Rivale wirbt um Kaan. |
 | 3 | Ersatzverkehr | Region | Der Platz ist Baustelle, alle Spiele auswärts. Hinnerk könnte die Prüfung bestehen und müsste gehen. |
 | 4 | Umsteigen | Land | Andere wollen etwas von uns. Was war versprochen? |

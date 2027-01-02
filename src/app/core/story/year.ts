@@ -44,7 +44,7 @@ export interface TournamentPlan {
 /** The others train too: points they gain from one part of the year to the next. */
 export const PART_STEP = 1.2;
 /** Five of our men are always our best five; the others bring theirs as well. Measured against the real engine. */
-export const SMALL_EDGE = 6;
+export const SMALL_EDGE = 9;
 /** What the sides of a step of the ladder are worth. */
 export const TIER_STRENGTH: Record<Tier, number> = { 1: 50, 2: 57, 3: 64, 4: 70 };
 

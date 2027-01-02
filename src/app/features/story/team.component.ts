@@ -47,7 +47,7 @@ export class StoryTeamComponent {
     const friends = Object.entries(s.links).filter(([key, value]) => value >= 0.25 && key.split('|').includes(id)).sort((a, b) => b[1] - a[1]).slice(0, 2).map(([key]) => key.split('|').find((x) => x !== id)!).filter((other) => this.view.man(s, other)).map((other) => this.view.first(s, other));
     return {
       id, player: p, face: this.view.face(s, id as never, []), name: this.view.nameOf(p), rate: p.overall, fit: Math.round(p.fitness), mood: Math.round(p.morale), trust, out, place: this.view.group(p.positionGroup), age: p.age,
-      job: this.view.job(s, id), about: spec ? this.view.pair(spec.about) : s.about[id] ? this.view.pair(s.about[id].reason) : '', wants: spec ? this.view.pair(spec.wants) : '',
+      job: this.view.job(s, id), about: spec ? this.view.pair(spec.about) : s.about[id] ? this.view.sentence(s.about[id].reason) : '', wants: spec ? this.view.pair(spec.wants) : '',
       // Traits and habits with what they do, so that nobody has to guess.
       can: [...p.traitIds.map((trait) => this.view.trait(trait)), ...(p.dna?.quirks ?? []).map((q) => { const quirk = getQuirk(q.id); return quirk ? `${this.view.pair(quirk.name)}${q.tamed ? t(' (im Griff)', ' (under control)') : ''}` : ''; }).filter((text) => text)],
       friends: friends.join(', '), values: KEYS.filter((key) => (key === 'goalkeeping') === (p.positionGroup === 'GK') || key !== 'goalkeeping').map((key) => ({ key, name: attributeName(key, this.i18n.locale()), value: Math.round(p.attributes[key]) })),

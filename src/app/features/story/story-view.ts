@@ -71,6 +71,9 @@ export class StoryView {
   man(s: StoryState, id: string): Player | undefined { return byId(s.players, id) ?? s.gone.find((g) => g.id === id)?.player; }
   first(s: StoryState, id: string): string { return this.man(s, id)?.firstName ?? personSpec(id)?.firstName ?? id; }
 
+  /** A half sentence from a list, on its own feet. */
+  sentence(pair: readonly string[]): string { const text = this.pair(pair as Pair); return `${text[0].toUpperCase()}${text.slice(1)}.`; }
+
   /** Who stands behind a word of a scene. */
   face(s: StoryState, who: Who, cast: readonly string[], school?: string): Face {
     const id = who === 'A' ? cast[0] : who === 'B' ? cast[1] : who === 'C' ? cast[2] : who;
