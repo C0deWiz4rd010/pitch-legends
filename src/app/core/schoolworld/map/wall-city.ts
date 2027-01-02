@@ -5,7 +5,7 @@ import * as exact from '../exact';
 import type { SchoolWorld } from '../world';
 import { Grid, rough } from './field';
 import { HOUSE, KEEP, NAME, PLACE, ROAD, Room, SHADE } from './room';
-import { Box, Pt, area, boxOf, dist, mix } from './shapes';
+import { Box, Pt, area, boxOf, boxesMeet, dist, mix } from './shapes';
 import type { BothWords } from './sheet';
 import { Site, fill, house, r2, round, scatter } from './town';
 import { WALL_H, WALL_W, WallRoad } from './wall';
@@ -61,10 +61,10 @@ export function planCity(world: SchoolWorld, land: Wide, room: Room, home: Box, 
 const mid = (b: Box): Pt => ({ x: (b[0] + b[2]) / 2, y: (b[1] + b[3]) / 2 });
 
 /** Names stand on the shapes themselves, as on every city map. */
-export function nameCity(world: SchoolWorld, plan: CityPlan, letters: Lettering): void {
+export function nameCity(world: SchoolWorld, plan: CityPlan, letters: Lettering, schools: readonly Box[]): void {
   const say = (list: readonly Pair[], key: string): BothWords => both(list[hash32(`${world.seed}|${key}`) % list.length]), { core } = plan;
   letters.label(say(CORE_NAMES[core.ring], 'core'), 'quarter', [36, 30], { x: core.c.x, y: core.c.y - core.r - 84 }, 130, 'land', { step: 10 });
-  for (const s of plan.shapes) { const c = mid(s.box), low = s.kind === 'yard' || s.kind === 'works' || s.kind === 'docks' || s.kind === 'towers' ? s.box[3] - 30 : c.y; letters.label(say(SHAPES.find((o) => o.kind === s.kind)!.names, s.kind), 'mark', [32, 28, 24], { x: c.x, y: low }, 60, 'land', { step: 10, mask: TAKEN & ~PLACE }); }
+  for (const s of plan.shapes) { const c = mid(s.box), low = s.kind === 'yard' || s.kind === 'works' || s.kind === 'docks' || s.kind === 'towers' ? s.box[3] - 30 : c.y; letters.label(say(SHAPES.find((o) => o.kind === s.kind)!.names, s.kind), 'mark', [32, 28, 24], { x: c.x, y: low }, 60, 'land', { step: 10, mask: TAKEN & ~PLACE, value: (_x, _y, b) => (schools.some((o) => boxesMeet(b, [o[0] - 12, o[1] - 14, o[2] + 12, o[3] + 12])) ? null : 0) }); }
 }
 
 const DISTRICTS = ['#ead09a', '#cfd798', '#e7c69f', '#d9d2ae', '#c6d3a2', '#ecd9a0', '#dcc7a6', '#d6dca6'], OWN = '#efb9a2';

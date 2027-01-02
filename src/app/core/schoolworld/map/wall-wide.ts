@@ -21,7 +21,7 @@ import { rails, walkFrom, weave } from './wall-roads';
 import { cityLine, countryLine, regionLine, worldNames } from './wall-titles';
 import { DRY_LINES, HOME_REASON, LANDMARKS, REASONS } from './wall-words';
 import { bow } from './waters';
-import { detour, waysFrom } from './ways';
+import { detour, touches, waysFrom } from './ways';
 
 interface Plan {
   tier: number;
@@ -106,7 +106,7 @@ function draw(world: SchoolWorld, scale: WideSheet, attempt: number): WallMap | 
   const flags = new Map<string, Box>();
   for (const t of spots) { const flag = pennantFor(room, t.box, spots.filter((s) => s !== t).map((s) => s.box)); if (!flag) return null; room.box(PENNANT, flag); flags.set(t.id, flag); }
 
-  if (town) nameCity(world, town, letters);
+  if (town) nameCity(world, town, letters, spots.map((s) => s.box));
   // One big thing to steer by in every corner, then places without a team: the others have to lie somewhere.
   const site = new Site(rng, ground, hash32(`${world.seed}|${scale}|site|${attempt}`)), kept: Box[] = [...held], stock = rng.shuffle(LANDMARKS.filter((m) => !m.lands || m.lands.includes(kind) || !city)), marked: { box: Box; name: BothWords }[] = [];
   for (const mark of stock) {
@@ -152,10 +152,11 @@ function draw(world: SchoolWorld, scale: WideSheet, attempt: number): WallMap | 
   const schoolsNear = places.filter((p) => p.kind === 'school').sort((a, b) => a.km! - b.km! || (a.id < b.id ? -1 : 1)), walked = { net: roads.net, places, kept, names: letters.names }, own = places.find((p) => p.id === 'home')!;
   for (let i = 0; i < schoolsNear.length; i++) { const r = detour(waysFrom(walked, 'home', [schoolsNear[i].id])[0], own.box, schoolsNear[i].box); if (!i && !phoneView(walked, schoolsNear[0].id).whole) return null; if (r < 0.2 || r > (i ? 2.3 : 1.74) + (attempt > 24 ? 0.5 : 0) * Math.sign(i)) return null; }
   const words = new Rng(hash32(`${world.seed}|${scale}|names`)), called = worldNames(world), deepest = best(pointsOf(ground, 6).filter((p) => p.x > 260 && p.x < 2740 && p.y > 230 && p.y < 1740 && room.free([p.x - 170, p.y - 40, p.x + 170, p.y + 40], TAKEN & ~WATER) && !land.lakes.some((l) => dist(l.c, p) < l.rx + 60)), (p) => Math.min(340, -ground.at(p.x, p.y)));
-  if (land.sea && deepest && ground.at(deepest.x, deepest.y) < -60) letters.label(called.sea, 'water', [64, 52, 40], deepest, 440, 'water');
+  const still = (_x: number, _y: number, b: Box): number | null => (land.brooks.some((s) => touches(s.line, b)) ? null : 0);
+  if (land.sea && deepest && ground.at(deepest.x, deepest.y) < -60) letters.label(called.sea, 'water', [64, 52, 40], deepest, 440, 'water', { value: still });
   const states = country ? statesOf(world, land, border, attempt) : null; if (states) stateNames(world, states, room, letters, homeAt);
   land.streams.forEach((s, i) => { if (s.mute) return; const wide = Math.max(...s.wide), name = i ? called.rivers[i - 1] : called.river; if (city && letters.along(name, s.line, i ? [32, 27] : [42, 36, 30, 27], 0.55)) return; if (!i || !country) letters.along(name, s.line, i ? [27] : [36, 31, 27, 26], i ? 0.5 : 0.62, wide / 2 + 6); });
-  [...land.lakes].sort((a, b) => b.rx * b.ry - a.rx * a.ry).slice(0, city ? 6 : 3).forEach((l, i) => { if (l.rx > 90) letters.label(i ? called.lakes[i - 1] : called.lake, 'water', [44, 34, 27], l.c, 260, 'water', { step: 10 }); });
+  [...land.lakes].sort((a, b) => b.rx * b.ry - a.rx * a.ry).slice(0, city ? 6 : 3).forEach((l, i) => { if (l.rx > 90) letters.label(i ? called.lakes[i - 1] : called.lake, 'water', [44, 34, 27], l.c, 260, 'water', { step: 10, value: still }); });
   if (room.count([80, 80, WALL_W - 80, WALL_H - 80], STEEP) > 900) { const high = best(pointsOf(ground, 8).filter((p) => p.x > 300 && p.x < 2700 && p.y > 230 && p.y < 1700), (p) => steep(p.x, p.y) - Math.abs(p.x - 1500) / 9000); if (high) letters.label(called.range, 'range', [44, 36], high, 420, 'land', { mask: TAKEN & ~STEEP }); }
   if (border) letters.label({ de: 'Ausland', en: 'Abroad' }, 'note', [38, 30], best(border.filter((p) => p.x > 130 && p.y > 160 && p.x < 2870 && p.y < 1850), (p) => -Math.abs(p.y - 900) - Math.abs(p.x - 1500)) ?? homeAt, 420, 'land', { value: (x, y) => (land.inland({ x, y }) < (country ? 0.07 : 0.06) ? 900 : 0) });
   for (const note of words.shuffle([...NOTES[scale]]).slice(0, 3)) letters.label(note, 'note', [32], { x: words.float(400, 2600), y: words.float(400, 1700) }, 700, 'land', { value: () => 0 });
