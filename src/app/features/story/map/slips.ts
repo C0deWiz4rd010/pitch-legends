@@ -51,7 +51,7 @@ const CELL = 4, HARD = 1, SOFT = 2, /** Schools, ways, pennants, the title and o
 interface Try { mask: number; reach: number; own?: boolean; loose?: boolean }
 const TRIES: readonly Try[] = [{ mask: HARD | SOFT, reach: THREAD }, { mask: HARD, reach: THREAD }];
 /** Who plays whom is never missing: beside the school, then over the printed name it repeats, then further off, and at last over other print. */
-const FIRST: readonly Try[] = [{ mask: HARD | SOFT, reach: CLOSE }, { mask: HARD, reach: CLOSE }, { mask: HARD, reach: CLOSE, own: true }, { mask: HARD, reach: THREAD }, { mask: HARD, reach: THREAD, own: true }, { mask: FIRM, reach: CLOSE }, { mask: FIRM, reach: THREAD }, { mask: FIRM, reach: FURTHEST }, { mask: FIRM, reach: FURTHEST, loose: true }];
+const FIRST: readonly Try[] = [{ mask: HARD | SOFT, reach: CLOSE }, { mask: HARD, reach: CLOSE }, { mask: HARD, reach: CLOSE, own: true }, { mask: HARD, reach: THREAD }, { mask: HARD, reach: THREAD, own: true }, { mask: FIRM, reach: CLOSE }, { mask: FIRM, reach: THREAD }, { mask: FIRM, reach: FURTHEST }, { mask: FIRM, reach: FURTHEST, loose: true }, { mask: FIRM, reach: FURTHEST * 3, loose: true }];
 
 /**
  * Lays every slip as near to its place as it gets without touching a school, a pitch, a name, a remark, a pennant, a way or another slip.

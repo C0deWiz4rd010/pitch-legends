@@ -7,7 +7,7 @@ import { HOUSE, KEEP, NAME, PENNANT, PLACE, RAIL, ROAD, Room, SHADE, STEEP, TITL
 import { Box, Pt, beside as aside, boxOf, boxesMeet, dist, mix } from './shapes';
 import type { BothWords } from './sheet';
 import { r1, round } from './town';
-import { PrintMode, RemarkTag, WALL_H, WALL_W, WallMargin, WallName, nameBoxes } from './wall';
+import { PrintMode, RemarkTag, WALL_H, WALL_W, WallHouse, WallMargin, WallName, nameBoxes } from './wall';
 
 /** Everything that no name may lie on. */
 export const TAKEN = WATER | ROAD | RAIL | PLACE | NAME | STEEP | PENNANT | TITLE | KEEP;
@@ -132,3 +132,5 @@ export class Lettering {
 }
 /** What a printed remark covers. */
 export const marginBox = (m: WallMargin): Box => [m.x - m.wide / 2, m.y - m.size * 0.86, m.x + m.wide / 2, m.y + m.size * 0.28];
+/** The houses without the odd one that was put up on a remark after all, lowest last. */
+export const sorted = (houses: readonly WallHouse[], margins: readonly WallMargin[]): WallHouse[] => { const boxes = margins.map(marginBox); return houses.filter(({ a }) => !boxes.some((b) => a.x > b[0] && a.x < b[2] && a.y > b[1] && a.y < b[3])).sort((a, b) => a.y - b.y); };

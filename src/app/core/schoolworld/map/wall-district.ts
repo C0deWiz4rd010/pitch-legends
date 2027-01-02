@@ -9,11 +9,11 @@ import { Grid, rough } from './field';
 import { Land, makeLand } from './lands';
 import { Street, Streets, layStreets } from './net';
 import { HOUSE, NAME, PENNANT, PLACE, RAIL, ROAD, Room, SHADE, STEEP, TITLE, WATER } from './room';
-import { Box, Pt, along, area, boxOf, boxesMeet, dist, distToLine, distToSegment, inside, lengthOf, mix } from './shapes';
+import { Box, Pt, along, area, boxOf, boxesMeet, dist, distToLine, distToSegment, gapOf, inside, lengthOf, mix } from './shapes';
 import type { BothWords, PlaceKind } from './sheet';
 import { Site, TINTS, fill, r1, round, scatter } from './town';
 import { cableCar, ferries, frontier, guard, infill, leftovers, rampart, solitaires, traffic } from './wall-life';
-import { Lettering, ROSE, TAKEN, best, marginBox, roseSpot, titleSpot } from './wall-names';
+import { Lettering, ROSE, TAKEN, best, marginBox, roseSpot, sorted, titleSpot } from './wall-names';
 import { LandKind, RemarkTag, ShoreLook, WALL_H, WALL_W, WallBridge, WallMap, WallName, WallNet, WallPlace, WallRoad, WallShore, nameBoxes } from './wall';
 import { phoneView } from './wall-phone';
 import { districtLine, worldNames } from './wall-titles';
@@ -52,7 +52,7 @@ export function heartOf(world: SchoolWorld): { map: WallMap; land: Land } {
 }
 function make(world: SchoolWorld): { map: WallMap; land: Land } {
   // Rivers and coast are the dear part: a few street plans are tried on the same ground before it is given up.
-  for (let ground = 0; ground < 40; ground++) { const land = makeLand(world.seed, ground); for (let plan = 0; plan < 3; plan++) { const map = draw(world, { ...land }, ground * 3 + plan); if (map) return { map, land }; } }
+  for (let ground = 0; ground < 80; ground++) { const land = makeLand(world.seed, ground); for (let plan = 0; plan < 3; plan++) { const map = draw(world, { ...land }, ground * 3 + plan); if (map) return { map, land }; } }
   throw new Error(`no district map for ${world.word}`);
 }
 
@@ -131,10 +131,12 @@ function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
     for (const { box } of list) { if (failed.length >= tries) break; if (failed.some((f, i) => Math.abs(f[0] - box[0]) + Math.abs(f[1] - box[1]) < (i < 8 ? 40 : 75))) continue; const done = accept(box); if (done) return done; failed.push(box); }
     return null;
   };
+  /** A pennant hangs at its own school: at most half its width away, and nearer to it than to any other. */
+  const hangsBy = (flag: Box, box: Box): boolean => { const own = gapOf(flag, box); return own <= PENNANT_SIZE[0] * (attempt < 15 ? 0.5 : attempt < 33 ? 0.8 : 2) && (attempt > 47 || places.every((p) => !p.pennant || gapOf(flag, p.box) > own + 20)); };
   const pennantFor = (box: Box, gates: Gates): Box | null => {
     const [pw, ph] = PENNANT_SIZE, more = Math.min(6, attempt) * 20, mid = { x: (box[0] + box[2]) / 2, y: (box[1] + box[3]) / 2 }, list: Box[] = [];
     for (let y = box[1] - ph - 40 - more; y <= box[3] + 40 + more; y += 20) for (let x = box[0] - pw - 60 - more; x <= box[2] + 60 + more; x += 20) if (x > 80 && y > 170 && x + pw < WALL_W - 80 && y + ph < WALL_H - 90) list.push([x, y, x + pw, y + ph]);
-    return best(list, (b) => (room.free(b, PLACE | NAME | ROAD | RAIL | PENNANT | TITLE) && !boxesMeet(b, [box[0] - 12, box[1] - 12, box[2] + 12, box[3] + 12]) && !gates.some((g) => touches(g.lane, [b[0] - 8, b[1] - 8, b[2] + 8, b[3] + 8])) ? -dist({ x: b[0] + pw / 2, y: b[1] + ph / 2 }, mid) : null));
+    return best(list, (b) => (room.free(b, PLACE | NAME | ROAD | RAIL | PENNANT | TITLE) && !boxesMeet(b, [box[0] - 12, box[1] - 12, box[2] + 12, box[3] + 12]) && !gates.some((g) => touches(g.lane, [b[0] - 8, b[1] - 8, b[2] + 8, b[3] + 8])) && hangsBy(b, box) ? -dist({ x: b[0] + pw / 2, y: b[1] + ph / 2 }, mid) - gapOf(b, box) * 2 : null));
   };
   const { names } = letters, label = letters.label.bind(letters);
 
@@ -180,6 +182,7 @@ function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
       if (!nth && Math.max(home.box[2], box[2]) - Math.min(home.box[0], box[0]) > 1340) return null;
       // Nobody moves in under the name of somebody else.
       if (stands.some((s) => s.name && off({ x: (s.name.box[0] + s.name.box[2]) / 2, y: (s.name.box[1] + s.name.box[3]) / 2 }, box) < off({ x: (s.name.box[0] + s.name.box[2]) / 2, y: (s.name.box[1] + s.name.box[3]) / 2 }, s.box) + 30)) return null;
+      if (attempt < 48 && places.some((p) => p.pennant && gapOf(p.pennant, box) <= gapOf(p.pennant, p.box) + 20)) return null;
       const pennant = pennantFor(box, gates); if (!pennant) return null;
       // Its quarter is written in its own block and nearer to it than to any other school.
       const paper: Box = [x - 13, y - 13, box[2] + 13, box[3] + 13], mid = { x: x + w / 2, y: (y + box[3]) / 2 }, beside = (q: Pt, swim: number): boolean => room.lineFree(q, nearestOf(q, paper), ROAD | RAIL | swim);
@@ -269,6 +272,7 @@ function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
   for (const h of site.houses) room.box(HOUSE, boxOf([h.a, h.b]));
   site.gap = room.gap(full & ~SHADE);
   furnish(site, places);
+  if (land.mole && !places.some((p) => p.id === 'mole' && boxesMeet(p.box, land.mole!))) quayside(site, room, land.mole);
   leftovers(site, room, wood, (x, y) => { const g = grainAt(x, y); return g === 'wood' || g === 'orchard' || g === 'garden' || g === 'park' || g === 'field' || g === 'vine'; });
   site.gap = room.gap(full & ~SHADE);
   nature(site, land, room, kind, steepOf, wood, fir);
@@ -280,7 +284,7 @@ function draw(world: SchoolWorld, land: Land, attempt: number): WallMap | null {
   const ruler = { long: 280, text: { de: '400 m', en: '400 m' } }, done = { net: { nodes: net.nodes.map(round), edges: streets.map((s) => ({ a: s.a, b: s.b, line: s.line.map(round) })) }, places, names, kept: [title, roseBox, markAt] }, phone = phoneView(done, schools[0].id); if (!phone.whole) return null;
   return {
     ...done, phone: phone.view,
-    scale: 'district', word: world.word, seed: world.seed, land: kind, coast, shores, patches: site.patches, roads, bridges, houses: site.houses.sort((a, b) => a.y - b.y), signs: site.signs, margins,
+    scale: 'district', word: world.word, seed: world.seed, land: kind, coast, shores, patches: site.patches, roads, bridges, houses: sorted(site.houses, margins), signs: site.signs, margins,
     title: { box: title, name: world.district, sheet: districtLine(world, kind, land.plan), dry: both(DRY_LINES[hash32(`${world.seed}|dry`) % DRY_LINES.length]), ruler },
     rose: { x: roseBox[0] + 112, y: roseBox[1] + 146, r: ROSE },
   };
@@ -432,6 +436,15 @@ function shoreline(land: Land, seed: number): { coast: Pt[][]; shores: WallShore
     for (let i = 1; i <= ring.length; i++) if (i === ring.length || look[i] !== look[from]) { if (look[from] && i - from > 3) shores.push({ look: look[from]!, line: ring.slice(from, Math.min(ring.length, i + 1)), seed: hash32(`${seed}|${shores.length}`) }); from = i; }
   }
   return { coast, shores };
+}
+
+/** A pier without its school is a place for cranes, sheds and boxes: nobody leaves a good quay empty. */
+function quayside(site: Site, room: Room, [x0, y0, x1, y1]: Box): void {
+  const { rng } = site, ring: Pt[] = [{ x: x0 + 14, y: y0 + 14 }, { x: x1 - 14, y: y0 + 14 }, { x: x1 - 14, y: y1 - 14 }, { x: x0 + 14, y: y1 - 14 }], bar = NAME | HOUSE | ROAD | RAIL | TITLE | PENNANT, flip = rng.bool(0.5);
+  site.patch('block', ring, '#dfc59a', { edge: 1.6 });
+  for (const t of [0.2, 0.5, 0.8]) { const x = x0 + (x1 - x0) * t, y = y0 + 92, b: Box = [x - 34, y - 70, x + 34, y + 6]; if (!room.free(b, bar)) continue; site.sign('crane', x, y, 0.8, { flip, paint: rng.pick(['slate', 'ochre', 'red']) }); room.box(HOUSE, b); }
+  site.gap = room.gap(bar | WATER); fill(site, ring, 'ware', rng.float(-0.1, 0.1), { fir: 0 });
+  site.gap = room.gap((TAKEN & ~PENNANT) | HOUSE);
 }
 
 /** Cranes, boats, bathing huts and everything else by and on the water. */

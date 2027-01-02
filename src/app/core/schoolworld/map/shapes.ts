@@ -24,6 +24,8 @@ export function boxOf(points: readonly Pt[], grow = 0): Box {
   return [left - grow, top - grow, right + grow, bottom + grow];
 }
 
+/** How far two boxes lie apart, edge to edge. */
+export const gapOf = (a: Box, b: Box): number => { const x = Math.max(b[0] - a[2], a[0] - b[2], 0), y = Math.max(b[1] - a[3], a[1] - b[3], 0); return Math.sqrt(x * x + y * y); };
 export const boxesMeet = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 
 export function area(points: readonly Pt[]): number {

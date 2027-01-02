@@ -125,6 +125,12 @@ export function makeLand(seed: number, attempt: number): Land {
   return land;
 }
 
+/** How many separate waters one meets on a walk around a box. */
+function waters(ground: Grid, [x0, y0, x1, y1]: Box): number {
+  const walk: Pt[] = []; for (let x = x0; x < x1; x += STEP) walk.push({ x, y: y0 }); for (let y = y0; y < y1; y += STEP) walk.push({ x: x1, y }); for (let x = x1; x > x0; x -= STEP) walk.push({ x, y: y1 }); for (let y = y1; y > y0; y -= STEP) walk.push({ x: x0, y });
+  const wet = walk.map((p) => ground.at(p.x, p.y) < 0); return wet.filter((v, i) => v && !wet[(i + wet.length - 1) % wet.length]).length;
+}
+
 /** Room for a school on a pier of its own, where the water is wide enough to leave ships a way past it. */
 function mole(land: Land, rng: Rng): Box | null {
   const { ground } = land, w = 290, h = 312; let found: Box | null = null, most = -Infinity;
@@ -134,6 +140,8 @@ function mole(land: Land, rng: Rng): Box | null {
     if (k < 0) continue;
     let wet = 0; for (let i = 0; i < 6; i++) for (let j = 0; j < 6; j++) if (ground.at(x + (w * i) / 5, y + (h * j) / 5) < -4) wet++;
     if (wet < 27) continue;
+    // A river that runs in above and out below would be cut in two: around the pier there must be one water only.
+    if (waters(ground, [x - 70, y - 70, x + w + 70, y + h + 70]) !== 1) continue;
     const v = wet / 36 - Math.abs(dist(c, land.hub) - 800) / 900 + rng.float(0, 0.3);
     if (v > most) { most = v; found = [x, y, x + w, y + h]; }
   }

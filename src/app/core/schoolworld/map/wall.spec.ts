@@ -2,7 +2,7 @@ import { nameInk } from '../../../features/story/map/print';
 import { dye, useSeason } from '../../../features/story/map/ink';
 import { FURTHEST, PinnedSlip, Slip, THREAD, boxThrough, lensOf, paperBox, phoneView, pinSlips, pinsOf, plaqueSpot } from '../../../features/story/map/slips';
 import { schoolWorld } from '../world';
-import { Box, Pt, boxesMeet, dist, inside } from './shapes';
+import { Box, Pt, boxesMeet, dist, gapOf, inside } from './shapes';
 import type { SheetScale } from './sheet';
 import { Land, makeLand } from './lands';
 import { PRINT_MODES, WALL_FRAME, WALL_H, WALL_W, WallMap, nameBoxes } from './wall';
@@ -73,7 +73,7 @@ export function slipFaults(map: WallMap, mode: 'room' | 'phone' = 'room'): strin
     const b = boxOf(s, i), own = boxThrough(lens, map.places.find((p) => p.id === slips[i].at)!.box);
     if (b[0] < view[0] || b[1] < view[1] || b[2] > view[2] + 4 || b[3] > view[3] + 4) wrong.push(`slip ${s.id} out of sight`);
     if (under.some((x) => boxesMeet(x, b)) || ways.some((w) => touches(w.map(lens), b)) || done.some((o, j) => o && j < i && boxesMeet(b, boxOf(o, j)))) wrong.push(`slip ${s.id} covers something`);
-    if (s.away > slips[i].high * (close ? FURTHEST : THREAD) + 1) wrong.push(`slip ${s.id} far from its school`);
+    if (s.away > slips[i].high * (close ? FURTHEST * 3 : THREAD) + 1) wrong.push(`slip ${s.id} far from its school`);
     if (s.away > 8 && !s.over && ([...under.filter((x) => !boxesMeet(x, less(own, 2))), ...done.flatMap((o, j) => (o && j !== i ? [boxOf(o, j)] : []))].some((x) => touches(s.thread, less(x, 1))) || ways.some((w) => crosses(w.map(lens), s.thread, own)))) wrong.push(`thread of ${s.id} over something`);
   });
   if (plate && ([...solid, ...done.flatMap((s, i) => (s ? [boxOf(s, i)] : []))].some((x) => boxesMeet(x, less(plate, 1))) || ways.some((w) => touches(w.map(lens), plate)) || done.some((s) => s && touches(s.thread, plate)))) wrong.push('the small title covers something');
@@ -120,6 +120,9 @@ function otherBrowser(): void {
 /** WALL_WORLDS=320 goes through as many words; without it a handful has to do. */
 const MANY = Number((globalThis as { process?: { env: Record<string, string | undefined> } }).process?.env['WALL_WORLDS'] ?? 6);
 
+/** Two tests look at the same sheets. */
+const kept = new Map<string, WallMap>(), drawn = (word: string, sheet: SheetScale): WallMap => { const key = `${word}/${sheet}`, map = kept.get(key) ?? wallMap(schoolWorld(word), sheet); kept.set(key, map); return map; };
+
 describe('school wall maps', () => {
   afterEach(() => { Object.assign(Math, real); });
 
@@ -133,8 +136,13 @@ describe('school wall maps', () => {
   }, 60000 + MANY * 4000);
 
   it('has room for the slips of the week beside their schools', () => {
-    let sheets = 0, first = 0, all = 0, over = 0; for (let i = 1; i <= Math.max(6, MANY / 8); i++) for (const sheet of SHEETS) for (const mode of ['room', 'phone'] as const) { const n = slipsMissing(wallMap(schoolWorld(`d${i}`), sheet), mode); sheets++; first += n.first; all += n.all; over += n.over; }
+    let sheets = 0, first = 0, all = 0, over = 0; for (let i = 1; i <= Math.max(6, MANY / 8); i++) for (const sheet of SHEETS) for (const mode of ['room', 'phone'] as const) { const n = slipsMissing(drawn(`d${i}`, sheet), mode); sheets++; first += n.first; all += n.all; over += n.over; }
     expect(first).toBe(0); expect(all / sheets).toBeLessThan(0.25); expect(over / sheets).toBeLessThan(0.1);
+  }, 60000 + MANY * 2000);
+
+  it('hangs a pennant at its own school', () => {
+    let all = 0, wide = 0, wrong = 0; for (let i = 1; i <= Math.max(6, MANY / 8); i++) for (const sheet of SHEETS) { const hung = drawn(`d${i}`, sheet).places.filter((p) => p.pennant); for (const p of hung) { const own = gapOf(p.box, p.pennant!); all++; if (own > 64) wide++; if (hung.some((o) => o !== p && gapOf(o.box, p.pennant!) <= own)) wrong++; } }
+    expect(wide / all).toBeLessThan(0.05); expect(wrong / all).toBeLessThan(0.02);
   }, 60000 + MANY * 2000);
 
   it('draws no two lands of a kind from one template', () => {

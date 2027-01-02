@@ -38,6 +38,8 @@ function ashore(ground: Grid, p: Pt, room: number, reach: number): Pt {
 
 /** A lattice of crossings, bent to the manner of the country: streets that follow a river, rings around a hill, a fan behind a harbour. */
 export function layStreets(land: Land, rng: Rng, attempt = 0): Streets | null {
+  // Bridges cross their water. Where no town comes about that way, they may lean a little, and in the end as they like.
+  const slack = attempt < 18 ? 1 : attempt < 36 ? 1.4 : 9;
   const { ground } = land, W = WALL_W, H = WALL_H, river = land.streams[0]?.line ?? [], style = land.weave === 'ribbon' && (attempt > 9 || !river.length) ? 'loose' : land.weave;
   const round = style === 'rings', tilted = style === 'tilt';
   const spread = (from: number, to: number, n: number, loose: number): number[] => Array.from({ length: n }, (_, i) => from + ((to - from) * i) / (n - 1) + (i && i < n - 1 ? rng.float(-loose, loose) : 0));
@@ -89,7 +91,7 @@ export function layStreets(land: Land, rng: Rng, attempt = 0): Streets | null {
       // A road that would have to jump the water to stay dry takes a bridge instead.
       if (wetAt(ground, line)) line = straight;
       sides.set(`${a}-${b}`, line);
-      const street = span(ground, { a, b, line, chain: name });
+      const street = span(ground, slack, { a, b, line, chain: name });
       if (street && !line.some((p) => land.steep(p.x, p.y) > 0.4)) streets.push(street);
     }
   };
@@ -115,7 +117,7 @@ export function layStreets(land: Land, rng: Rng, attempt = 0): Streets | null {
     for (let a = 0; a < nodes.length; a++) if (!sunk[a]) for (let b = a + 1; b < nodes.length; b++) if (!sunk[b] && head(a) !== head(b) && members.has(head(a)) && members.has(head(b))) {
       const d = dist(nodes[a], nodes[b]);
       if (d >= 900) continue;
-      const s = span(ground, { a, b, line: Array.from({ length: 21 }, (_, k) => mix(nodes[a], nodes[b], k / 20)), chain: 'x' });
+      const s = span(ground, slack, { a, b, line: Array.from({ length: 21 }, (_, k) => mix(nodes[a], nodes[b], k / 20)), chain: 'x' });
       if (!s || !within(s) || s.line.some((p) => land.steep(p.x, p.y) > 0.4) || kept.some((o) => o.a !== a && o.b !== a && o.a !== b && o.b !== b && crossing(nodes[a], nodes[b], nodes[o.a], nodes[o.b]))) continue;
       const long = s.over ? dist(s.line[s.over[0]], s.line[s.over[1]]) : 0;
       if (long < least) { least = long; best = s; }
@@ -138,7 +140,7 @@ export function layStreets(land: Land, rng: Rng, attempt = 0): Streets | null {
     const far = walks(nodes.length, all.filter(within)); let pair: [number, number] | null = null, worst = 2.15;
     for (const a of towns) for (const b of towns) { const d = a < b ? dist(nodes[a], nodes[b]) : 0; if (d < 190 || d > 760 || tried.has(`${a}-${b}`)) continue; const r = Math.min(9, far[a * nodes.length + b] / d) - Math.max(0, dist(mix(nodes[a], nodes[b], 0.5), land.hub) - 700) / 900; if (r > worst) { worst = r; pair = [a, b]; } }
     if (!pair) break;
-    const [a, b] = pair, s = span(ground, { a, b, line: Array.from({ length: 21 }, (_, k) => mix(nodes[a], nodes[b], k / 20)), chain: `y${n}` }); tried.add(`${a}-${b}`);
+    const [a, b] = pair, s = span(ground, slack, { a, b, line: Array.from({ length: 21 }, (_, k) => mix(nodes[a], nodes[b], k / 20)), chain: `y${n}` }); tried.add(`${a}-${b}`);
     if (!s || !within(s) || s.line.some((p) => land.steep(p.x, p.y) > 0.4) || (s.over && (dist(s.line[s.over[0]], s.line[s.over[1]]) > 400 || spans.some((o) => dist(middle(o), middle(s)) < 190))) || all.some((o) => o.a !== a && o.b !== a && o.a !== b && o.b !== b && o.line.some((q, i) => i && crossing(o.line[i - 1], q, nodes[a], nodes[b])))) continue;
     all = [...all, s]; if (s.over) spans.push(s); n++;
   }
@@ -178,13 +180,20 @@ export function layStreets(land: Land, rng: Rng, attempt = 0): Streets | null {
 const fine = (line: readonly Pt[]): Pt[] => line.flatMap((p, i) => { if (!i) return [p]; const a = line[i - 1], n = Math.max(1, Math.ceil(dist(a, p) / 14)); return Array.from({ length: n }, (_, k) => mix(a, p, (k + 1) / n)); });
 const wetAt = (ground: Grid, line: readonly Pt[]): boolean => fine(line).some((p) => ground.at(p.x, p.y) < 16);
 
+/** Whether a bridge runs down its water, or along the coast, instead of across it: clearly longer than the water under it is wide. */
+export function alongWater(ground: Grid, a: Pt, b: Pt, slack = 1): boolean {
+  const long = dist(a, b); if (long < 90) return false;
+  let deep = 0; for (let t = 0.1; t < 0.95; t += 0.1) { const c = mix(a, b, t); deep = Math.max(deep, 16 - ground.at(c.x, c.y)); }
+  return long > (deep * 2.5 + 20) * slack;
+}
+
 /** A street that may cross one piece of water on a straight bridge. Null when it would have to swim. */
-function span(ground: Grid, street: Street): Street | null {
+function span(ground: Grid, slack: number, street: Street): Street | null {
   const s = { ...street, line: fine(street.line) }, wet = s.line.map((p) => ground.at(p.x, p.y) < 16), first = wet.indexOf(true), last = wet.lastIndexOf(true);
   if (first < 0) return street;
   if (first === 0 || last === wet.length - 1) return null;
   const a = s.line[first - 1], b = s.line[last + 1], long = dist(a, b);
-  if (long > 560) return null;
+  if (long > 560 || alongWater(ground, a, b, slack)) return null;
   const n = Math.max(2, Math.round(long / 24));
   return { ...s, line: [...s.line.slice(0, first), ...Array.from({ length: n - 1 }, (_, k) => mix(a, b, (k + 1) / n)), ...s.line.slice(last + 1)], over: [first - 1, first - 1 + n] };
 }

@@ -7,7 +7,7 @@ import * as exact from '../exact';
 import type { School, SchoolWorld } from '../world';
 import { Grid, rough } from './field';
 import { HOUSE, KEEP, NAME, PENNANT, PLACE, RAIL, ROAD, Room, SHADE, STEEP, TITLE, WATER } from './room';
-import { Box, Pt, along, area, boxOf, boxesMeet, dist, distToLine, lengthOf, mix } from './shapes';
+import { Box, Pt, along, area, boxOf, boxesMeet, dist, distToLine, gapOf, lengthOf, mix } from './shapes';
 import type { BothWords } from './sheet';
 import { Site, house, r1, r2, round, scatter } from './town';
 import { LandKind, Paint, RemarkTag, ShoreLook, WALL_H, WALL_W, WallBridge, WallMap, WallPlace, WallRoad, WallShore, nameBoxes } from './wall';
@@ -15,7 +15,7 @@ import { CityPlan, borders, build, nameCity, planCity } from './wall-city';
 import { railBridges, schoolHouse } from './wall-district';
 import { SALT, Wide, WideSheet, lie } from './wall-lie';
 import { hold } from './wall-life';
-import { Lettering, ROSE, TAKEN, best, marginBox, nameWidth, roseSpot, titleSpot } from './wall-names';
+import { Lettering, ROSE, TAKEN, best, marginBox, nameWidth, roseSpot, sorted, titleSpot } from './wall-names';
 import { phoneView } from './wall-phone';
 import { rails, walkFrom, weave } from './wall-roads';
 import { cityLine, countryLine, regionLine, worldNames } from './wall-titles';
@@ -104,7 +104,7 @@ function draw(world: SchoolWorld, scale: WideSheet, attempt: number): WallMap | 
   }
 
   const flags = new Map<string, Box>();
-  for (const t of spots) { const flag = pennantFor(room, t.box); if (!flag) return null; room.box(PENNANT, flag); flags.set(t.id, flag); }
+  for (const t of spots) { const flag = pennantFor(room, t.box, spots.filter((s) => s !== t).map((s) => s.box)); if (!flag) return null; room.box(PENNANT, flag); flags.set(t.id, flag); }
 
   if (town) nameCity(world, town, letters);
   // One big thing to steer by in every corner, then places without a team: the others have to lie somewhere.
@@ -185,7 +185,7 @@ function draw(world: SchoolWorld, scale: WideSheet, attempt: number): WallMap | 
   const { coast, shores } = coasts(ground, kind, spots[0].c, hash32(`${world.seed}|${scale}|shore`), city), far = schoolsNear[schoolsNear.length - 1], done = { net: roads.net, places, kept, names: letters.names };
 
   return {
-    scale, word: world.word, seed: world.seed, land: kind, phone: phoneView(done, schoolsNear[0].id).view, coast, shores, patches: site.patches, roads: wallRoads, bridges, houses: site.houses.sort((a, b) => a.y - b.y), signs: site.signs, ...done, margins,
+    scale, word: world.word, seed: world.seed, land: kind, phone: phoneView(done, schoolsNear[0].id).view, coast, shores, patches: site.patches, roads: wallRoads, bridges, houses: sorted(site.houses, margins), signs: site.signs, ...done, margins,
     title: { box: title, name: city ? { de: world.city, en: world.city } : scale === 'region' ? { de: world.region, en: world.region } : { de: world.country, en: world.country }, sheet: city ? cityLine(world, kind) : scale === 'region' ? regionLine(world.city, placeOf(world, far)) : countryLine(world, land.side), dry: both(DRY_LINES[hash32(`${world.seed}|dry|${scale}`) % DRY_LINES.length]), ruler: { long: plan.ruler, text: { de: `${plan.km} km`, en: `${plan.km} km` } } },
     rose: { x: roseBox[0] + 112, y: roseBox[1] + 146, r: ROSE },
   };
@@ -214,10 +214,10 @@ function largest(grid: Grid): Uint8Array {
   return Uint8Array.from(seen, (m, i) => (m === top && top && grid.data[i] > 12 ? 1 : 0));
 }
 
-function pennantFor(room: Room, box: Box): Box | null {
+function pennantFor(room: Room, box: Box, others: readonly Box[]): Box | null {
   const [pw, ph] = [128, 186], mid = centre4(box), list: Box[] = [];
   for (let y = box[1] - ph - 60; y <= box[3] + 60; y += 20) for (let x = box[0] - pw - 80; x <= box[2] + 80; x += 20) if (x > 80 && y > 170 && x + pw < WALL_W - 80 && y + ph < WALL_H - 90) list.push([x, y, x + pw, y + ph]);
-  return best(list, (b) => (room.free(b, PLACE | NAME | ROAD | RAIL | PENNANT | TITLE | KEEP) ? -dist(centre4(b), mid) : null));
+  return best(list, (b) => (room.free(b, PLACE | NAME | ROAD | RAIL | PENNANT | TITLE | KEEP) && gapOf(b, box) <= pw / 2 && others.every((o) => gapOf(b, o) > gapOf(b, box) + 20) ? -dist(centre4(b), mid) - gapOf(b, box) * 2 : null));
 }
 
 const STATES = ['#e8cfa0', '#d3d69a', '#e9c3a0', '#dfd3b4', '#c9d3a8', '#ead79a'];
