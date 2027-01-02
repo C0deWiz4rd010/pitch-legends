@@ -9,9 +9,9 @@ import { ExhibitionService } from '../../core/services/exhibition.service';
 import { FIGURE_GROUPS, PlayerLibraryService, StudioFigure, newFigureSeed } from '../../core/services/player-library.service';
 import { PositionGroup } from '../../models/enums';
 import { PlayerLook } from '../../models/visual.model';
-import { STUDIO_FIELDS, STUDIO_GROUP_LABELS, STUDIO_REFERENCES } from './player-studio-fields';
+import { HEADBAND, STUDIO_FIELDS, STUDIO_GROUP_LABELS, STUDIO_REFERENCES } from './player-studio-fields';
 import { HAIR_CATALOG, HAIR_FAMILIES, HairFamily } from '../../data/player-look-catalog';
-import { dealIdentity } from '../../core/player-casting';
+import { BANDED, dealIdentity, STYLES } from '../../core/player-casting';
 import { createPlayerVisualIdentity } from '../../core/visual-identity';
 import { PortraitService } from '../../core/services/portrait.service';
 import { I18nService } from '../../core/services/i18n.service';
@@ -21,7 +21,7 @@ import { clipsEnabled, loadClipSet, setClipsEnabled } from './animation/clip-sto
 import { ACTION_CONTACT_TICKS } from '../../core/football/action-timing';
 import { checkPose, checkWeights } from './animation/rig-check';
 import { styleTraits } from '../../core/player-style';
-import { graphicsAdapter, supportsModelledFigures, wantsModelledFigures } from './graphics-capabilities';
+import { graphicsAdapter } from './graphics-capabilities';
 import { figureAssets, loadFigureAssets } from './footballer/figure-assets';
 import { createMatchFootballer, createModelledFootballer } from './footballer/modelled-footballer';
 import { GraphicsPrefsService } from '../../core/services/graphics-prefs.service';
@@ -84,7 +84,9 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
     </header>
     <main>
       <section class="stage">
-        <div class="title"><span class="kicker">{{ i18n.pick('128 Gesichter · ein Baukasten', '128 faces · one construction kit') }}</span><h1>{{ i18n.pick('Jeder Spieler ein Original.', 'Every player an original.') }}</h1></div>
+        <div class="title"><span class="kicker">{{ i18n.pick('128 Gesichter · ein Baukasten', '128 faces · one construction kit') }}</span><h1>{{ i18n.pick('Jeder Spieler ein Original.', 'Every player an original.') }}</h1>
+          <button class="zoom" [attr.aria-pressed]="closeUp()" (click)="closeUp.set(!closeUp())">{{ closeUp() ? i18n.pick('Ganze Figur', 'Whole figure') : i18n.pick('Nahaufnahme', 'Close-up') }}</button>
+        </div>
         <canvas #stage role="img" [attr.aria-label]="i18n.pick('Animierte 3D-Spieleransicht', 'Animated 3D player view')" (pointerdown)="dragStart($event)" (pointermove)="dragMove($event)" (pointerup)="dragEnd($event)" (pointercancel)="dragEnd($event)"></canvas>
         @if (figuresLoading()) { <p class="error" role="status">{{ i18n.pick('Figur wird geladen …', 'Loading the player …') }}</p> }
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
@@ -101,7 +103,6 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
           </div>
         </div>
         <p class="hint">{{ i18n.pick('Ziehen dreht die Figur', 'Drag to turn the figure') }}</p>
-        <button class="zoom" [attr.aria-pressed]="closeUp()" (click)="closeUp.set(!closeUp())">{{ closeUp() ? i18n.pick('Ganze Figur', 'Whole figure') : i18n.pick('Nahaufnahme', 'Close-up') }}</button>
         <div #transport class="transport">
           <button class="play" (click)="paused.set(!paused())">{{ paused() ? '▶ ' + i18n.pick('Abspielen', 'Play') : 'Ⅱ ' + i18n.pick('Pause', 'Pause') }}</button>
           <label class="scrub"><span>{{ moveLabel() }} · {{ cursor().toFixed(2) }} s</span><input [attr.aria-label]="i18n.pick('Bewegungsablauf', 'Timeline')" type="range" min="0" max="2.19" step=".01" [ngModel]="cursor()" (ngModelChange)="seek(+$event)" /></label>
@@ -170,14 +171,12 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
                 <option value="night">{{ i18n.pick('Flutlicht', 'Floodlights') }}</option>
               </select>
             </label>
-            @if (figureChoice) {
-              <label>{{ i18n.pick('Spielerfiguren', 'Player figures') }}
-                <select [attr.aria-label]="i18n.pick('Spielerfiguren', 'Player figures')" [ngModel]="graphics.prefs().figures ?? 'new'" (ngModelChange)="graphics.update({ figures: $event === 'classic' ? 'classic' : undefined })">
-                  <option value="new">{{ i18n.pick('Neu', 'New') }}</option>
-                  <option value="classic">{{ i18n.pick('Klassisch', 'Classic') }}</option>
-                </select>
-              </label>
-            }
+            <label>{{ i18n.pick('Spielerfiguren', 'Player figures') }}
+              <select [attr.aria-label]="i18n.pick('Spielerfiguren', 'Player figures')" [ngModel]="graphics.prefs().figures ?? 'new'" (ngModelChange)="graphics.update({ figures: $event === 'classic' ? 'classic' : undefined })">
+                <option value="new">{{ i18n.pick('Neu', 'New') }}</option>
+                <option value="classic">{{ i18n.pick('Klassisch', 'Classic') }}</option>
+              </select>
+            </label>
           </div>
           <div class="chips" [attr.aria-label]="i18n.pick('Blickwinkel', 'View angle')">
             <button type="button" (click)="view(0)">{{ i18n.pick('Vorn', 'Front') }}</button>
@@ -217,7 +216,7 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
                     <label>{{ i18n.pick(field.label[0], field.label[1]) }}
                       <select [attr.aria-label]="i18n.pick(field.label[0], field.label[1])" [ngModel]="field.read(editLook())" (ngModelChange)="edit(field.write(editLook(), +$event))">
                         @for (option of field.options; track $index) {
-                          <option [value]="$index">{{ i18n.pick(option[0], option[1]) }}</option>
+                          <option [value]="$index" [disabled]="bandless() && option === headband">{{ i18n.pick(option[0], option[1]) }}{{ bandless() && option === headband ? i18n.pick(' (nicht zu dieser Frisur)', ' (not with this hair)') : '' }}</option>
                         }
                       </select>
                     </label>
@@ -305,7 +304,7 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
     .card strong { font-size:1rem; letter-spacing:.02em; } .card ul { display:flex; flex-wrap:wrap; gap:.3rem; margin:.35rem 0 0; padding:0; list-style:none; max-width:13rem; }
     .card li { font-size:.7rem; color:var(--muted); background:var(--raise); border-radius:999px; padding:.15rem .5rem; }
     .hint { position:absolute; z-index:2; left:50%; bottom:7.4rem; transform:translateX(-50%); margin:0; font-size:.7rem; color:var(--muted); pointer-events:none; }
-    .zoom { position:absolute; z-index:2; left:1.6rem; top:7.2rem; border-radius:999px; }
+    .zoom { pointer-events:auto; margin-top:.7rem; border-radius:999px; }
     .error { position:absolute; inset:40% 2rem auto; text-align:center; color:#ffd0c4; }
     .transport { position:absolute; z-index:2; left:1.2rem; right:1.2rem; bottom:1.1rem; display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.6rem 1rem; padding:.7rem .9rem; background:#0c1f29e6; border:1px solid var(--line); border-radius:14px; }
     .transport label { display:grid; gap:.25rem; font-size:.7rem; color:var(--muted); min-width:0; } .turn { grid-template-columns:auto minmax(0,1fr); align-items:center; gap:.6rem; }
@@ -346,7 +345,7 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
     @media (max-width:900px) {
       :host { height:auto; min-height:100dvh; display:block; } main { display:block; } .stage { height:62dvh; min-height:420px; }
       .title { max-width:11rem; left:1rem; top:1rem; } h1 { font-size:1.3rem; } .card { right:.8rem; top:.8rem; padding:.4rem .6rem .4rem .4rem; } .card img { width:44px; height:44px; } .card ul { display:none; }
-      .transport { left:.6rem; right:.6rem; bottom:.6rem; } .transport .turn { display:none; } .zoom { left:1rem; top:5.6rem; } .speed { grid-column:1 / -1; } .speed button { flex:1; } .hint { display:none; }
+      .transport { left:.6rem; right:.6rem; bottom:.6rem; } .transport .turn { display:none; } .speed { grid-column:1 / -1; } .speed button { flex:1; } .hint { display:none; }
       aside { border-left:0; overflow:visible; }
     }
   `],
@@ -358,8 +357,11 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
   private readonly exhibitions = inject(ExhibitionService);
   protected readonly library = inject(PlayerLibraryService);
   protected readonly graphics = inject(GraphicsPrefsService);
-  protected readonly figureChoice = supportsModelledFigures();
-  protected readonly modelled = computed(() => wantsModelledFigures(this.graphics.prefs()));
+  /** One man alone is drawn modelled even by a processor: what is chosen here has to be what one gets. */
+  protected readonly headband = HEADBAND;
+  /** A band would cut this hair in two and is left off the figure: then it is not for choice either. */
+  protected readonly bandless = computed(() => this.modelled() && !BANDED.has(STYLES[this.editLook().hair.style]));
+  protected readonly modelled = computed(() => this.graphics.prefs().figures !== 'classic');
   protected readonly figuresLoading = signal(false);
   protected readonly i18n = inject(I18nService);
   private readonly stage = viewChild.required<ElementRef<HTMLCanvasElement>>('stage');
@@ -775,7 +777,7 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
   }
   /** Waits for the modelled figure the first time; without it the figure built in code stands in. */
   private async showModel(): Promise<void> {
-    const levels = ['near', 'medium'] as const;
+    const levels = this.software ? ['medium'] as const : ['near', 'medium'] as const;
     if (this.modelled() && levels.some((level) => !figureAssets()?.levels[level])) {
       this.figuresLoading.set(true);
       await loadFigureAssets(levels);
@@ -788,7 +790,7 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
   private replaceModel(): void {
     this.model?.destroy();
     if (this.skeleton) {this.scene.remove(this.skeleton);this.skeleton.dispose();}
-    this.model = createMatchFootballer(this.player(), this.kit(), this.modelled(), this.software, false, this.software ? 'medium' : 'near');
+    this.model = createMatchFootballer(this.player(), this.kit(), this.modelled(), this.software && !this.modelled(), false, this.software ? 'medium' : 'near');
     this.scene.add(this.model.mesh);this.skeleton=new THREE.SkeletonHelper(this.model.mesh);this.scene.add(this.skeleton);
     this.scheduleFrame();
   }
@@ -837,7 +839,7 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
     this.ball.visible = !kick || sinceContact < .5;
     this.ball.position.set(0,contactSpec?.z ?? .11,(contactSpec?.y ?? .56)+(kick&&sinceContact>0?Math.min(.5,sinceContact)*3:0)).applyAxisAngle(new THREE.Vector3(0,1,0),this.model.mesh.rotation.y);
     if(keeper) this.ball.position.set(state.actionTarget!.x,state.actionTarget!.z,state.actionTarget!.y).applyAxisAngle(new THREE.Vector3(0,1,0),this.model.mesh.rotation.y);
-    this.model.setDetail(this.matchView() && !this.closeUp() ? 'medium' : 'near');
+    this.model.setDetail(this.software || this.matchView() && !this.closeUp() ? 'medium' : 'near');
     const night = this.lighting() === 'night';
     this.keyLight?.color.set(night ? '#b9cfff' : '#ffe9cd');
     this.rimLight?.color.set(night ? '#89aaff' : '#75e9d4');

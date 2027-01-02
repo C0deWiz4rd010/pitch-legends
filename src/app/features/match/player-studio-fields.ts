@@ -16,6 +16,7 @@ interface Field {
   write(look: PlayerLook, index: number): PlayerLook;
 }
 
+export const HEADBAND: Label = ['Stirnband', 'Headband'];
 function field<G extends LookGroup, K extends keyof PlayerLook[G]>(
   group: G, key: K, label: Label, values: readonly PlayerLook[G][K][], options: readonly Label[],
 ): Field {
@@ -52,7 +53,7 @@ export const STUDIO_FIELDS: readonly Field[] = [
   field('gear', 'longSleeves', ['Ärmel', 'Sleeves'], [false, true], [['Kurz', 'Short'], ['Lang', 'Long']]),
   field('gear', 'underShorts', ['Unterziehshorts', 'Compression shorts'], [false, true], [['Ohne', 'Off'], ['Mit', 'On']]),
   field('gear', 'socks', ['Stutzen', 'Socks'], SOCK_STYLES, [['Hoch', 'High'], ['Tief', 'Low'], ['Über dem Knie', 'Over the knee']]),
-  field('gear', 'headwear', ['Kopfbedeckung', 'Headwear'], HEAD_WEAR, [['Keine', 'None'], ['Stirnband', 'Headband'], ['Kopfschutz', 'Protective cap']]),
+  field('gear', 'headwear', ['Kopfbedeckung', 'Headwear'], HEAD_WEAR, [['Keine', 'None'], HEADBAND, ['Kopfschutz', 'Protective cap']]),
   field('gear', 'facewear', ['Gesichtsausrüstung', 'Face gear'], FACE_WEAR, [['Keine', 'None'], ['Sportbrille', 'Sports goggles'], ['Nasenpflaster', 'Nose strip'], ['Augenschwarz', 'Eye black']]),
   field('gear', 'tape', ['Handgelenktape', 'Wrist tape'], WRIST_TAPE, [['Keins', 'None'], ['Links', 'Left'], ['Rechts', 'Right'], ['Beidseitig', 'Both']]),
   field('gear', 'boot', ['Schuhstil', 'Boot style'], BOOT_STYLES, [['Klassisch', 'Classic'], ['Streifen', 'Striped'], ['Zweifarbig', 'Two-tone'], ['Neonsohle', 'Neon sole'], ['Sockenschuh', 'Collar']]),

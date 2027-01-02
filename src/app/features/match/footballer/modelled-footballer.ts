@@ -247,7 +247,9 @@ function proportions(recipe: PlayerAppearanceRecipe, assets: FigureAssets, man: 
 export function createModelledFootballer(assets: FigureAssets, options: FigureOptions): ProceduralFootballer {
   const { kit, goalkeeper = false } = options;
   const recipe = createAppearanceRecipe(options.identity, options.look, options.equipmentLook);
-  const man = options.man ?? castPlayer(options.identity, options.facts, options.look, options.equipmentLook), skinTone = new THREE.Color(man.skin);
+  const cast = options.man ?? castPlayer(options.identity, options.facts, options.look, options.equipmentLook), glasses = cast.worn?.face === 'goggles';
+  // Referee and coach may wear glasses, but no strip on the nose and no paint under the eyes.
+  const man = (options.trousers || options.referee) && cast.worn ? { ...cast, worn: glasses ? { face: 'goggles' as const } : undefined } : cast, skinTone = new THREE.Color(man.skin);
   recipe.skin = man.skin; recipe.hair = man.hair; recipe.height = man.heightCm / 100;
   if (!options.man) Object.assign(recipe.style, calmStyle(recipe.style, recipe.look, !!options.look));
   if (options.trousers || options.referee) Object.assign(recipe.style, { baseLayer: 'none', gloves: false, snood: false, wrist: 'none', ankleTape: false, thighTape: 'none', underShorts: false, earring: false, boots: 'neon-sole', accent: '#101820' });
@@ -349,7 +351,7 @@ const SOBER_HAIR = ['crop', 'side-part', 'slick-back', 'buzz', 'bald', 'textured
 
 export function createRefereeFigure(identity: PlayerVisualIdentity, kit: KitDesign, modelled: boolean): ProceduralFootballer {
   const assets = modelled ? figureAssets() : null;
-  return assets ? createModelledFootballer(assets, { identity: official(identity), facts: { age: 34 + identity.seed % 12 }, kit, kitNumber: 0, detail: 'medium', referee: true }) : createProceduralFootballer(identity, kit, 0);
+  return assets ? createModelledFootballer(assets, { identity: { ...official(identity), bootColor: '#1b1e23' }, facts: { age: 34 + identity.seed % 12 }, kit, kitNumber: 0, detail: 'medium', referee: true }) : createProceduralFootballer(identity, kit, 0);
 }
 
 /** The coach: a figure of the same factory in a dark tracksuit with a touch of his club's colour. */

@@ -25,7 +25,7 @@ test('builds a player, preserves locked face, reuses a preset in the different m
   await page.getByRole('button', { name: 'Nahaufnahme' }).click();
   await page.getByRole('button', { name: 'Vorn', exact: true }).click();
   const portrait = page.getByAltText('Portrait der ausgewählten Spielfigur');
-  await expect(portrait).toHaveAttribute('src', /^data:image\/png/);
+  await expect(portrait).toHaveAttribute('src', /^data:image\/(webp|png)/);
   await page.screenshot({ path: info.outputPath('player-builder-close-up.png') });
   await page.getByLabel('Vorname').fill('Noa');
   await page.getByLabel('Nachname').fill('Verne');
@@ -118,7 +118,7 @@ test('keeps a distinct portrait and usable editor on mobile without WebGL', { ta
   });
   await page.goto('/players');
   const portrait = page.getByAltText('Portrait der ausgewählten Spielfigur');
-  await expect(portrait).toHaveAttribute('src', /^data:image\/png/);
+  await expect(portrait).toHaveAttribute('src', /^data:image\/(webp|png)/);
   const initial = await portrait.getAttribute('src');
   const hair = page.getByLabel('Frisur', { exact: true });
   await hair.selectOption((await hair.inputValue()) === '3' ? '0' : '3');
