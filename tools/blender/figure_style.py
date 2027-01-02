@@ -449,8 +449,9 @@ def under_shorts(p):
     """Tights under the shorts: thick enough to be cloth, with a flat hem above the knee. Further away thicker, or the thigh would come through."""
     y, thick = p[1], {'near': .0062, 'game': .0085, 'far': .0105}[LEVEL]
     # Inside the shorts it ends at once; there it could only look out.
-    thick = thick * smooth(.664, .640, y) - .004 * smooth(.650, .668, y)
-    return smax(legs(p) - thick - .0016 * smooth(.014, .009, np.abs(y - .588)), np.maximum(.575 - y, y - .672), .005)
+    thick = thick * smooth(.668, .646, y) - .004 * smooth(.654, .672, y)
+    # The hem stays clear of the knee, which begins to bend at 0.570: what bends could only look out from under it.
+    return smax(legs(p) - thick - .0016 * smooth(.014, .009, np.abs(y - .608)), np.maximum(.594 - y, y - .676), .005)
 
 
 def snood(p):
@@ -460,8 +461,11 @@ def snood(p):
     d = (np.sqrt((x / wide) ** 2 + ((z + .008) / (wide * 1.05)) ** 2) - 1) * wide
     d = np.abs(d + .0030 * np.sin(y * 150 + 1.1 * np.sin(np.arctan2(x, z) * 2 + .7)) + .0040) - .0062
     d = smax(d, np.maximum(y - (1.556 - .28 * z), 1.440 - y), .009)
-    # Below it lies on the chest as far as the collar: no strip of bare throat between the two.
-    return smin(d, smax(np.abs(trunk(p) - .0024) - .0046, np.maximum(neckline(p) - .0010, y - 1.505), .003), .018)
+    # Below it lies over shirt and collar like a turned-down hem with one even, round edge: nothing of the shirt can come through it.
+    edge = neckline(p) - .0235 - .0030 * np.sin(np.arctan2(x, z) * 3 + .8)
+    high = .0165 * smooth(.0005, -.0120, edge) ** .5
+    lap = smax(np.maximum(trunk(p) - high, -trunk(p) - .0080), np.maximum(edge, y - 1.512), .003)
+    return smin(smax(d, 1.474 - y - .25 * np.maximum(-z, 0), .006), lap, .016)
 
 
 def polo_collar(p):
@@ -663,9 +667,9 @@ for name, volume, bounds, voxel, near, game, weigh, slot in GEAR_ROWS:
     elif name.startswith('boot-'):
         fresh, bounds = shod(fresh), roomy(bounds)
     elif name == 'snood':
-        bounds = (.100, 1.420, 1.600, -.110, .100)
+        bounds = (.135, 1.380, 1.600, -.125, .125)
     elif name == 'under-shorts':
-        bounds = (.225, .560, .705, -.130, .130)
+        bounds = (.225, .580, .705, -.130, .130)
     elif name.startswith('glove-') and name.endswith('hand'):
         slim = name.startswith('glove-slim')
         fresh, near, game = glove(1.06 if slim else 1.12, .956, 1.08 if slim else 1.19), 2200, 600
@@ -690,7 +694,7 @@ for name, volume, bounds, voxel, near, game, weigh, slot in GEAR_ROWS:
         # Far away the seam at the shoulder needs its corners, or the sleeve tears when he cheers.
         game = game * 13 // 10 if LEVEL == 'far' else game
     # Small things need fewer corners than the plain figure gave them.
-    near, game = {'snood': (620, 240), 'ankle-tape': (360, 130), 'boot-collar': (560, 200), 'under-shorts': (760, 340), 'socks-low/legs': (1000, 520)}.get(name, (near, game))
+    near, game = {'snood': (820, 300), 'ankle-tape': (360, 130), 'boot-collar': (560, 200), 'under-shorts': (760, 340), 'socks-low/legs': (1000, 520)}.get(name, (near, game))
     fresh_weigh = globals().get(getattr(weigh, '__name__', ''), weigh)
     rows.append((name, fresh, bounds, voxel, near, game, fresh_weigh, slot))
 rows.append(('armband', armband, (.330, 1.180, 1.330, -.090, .090), .0022, 420, 150, weigh_cuffs, one('strap')))
@@ -706,7 +710,9 @@ BEARD_ROWS = [(name, sized(volume), grown(*bounds), voxel, near, game, weigh_hai
 UNDER = {name: sized(face_of(face)) for name, _, face, *_ in BEARDS}
 WORN_ROWS = [(name, sized(volume), grown(*bounds), voxel, near, game, weigh_beard('model') if name == 'cap-strap' else weigh_hair, slot) for name, volume, bounds, voxel, near, game, slot in WORN]
 PLAIN_FACE, FACE_ROWS = FACE_ROWS[0], FACE_ROWS[1:]
-HEAD_PARTS = [*(row[0] for row in FACE_ROWS), *HAIR, *(row[0] for row in BEARD_ROWS), *(row[0] for row in WORN)]
+# What came later stands behind everything else, so the numbers of the older parts stay as they are.
+LATER = ['spikes-hook', 'tache-trim']
+HEAD_PARTS = [name for name in (*(row[0] for row in FACE_ROWS), *HAIR, *(row[0] for row in BEARD_ROWS), *(row[0] for row in WORN)) if name not in LATER] + LATER
 plain_worn_with = worn_with
 
 
