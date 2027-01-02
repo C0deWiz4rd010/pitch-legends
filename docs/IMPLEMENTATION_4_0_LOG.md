@@ -1140,6 +1140,18 @@ Plan mit Begründung: `docs/PITCH_LEGENDS_4_0_GESCHICHTE_PLAN.md`. Eigener Modus
 - Die Vereinsfarbe färbte Pokal, Ball und Koffer in den Spinden mit ein.
 - Der neue Rand alter Seiten auf schmalen Fenstern hatte das laufende Spiel auf dem Handy verschoben. Das fand `mobile-match-layout.spec.ts`.
 
+### Nach der letzten Prüfung behoben
+
+- **Armbinde im ruhigen Modus**: Sie lag auf quer gehaltenen Handys, nach dem Drehen und nach einer neuen Fenstergröße über anderen Einträgen. Ursache: Der ruhige Modus gab jedem Element einen Übergang von einer Millisekunde, und wer
+  direkt nach einer Änderung misst, bekam noch den alten Platz. Jetzt dauert ein Übergang dort wirklich null (`styles.scss`, gilt für alle Seiten), und die Binde misst nach, bis die Wörter drei Bilder lang stillstehen, auch bei spät
+  geladener Schrift, großem Text und anderer Sprache.
+- **Meldung bei fehlender Seite**: Sie kommt jetzt auch nach einer Gründung und bei „Steuerung“, „Tutorial“, dem Zettel „Neu hier?“ und dem Spielzettel. Eine Maus, die still liegt, wählt nichts mehr aus, wenn sich die Wand unter ihr ändert.
+- **Trainer**: Der Mann auf dem Foto ist der Mann im Büro, denn beide entstehen aus derselben Funktion mit denselben Zahlen. „Manager würfeln“ ändert auch das Gesicht, aber nicht mehr Wappen und Trikots. Ein selbst gewähltes Wappen
+  bleibt beim Tippen des Namens erhalten; vorher ging es verloren.
+- **Bart und Haare auf dem Foto**: Der Bart wächst am Kiefer entlang, ohne schwarze Kante, und lässt den Mund frei. Helles Haar gibt es nur auf heller Haut, bei älteren Männern wird es sonst grau. Die Augen haben Weiß. Das gilt auch für alte Spielstände.
+- **Ball**: Er kennt die Kästen des Layouts und bleibt im Streifen zwischen Liste und Ohr des Jokers.
+- **Lange Vereinsnamen**: In der Zeile unter der Liste wird der Name gekürzt, Saison und Woche bleiben ganz, und die Farbe wächst mit.
+
 ### Gemessen
 
 - **Kontrast** auf echten Bildpunkten: Titel, Gründung, Zentrale und Schrank mit fünf Vereinsfarben auf 1366 x 768 und 390 x 844, Mitte der Buchstaben nirgends unter 4,5 (niedrigster Wert 4,53 im Schrank bei Rot).
