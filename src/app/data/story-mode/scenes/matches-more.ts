@@ -4,7 +4,7 @@ import type { Scene } from '../../../core/story/scene';
 export const MATCHES_MORE: readonly Scene[] = [
   // --- A score that is settled ---
   {
-    id: 'm-revenge', moment: 'after', must: true, weight: 9, rest: 60, when: { facts: ['revenge'] }, title: ['Alte Rechnung', 'An old bill'],
+    id: 'm-revenge', moment: 'after', must: true, once: true, when: { facts: ['revenge'] }, title: ['Alte Rechnung', 'An old bill'],
     lines: [
       ['tell', 'Luca hat die Zeitung vom ersten Spiel gegen {school} mitgebracht. Er legt sie auf den Rasen, neben die Anzeigetafel, und macht ein Foto von beidem.', 'Luca has brought the paper from your first match against {school}. He lays it on the grass beside the scoreboard and takes a picture of both.'],
       ['luca', 'Gleicher Gegner. Gleicher Redakteur. Andere Überschrift.', 'Same opponents. Same editor. Different headline.'],
@@ -12,6 +12,118 @@ export const MATCHES_MORE: readonly Scene[] = [
     choices: [
       { text: ['Die alte Zeitung {captain} schenken', 'Give the old paper to {captain}'], then: [{ mood: 7 }], lines: [['tell', 'Er faltet sie ordentlich und steckt sie ein. „Hebe ich auf“, sagt er. „Ihr habt das ja auch gemacht.“', 'He folds it neatly and puts it away. “I’ll keep it,” he says. “You did.”']] },
       { text: ['Sie in der Kabine hängen lassen', 'Leave it up in the changing room'], then: [{ grow: 'all', key: 'defending', by: 1 }], lines: [['reimers', 'Gut. Damit keiner vergisst, wie das ging.', 'Good. So that nobody forgets how that went.']] },
+    ],
+  },
+  {
+    id: 'm-revenge-b', moment: 'after', weight: 7, rest: 180, when: { facts: ['revenge'], seen: 'm-revenge' }, title: ['Durchgestrichen', 'Crossed out'],
+    lines: [
+      ['tell', 'In der Kabine hängt ein Zettel mit allen Schulen, die euch beim ersten Mal geschlagen haben. Reimers hat einen sehr kurzen Bleistift.', 'In the changing room hangs a list of every school that beat you the first time. Reimers has a very short pencil.'],
+      ['reimers', '{school}.', '{school}.'],
+      ['tell', 'Er streicht den Namen durch. Gerade, mit Lineal.', 'He crosses the name out. Straight, with a ruler.'],
+    ],
+    then: [{ mood: 4 }, { tonic: 'passing', by: 2, group: 'all' }],
+  },
+  {
+    id: 'm-pens-won-b', moment: 'after', weight: 7, rest: 130, when: { facts: ['shootoutWon'] }, title: ['Keiner hat hingeschaut', 'Nobody was looking'],
+    lines: [
+      ['hinnerk', 'Ich habe die Augen zugemacht.', 'I shut my eyes.'],
+      ['momo', 'Ich auch.', 'So did I.'],
+      ['arne', 'Ich habe geschossen.', 'I took one.'],
+      ['hinnerk', 'Und?', 'And?'],
+      ['arne', 'Auch zu.', 'Mine were shut as well.'],
+    ],
+    then: [{ mood: 5 }, { trust: 'arne', by: 3 }, { trust: 'hinnerk', by: 3 }],
+  },
+  {
+    id: 'm-pens-lost-b', moment: 'after', weight: 7, rest: 130, when: { facts: ['shootoutLost'] }, title: ['Der lange Weg zurück', 'The long walk back'],
+    lines: [
+      ['tell', 'Vom Punkt bis zum Mittelkreis sind es vierzig Schritte. Ole geht dem letzten Schützen zwanzig davon entgegen.', 'From the spot to the centre circle it is forty steps. Ole walks twenty of them to meet the last man who shot.'],
+      ['ole', 'Komm. Zu zweit ist es die Hälfte.', 'Come on. With two of us it’s half as far.'],
+    ],
+    choices: [
+      { text: ['Den anderen sagen, sie sollen auch kommen', 'Tell the others to come as well'], then: [{ mood: 7 }], lines: [['tell', 'Am Ende stehen alle im Strafraum und müssen die ganzen vierzig Schritte wieder zurück. Es dauert, und das ist gut.', 'In the end everybody is standing in the penalty area and has to walk all forty steps back again. It takes a while, and that is a good thing.']] },
+      { text: ['Dir merken, wohin der Torwart sprang', 'Remember which way the keeper went'], then: [{ grow: 'hero', key: 'shooting', by: 1 }], lines: [['luca', 'Fünfmal nach links. Das hätte uns jemand vorher sagen können.', 'Five times to his left. Somebody could have told us before.']] },
+    ],
+  },
+  {
+    id: 'm-three-won-b', moment: 'after', weight: 7, rest: 150, when: { facts: ['threeWon'] }, title: ['Der Verdacht', 'A suspicion'],
+    lines: [
+      ['quast', 'Meine Herren, mir liegt eine Anfrage vor. Jemand möchte wissen, ob wir wirklich wir sind.', 'Gentlemen, I have received an enquiry. Somebody wishes to know whether we are really us.'],
+      ['luca', 'Was haben Sie geantwortet?', 'What did you reply?'],
+      ['quast', 'Dass ich es prüfe.', 'That I am looking into it.'],
+    ],
+    choices: [
+      { text: ['Die Ausweise vorzeigen', 'Show him your papers'], then: [{ marks: 6 }], lines: [['tell', 'Gustls Ausweis ist von 2009. Auf dem Foto hält er einen Löffel.', 'Gustl’s card is from 2009. In the photo he is holding a spoon.']] },
+      { text: ['Noch eins gewinnen, zur Sicherheit', 'Win another one, to be on the safe side'], then: [{ mood: 5 }, { tonic: 'stamina', by: 3, group: 'all' }], lines: [['quast', 'Das wäre sehr sachdienlich.', 'That would be most helpful to the enquiry.']] },
+    ],
+  },
+  // --- Before a tournament ---
+  {
+    id: 'b-detention-b', moment: 'beforeCup', weight: 9, rest: 50, when: { marks: [0, 39] }, title: ['Ein Platz im Lesesaal', 'A seat in the reading room'],
+    lines: [
+      ['quast', 'Ein Mann. Ein Aufsatz. Zwei Seiten. Thema: „Warum ich heute nicht spiele“.', 'One man. One essay. Two pages. Subject: “Why I am not playing today”.'],
+      ['hero', 'Und wenn er schnell schreibt?', 'And if he writes fast?'],
+      ['quast', 'Dann lese ich langsam.', 'Then I shall read slowly.'],
+    ],
+    choices: [
+      { text: ['Ihm beim Aufsatz helfen', 'Help him with the essay'], then: [{ marks: 6 }, { strength: -2 }], lines: [['tell', 'Die zweite Seite ist besser als die erste. Quast liest beide zweimal und gibt sie nicht wieder her.', 'The second page is better than the first. Quast reads both of them twice and refuses to give them back.']] },
+      { text: ['Ihm den Spielstand ans Fenster malen', 'Draw the score on his window'], then: [{ mood: 5 }], lines: [['quast', 'Spiegelverkehrt. Ich dachte zehn Minuten lang, Sie lägen vorn.', 'Mirror image. For ten minutes I thought you were winning.']] },
+    ],
+  },
+  {
+    id: 'b-detention-c', moment: 'beforeCup', weight: 9, rest: 50, when: { marks: [0, 39], here: ['gustl'] }, title: ['Ein erfahrener Schüler', 'An experienced pupil'],
+    lines: [
+      ['quast', 'Jemand muss nachsitzen. Ich bitte um Verständnis.', 'Somebody has to stay behind. I ask for your understanding.'],
+      ['gustl', 'Ich gehe mit rein. Ich kenne den Raum. Man sitzt am besten hinten links, da zieht es nicht.', 'I’ll go in with him. I know the room. Back left is best, no draught there.'],
+    ],
+    choices: [
+      { text: ['Gustl Suppe für beide mitgeben', 'Send Gustl in with soup for two'], then: [{ mood: 4 }, { trust: 'gustl', by: 4 }], lines: [['tell', 'Nach einer Stunde essen drei Leute Suppe. Quast hat seinen eigenen Löffel dabei.', 'After an hour three people are eating soup. Quast has brought his own spoon.']] },
+      { text: ['Danach zusammen lernen', 'Study together afterwards'], then: [{ marks: 8 }, { mood: -1 }], lines: [['gustl', 'Seite vierzehn kann ich auswendig. Ab Seite fünfzehn war ich nie.', 'I know page fourteen by heart. I’ve never been to page fifteen.']] },
+    ],
+  },
+  {
+    id: 'b-lineup', moment: 'beforeCup', rest: 120, when: { no: 'site' }, title: ['Aufstellung auf dem Fahrschein', 'Line-up on a tram ticket'],
+    lines: [
+      ['tell', 'Reimers hat die Aufstellung auf einen Fahrschein geschrieben. Piet hat ihn entwertet, aus Gewohnheit. Das Loch ist im Mittelfeld.', 'Reimers has written the line-up on a tram ticket. Piet punched it, out of habit. The hole is in midfield.'],
+      ['bashir', 'Das bin ich.', 'That’s me.'],
+    ],
+    choices: [
+      { text: ['Das Loch stopfen: enger stehen', 'Plug the hole: stand closer'], then: [{ tonic: 'defending', by: 3, group: 'all' }, { trust: 'bashir', by: 3 }], lines: [['tell', 'Ihr rückt zusammen, erst auf dem Papier, dann in der Bahn, dann auf dem Platz.', 'You move closer together, first on paper, then on the tram, then on the pitch.']] },
+      { text: ['Durch das Loch spielen', 'Play through the hole'], then: [{ tonic: 'passing', by: 3, group: 'all' }], lines: [['luca', 'Man sieht durch das Loch genau das Tor. Das kann kein Zufall sein.', 'You can see the goal right through it. That can’t be a coincidence.']] },
+    ],
+  },
+  {
+    id: 'b-levels', moment: 'beforeCup', rest: 130, title: ['Wasserstände und Gegner', 'Water levels and opponents'],
+    lines: [
+      ['tell', 'Bashir liest die Gegner vor wie im Radio: Name, Höhe, steigend oder fallend.', 'Bashir reads out the opponents as he does on the radio: name, height, rising or falling.'],
+      ['emil', 'Bei fallend muss ich immer an mich denken.', 'When he says falling I always think of me.'],
+    ],
+    choices: [
+      { text: ['Bis zum Ende zuhören', 'Listen to the end'], then: [{ tonic: 'passing', by: 3, group: 'MID' }, { strength: 3 }], lines: [['tell', 'Drei schlafen ein. Die anderen wissen jetzt alles.', 'Three men fall asleep. The others know everything now.']] },
+      { text: ['Ihn bitten, uns auch vorzulesen', 'Ask him to read us as well'], then: [{ mood: 5 }, { trust: 'bashir', by: 4 }], lines: [['bashir', 'Endstation. Seit Herbst steigend.', 'Last Stop. Rising since autumn.']] },
+    ],
+  },
+  {
+    id: 'b-soup', moment: 'beforeCup', rest: 130, title: ['Die Suppe davor', 'The soup beforehand'],
+    lines: [
+      ['gustl', 'Vor einem Turnier koche ich leicht. Erbsen, Speck, Wurst, Brot.', 'Before a tournament I cook light. Peas, bacon, sausage, bread.'],
+      ['hinnerk', 'Was ist daran leicht?', 'What’s light about that?'],
+      ['gustl', 'Die Erbsen.', 'The peas.'],
+    ],
+    choices: [
+      { text: ['Nachschlag nehmen', 'Have a second helping'], then: [{ tonic: 'physical', by: 4, group: 'all' }, { trust: 'gustl', by: 3 }], lines: [['tell', 'Im Zweikampf seid ihr heute nicht zu verschieben. Auf Strecken auch nicht.', 'Nobody will shift you in a tackle today. Nor over distance.']] },
+      { text: ['Nur die Erbsen essen', 'Eat only the peas'], then: [{ tonic: 'pace', by: 3, group: 'all' }, { mood: -1 }], lines: [['gustl', 'Einundzwanzig Erbsen. Ich habe gezählt. Ich sage nichts.', 'Twenty-one peas. I counted. I’m saying nothing.']] },
+    ],
+  },
+  {
+    id: 'b-laces', moment: 'beforeCup', rest: 130, cast: [{}], title: ['Doppelknoten', 'A double knot'],
+    lines: [
+      ['tell', '{A} bindet sich die Schuhe. Dann bindet er sie noch einmal. Dann sieht er dich an.', '{A} ties his boots. Then he ties them again. Then he looks at you.'],
+      ['A', 'Wenn ich aufhöre, geht es los.', 'If I stop, it starts.'],
+    ],
+    choices: [
+      { text: ['Dich daneben setzen und auch binden', 'Sit down next to him and tie yours'], then: [{ trust: 'A', by: 8 }, { mood: 2 }], lines: [['tell', 'Nach fünf Minuten sitzen elf Männer auf der Bank und binden Schuhe. Keiner hat Angst. Alle haben zu tun.', 'Five minutes later eleven men are sitting on the bench tying their boots. Nobody is afraid. Everybody is busy.']] },
+      { text: ['Ihm einen Auftrag geben', 'Give him a job'], then: [{ trust: 'A', by: 4 }, { tonic: 'defending', by: 2, group: 'all' }], lines: [['hero', 'Du holst den ersten Ball. Nur den. Danach sehen wir weiter.', 'You win the first ball. Just that one. Then we’ll see.']] },
     ],
   },
   {

@@ -79,7 +79,7 @@ export interface CupWishes {
 }
 
 /** Autumn is for feeling how far we have come. On the first step there is nobody we have outgrown yet: the weakest come, on a bad day. */
-export const autumnEdge = (tier: Tier, year: number): number => (tier === 1 ? -6 : year > 5 ? -5 : -2);
+export const autumnEdge = (tier: Tier, year: number): number => (tier === 1 ? -8 : year > 5 ? -6 : -4);
 export const SUMMER_EDGE = 3;
 
 export function drawCup(world: SchoolWorld, rng: Rng, wish: CupWishes): TournamentPlan {

@@ -207,7 +207,7 @@ export const STORY_EARLY: readonly Scene[] = [
     then: [{ mood: 8 }],
   },
   {
-    id: 'brothers-one', moment: 'beforeCup', once: true, weight: 3, when: { year: [1, 2], part: ['winter', 'spring'] }, title: ['Nachricht für meinen Bruder', 'Message for my brother'],
+    id: 'brothers-one', moment: 'beforeCup', once: true, weight: 24, when: { year: [1, 2], part: ['winter', 'spring'] }, title: ['Nachricht für meinen Bruder', 'Message for my brother'],
     lines: [
       ['ole', 'Sag Arne, er soll den Ball früher spielen.', 'Tell Arne to release the ball earlier.'],
       ['arne', 'Sag Ole, ich spiele ihn früher, wenn er früher da ist.', 'Tell Ole I’ll release it earlier when he gets there earlier.'],

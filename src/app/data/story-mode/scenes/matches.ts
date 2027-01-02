@@ -350,7 +350,7 @@ export const MATCHES: readonly Scene[] = [
     ],
   },
   {
-    id: 'b-referee', moment: 'beforeCup', rest: 130, title: ['Der Schiedsrichter fährt mit', 'The referee rides along'],
+    id: 'b-referee', moment: 'beforeCup', rest: 130, when: { no: 'site' }, title: ['Der Schiedsrichter fährt mit', 'The referee rides along'],
     lines: [
       ['tell', 'In der 9 sitzt der Schiedsrichter. Er hat Platz genommen auf Reimers’ Thermoskanne.', 'The referee is on the 9. He has sat down on Reimers’ flask.'],
       ['luca', 'Nicht ansprechen. Oder gerade doch?', 'Don’t talk to him. Or should we?'],

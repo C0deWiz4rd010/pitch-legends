@@ -343,7 +343,7 @@ describe('the ladder', () => {
       expect(others.every((id) => schoolOf(world, id).tier === tier - 1)).toBe(true);
       expect(others).not.toContain(RIVAL_SCHOOL);
       for (const id of owed) expect(others).toContain(id);
-      expect(plan.edge).toBe(-2);
+      expect(plan.edge).toBe(-4);
     }
     expect(drawCup(world, new Rng(1), wish('autumn', 1)).edge).toBe(autumnEdge(1, 2));
   });
@@ -521,8 +521,8 @@ describe('five-a-side', () => {
 
 describe('the autumn cup', () => {
   it('is for sides we have outgrown, every year', () => {
-    expect([1, 2, 3, 4].map((tier) => autumnEdge(tier as 1, 2))).toEqual([-6, -2, -2, -2]);
-    expect(autumnEdge(4, 6)).toBe(-5);
+    expect([1, 2, 3, 4].map((tier) => autumnEdge(tier as 1, 2))).toEqual([-8, -4, -4, -4]);
+    expect(autumnEdge(4, 6)).toBe(-6);
   });
 });
 
@@ -537,7 +537,6 @@ describe('the same occasion', () => {
     const clean = shown.filter((x) => /\|m-clean(-[bc])?$/.test(x.id)).sort((a, b) => a.id.localeCompare(b.id));
     expect(clean.length).toBeGreaterThan(8);
     const close = clean.filter((a) => clean.some((b) => b !== a && b.id.split('|')[0] === a.id.split('|')[0] && b.id !== a.id && Math.abs(b.step - a.step) < 15));
-    // A small pool never runs dry, so that it is rare and not impossible.
-    expect(close.length / clean.length).toBeLessThan(0.1);
+    expect(close).toEqual([]);
   }, 60_000);
 });

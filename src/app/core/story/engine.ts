@@ -503,12 +503,15 @@ export function playable(s: StoryState, moment: Moment, around: Parameters<typeo
   return SCENES.filter((scene) => scene.moment === moment && !(scene.once && s.seen[scene.id] !== undefined) && (!stop || !scene.at || scene.at.includes(stop.place)) && holds(s, scene.when, around) && speakersHere(s, scene) && !s.waiting.some((w) => w.is === 'scene' && w.scene === scene.id));
 }
 
+/** Steps after which something may be said again after a match or a tournament. Before that, nobody says anything: better than the same twice. */
+const RESTED = 160;
+
 function queueMoment(world: SchoolWorld, s: StoryState, moment: Moment, around: Parameters<typeof holds>[2] = {}, stop?: Stop): void {
   const rng = stream(s, `scene-${moment}`), ready = playable(s, moment, around, stop), must = ready.filter((scene) => scene.must);
   // Small talk after a match is not wanted every time; what must be said always is.
-  const quiet = moment === 'after' && !must.length && rng.bool(0.35);
+  const quiet = moment === 'after' && !must.length && rng.bool(0.25);
   let told = 0;
-  for (let guard = 0, pool = must.length ? must : quiet ? [] : ready; guard < 12 && pool.length; guard++) {
+  for (let guard = 0, pool = must.length ? must : quiet ? [] : moment === 'after' || moment === 'afterCup' ? ready.filter((scene) => s.step - (s.memory[scene.id] ?? -RESTED) >= RESTED) : ready; guard < 12 && pool.length; guard++) {
     const scene = choose(rng, pool, s.memory, s.step, 90), cast = scene && castOf(s, scene, rng);
     pool = pool.filter((other) => other !== scene);
     if (!scene || !cast) continue;
@@ -528,7 +531,7 @@ function enter(world: SchoolWorld, s: StoryState, scene: Scene, cast: string[], 
   s.seen[scene.id] = s.step;
   s.memory[scene.id] = s.step + ((scene.rest ?? 90) - 90);
   // Another version of the same occasion waits at least until this tournament is over.
-  for (const id of versionsOf(scene)) s.memory[id] = Math.max(s.memory[id] ?? -Infinity, s.step - 60);
+  for (const id of versionsOf(scene)) s.memory[id] = Math.max(s.memory[id] ?? -Infinity, s.step - RESTED + 30);
   if (s.onlyFootball && !scene.choices) { s.chronicle.push({ year: s.year, part: s.part, scene: scene.id, cast, school }); run(world, s, scene.then ?? [], cast, []); return; }
   if (!scene.choices) s.chronicle.push({ year: s.year, part: s.part, scene: scene.id, cast, school });
   const item: Extract<Waiting, { is: 'scene' }> = { is: 'scene', scene: scene.id, cast, school };
