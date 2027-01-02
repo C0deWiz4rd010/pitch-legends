@@ -1,0 +1,55 @@
+<app-room place="locker" [calm]="true" [club]="false">
+  <div class="story">
+    <app-page-sign [title]="title()" back="/modes" [backLabel]="view.text('Spielmodi', 'Game modes')">
+      @if (story()) { <p class="when">{{ when() }}</p> }
+    </app-page-sign>
+
+    @if (service.storageError()) { <p class="warn" role="alert">{{ view.text('Der Speicher des Geräts ist voll. Dieser Schritt ist noch nicht gesichert.', 'The storage of this device is full. This step has not been saved yet.') }}</p> }
+
+    @if (story(); as s) {
+      <div class="top">
+        <dl class="gauges">
+          @for (gauge of gauges(); track gauge.name) { <div [class.low]="gauge.value < gauge.line"><dt>{{ gauge.name }}</dt><dd class="kit-num">{{ gauge.value }}</dd><app-stroke [value]="gauge.value" [label]="gauge.name" /></div> }
+          <div><dt>{{ view.text('Ziegel', 'Bricks') }}</dt><dd class="kit-num">{{ s.bricks }}</dd></div>
+          <div><dt>{{ view.text('Jahrespunkte', 'Points') }}</dt><dd class="kit-num">{{ s.points }}</dd></div>
+        </dl>
+        <p class="latest" role="status">{{ latest().join(' · ') }}</p>
+      </div>
+
+      <div appRail role="tablist" [attr.aria-label]="view.text('Schule', 'School')">
+        @for (one of tabs(); track one.id) { <button type="button" role="tab" appPlate [id]="'story-tab-' + one.id" aria-controls="story-panel" [selected]="tab() === one.id" (click)="tab.set(one.id)"><span>{{ one.name }}</span></button> }
+      </div>
+
+      <div class="panel" id="story-panel" role="tabpanel" tabindex="-1" #panel [attr.aria-labelledby]="'story-tab-' + tab()">
+        @switch (tab()) {
+          @case ('team') { <app-story-team [story]="s" /> }
+          @case ('cup') { <app-story-cup [story]="s" /> }
+          @case ('schools') { <app-story-schools [story]="s" /> }
+          @case ('book') {
+            <app-story-chronicle [story]="s" />
+            <div class="leave">
+              <p>{{ view.text('Das Wort dieser Welt', 'The word of this world') }}: <b>{{ s.word }}</b></p>
+              <label class="only"><input type="checkbox" appTick [checked]="s.onlyFootball" (change)="act({ do: 'onlyFootball', on: !s.onlyFootball })" /><span>{{ view.text('Nur Fußball', 'Only football') }}</span></label>
+              <button type="button" appPocket [armLabel]="view.text('Wirklich aufhören?', 'Really stop?')" (confirmed)="giveUp()">{{ view.text('Schule verlassen', 'Leave school') }}</button>
+            </div>
+          }
+          @default {
+            @if (first(); as item) {
+              @switch (item.is) {
+                @case ('scene') { <app-story-scene [story]="s" [item]="item" (picked)="act({ do: 'choose', index: $event })" (done)="act({ do: 'next' })" /> }
+                @case ('match') { <app-story-match [story]="s" [match]="item.match" [running]="service.running()" (act)="act($event)" (play)="service.play()" (watch)="service.watch()" /> }
+                @case ('report') { <app-story-report [story]="s" [item]="item" (done)="act({ do: 'next' })" /> }
+                @case ('draw') { <app-story-cup [story]="s" mode="draw" (done)="act({ do: 'next' })" /> }
+                @case ('standings') { <app-story-cup [story]="s" mode="standings" (done)="act({ do: 'next' })" /> }
+                @case ('prize') { <app-story-cup [story]="s" mode="prize" [place]="item.place" [points]="item.points" [gained]="item.changes" (done)="act({ do: 'next' })" /> }
+                @case ('yearEnd') { <app-story-ending [story]="s" [item]="item" (goOn)="act({ do: 'next' })" /> }
+                @case ('ending') { <app-story-ending [story]="s" [item]="item" (goOn)="act({ do: 'goOn' })" /> }
+                @default { <app-story-cards [story]="s" [item]="item" (act)="act($event)" /> }
+              }
+            } @else { <app-story-ways [story]="s" (go)="act({ do: 'go', stop: $event })" /> }
+          }
+        }
+      </div>
+    } @else { <app-story-begin (start)="begin($event)" /> }
+  </div>
+</app-room>

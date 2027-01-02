@@ -22,6 +22,7 @@ export const routes: Routes = [
   { path: 'transfer', loadComponent: () => import('./features/transfer/transfer.page').then((m) => m.TransferPage) },
   { path: 'league', loadComponent: () => import('./features/league/league.page').then((m) => m.LeaguePage) },
   { path: 'modes', loadComponent: () => import('./features/modes/modes.page').then((m) => m.ModesPage) },
+  { path: 'modes/story', loadComponent: () => import('./features/story/story.page').then((m) => m.StoryPage) },
   { path: 'quick', loadComponent: () => import('./features/quick/quick.page').then((m) => m.QuickPage) },
   { path: 'challenges', loadComponent: () => import('./features/challenges/challenges.page').then((m) => m.ChallengesPage) },
   { path: 'tutorial', loadComponent: () => import('./features/tutorial/tutorial.page').then((m) => m.TutorialPage) },

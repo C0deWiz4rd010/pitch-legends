@@ -8,7 +8,7 @@ import type { Pair } from './school-words';
 export interface Headline { id: string; when?: readonly FactName[]; not?: readonly FactName[]; man?: boolean; weight?: number; text: Pair }
 
 export const HEADLINES: readonly Headline[] = [
-  { id: 'first-win', when: ['firstWin'], weight: 40, text: ['Druckfehler? Nein: {score}!', 'Misprint? No: {score}!'] },
+  { id: 'first-win', when: ['firstWin'], not: ['shootoutWon'], weight: 40, text: ['Druckfehler? Nein: {score}!', 'Misprint? No: {score}!'] },
   { id: 'late', when: ['lateWinner'], weight: 9, text: ['Fahrplan unwichtig: Siegtor kurz vor Schluss', 'Forget the timetable: winner at the death'] },
   { id: 'late-2', when: ['lateWinner'], weight: 9, text: ['Wer vorher ging, hat eine Bahn erwischt und alles verpasst', 'Those who left early caught a tram and missed the lot'] },
   { id: 'big', when: ['bigWin'], weight: 6, text: ['{school} sucht das eigene Tor. Es war das volle', '{school} looking for their goal. It was the full one'] },

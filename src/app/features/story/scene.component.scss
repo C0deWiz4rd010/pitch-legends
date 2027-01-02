@@ -1,0 +1,54 @@
+:host { display: block; container: scene / inline-size; }
+.scene { max-width: 860px; margin: 0 auto; font: 400 16px/1.5 var(--font-read); color: var(--on-wall); }
+h2 { margin: 0 0 16px; font-size: 30px; }
+.talk { display: grid; gap: 14px; }
+
+.said { --lean: -1.5deg; display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 14px; max-width: 700px; }
+.said.ours { --lean: 1.5deg; justify-self: end; grid-template-columns: minmax(0, 1fr) auto; > :first-child { order: 2; } }
+.said.same { margin-top: -6px; }
+.gap { width: 86px; }
+.slip {
+  position: relative; justify-self: start; min-width: 0; padding: 10px 18px 13px; color: var(--paper-ink); background: linear-gradient(112deg, #fbf4e2, #ece0c2); border-radius: 3px 5px 4px 3px; box-shadow: 1px 3px 5px rgb(2 9 13 / 34%);
+  p { margin: 0; line-height: inherit; font-size: 17px; text-wrap: pretty; }
+}
+.ours .slip { justify-self: end; background: linear-gradient(112deg, #f7e3df, #ecccc4); }
+.who { display: block; margin-bottom: 3px; font: 400 19px/1.1 var(--font-sign); letter-spacing: .015em; }
+.who small { margin-left: .6em; font: 400 14px/1.3 var(--font-read); letter-spacing: 0; color: var(--paper-dim); }
+.tell { margin: 4px 0; max-width: 640px; font-size: 17px; text-wrap: pretty; }
+.now { animation: said .22s ease-out; }
+@keyframes said { from { opacity: 0; transform: translateY(8px); } }
+
+.changes { display: flex; flex-wrap: wrap; gap: 8px 10px; margin: 20px 0 0; padding: 0; list-style: none; }
+.changes li { padding: 5px 12px 4px; font: 400 18px/1.25 var(--font-sign); color: #12231a; background: #cfe6b0; transform: rotate(calc(-.6deg * var(--tilt))); }
+.changes li:nth-child(even) { transform: rotate(calc(.7deg * var(--tilt))); }
+.changes li.bad { color: #3d0f14; background: #f0c6bd; }
+
+.foot { margin-top: 24px; padding-bottom: 8px; }
+.ask { margin: 0 0 10px; font: 400 23px/1.1 var(--font-sign); outline: none; }
+.answers { display: grid; gap: 12px; }
+.answer {
+  display: grid; justify-content: start; justify-items: start; gap: 4px; width: 100%; padding: 12px 18px 13px; text-align: left; color: var(--paper-ink); background: linear-gradient(112deg, #f7e3df, #ecccc4); border-radius: 3px 5px 4px 3px; box-shadow: 1px 3px 5px rgb(2 9 13 / 34%);
+  transition: transform var(--snap);
+  &:hover { transform: translateX(6px); }
+  .word { font: 600 17px/1.35 var(--font-read); letter-spacing: 0; }
+  .hint { font: 400 15px/1.35 var(--font-read); letter-spacing: 0; color: #4a3a36; }
+  .odds b { display: inline-block; min-width: 3em; font-weight: 600; color: #16262b; }
+}
+.go { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 16px 26px; }
+
+@container scene (max-width: 520px) {
+  .scene { font-size: 15px; }
+  h2 { font-size: 25px; }
+  .said, .said.ours { gap: 9px; }
+  .said app-story-face { --wide: 52px; }
+  .gap { width: 62px; }
+  .slip { padding: 8px 12px 10px; p { font-size: 16px; } }
+  .who small { display: block; margin: 1px 0 0; }
+  .go { justify-content: center; }
+}
+:host-context(body.high-contrast) {
+  .slip, .answer, .changes li { color: #000508; background: #fff; border: 2px solid #000508; outline: 1px solid #fff; }
+  .answer .hint, .who small { color: #000508; }
+  .changes li.bad { text-decoration: underline; }
+}
+:host-context(body.reduce-motion) .now { animation: none; }

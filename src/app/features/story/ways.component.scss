@@ -1,0 +1,46 @@
+:host { display: block; container: ways / inline-size; }
+.ways { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 30px; align-items: start; max-width: 1080px; margin: 0 auto; font: 400 16px/1.45 var(--font-read); }
+h2 { font-size: 30px; }
+.warn { margin: 8px 0 0; padding: 7px 14px; color: #3d0f14; background: #f0c6bd; line-height: 1.4; }
+.tickets { display: grid; gap: 16px; margin-top: 16px; }
+.ticket {
+  --ring-gap: -8px; --edge: #8a7a55;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); justify-items: start; gap: 3px 20px; width: 100%; padding: 14px 22px 14px 32px; text-align: left; color: var(--paper-ink); font: 400 16px/1.4 var(--font-read); letter-spacing: 0;
+  background: linear-gradient(90deg, var(--edge) 14px, transparent 14px), linear-gradient(112deg, #fbf4e2, #e9dcbc); border-radius: 4px; box-shadow: 1px 4px 7px rgb(2 9 13 / 38%); transition: transform var(--snap);
+  &:hover { transform: translateX(8px); }
+  .name { grid-column: 1; font: 400 27px/1.05 var(--font-sign); letter-spacing: .012em; }
+  .place { grid-column: 1; }
+  .gain, .cost { grid-column: 2; font-weight: 600; }
+  .gain { grid-row: 1; align-self: end; color: #1d5130; }
+  .cost { grid-row: 2; color: #8a2431; }
+  .leads { grid-column: 1 / -1; margin-top: 4px; color: var(--paper-dim); font-size: 15px; }
+}
+.ticket:is([data-kind='friendly'], [data-kind='cage'], [data-kind='feud']) { --edge: #b3262e; }
+.ticket:is([data-kind='training'], [data-kind='workshop']) { --edge: #2f6f5e; }
+.ticket:is([data-kind='rest'], [data-kind='study']) { --edge: #31609a; }
+.ticket:is([data-kind='event'], [data-kind='lost'], [data-kind='newcomer']) { --edge: #c08a1e; }
+
+.plan { margin: 0; padding: 16px 14px 10px; color: #f3f6ec; background: linear-gradient(150deg, #17453b, #10362f 60%, #0c2b26); border: 6px solid #8d9fa0; border-radius: 6px; }
+figcaption { font: 400 20px/1.1 var(--font-sign); text-align: center; }
+svg { display: block; width: 100%; margin-top: 8px; }
+svg path { fill: none; stroke: rgb(243 246 236 / 42%); stroke-width: 3; stroke-linecap: round; }
+svg path.done { stroke: #f3f6ec; stroke-width: 5; }
+svg .lost, svg path.lost { opacity: .38; }
+circle { fill: #10362f; stroke: #f3f6ec; stroke-width: 3; }
+.done circle { fill: #f3f6ec; }
+.here circle { fill: #f3f6ec; stroke-width: 8; }
+.next circle { fill: #c8fc67; stroke: #c8fc67; }
+text { fill: #f3f6ec; font: 400 15px/1 var(--font-sign); text-anchor: middle; letter-spacing: .02em; stroke: #123f34; stroke-width: 5px; paint-order: stroke; }
+.cup path { fill: #ffd06b; stroke: #ffd06b; }
+
+@container ways (max-width: 760px) { .ways { grid-template-columns: minmax(0, 1fr); } .plan { max-width: 360px; width: 100%; box-sizing: border-box; margin: 0 auto; } }
+@container ways (max-width: 480px) {
+  h2 { font-size: 25px; }
+  .ticket { grid-template-columns: minmax(0, 1fr); padding: 12px 14px 12px 26px; .name, .place, .gain, .cost, .leads { grid-column: 1; grid-row: auto; } }
+}
+:host-context(body.high-contrast) {
+  .ticket { color: #000508; background: #fff; border: 2px solid #000508; outline: 2px solid #fff; .gain, .cost, .leads { color: #000508; } }
+  .plan { background: #000508; border-color: #fff; }
+  svg path { stroke: #fff; }
+  .warn { color: #000508; background: #fff; }
+}

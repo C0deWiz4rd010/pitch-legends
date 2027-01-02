@@ -14,6 +14,7 @@ import type { EffectSpec } from '../rpg/effects';
 import { School, SchoolWorld, schoolOf } from '../schoolworld/world';
 import { Rng, clamp } from '../util';
 import { hash32 } from '../visual-identity';
+import { dress } from './dress';
 import { ownFinds } from './rules';
 import { storyId } from './squad';
 
@@ -30,6 +31,7 @@ const captainSpot: Record<SchoolStyle, string> = { balanced: 'MID', possession: 
 export function theirTeam(school: School, strength: number, small: boolean): Team {
   const plan = STYLE_PLAN[school.style], rng = new Rng(hash32(`squad|${school.id}|${school.captain.lastName}`));
   const team = generateTeam(rng, { name: school.call.de, short: school.short, primary: school.primary, secondary: school.secondary }, strength, false, undefined, { id: `story-${school.id}`, cityId: 'story', managerId: `story-${school.id}`, worldSeed: hash32(`${school.id}|${school.captain.lastName}|names`) });
+  dress(team);
   team.formation = createFormation(plan.formation);
   team.tactics = { ...defaultTactics(), ...plan.tactics };
   for (const player of team.players) {
@@ -67,6 +69,7 @@ export const captainOf = (team: Team): string | null => team.tactics.captainId;
 /** Our side for one match: the line-up of the day, with everything the year has put into their pockets. */
 export function ourTeam(state: StoryState, match: StoryMatch, lineup: readonly string[]): Team {
   const rng = new Rng(hash32('story-home')), team = generateTeam(rng, { name: HOME_SCHOOL.call.de, short: HOME_SCHOOL.short, primary: HOME_SCHOOL.primary, secondary: HOME_SCHOOL.secondary }, 50, true, undefined, { id: 'story-home', cityId: 'story', managerId: 'story-home', worldSeed: 1 });
+  dress(team);
   const fit = state.players.filter((p) => !(state.out[storyId(p)] > 0)), starters = lineup.map((id) => fit.find((p) => storyId(p) === id)).filter((p): p is Player => !!p);
   const bench = fit.filter((p) => !starters.includes(p)).sort((a, b) => b.overall - a.overall).slice(0, match.small ? 3 : 7);
   const extra = bonuses(state);

@@ -1,0 +1,44 @@
+<form class="begin" (submit)="$event.preventDefault(); go()">
+  <p class="lead">{{ view.text('Ein Kolleg am Ende der Linie 9. Ein Platz in der Wendeschleife. Fünfzehn erwachsene Männer, die hier aus sehr verschiedenen Gründen die Schulbank drücken, und ein Jahr, in dem die Linie eingestellt werden soll. Vier Turniere im Schuljahr. Dazwischen suchst du den Weg.', 'A college at the end of line 9. A pitch inside the turning loop. Fifteen grown men who are back at school for very different reasons, and a line that is to be closed. Four tournaments a year. In between, you choose the way.') }}</p>
+
+  <section>
+    <h2 class="kit-sign">{{ view.text('Wer steigt aus?', 'Who gets off?') }}</h2>
+    <div class="who">
+      <app-story-face [face]="face()" [size]="150" />
+      <div class="names">
+        <label><span>{{ view.text('Vorname', 'First name') }}</span><input type="text" appStrip maxlength="18" autocomplete="off" [value]="firstName()" (input)="firstName.set(value($event))" data-testid="story-first-name" /></label>
+        <label><span>{{ view.text('Nachname', 'Last name') }}</span><input type="text" appStrip maxlength="18" autocomplete="off" [value]="lastName()" (input)="lastName.set(value($event))" /></label>
+      </div>
+    </div>
+    <div class="roles" role="group" [attr.aria-label]="view.text('Spielertyp', 'Type of player')">
+      @for (role of roles(); track role.id) { <button type="button" appThing class="role" [chosen]="archetype() === role.id" (click)="archetype.set(role.id)"><b>{{ role.name }}</b><span>{{ role.text }}</span><small>{{ role.change }}</small></button> }
+    </div>
+  </section>
+
+  <section>
+    <h2 class="kit-sign">{{ view.text('Welche Stadt?', 'Which city?') }}</h2>
+    <p>{{ view.text('Ein Wort macht eine Welt: dieselben Schulen, dieselben Kapitäne. Gib es weiter, und ein anderer spielt dort auch.', 'One word makes one world: the same schools, the same captains. Pass it on and somebody else can play there too.') }}</p>
+    <div class="word">
+      <label><span>{{ view.text('Weltwort', 'World word') }}</span><input type="text" appStrip maxlength="30" autocomplete="off" spellcheck="false" [value]="word()" (input)="word.set(value($event))" data-testid="story-word" /></label>
+      <button type="button" appTape (click)="shuffle()"><span>{{ view.text('Anderes Wort', 'Another word') }}</span></button>
+    </div>
+    <ul class="schools" [attr.aria-label]="view.text('Schulen im Bezirk', 'Schools in the district')">
+      @for (one of neighbours(); track one.school.id) { <li><app-club-crest [team]="view.side(one.school)" [size]="44" /><span><b>{{ view.both(one.school.name) }}</b><small>{{ one.rival ? view.text('Da wolltest du eigentlich hin.', 'Where you meant to go.') : one.school.captain.firstName + ' ' + one.school.captain.lastName }}</small></span></li> }
+    </ul>
+  </section>
+
+  <section>
+    <label class="tick"><input type="checkbox" appTick [checked]="onlyFootball()" (change)="onlyFootball.set(!onlyFootball())" /><span><b>{{ view.text('Nur Fußball', 'Only football') }}</b> {{ view.text('Gespräche ohne Entscheidung werden übersprungen. Nachlesen geht immer.', 'Conversations without a decision are skipped. You can always read them later.') }}</span></label>
+  </section>
+
+  <p class="go"><button type="submit" appBand data-testid="story-start" [attr.aria-disabled]="ready() ? null : true"><span>{{ view.text('Aussteigen', 'Get off') }}</span></button></p>
+
+  @if (past().length) {
+    <section>
+      <h2 class="kit-sign">{{ view.text('Frühere Jahrgänge', 'Earlier years') }}</h2>
+      <ul class="past">@for (old of past(); track $index) { <li><b>{{ old.hero }}</b> <span>{{ old.word }} · {{ old.years }} {{ old.years === 1 ? view.text('Jahr', 'year') : view.text('Jahre', 'years') }} · {{ old.cups }} {{ old.cups === 1 ? view.text('Pokal', 'cup') : view.text('Pokale', 'cups') }}</span></li> }</ul>
+      <h3>{{ view.text('Ausgänge', 'Ways out') }}</h3>
+      <ul class="past">@for (end of found(); track end.id) { <li><b>{{ end.title || '…' }}</b> <span>{{ end.hint }}</span></li> }</ul>
+    </section>
+  }
+</form>

@@ -13,7 +13,7 @@ import { computeOverall } from '../ratings';
 import { choose } from '../schoolworld/choose';
 import { tidyWord } from '../schoolworld/seed-word';
 import { Stop, makeTerm, stopOf, termOver, waysFrom } from '../schoolworld/term-path';
-import { SchoolWorld, Tier, neighbours, schoolOf } from '../schoolworld/world';
+import { School, SchoolWorld, Tier, neighbours, schoolOf } from '../schoolworld/world';
 import { Rng, clamp } from '../util';
 import { hash32 } from '../visual-identity';
 import { castOf, factNames, holds, isOut, lost, speakersHere, won } from './cast';
@@ -255,10 +255,13 @@ function go(world: SchoolWorld, s: StoryState, id: string): void {
   }
 }
 
+/** Strength a school turns up with for a friendly or in the cage. */
+export const testStrength = (s: StoryState, school: School, cage: boolean): number => TIER_STRENGTH[s.tier] + school.edge + Math.round(PARTS.indexOf(s.part) * PART_STEP) + harder(s, school.id) + (cage ? SMALL_EDGE : -1);
+
 function queueTest(world: SchoolWorld, s: StoryState, stop: Stop, rng: Rng): void {
   const school = schoolOf(world, stop.school!), home = rng.bool(0.5) && !s.flags['site'], cage = stop.kind === 'cage';
   if (!home && !cage) tire(s, -Math.round(Math.min(8, school.km / 30) * (s.rules.includes('far') ? 2 : 1)));
-  const strength = TIER_STRENGTH[s.tier] + school.edge + Math.round(PARTS.indexOf(s.part) * PART_STEP) + harder(s, school.id) + (cage ? SMALL_EDGE : -1);
+  const strength = testStrength(s, school, cage);
   s.waiting.push({ is: 'match', match: { id: `${s.year}-${s.part}-${stop.id}`, kind: cage ? 'cage' : 'friendly', schoolId: school.id, small: cage, home: cage || home, weather: weatherAt(world, s, home ? US : school.id, rng, false), night: cage || atNight(s) || rng.bool(0.35), derby: neighbours(school), knockout: cage, strength } });
 }
 

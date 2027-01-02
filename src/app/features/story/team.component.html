@@ -1,0 +1,47 @@
+<div class="team">
+  @if (promises().length) {
+    <section class="notes" [attr.aria-label]="view.text('Versprechen', 'Promises')">
+      <h2 class="kit-sign">{{ view.text('Versprochen ist versprochen', 'A promise is a promise') }}</h2>
+      <ul>@for (p of promises(); track p.id) { <li><b>{{ p.text }}</b><span>{{ p.have }} {{ view.text('von', 'of') }} {{ p.need }}, {{ view.text('bis', 'by') }} {{ p.until }}</span></li> }</ul>
+    </section>
+  }
+
+  <section [attr.aria-label]="view.text('Mannschaft', 'Team')">
+    <h2 class="kit-sign">{{ view.text('Die Mannschaft', 'The team') }} <small>{{ men().length }}</small></h2>
+    <ul class="men">
+      @for (man of men(); track man.id) {
+        <li [class.open]="open() === man.id">
+          <button type="button" appThing class="man" [attr.aria-expanded]="open() === man.id" [attr.data-man]="man.id" (click)="toggle(man.id)">
+            <app-story-face [face]="man.face" [size]="76" />
+            <span class="who"><b>{{ man.name }}</b><small>{{ man.place }}@if (man.out) { · {{ view.text('fehlt', 'out for') }} {{ man.out }} }</small></span>
+            <app-rate [value]="man.rate" />
+            <span class="bars">
+              <span>{{ view.text('Kraft', 'Strength') }} {{ man.fit }}</span><app-stroke [value]="man.fit" [label]="view.text('Kraft', 'Strength')" />
+              <span>{{ view.text('Stimmung', 'Mood') }} {{ man.mood }}</span><app-stroke [value]="man.mood" [label]="view.text('Stimmung', 'Mood')" />
+              @if (man.trust !== undefined) { <span>{{ view.text('Vertrauen', 'Trust') }} {{ man.trust }}</span><app-stroke [value]="man.trust" [label]="view.text('Vertrauen', 'Trust')" /> }
+            </span>
+          </button>
+          @if (open() === man.id) {
+            <div class="file">
+              <p>{{ man.job }}, {{ man.age }}. {{ man.about }}</p>
+              @if (man.wants) { <p><b>{{ view.text('Will', 'Wants') }}:</b> {{ man.wants }}</p> }
+              @if (man.can.length) { <p><b>{{ view.text('Eigenheiten', 'Habits') }}:</b> {{ man.can.join(', ') }}</p> }
+              @if (man.friends) { <p><b>{{ view.text('Eingespielt mit', 'Plays well with') }}:</b> {{ man.friends }}</p> }
+              <dl>@for (v of man.values; track v.key) { <div><dt>{{ v.name }}</dt><dd class="kit-num">{{ v.value }}</dd></div> }</dl>
+            </div>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section [attr.aria-label]="view.text('Fundsachen', 'Finds')">
+    <h2 class="kit-sign">{{ view.text('Fundsachen', 'Finds') }} <small>{{ finds().length }}/{{ max() }}</small></h2>
+    <p class="dim">{{ view.text('Sie gelten bis zum Schuljahresende.', 'They last until the end of the school year.') }}</p>
+    <ul class="things">@for (f of finds(); track f.id) { <li><b>{{ f.name }}</b><span>{{ f.does }}</span>@if (f.pair) { <span class="pair">{{ view.text('Zu zweit', 'As a pair') }}: {{ f.pair }}</span> }</li> } @empty { <li class="none">{{ view.text('Noch nichts. Das Fundbüro hat offen.', 'Nothing yet. Lost property is open.') }}</li> }</ul>
+  </section>
+
+  @if (built().length) {
+    <section [attr.aria-label]="view.text('Gebaut', 'Built')"><h2 class="kit-sign">{{ view.text('Gebaut', 'Built') }}</h2><ul class="things">@for (b of built(); track b.id) { <li><b>{{ b.name }}</b><span>{{ b.does }}</span></li> }</ul></section>
+  }
+</div>

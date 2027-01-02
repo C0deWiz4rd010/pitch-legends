@@ -1,0 +1,43 @@
+<article class="scene" [attr.aria-labelledby]="'scene-title'">
+  <h2 id="scene-title" class="kit-sign">{{ title() }}</h2>
+  <div class="talk" [attr.aria-live]="again() ? null : 'polite'">
+    @for (line of lines(); track $index; let last = $last) {
+      @if (line.face; as face) {
+        <div class="said" [class.ours]="line.ours" [class.same]="line.same" [class.now]="last && !again()">
+          @if (!line.same) { <app-story-face [face]="face" [size]="76" /> } @else { <i class="gap"></i> }
+          <div class="slip">
+            @if (!line.same) { <b class="who">{{ face.name }}@if (face.role) { <small>{{ face.role }}</small> }</b> }
+            <p>{{ line.text }}</p>
+          </div>
+        </div>
+      } @else { <p class="tell" [class.now]="last && !again()">{{ line.text }}</p> }
+    }
+  </div>
+
+  @if (changes().length) {
+    <ul class="changes" [attr.aria-label]="view.text('Was sich ändert', 'What changes')">@for (change of changes(); track $index) { <li [class.bad]="change.bad">{{ change.text }}</li> }</ul>
+  }
+
+  <div class="foot" #foot>
+    @if (asks()) {
+      <h3 class="ask" #question tabindex="-1">{{ view.text('Was sagst du?', 'What do you say?') }}</h3>
+      <div class="answers">
+        @for (choice of choices(); track choice.index) {
+          <button type="button" appThing class="answer" [attr.data-choice]="choice.index" (click)="picked.emit(choice.index)">
+            <span class="word">{{ choice.text }}</span>
+            @if (choice.sure.length) { <span class="hint">{{ choice.sure.join(' · ') }}</span> }
+            @if (choice.odds) {
+              <span class="hint odds"><b>{{ choice.odds }} %</b> {{ choice.good.join(', ') || view.text('es geht gut', 'it works') }}</span>
+              <span class="hint odds"><b>{{ 100 - choice.odds }} %</b> {{ choice.bad.join(', ') || view.text('es geht schief', 'it does not') }}</span>
+            }
+          </button>
+        }
+      </div>
+    } @else if (!again()) {
+      <div class="go">
+        @if (more()) { <button type="button" appTape="small" (click)="skip()"><span>{{ view.text('Alles zeigen', 'Show it all') }}</span></button> }
+        <button type="button" appBand data-testid="story-next" (click)="next()"><span>{{ more() ? view.text('Weiter', 'Go on') : view.text('Verstanden', 'Right') }}</span></button>
+      </div>
+    }
+  </div>
+</article>

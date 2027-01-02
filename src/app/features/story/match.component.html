@@ -1,0 +1,45 @@
+<section class="prep" aria-labelledby="match-title">
+  <header>
+    <p class="round">{{ round() }}@if (match().derby) { <b>{{ view.text('Nachbarn', 'Neighbours') }}</b> }</p>
+    <h2 id="match-title" class="kit-sign">{{ view.call('home') }} {{ view.text('gegen', 'v') }} {{ view.both(school().call) }}</h2>
+    <p class="weather">{{ weather() }}</p>
+  </header>
+
+  <div class="duel">
+    <div class="side"><app-club-crest [team]="us()" [size]="74" /><app-rate [value]="strength()" /><span>{{ view.text('ihr, auf dem Platz', 'you, on the pitch') }}</span></div>
+    <div class="side"><app-club-crest [team]="side()" [size]="74" /><app-rate [value]="match().strength" /><span>{{ view.both(school().name) }}</span></div>
+  </div>
+
+  <div class="them">
+    <app-story-face [face]="captain()" [size]="96" />
+    <div>
+      <p><b>{{ captain().name }}</b> {{ view.both(school().captain.line) }}.</p>
+      <p>{{ view.both(school().said[0]) }} {{ view.both(school().said[2]) }}</p>
+      <p>@if (known()) { {{ view.both(school().said[1]) }} <b>({{ view.style(school().style).name }})</b> } @else { {{ view.text('Wie sie spielen, weiß hier noch keiner.', 'Nobody here knows yet how they play.') }} }</p>
+      @if (rule(); as rule) { <p class="rule"><b>{{ rule.name }}.</b> {{ rule.text }}</p> }
+      @if (match().knockout) { <p>{{ view.text('Steht es am Ende gleich, entscheiden Elfmeter.', 'If it is level at the end, penalties decide.') }}</p> }
+    </div>
+  </div>
+
+  <div class="go">
+    <button type="button" appTape [attr.aria-expanded]="changing()" (click)="changing.set(!changing())"><span>{{ changing() ? view.text('Aufstellung fertig', 'Line-up done') : view.text('Aufstellung', 'Line-up') }}</span></button>
+    <button type="button" appTape data-testid="story-watch" [busy]="running()" (click)="watch.emit()"><span>{{ view.text('Ohne dich spielen', 'Play without you') }}</span></button>
+    <button type="button" appBand data-testid="story-play" [attr.aria-disabled]="running() || null" (click)="play.emit()"><span>{{ view.text('Anpfiff', 'Kick off') }}</span></button>
+  </div>
+
+  @if (changing()) {
+    <div class="board">
+      @if (!match().small) {
+        <h3>{{ view.text('So spielen wir', 'How we play') }}</h3>
+        <div class="kit-picks" role="group" [attr.aria-label]="view.text('Spielweise', 'Way to play')">@for (style of styles(); track style.id) { <button type="button" appPick [chosen]="story().style === style.id" (click)="setStyle(style.id)"><span>{{ style.name }}</span></button> }</div>
+        <p class="dim">{{ view.style(story().style).text }}</p>
+      }
+      <h3>{{ view.text('Sie fangen an', 'Starting') }}</h3>
+      <p class="dim">{{ view.text('Erst den einen antippen, dann den anderen: Sie tauschen.', 'Press one man, then another: they swap.') }}</p>
+      <ul class="men">@for (man of starters(); track man.id) { <li><button type="button" appThing class="magnet" [armed]="picked() === man.id" [chosen]="picked() === man.id" [attr.data-man]="man.id" (click)="press(man.id)"><span class="rate kit-num">{{ man.rate }}</span><span class="who"><b>{{ man.name }}</b><small>{{ man.place }}</small></span><span class="fit" [class.low]="man.fit < 50">{{ man.fit }} %</span></button></li> }</ul>
+      <h3>{{ view.text('Draußen', 'Not starting') }}</h3>
+      <ul class="men">@for (man of bench(); track man.id) { <li><button type="button" appThing class="magnet" [armed]="picked() === man.id" [chosen]="picked() === man.id" [attr.aria-disabled]="man.note ? true : null" [attr.data-man]="man.id" (click)="press(man.id)"><span class="rate kit-num">{{ man.rate }}</span><span class="who"><b>{{ man.name }}</b><small>{{ man.note || man.place }}</small></span><span class="fit" [class.low]="man.fit < 50">{{ man.fit }} %</span></button></li> }</ul>
+      <p class="reset"><button type="button" appChalk (click)="reset()"><span>{{ view.text('Die Besten aufstellen', 'Pick the best') }}</span></button></p>
+    </div>
+  }
+</section>

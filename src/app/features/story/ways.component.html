@@ -1,0 +1,25 @@
+<section class="ways" aria-labelledby="ways-title">
+  <div class="next">
+    <h2 id="ways-title" class="kit-sign">{{ view.text('Wohin jetzt?', 'Where to now?') }}</h2>
+    @if (story().marks < line) { <p class="warn">{{ view.text('Noten unter ' + line + ': Der beste Feldspieler sitzt beim nächsten Turnier erst mal nach.', 'Marks below ' + line + ': your best outfield man starts the next tournament in detention.') }}</p> }
+    <div class="tickets">
+      @for (way of ways(); track way.stop.id) {
+        <button type="button" appThing class="ticket" [attr.data-kind]="way.kind" (click)="go.emit(way.stop.id)">
+          <span class="name">{{ way.name }}</span>
+          <span class="place">{{ way.place }}</span>
+          <span class="gain">{{ way.gain }}</span>
+          <span class="cost">{{ view.text('kostet', 'costs') }}: {{ way.cost }}</span>
+          <span class="leads">{{ way.leads }}</span>
+        </button>
+      }
+    </div>
+  </div>
+  <figure class="plan">
+    <figcaption>{{ view.text('Der Weg bis zum Turnier', 'The way to the tournament') }}</figcaption>
+    <svg viewBox="0 0 300 372" role="img" [attr.aria-label]="view.text('Linienplan. Die nächsten Halte stehen daneben als Liste.', 'Line plan. The next stops are listed beside it.')">
+      @for (line of plan().lines; track $index) { <path [class.done]="line.done" [class.lost]="line.a.state === 'lost' || line.b.state === 'lost'" [attr.d]="'M' + line.a.x + ' ' + line.a.y + 'C' + line.a.x + ' ' + (line.a.y + 26) + ' ' + line.b.x + ' ' + (line.b.y - 26) + ' ' + line.b.x + ' ' + line.b.y" /> }
+      @for (dot of plan().dots; track dot.stop.id) { <g [attr.class]="dot.state"><circle [attr.cx]="dot.x" [attr.cy]="dot.y" r="7" /><text [attr.x]="dot.x" [attr.y]="dot.y + 23">{{ dot.name }}</text></g> }
+      <g class="cup"><path d="M138 345h24l-3 13q-9 9-18 0z" /></g>
+    </svg>
+  </figure>
+</section>

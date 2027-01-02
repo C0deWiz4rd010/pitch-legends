@@ -2,17 +2,19 @@ import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { I18nService } from '../../core/services/i18n.service';
 import { LegendsService } from '../../core/services/legends.service';
+import { KitThing } from '../../shared/kit/thing';
 
 /** Game modes outside the career. */
 @Component({
   selector: 'app-modes',
-  imports: [RouterLink],
+  imports: [RouterLink, KitThing],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="modes fade-up">
       <header><span class="eyebrow">{{ text('Alles ohne Einfluss auf deine Karriere', 'None of this affects your career') }}</span><h1>{{ text('Spielmodi', 'Game modes') }}</h1></header>
       <div class="grid">
         <a routerLink="/legends" class="tile legends"><b>{{ text('Legends Team', 'Legends Team') }}</b><span>{{ text('Karten sammeln, Packs öffnen, Chemie bauen, Division Rivals und Draft.', 'Collect cards, open packs, build chemistry, Division Rivals and Draft.') }}</span><small>{{ legends.hasClub() ? text('Weiterspielen', 'Continue') : text('Verein gründen', 'Found a club') }} ›</small></a>
+        <a routerLink="/modes/story" appThing class="tile story"><b>{{ text('Endstation', 'Last Stop') }}</b><span>{{ text('Die Geschichte eines Kollegs, das keiner ernst nimmt: vier Turniere im Schuljahr, dazwischen suchst du den Weg.', 'The story of a college nobody takes seriously: four tournaments a year, and in between you choose the way.') }}</span><small>{{ text('Schulmannschaften, vom Bezirk bis ins Land', 'College teams, from the district to the country') }} ›</small></a>
         <a routerLink="/quick" class="tile"><b>{{ text('Schnellspiel', 'Quick match') }}</b><span>{{ text('Zwei Vereine, Stadion, Wetter, Tageszeit, Spieldauer: ein Klick bis zum Anstoß.', 'Two clubs, stadium, weather, time of day, length: one click to kick-off.') }}</span><small>11 v 11 · 5 v 5 ›</small></a>
         <a routerLink="/tutorial" class="tile"><b>{{ text('Tutorial', 'Tutorial') }}</b><span>{{ text('Laufen, Passen, Schießen, Dribbeln und Verteidigen auf dem Platz lernen.', 'Learn to run, pass, shoot, dribble and defend on the pitch.') }}</span><small>{{ text('Sechs kurze Lektionen', 'Six short lessons') }} ›</small></a>
         <a routerLink="/free-training" class="tile"><b>{{ text('Freies Training', 'Free training') }}</b><span>{{ text('Eine Situation mit so vielen Mitspielern und Gegnern, wie du willst, und sofort noch mal.', 'One situation with as many team-mates and opponents as you like, and straight away again.') }}</span><small>{{ text('Sieben Situationen', 'Seven situations') }} ›</small></a>
