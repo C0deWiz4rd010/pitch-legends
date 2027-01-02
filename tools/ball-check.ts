@@ -1,4 +1,6 @@
-import { BALL_RADIUS } from '../src/app/core/football/ball-physics';
+import { BALL_RADIUS, ballAtX } from '../src/app/core/football/ball-physics';
+import { STEEPEST_SHOT, shotLaunch, shotPlan } from '../src/app/core/football/actions/shot';
+import { FIELD_LENGTH, GOAL_HEIGHT } from '../src/app/core/football/match-types';
 import { passPlan } from '../src/app/core/football/actions/pass';
 import { createPracticeTeams } from '../src/app/core/football/practice';
 import { ArcadeMatch, MATCH_TICK } from '../src/app/core/services/arcade-match';
@@ -82,6 +84,24 @@ function runnerPass() {
   }, hash: match.stateHash() };
 }
 
+/** Shots from everywhere before the goal, well placed and badly: none leaves the foot like a rocket, and a skied one still goes over the bar. */
+function launches() {
+  const { match, actor } = scene({ x: 90, y: 34, owner: { side: 'home', index: 9 } });
+  let fastest = 0, steepest = 0, under = 0, tried = 0;
+  for (let gap = 2; gap <= 30; gap += 2) for (const y of [26, 34, 40]) for (const power of [0.2, 0.6, 1]) for (let error = -6; error <= 8; error += 0.5) {
+    Object.assign(actor, { x: FIELD_LENGTH - gap, y, vx: 0, vy: 0 });
+    Object.assign(match.ball, { x: FIELD_LENGTH - gap + 0.3, y, z: BALL_RADIUS });
+    const ask = { power, aimX: 1, aimY: 0 }, plan = shotPlan(match, actor, ask), { vx, vy, vz, spin } = shotLaunch(match, plan, ask, plan.targetY, error);
+    const pace = Math.hypot(vx, vy), full = plan.speed / pace;
+    const height = (share: number) => ballAtX({ ...match.ball, vx: vx * share, vy: vy * share, vz: vz * share, spin, topspin: plan.topspin }, FIELD_LENGTH, false, 3)?.z ?? 99;
+    fastest = Math.max(fastest, pace / plan.speed); steepest = Math.max(steepest, Math.abs(vz)); tried++;
+    // With all its pace it would have gone over, and without it is clearly on target.
+    if (vz > 0 && height(full) > GOAL_HEIGHT && height(1) < GOAL_HEIGHT - 0.25) under++;
+  }
+  if (steepest > STEEPEST_SHOT + 1e-9 || fastest > 1 + 1e-9 || under) throw new Error(`Shots leave the foot wrongly: ${steepest.toFixed(1)} m/s up or down, ${fastest.toFixed(2)} times the pace, ${under} skied ones under the bar.`);
+  return { tried, steepest: rounded(steepest), fastest: rounded(fastest), under };
+}
+
 function rounded(value: number): number { return Number(value.toFixed(3)); }
 
 function run() {
@@ -91,5 +111,6 @@ function run() {
 
 const scenarios = run();
 if (JSON.stringify(scenarios) !== JSON.stringify(run())) throw new Error('Ball scenarios diverged on repetition.');
+const shots = launches();
 if (process.argv.includes('--json')) console.log(JSON.stringify({ teamSeed: TEAM_SEED, matchSeed: MATCH_SEED, tickHz: 1 / MATCH_TICK, scenarios }));
-else for (const { name, summary } of scenarios) console.log(name, summary);
+else { for (const { name, summary } of scenarios) console.log(name, summary); console.log('shots leaving the foot', shots); }

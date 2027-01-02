@@ -1,4 +1,6 @@
-import { ArcadeMatch, MATCH_TICK } from './core/services/arcade-match';
+import { ArcadeMatch, FIELD_WIDTH, MATCH_TICK, applyPitch } from './core/services/arcade-match';
+import { FULL_PITCH } from './core/football/match-types';
+import { smallSidedTeam } from './core/football/small-sided';
 import { createPracticeTeams } from './core/football/practice';
 import { EMPTY_MATCH_COMMAND, MatchCommand, RuleState } from './models/match.model';
 import { BALL_RADIUS } from './core/football/ball-physics';
@@ -21,6 +23,8 @@ function restart(match:ArcadeMatch, phase:RuleState['phase'], x=80,y=34) {
 }
 
 describe('Complete football matches',()=>{
+  afterEach(() => applyPitch(FULL_PITCH));
+
   it('plays a neutral short corner on the ground towards the nearby outlet', () => {
     const match = scene();
     restart(match, 'corner', 105, 0);
@@ -121,5 +125,33 @@ describe('Complete football matches',()=>{
     expect(twin.home.tactics.width).toBe('wide');
     tick(match,{},60); tick(twin,{},60);
     expect(twin.stateHash()).toBe(match.stateHash());
+  });
+  it('loads a saved match of five against five after a substitution of either side', () => {
+    const teams = createPracticeTeams(), home = smallSidedTeam(teams.home), away = smallSidedTeam(teams.away);
+    for (const side of ['home', 'away'] as const) for (const index of [1, 4]) {
+      const play = () => new ArcadeMatch(structuredClone(home), structuredClone(away), { ...scene().config, smallSided: true, controlledTeamId: (side === 'home' ? home : away).id });
+      const match = play(), off = match.actors.filter((actor) => actor.side === side)[index];
+      tick(match, {}, 300);
+      expect(match.makeSub(off.player.id, match.bench()[0].id)).toBe(true);
+      const twin = play();
+      expect(twin.restore(JSON.parse(JSON.stringify(match.checkpoint()))), `${side} ${index}`).toBe(true);
+      expect(twin.actors.map((actor) => actor.player.id)).toEqual(match.actors.map((actor) => actor.player.id));
+      tick(match, {}, 120); tick(twin, {}, 120);
+      expect(twin.stateHash()).toBe(match.stateHash());
+    }
+  });
+  it('lets nobody leave a ball lying on the touchline', () => {
+    for (const y of [-0.1, 0, FIELD_WIDTH, FIELD_WIDTH + 0.1]) for (const controllerMode of ['auto', 'human'] as const) {
+      const match = scene();
+      match.config.controllerMode = controllerMode;
+      tick(match, {}, 600);
+      match.rule.phase = 'playing';
+      Object.assign(match.ball, { x: 60, y, z: 0.11, vx: 0, vy: 0, vz: 0, spin: 0, topspin: 0, ownerId: null, controlledTouch: 5 });
+      match.activeShot = match.lastPasser = null;
+      match.intendedReceiverId = null;
+      let ticks = 0;
+      while (!match.ball.ownerId && match.rule.phase === 'playing' && ticks < 600) { tick(match); ticks++; }
+      expect(ticks, `${y} ${controllerMode}`).toBeLessThan(480);
+    }
   });
 });

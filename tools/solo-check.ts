@@ -46,6 +46,8 @@ const STYLES: Record<string, Style> = {
 const CIRCLING = ['circle', 'wide', 'jog', 'jogTight'], STANDING = ['stand', 'shield', 'line', 'lineShield', 'corner', 'ownCorner'], ANYWHERE = STANDING.slice(0, 2);
 /** Most goals a match the running styles may average before the check fails: a beginner may win clearly, but not by running alone every time. */
 const LIMIT = 5, EASY_LIMIT = 6;
+/** In the cage they earn 2.4 to 3.8, and there only the patient style concedes much: so they may not win by more than this on average either. */
+const CAGE_LIMIT = 4, CAGE_MARGIN = 3;
 /** Whether the same limits hold for those who go round the keeper. */
 const ROUND_LIMITED = true;
 /** Matches for the running styles in the cage at least: they score most there, and a dozen matches swing by more than a goal either way. */
@@ -157,15 +159,17 @@ else {
   })));
   for (const cell of cells) for (const style of stylesOf(cell)) {
     const rows = results.get(`${cell} ${style}`)!, mean = (key: keyof Result) => rows.reduce((sum, row) => sum + row[key], 0) / rows.length;
-    const spread = Math.sqrt(rows.reduce((sum, row) => sum + (row.scored - mean('scored')) ** 2, 0) / (rows.length - 1) / rows.length);
-    const tooGood = STYLES[style].sprint && (ROUND_LIMITED || !STYLES[style].round) && mean('scored') - spread > (/^easy/.test(cell) ? EASY_LIMIT : LIMIT);
+    const error = (of: (row: Result) => number, middle: number) => Math.sqrt(rows.reduce((sum, row) => sum + (of(row) - middle) ** 2, 0) / (rows.length - 1) / rows.length);
+    const margin = mean('scored') - mean('conceded'), spread = error((row) => row.scored, mean('scored')), cage = /^small/.test(cell);
+    const tooGood = STYLES[style].sprint && (ROUND_LIMITED || !STYLES[style].round) && (mean('scored') - spread > (/^easy/.test(cell) ? EASY_LIMIT : cage ? CAGE_LIMIT : LIMIT)
+      || (cage && margin - error((row) => row.scored - row.conceded, margin) > CAGE_MARGIN));
     const spell = mean('held') / Math.max(1, mean('runs')), longest = Math.max(...rows.map((row) => row.longest)), late = mean('late') / Math.max(1, mean('runs')) * 100;
     // An easy opponent may leave a beginner in peace for a while: there only the average counts. In the cage a side can have everybody but the keeper sent off, and then nobody
     // is left to take the ball: there a single long spell says nothing.
     const tooLong = !!STYLES[style].keep && (spell > KEEP_LIMIT || (!/^easy/.test(cell) && ((CIRCLING.includes(style) && late > CIRCLE_LATE_LIMIT)
       || (STANDING.includes(style) && (late > LATE_LIMIT || (!/^small/.test(cell) && longest > LONGEST_LIMIT))))));
     failed ||= tooGood || tooLong;
-    console.log(`${cell.padEnd(18)}${style.padEnd(11)}goals ${mean('scored').toFixed(2)}±${spread.toFixed(2)} : ${mean('conceded').toFixed(2)}  shots ${mean('shots').toFixed(1)}  on target ${mean('onTarget').toFixed(1)}`
+    console.log(`${cell.padEnd(18)}${style.padEnd(11)}goals ${mean('scored').toFixed(2)}±${spread.toFixed(2)} : ${mean('conceded').toFixed(2)} (${margin < 0 ? '' : '+'}${margin.toFixed(2)})  shots ${mean('shots').toFixed(1)}  on target ${mean('onTarget').toFixed(1)}`
       + `  xG ${mean('xG').toFixed(2)}${STYLES[style].keep ? '' : `  only the keeper left: shots ${mean('aloneShots').toFixed(2)}, goals ${mean('alone').toFixed(2)}  walked in ${mean('carried').toFixed(2)}`}${STYLES[style].round ? `  duels with the keeper ${mean('duels').toFixed(2)}, goals from them ${mean('won').toFixed(2)}` : ''}  on the ball ${mean('runs').toFixed(1)}  tackled ${mean('tackles').toFixed(2)}  fouled ${mean('fouls').toFixed(2)}  spell ${spell.toFixed(2)} s, longest ${longest.toFixed(1)} s, ${late.toFixed(1)} % over ${STAND_LIMIT} s${tooGood ? '  TOO GOOD' : tooLong ? '  TOO LONG' : ''}`);
   }
   process.exit(failed ? 1 : 0);

@@ -225,7 +225,8 @@ describe('Five a side', () => {
     for (const side of ['home', 'away'] as const) for (const owned of [true, false]) for (const [away, aside] of [[4, 6], [9, -3], [18, 8]]) {
       const [first, second] = shape(true, side, away, aside, owned);
       expect(Math.abs(first.depth - away)).toBeLessThan(0.5);
-      expect(second.depth).toBeLessThanOrEqual(away - 1);
+      // Without the rule he would come along as far as a metre and a half behind the first.
+      expect(second.depth).toBeLessThanOrEqual(away - 2.5);
       expect(second.beside).toBeLessThan(3);
     }
     // On a full pitch the second man still goes for a loose ball as well.

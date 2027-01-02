@@ -192,7 +192,7 @@ function followUp(m: ArcadeMatch, actor: ArcadeActor, direction: 1 | -1): { x: n
   if (rebound && m.tick <= rebound.untilTick) {
     if (distance(actor, m.ball) > 22 || !reboundChasers(m, actor.side).includes(actor)) return null;
     const lead = clamp(distance(actor, m.ball) / 9, 0, 0.5);
-    return { x: clamp(m.ball.x + m.ball.vx * lead, 1, FIELD_LENGTH - 1), y: clamp(m.ball.y + m.ball.vy * lead, 1, FIELD_WIDTH - 1) };
+    return { x: clamp(m.ball.x + m.ball.vx * lead, 0, FIELD_LENGTH), y: clamp(m.ball.y + m.ball.vy * lead, 0, FIELD_WIDTH) };
   }
   const shot = m.activeShot;
   if (!shot || shot.side !== actor.side || shot.shooterId === actor.player.id || actor.player.positionGroup === 'DEF' || m.football.offsideCandidates.includes(actor.player.id)) return null;

@@ -1,6 +1,6 @@
 import { ArcadeMatch, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, MATCH_TICK } from './core/services/arcade-match';
 import { PassKind, chargeForPass, choosePass, passReach, passSpeed, playedReach } from './core/football/actions/pass';
-import { shotPlan, shotValue } from './core/football/actions/shot';
+import { STEEPEST_SHOT, shotLaunch, shotPlan, shotValue } from './core/football/actions/shot';
 import { BALL_RADIUS } from './core/football/ball-physics';
 import { eventImpact, impactOf, impactShake } from './core/football/impact';
 import { ArcadeActor } from './core/football/match-types';
@@ -465,6 +465,26 @@ describe('The body decides the scatter of a shot', () => {
     match.ambientFlags = 0x7fffffff;
     expect(shotPlan(match, placed[0], { power: 0.7, aimX: 1, aimY: 0 }).setup).toBeNull();
     expect(shotPlan(match, placed[0], { power: 0.7, aimX: 1, aimY: 0 }).sigma).toBeLessThan(open);
+  });
+});
+
+describe('A skied shot', () => {
+  it('leaves the foot no faster than it was struck, rises no more than a few metres and still goes over', () => {
+    const { match, placed: [actor] } = stage([{ side: 'home', index: 0, x: 85, y: 34 }]);
+    for (const gap of [5, 7, 12, 20]) {
+      Object.assign(actor, { x: FIELD_LENGTH - gap, y: 34 });
+      Object.assign(match.ball, { x: FIELD_LENGTH - gap + 0.4, y: 34, z: BALL_RADIUS });
+      const ask = { power: 1, aimX: 1, aimY: 0 }, plan = shotPlan(match, actor, ask);
+      const launch = (error: number) => shotLaunch(match, plan, ask, 34, error), over = launch(6), low = launch(-6);
+      for (const shot of [over, low]) {
+        expect(Math.hypot(shot.vx, shot.vy)).toBeLessThanOrEqual(plan.speed + 1e-9);
+        expect(Math.abs(shot.vz)).toBeLessThanOrEqual(STEEPEST_SHOT);
+      }
+      const seconds = (gap - 0.1) / over.vx;
+      expect(over.vz * seconds - 4.905 * seconds * seconds, `${gap} m`).toBeGreaterThan(2.44);
+      // An ordinary one is left alone.
+      expect(Math.hypot(launch(0).vx, launch(0).vy)).toBeCloseTo(plan.speed, 9);
+    }
   });
 });
 

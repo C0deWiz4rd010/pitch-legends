@@ -38,6 +38,8 @@ const SLOTS: readonly { angle: number; away: number; mood: MoodKind }[] = [
 ];
 const SADNESS: readonly MoodKind[] = ['hands-on-head', 'head-down', 'hands-on-hips', 'head-down', 'hands-on-head', 'hands-on-hips'];
 const TOP = 7, GAS = 8, BRAKES = 7;
+/** So close (m) two of them only get on purpose, in an embrace; and how much wider or later a man may run to keep that distance. */
+const ELBOW_ROOM = 0.6, DETOURS = [0, 0.7, -0.7, 1.4, -1.4, 2.1, -2.1], WAITS = [0, 12, 24];
 
 const smooth = (value: number, from: number, to: number) => { const t = Math.min(1, Math.max(0, (value - from) / (to - from))); return t * t * (3 - 2 * t); };
 const turned = (from: number, to: number, share: number) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * share;
@@ -113,7 +115,28 @@ export class CelebrationStage {
       const share = (ex * dx + ey * dy) / (length * length), beside = (dx * ey - dy * ex) / length;
       const round = share > 0.02 && share < 0.98 && Math.abs(beside) < 1.1 ? (beside > 0 ? -1 : 1) * Math.min(2.4, (1.1 - Math.abs(beside)) / Math.sin(share * Math.PI)) : 0;
       Object.assign(this.roles[index], { kind: 'mate', mood: slot.mood, x: slot.x, y: slot.y, round });
+      this.sidestep(base, player, scorer, this.roles[index], length);
     }
+  }
+
+  /** The scorer is on the move himself: the first way round him on which the two do not meet, or the one that leaves most room. */
+  private sidestep(base: MatchSnapshot, from: PlayerRuntimeSnapshot, scorer: PlayerRuntimeSnapshot, role: Role, whole: number): void {
+    const { round, delay } = role, him = { ...scorer }, me = { ...from }, mood: PoseMood = { kind: '', since: 0 };
+    let best = -1, chosen = { round, delay };
+    for (const wait of WAITS) for (const detour of DETOURS) {
+      // A short way with a wide bend would be run faster than anybody runs.
+      if (detour && Math.abs(round + detour) > whole * 0.4) continue;
+      role.round = round + detour; role.delay = delay + wait;
+      let room = Infinity;
+      for (let ticks = 0; ticks <= 160 && room > best; ticks += 2) {
+        this.runOff(scorer, him, ticks, this.variant, base.attackDirection);
+        this.runIn(from, me, role, mood, ticks, base.attackDirection);
+        room = Math.min(room, Math.hypot(me.x - him.x, me.y - him.y));
+      }
+      if (room > best) { best = room; chosen = { round: role.round, delay: role.delay }; }
+      if (best >= ELBOW_ROOM) { Object.assign(role, chosen); return; }
+    }
+    Object.assign(role, chosen);
   }
 
   private runOff(from: PlayerRuntimeSnapshot, to: PlayerRuntimeSnapshot, ticks: number, variant: number, mirror: 1 | -1): void {

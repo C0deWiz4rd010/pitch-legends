@@ -209,7 +209,7 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
     if (receiver === actor) {
       if (meetY !== ball.y) return { x: meetX, y: meetY, action: 'press' };
       const horizon = clamp(len2(actor.x-ball.x,actor.y-ball.y)/7,0,.45);
-      return {x:clamp(ball.x+ball.vx*horizon,1,FIELD_LENGTH-1),y:clamp(ball.y+ball.vy*horizon,1,FIELD_WIDTH-1),action:'press'};
+      return {x:clamp(ball.x+ball.vx*horizon,0,FIELD_LENGTH),y:clamp(ball.y+ball.vy*horizon,0,FIELD_WIDTH),action:'press'};
     }
   }
   // The match situation: protecting a late lead or a clear one, chasing a late deficit, a man down.

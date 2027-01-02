@@ -803,11 +803,11 @@ export class ArcadeMatch {
     this.config.playerLockId = checkpoint.config.playerLockId;
     this.config.autoSwitch = checkpoint.config.autoSwitch;
     this.config.keeperControl = checkpoint.config.keeperControl;
-    const players = [...this.home.players, ...this.away.players];
-    for (let index = 0; index < checkpoint.actors.length; index++) {
-      const saved = checkpoint.actors[index];
-      let actor = this.actors.find((candidate) => candidate.player.id === saved.id);
-      if (!actor) actor = this.actors.filter((candidate) => candidate.side === saved.side)[index % 11];
+    const players = [...this.home.players, ...this.away.players], places = { home: 0, away: 0 };
+    for (const saved of checkpoint.actors) {
+      // A substitute stands where the man he came on for stood in his side, which has five men in the cage.
+      const place = places[saved.side]++;
+      const actor = this.actors.find((candidate) => candidate.player.id === saved.id) ?? this.actors.filter((candidate) => candidate.side === saved.side)[place];
       const player = players.find((candidate) => candidate.id === saved.id);
       if (!actor || !player) return false;
       actor.player = player;
@@ -1095,8 +1095,10 @@ export class ArcadeMatch {
     if (actor.action === 'press' && this.ball.ownerId !== actor.player.id && (settled || this.tick % T.ai.pressLookTicks[this.aiLevel(actor.side)] === 0)) {
       // A carrier at a run is cut off, not chased: the further away the man still is, the further ahead he aims.
       const ahead = runner ? clamp(len2(this.ball.x - actor.x, this.ball.y - actor.y) / 14, .22, .9) : .22;
-      actor.intentX = clamp(this.ball.x + this.ball.vx * ahead, 1, FIELD_LENGTH - 1);
-      actor.intentY = clamp(this.ball.y + this.ball.vy * ahead, 1, FIELD_WIDTH - 1);
+      // To a free ball he goes all the way: a metre short of one that lies on the line he would stand beside it for good.
+      const edge = this.ball.ownerId ? 1 : 0;
+      actor.intentX = clamp(this.ball.x + this.ball.vx * ahead, edge, FIELD_LENGTH - edge);
+      actor.intentY = clamp(this.ball.y + this.ball.vy * ahead, edge, FIELD_WIDTH - edge);
     }
     // A trick that got past a waiting man leaves him standing for a moment.
     const beaten = actor.action === 'jockey' && (this.football.beatenUntil?.[actor.player.id] ?? 0) > this.tick;

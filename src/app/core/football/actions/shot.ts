@@ -73,6 +73,9 @@ export function shotPlan(m: ArcadeMatch, actor: ArcadeActor, ask: ShotAsk): Shot
     topspin: chip ? -3 : driven ? 4 : power > 0.7 && !finesse ? 1.5 : 0, setup };
 }
 
+/** As fast as a struck ball goes up (m/s), a good seven metres high, or down into the ground. */
+export const STEEPEST_SHOT = 12;
+
 /** How steep it has to go up to come down just under the middle of the goal's height; the air slows it and its backspin carries it a little. */
 function chipLift(length: number, speed: number): number {
   const time = length / speed * (1 + 0.06 * length / speed);
@@ -87,7 +90,9 @@ export function shotLaunch(m: ArcadeMatch, plan: ShotPlan, ask: ShotAsk, targetY
   const dy = targetY - curl * direction * curlDeflection - m.ball.y;
   const length = len2(dx, dy) || 1, hang = length / speed * 4.905;
   const vz = ask.chip ? chipLift(length, speed) : ask.low ? 0.7 : ask.driven ? clamp(hang * 0.6 + 0.3, 0.8, 4) : ask.finesse ? clamp(hang + 0.8, 1.8, 6.5) : clamp(hang + (ask.power - 0.5), 1.2, 7);
-  return { vx: dx / length * speed, vy: dy / length * speed, vz: vz + heightError / Math.max(0.2, length / speed), spin: curl * 5 * curlGain };
+  // From close to the goal a ball that is meant to miss by metres goes up steeply. It keeps that direction, so it still goes over, but a skied ball has lost its pace.
+  const rise = vz + heightError / Math.max(0.2, length / speed), left = Math.min(1, STEEPEST_SHOT / Math.max(rise, 1));
+  return { vx: dx / length * speed * left, vy: dy / length * speed * left, vz: Math.max(-STEEPEST_SHOT, rise * left), spin: curl * 5 * curlGain };
 }
 
 export function shoot(m: ArcadeMatch, actor: ArcadeActor, power: number, aimX: number, aimY: number, finesse: boolean, low: boolean, chip = false, driven = false, forceVolley = false, accuracy = 1): void {
