@@ -175,4 +175,19 @@ describe('The parts of the menu kit', () => {
     expect(at('room').dataset['room']).toBe('office');
     expect(at('room').querySelector('img')!.src).toMatch(/\/assets\/menu\/rooms\/office\.webp$/);
   });
+
+  it('give every place its pictures, and the furniture only where there is some', () => {
+    const room = TestBed.createComponent(RoomComponent), host = room.nativeElement as HTMLElement;
+    const show = (inputs: Record<string, unknown>) => { for (const [name, value] of Object.entries(inputs)) room.componentRef.setInput(name, value); room.detectChanges(); };
+    const names = (selector: string) => [...host.querySelectorAll(selector)].map((one) => (one.getAttribute('srcset') ?? one.getAttribute('src'))!.split('/').pop());
+    show({ place: 'shed' });
+    expect([names('source'), names('img')]).toEqual([['shed-upright.webp', 'shed-flat.webp'], ['shed.webp', 'shed-foot.webp']]);
+    const tint = host.querySelector<HTMLElement>('.kit-room-stage i')!.style;
+    expect(['--mask', '--mask-upright', '--mask-flat'].map((name) => tint.getPropertyValue(name).match(/rooms\/(.+)\.webp/)?.[1])).toEqual(['shed-club', 'shed-upright-club', 'shed-flat-club']);
+    expect(host.classList).toContain('kit-footed');
+    show({ foot: false });
+    expect([names('img'), host.classList.contains('kit-footed')]).toEqual([['shed.webp'], false]);
+    show({ place: 'locker', foot: true });
+    expect([names('source'), names('img')]).toEqual([[], ['locker.webp']]);
+  });
 });

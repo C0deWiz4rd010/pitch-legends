@@ -7,6 +7,8 @@ Everything that models, paints and renders comes from build_tunnel.py beside thi
 
 Places: office, locker, plain, plainflat, shelf, doors, goalwall, jersey, token. The office shows the pitch through its window
 and needs the finished picture of the tunnel for it; without `view` the window stays dark.
+Rooms of the career pages, each in four pictures (`pegs`, `pegs-flat`, `pegs-upright`, `pegs-foot`): pegs, tactics, cafe, shed.
+tools/menu-kit/pack-rooms.mjs packs them for app-room.
 """
 import os
 import sys
@@ -20,9 +22,29 @@ sys.argv = sys.argv[:split] + [OUT_DIR, 'wide'] + REST
 source = open(BASE, encoding='utf8').read()
 exec(compile(source[:source.rindex('\nmain()')], 'build_tunnel.py', 'exec'), globals())
 
-# ---- the two views: straight at a wall, from nine metres, so that lines stay lines
+# ---- the views: straight at a wall, from nine metres, so that lines stay lines
 FORMAT = PLACE
-VIEW = {
+# A room of the menu is four pictures. The shell draws the strip under the ceiling and the lockers itself, so a room begins below the stripe of
+# the office (z 2.39) and right of the lockers; `-flat` is for a phone held sideways, `-upright` for one held upright. `-foot` is what stands at
+# the end of every page, cut out, so that no writing ever runs across it.
+# room: metres per pixel of the large picture, lower edge of the foot, height of the eye for the foot
+ROOMS = {'pegs': (1 / 600, .345, 1.55), 'tactics': (1 / 600, .345, 1.30), 'cafe': (1 / 950, 0, .10), 'shed': (1 / 600, -.045, 1.10)}
+ROOM, _, SHAPE = PLACE.partition('-')
+TOP = 2.39
+
+
+def room_view():
+    metre, foot, eye = ROOMS[ROOM]
+    size, x0, wide = {'': ((1660, 1080), -1.1633, 1660 / 600), 'flat': ((1688, 780), -.95, 1.90), 'upright': ((900, 1950), -.50, 1.0), 'foot': ((1660, 200), -1.1633, 1660 / 600)}[SHAPE]
+    grow = metre * 600
+    x0, wide = (x0 + wide / 2) - wide * grow / 2, wide * grow
+    high = wide * size[1] / size[0]
+    top = foot + high if SHAPE == 'foot' else TOP
+    z = eye if SHAPE == 'foot' else 1.95 if grow == 1 else top - high / 2
+    return dict(size=size, at=(x0 + wide / 2, -9.0, z), yaw=0, half=wide / 2 / 9, top=(top - z) / 9, outside=12)
+
+
+VIEW = room_view() if ROOM in ROOMS else {
     'office': dict(size=(1920, 1080), at=(0, -9.0, 1.95), yaw=0, half=.178, top=.0667, outside=12),
     # Phones: only the wall and one lamp, upright and sideways; the shelf is a picture of its own with nothing behind it.
     'plain': dict(size=(900, 1950), at=(0, -9.0, 1.62), yaw=0, half=.060, top=.100, outside=12),
@@ -35,8 +57,10 @@ VIEW = {
     'token': dict(size=(420, 560), at=(0, -9.0, 1.20), yaw=0, half=.105 / 9, top=.140 / 9, outside=12),
     'locker': dict(size=(1920, 1080), at=(0, -9.0, 1.35), yaw=0, half=.2844, top=.128, outside=12),
 }[PLACE]
-WIDTH, HEIGHT = VIEW['size']
-BOTTOM = VIEW['top'] - 2 * VIEW['half'] * HEIGHT / WIDTH
+look_from(VIEW)
+# What the picture shows of the wall, in metres.
+X0, X1 = VIEW['at'][0] - 9 * VIEW['half'], VIEW['at'][0] + 9 * VIEW['half']
+Z0, Z1 = VIEW['at'][2] + 9 * BOTTOM, VIEW['at'][2] + 9 * VIEW['top']
 PROBE = (-1.1, -1.6, 1.2)
 PETROL = srgb('#448d93')
 
@@ -700,12 +724,697 @@ def locker(s):
         s.box('tube light', (px - 1.1, y - .07, 3.38), (px + 1.1, y + .07, 3.44), M['ceilingLight'], 0)
 
 
+# ---------------------------------------------------------------- the rooms of the career pages
+def room_materials():
+    steel = dict(metallic=1, wear=.20, scale=30)
+    M['quiet tubes'] = glow('quiet tubes', (1, .86, .70), 4.2)
+    for name, color, rough, more in (
+            ('dark wood', '#5b3a22', .45, dict(wear=.35, scale=14)), ('terry', '#efe7d6', .95, dict(wear=.16, scale=60, bump=.004)), ('duck', '#f6bd2b', .32, dict(wear=.05, coat=.4)),
+            ('orange', '#e5612a', .45, dict(wear=.14, scale=12)), ('aluminium', '#a9b0ad', .42, steel), ('frame', '#68767a', .38, dict(wear=.18, scale=14, coat=.2)),
+            ('chalk white', '#eee9dc', .95, dict(wear=.15, scale=50, bump=.002)), ('chalk rose', '#d98a8f', .95, dict(wear=.15, scale=50, bump=.002)), ('chalk yellow', '#e6c664', .95, dict(wear=.15, scale=50, bump=.002)),
+            ('chalk blue', '#86aec4', .95, dict(wear=.15, scale=50, bump=.002)), ('chalk green', '#8fb585', .95, dict(wear=.15, scale=50, bump=.002)), ('sponge', '#d9a441', .95, dict(wear=.4, scale=70, bump=.006)),
+            ('china', '#f3eee0', .18, dict(wear=.03, coat=.6)), ('egg white', '#f7f2e4', .32, dict(wear=.05, scale=20, bump=.003)), ('yolk', '#f0a021', .14, dict(wear=.05, coat=.8)), ('sausage', '#9c4a2c', .30, dict(wear=.25, scale=30, coat=.4)),
+            ('tomato', '#c93a26', .18, dict(wear=.08, coat=.7)), ('foam', '#e7d1ad', .8, dict(wear=.10, scale=60)), ('bean', '#b9532b', .25, dict(wear=.15, coat=.5)), ('hedgehog', '#c99b6c', .9, dict(wear=.15, scale=40)),
+            ('crust', '#c07a35', .55, dict(wear=.22, scale=26, coat=.15)), ('crumb', '#ecd3a0', .9, dict(wear=.1)),
+            ('key brass', '#a87a2a', .42, dict(wear=.30, scale=40, coat=.15)), ('key steel', '#8d9698', .40, dict(wear=.30, scale=40, coat=.15)),
+            ('spikes', '#5a4230', .7, dict(wear=.5, scale=60)), ('net cord', '#d8cfb8', .9, dict(wear=.2, scale=40)), ('steel shelf', '#56777a', .45, dict(wear=.25, scale=8)), ('old floor', '#6e5547', .7, dict(wear=.35, scale=4, bump=.003))):
+        M[name] = plain(name, srgb(color), rough, **more)
+
+
+def put(s, make, *steps):
+    """Builds something at the origin and brings it to its place: scale, turns and moves one after the other."""
+    before = set(s.collection.objects)
+    make()
+    way = mathutils.Matrix()
+    for step in steps:
+        way = step @ way
+    for item in set(s.collection.objects) - before:
+        if item.type == 'MESH':
+            item.data.transform(way)
+        else:
+            item.matrix_world = way @ item.matrix_world
+
+
+MOVE = mathutils.Matrix.Translation
+SIZE = lambda k: mathutils.Matrix.Scale(k, 4)
+TURN = lambda angle, axis: mathutils.Matrix.Rotation(angle, 4, axis)
+
+
+def blob(s, name, at, radii, material, tilt=0, sides=36):
+    """An egg of any shape; `tilt` turns it about the line of sight."""
+    t, a = np.linspace(.001, math.pi - .001, sides // 2), np.linspace(0, math.tau, sides, endpoint=False)
+    c, d = math.cos(tilt), math.sin(tilt)
+    rows = []
+    for k in t:
+        ring = []
+        for q in a:
+            x, y, z = radii[0] * math.sin(k) * math.cos(q), radii[1] * math.sin(k) * math.sin(q), -radii[2] * math.cos(k)
+            ring.append((at[0] + x * c + z * d, at[1] + y, at[2] - x * d + z * c))
+        rows.append(ring)
+    return s.grid(name, rows, material, close_v=True, angle=180)
+
+
+def daylight(s):
+    """What the tubes behind the viewer and the cream walls around him give to everything; the office has the same box."""
+    s.box('ceiling', (-3, -9.5, 3.4), (3, .1, 3.5), M['cream'], 0)
+    s.box('floor', (-3, -9.5, -.1), (3, .1, 0), M['wood'], 0).visible_camera = False
+    s.box('back', (-3, -9.6, 0), (3, -9.5, 3.4), M['cream'], 0)
+    for side in (-3.05, 3.0):
+        s.box('side', (side, -9.5, 0), (side + .05, .1, 3.4), M['cream'], 0)
+    for px, y in ((-1.2, -2.4), (1.0, -2.6), (-.2, -5.5)):
+        s.box('tube light', (px - 1.0, y - .07, 3.30), (px + 1.0, y + .07, 3.36), M['quiet tubes'], 0)
+    # The picture is read from the left to the right, so the darker right side gets the window of the corridor.
+    area(s, 'corridor', (.9, -4.6, 2.3), (2.6, 1.4), (1.0, .95, .86), FILL, (-.10, 1, -.24))
+
+
+FILL = 58
+# The wall carries white writing, so its paint is a little deeper than in the office, and deeper again where a phone sees only the lit top.
+DEEPER = {'': .86, 'flat': .74, 'upright': .82}.get(SHAPE, .86)
+
+
+def house(s, wall):
+    """The light of the office: its lamps hang where the strip of the shell shows them, weaker, because here the wall is written on."""
+    wall(s)
+    surface(s, 'upper wall', -3, 3, 2.407, 3.4, 0, blocks('cream blocks', CREAM))
+    s.box('stripe', (-3, -.006, 2.391), (3, .01, 2.417), M['club'], .002)
+    daylight(s)
+    for x in {'': (-.817, .067), 'flat': (-.62, .28), 'upright': (-.16,)}[SHAPE]:
+        gooseneck(s, x, 2.44, .42, .085)
+    # The glowing bulb would burn a spot into the top rows, and nobody sees it.
+    for item in [i for i in s.collection.objects if i.name.startswith('bulb')]:
+        bpy.data.objects.remove(item)
+
+
+def on_the_wall(s):
+    surface(s, 'wall', -4, 4, 0, 2.407, 0, blocks('blocks', [c * DEEPER for c in PETROL]))
+
+
+def planks(s):
+    """The shed is boarded up, in the paint that was left over from the office."""
+    tones = [plain('plank', [v * DEEPER for v in srgb(c)], .58, wear=.24, scale=6, bump=.0016) for c in ('#448d93', '#3f868d', '#4a9196', '#40878a')]
+    random_, x = np.random.default_rng(8), -4.0
+    s.box('behind the planks', (-4, -.002, 0), (4, .01, 2.407), M['dark'], 0)
+    while x < 4:
+        wide = random_.uniform(.150, .172)
+        s.box('plank', (x + .002, -.022 + random_.uniform(-.0015, .0015), 0), (x + wide - .002, 0, 2.407), tones[random_.integers(4)], .0035)
+        if SHAPE != 'foot':
+            for z in (2.30, 1.52, .74):
+                s.round('nail', (x + wide / 2 + random_.uniform(-.02, .02), -.0225, z + random_.uniform(-.008, .008)), .0042, M['steel'])
+        x += wide
+
+
+def catcher(s):
+    """Under a foot the wall only carries the shadows."""
+    if ROOM != 'cafe':
+        daylight(s)
+        area(s, 'from the left', (X0 - .2, -1.9, 1.9), (.5, .5), WARM, 16, (.55, 1, -.62))
+    s.mesh('shadow wall', [(-4, 0, -1), (4, 0, -1), (4, 0, 2.4), (-4, 0, 2.4)], [(0, 1, 2, 3)], M['cream'], 0).is_shadow_catcher = True
+
+
+def towel(s, x, y, z, wide, long_, bands):
+    """Hangs from a hook by its middle; `bands` are the names of its stripes from the top to the hem."""
+    n, us = len(bands), np.linspace(-1, 1, 61)
+    edge = np.linspace(0, 1, n + 1)
+    for i, name in enumerate(bands):
+        rows = []
+        for v in np.linspace(edge[i], edge[i + 1], max(3, 64 // n)):
+            open_ = float(smooth(-.10, .42, v))
+            row = []
+            for u in us:
+                fold = math.sin(u * 8.5 + .6 + .8 * math.sin(v * 3)) * (.016 + .020 * (1 - open_)) + .008 * math.sin(u * 17 + v * 4)
+                row.append((x + wide / 2 * open_ * u * (.96 + .04 * math.sin(v * 7)) + .012 * math.sin(v * 5), y - .030 * open_ - fold * (.4 + .6 * float(smooth(0, .2, v))), z - long_ * v - .10 * abs(u) ** 1.6 * (1 - .75 * v) - .004 * math.sin(u * 9)))
+            rows.append(row)
+        s.grid('towel', rows, M[name], angle=180)
+
+
+def hooks(s, x0, x1, step, z, rail='dark wood'):
+    """A rail of dark wood with double hooks of brass."""
+    s.box('rail', (x0, -.030, z - .036), (x1, 0, z + .036), M[rail], .007)
+    spots = np.arange(math.ceil((x0 + .05) / step) * step, x1 - .04, step)
+    for x in spots:
+        s.tube('hook plate', [(x, -.030, z), (x, -.036, z)], .016, M['brass'], 18)
+        s.tube('hook', [(x, -.034, z - .004), (x, -.075, z - .012), (x, -.095, z - .034), (x, -.088, z - .056), (x, -.066, z - .060)], .0072, M['brass'], 10)
+        s.tube('hook', [(x, -.034, z + .006), (x, -.066, z + .014), (x, -.082, z + .034)], .0064, M['brass'], 10)
+        s.round('hook end', (x, -.083, z + .037), .0105, M['brass'], 14)
+    return spots
+
+
+def net_of_balls(s, at, size=1.0):
+    """Three balls in a net on one string, as every kit man carries them."""
+    x, y, z = at
+    for dx, dy, dz, turn in ((-.068, .0, -.40, .5), (.070, -.01, -.385, 1.4), (.004, -.03, -.265, 2.3)):
+        s.ball('ball in the net', (x + dx * size, y + dy * size, z + dz * size), .070 * size, turn, 6)
+    heights = np.linspace(-.02, -.475, 46)
+    radius = lambda h: float(np.interp(-h, (.02, .10, .18, .26, .34, .41, .455, .475), (.004, .018, .062, .096, .143, .140, .085, .004)))
+    for way in (-1, 1):
+        for k in range(13):
+            s.tube('net', [(x + radius(h) * size * 1.02 * math.cos(k / 13 * math.tau + way * 3.2 * h / .475), y + radius(h) * size * .80 * math.sin(k / 13 * math.tau + way * 3.2 * h / .475), z + h * size) for h in heights], .0019 * size, M['net cord'], 6)
+    s.tube('net string', [(x, y, z - .025 * size), (x, y + .01, z)], .0040 * size, M['net cord'], 8)
+
+
+def boots_by_the_laces(s, at, name):
+    """A pair that hangs to dry: heel up, toes down, tied together."""
+    x, y, z = at
+
+    def studded():
+        boot(s, (0, 0, 0), 0, M[name])
+        for item in [i for i in s.collection.objects if i.name.startswith('boot mouth')]:
+            bpy.data.objects.remove(item)
+        s.lathe('collar', [(.0, .116), (.026, .116), (.030, .126), (.034, .124), (.035, .108)], (0, .066, 0), M['white'], 30, 1.25)
+        s.lathe('boot inside', [(.0, .1215), (.0285, .1225)], (0, .066, 0), M['black'], 30, 1.25)
+        for px, py in ((-.026, -.085), (.026, -.085), (-.032, -.045), (.032, -.045), (-.022, .085), (.022, .085), (-.022, .120), (.022, .120)):
+            s.lathe('stud', [(0, -.013), (.0045, -.013), (.0075, .002)], (px, py, 0), M['white'], 14)
+    for side, long_, lean in ((-1, .070, .05), (1, .165, -.05)):
+        foot = (x + side * .046 - .018, y - .040 * (side < 0), z - long_)
+        put(s, studded, MOVE((0, -.140, -.110)), TURN(math.pi / 2, 'X'), TURN(1.22, 'Z'), TURN(lean, 'Y'), MOVE(foot))
+        s.tube('lace', [(x, y + .004, z), (x + side * .024 - .010, y - .010, z - long_ * .5), (foot[0], foot[1], foot[2] + .004)], .0028, M['white'], 7)
+
+
+def duck(s, at, size=1.0):
+    """He has never missed a match, and nobody has ever seen him nervous."""
+    def make():
+        blob(s, 'duck', (0, 0, .055), (.088, .066, .055), M['duck'])
+        blob(s, 'duck tail', (.078, 0, .086), (.036, .030, .018), M['duck'], -.75)
+        blob(s, 'duck breast', (-.040, 0, .068), (.050, .054, .050), M['duck'])
+        s.round('duck head', (-.050, 0, .142), .046, M['duck'], 40)
+        blob(s, 'beak', (-.097, -.014, .140), (.026, .024, .0075), M['orange'], .18)
+        blob(s, 'beak', (-.093, -.013, .130), (.020, .020, .0055), M['orange'], -.08)
+        for side in (-1, 1):
+            s.round('eye white', (-.071, side * .026 - .004, .156), .0125, M['white'], 20)
+            s.round('eye', (-.078, side * .029 - .006, .157), .0076, M['black'], 16)
+            blob(s, 'wing', (.022, side * .058, .066), (.046, .016, .028), M['duck'], .25)
+        s.round('glint', (-.0815, -.0405, .1605), .0022, M['lampGlass'], 10)
+        ring = np.linspace(0, math.tau, 60)
+        for k, (name, r, h) in enumerate((('clubCloth', .0400, .1045), ('cloth', .0425, .0955))):
+            s.tube('scarf', [(-.046 + r * 1.05 * math.cos(a), r * math.sin(a), h + .003 * math.sin(3 * a)) for a in ring], .0092, M[name], 14)
+        for i, name in enumerate(('clubCloth', 'cloth', 'clubCloth', 'cloth')):
+            rows = [[(-.036 + .010 * u + .016 * v, -.047 - .020 * math.sin(min(1, v * 1.3) * 1.5) + .003 * math.sin(u * 2), .099 - .068 * v) for u in np.linspace(-1, 1, 6)] for v in np.linspace(i / 4, (i + 1) / 4, 6)]
+            s.grid('scarf end', rows, M[name], angle=180)
+    put(s, make, SIZE(size), TURN(.35, 'Z'), MOVE(at))
+
+
+def bottle(s, at, cap='clubGloss', size=1.0):
+    s.lathe('bottle', [(k * size, h * size) for k, h in ((0, 0), (.032, 0), (.035, .004), (.035, .060), (.031, .075), (.031, .095), (.035, .110), (.035, .150), (.026, .168), (.018, .174))], at, M['white'])
+    s.lathe('bottle stripe', [(k * size, h * size) for k, h in ((.0353, .018), (.0358, .020), (.0358, .046), (.0353, .048))], at, M[cap])
+    s.lathe('bottle cap', [(k * size, h * size) for k, h in ((.0215, .168), (.0215, .186), (.012, .190), (.010, .206), (0, .208))], at, M[cap])
+
+
+def pegs(s):
+    """The dressing room: a rail with hooks along the top, what was forgotten hangs on the right, the bench is the foot."""
+    if SHAPE == 'foot':
+        catcher(s)
+        top, front = .440, -.42
+        for i in range(3):
+            s.box('slat', (-4, front + .125 * i, top - .030), (4, front + .125 * i + .115, top), M['wood'], .008)
+        for x in np.arange(-3.0, 3.1, .92):
+            s.box('bench foot', (x - .030, front + .02, 0), (x + .030, front + .05, top - .030), M['dark'], .004)
+        y = front + .16
+        for k, name in enumerate(('terry', 'clubCloth', 'terry')):
+            s.box('folded towel', (-.985 + .006 * k, y - .10, top + .034 * k), (-.730 - .008 * k, y + .10, top + .034 * k + .032), M[name], .013)
+        for dx, h in ((0, 0), (0, .034), (.088, 0)):
+            s.tube('tape roll', [(-.600 + dx + .030 * math.cos(t), y - .02 + .030 * math.sin(t), top + .016 + h) for t in np.linspace(0, math.tau, 40)], .0145, M['tape' if h == 0 else 'clubCloth'], 12)
+        for k, x in enumerate((.18, .262, .344)):
+            bottle(s, (x, y + .02 * (k % 2), top), size=.80)
+        duck(s, (1.02, y - .02, top), 1.0)
+        return
+    house(s, on_the_wall)
+    z = Z1 - .070
+    step = {'': .175, 'flat': .150, 'upright': .150}[SHAPE]
+    spots = hooks(s, X0 - .3, X1 + .3, step, z)
+    if SHAPE == 'upright':
+        return
+    seen = [x for x in spots if x < X1 - (.10 if SHAPE == 'flat' else .03)]
+    hang = z - .050
+    if SHAPE == 'flat':
+        towel(s, seen[-1], -.070, hang + .01, .175, .48, ['terry', 'clubCloth', 'terry', 'terry', 'terry', 'clubCloth', 'terry'])
+        return
+    towel(s, seen[-1] - .005, -.072, hang + .01, .235, .74, ['terry', 'clubCloth', 'terry', 'terry', 'terry', 'terry', 'clubCloth', 'terry'])
+    net_of_balls(s, (seen[-1] + .008, -.20, hang - .86 + .06), .62)
+    hook = (seen[-1] + .008, hang - .80)
+    s.tube('hook plate', [(hook[0], 0, hook[1] + .006), (hook[0], -.008, hook[1] + .006)], .016, M['brass'], 18)
+    s.round('hook plate', (hook[0], -.008, hook[1] + .006), .0145, M['brass'], 18)
+    s.tube('hook', [(hook[0], -.006, hook[1] + .006), (hook[0], -.12, hook[1]), (hook[0], -.20, hook[1] + .002), (hook[0], -.216, hook[1] + .020)], .0066, M['brass'], 12)
+    s.round('hook end', (hook[0], -.217, hook[1] + .023), .0100, M['brass'], 14)
+    boots_by_the_laces(s, (seen[-2] + .012, -.085, hang - .004), 'red')
+
+
+def steel_face():
+    """Enamelled steel that has been wiped a thousand times: the strokes of the sponge, and under them last week's attack."""
+    face = Painting((X0 - .1, .2), (X1 + .1, 2.42), 300, srgb('#2b5f5f'), .46)
+    rng = np.random.default_rng(21)
+    broad, fine = fbm(face.shape, (4, 7)), fbm(face.shape, (70, 90), 3)
+    face.rgb *= (.90 + .14 * broad + .05 * fine)[..., None]
+    chalk = srgb('#dfe8df')
+    for _ in range(34):
+        x, z, a = rng.uniform(X0, X1), rng.uniform(.4, 2.4), rng.normal(.15, .35)
+        long_ = rng.uniform(.25, .7)
+        face.line((x, z), (x + long_ * math.cos(a), z + long_ * math.sin(a)), rng.uniform(.03, .07), chalk, rng.uniform(.012, .045), .45)
+    # What the sponge left of an old move: circles, crosses and the run that never came.
+    wide = X1 - X0
+    for u, w, r in ((.16, .26, .035), (.33, .58, .035), (.60, .36, .035), (.70, .70, .035)):
+        x, z = X0 + wide * u, Z1 - (Z1 - Z0) * w
+        face.over(chalk, .075 * smooth(.006, .002, np.abs(np.hypot(face.u - x, face.v - z) - r)) * (.3 + .7 * fbm(face.shape, (60, 80), 2)))
+    for (u0, w0), (u1, w1) in (((.18, .28), (.31, .54)), ((.35, .56), (.57, .38)), ((.62, .39), (.69, .66))):
+        a, b = (X0 + wide * u0, Z1 - (Z1 - Z0) * w0), (X0 + wide * u1, Z1 - (Z1 - Z0) * w1)
+        face.line(a, b, .006, chalk, .085, .05)
+        back = math.atan2(a[1] - b[1], a[0] - b[0])
+        for side in (-.5, .5):
+            face.line(b, (b[0] + .045 * math.cos(back + side), b[1] + .045 * math.sin(back + side)), .006, chalk, .085, .05)
+    face.r += .10 * (fine - .5)
+    face.h = .0006 * broad
+    return face
+
+
+def frame_bar(s, name, lo, hi):
+    """Painted profile with a groove; dark enough for a word that is pushed across it."""
+    s.box(name, (lo[0], -.034, lo[1]), (hi[0], .0, hi[1]), M['frame'], .005)
+    mid = [(lo[k] + hi[k]) / 2 for k in (0, 1)]
+    along = 0 if hi[0] - lo[0] > hi[1] - lo[1] else 1
+    a, b = list(lo), list(hi)
+    a[1 - along], b[1 - along] = mid[1 - along] - .0035, mid[1 - along] + .0035
+    s.box(name + ' groove', (a[0], -.0346, a[1]), (b[0], -.030, b[1]), M['dark'], 0)
+
+
+def magnet(s, at, r, name):
+    x, z = at
+    put(s, lambda: s.lathe('magnet', [(0, .0), (r, 0), (r, .007), (r * .90, .0105), (r * .62, .0105), (r * .56, .0085), (0, .0085)], (0, 0, 0), M[name], 48), TURN(math.pi / 2, 'X'), MOVE((x, -.014, z)))
+
+
+CHALKS = (('chalk white', .128, 'up', 'o'), ('chalk yellow', .112, 'left', 'flat'), ('chalk rose', .136, 'shut', 'o'), ('chalk blue', .104, 'left', 'flat'), ('chalk green', .122, 'away', 'grin'))
+
+
+def free_kick(s, x, y, z):
+    """The wall stands. Ten metres are ten metres, also for chalk."""
+    r = .0215
+    for k, (name, high, look, mouth) in enumerate(CHALKS):
+        cx, lean = x + .052 * k, (.02, -.03, .01, .05, -.02)[k]
+        front = y - r
+
+        def make():
+            s.lathe('chalk', [(0, 0), (r * .96, 0), (r, .003), (r, high - .006), (r * .90, high - .001), (0, high)], (0, 0, 0), M[name], 36)
+            eye = high - .034
+            dx, dz = {'up': (0, .002), 'left': (-.0026, 0), 'shut': (0, 0), 'away': (.0028, .001)}[look]
+            for side in (-1, 1):
+                if look == 'shut':
+                    s.tube('shut eye', [(side * .0078 + .0045 * math.cos(t), -r - .0005, eye - .003 * math.sin(t)) for t in np.linspace(0, math.pi, 9)], .0011, M['black'], 6)
+                    continue
+                blob(s, 'eye white', (side * .0078, -r + .0022, eye), (.0058, .0040, .0066), M['white'], 0, 20)
+                s.round('eye', (side * .0078 + dx, -r - .0008, eye + dz), .0029, M['black'], 12)
+            if mouth == 'o':
+                blob(s, 'mouth', (0, -r + .0012, eye - .0165), (.0030, .0026, .0038), M['black'], 0, 16)
+            else:
+                bend = .0035 if mouth == 'grin' else .0
+                s.tube('mouth', [(.0060 * u, -r - .0002, eye - .016 - bend * (1 - u * u)) for u in np.linspace(-1, 1, 9)], .0011, M['black'], 6)
+            # Hands where hands belong in a wall.
+            for side in (-1, 1):
+                s.tube('arm', [(side * (r + .001), -.004, high * .52), (side * (r + .004), -.014, high * .40), (side * .006, -r - .004, high * .30)], .0030, M[name], 8)
+                s.round('hand', (side * .0045, -r - .0050, high * .295), .0052, M[name], 14)
+        put(s, make, TURN(lean, 'Y'), MOVE((cx, y, z)))
+
+
+def tactics(s):
+    """The board from the front. Everything may be written on its steel; magnets wait at the edge, the tray with the chalk is the foot."""
+    if SHAPE == 'foot':
+        catcher(s)
+        z = .385
+        frame_bar(s, 'frame', (-4, z - .012), (4, z + .030))
+        s.box('tray', (-4, -.150, z - .020), (4, 0, z - .008), M['aluminium'], .004)
+        s.box('tray lip', (-4, -.156, z - .020), (4, -.146, z - .002), M['aluminium'], .004)
+        y, top = -.085, z - .008
+        for cx, name, long_, turn in ((-.86, 'chalk white', .075, .12), (-.74, 'chalk rose', .050, -.3), (-.33, 'chalk white', .060, .05), (.50, 'chalk yellow', .070, -.10), (.60, 'chalk white', .030, .5)):
+            c, d = math.cos(turn), math.sin(turn)
+            s.tube('chalk', [(cx - long_ / 2 * c, y - long_ / 2 * d, top + .0125), (cx + long_ / 2 * c, y + long_ / 2 * d, top + .0125)], .0125, M[name], 20)
+            for side in (-1, 1):
+                put(s, lambda: s.lathe('chalk end', [(0, 0), (.0125, 0)], (0, 0, 0), M[name], 20), TURN(math.pi / 2, 'Y'), TURN(turn, 'Z'), MOVE((cx + side * long_ / 2 * c, y + side * long_ / 2 * d, top + .0125)))
+        s.box('sponge', (-.62, y - .040, top), (-.46, y + .035, top + .050), M['sponge'], .012, turn=.06)
+        s.ball('small ball', (.795, y - .012, top + .0225), .0225, 1.1, 6)
+        free_kick(s, 1.035, y, top)
+        return
+    house(s, on_the_wall)
+    edge, bar = {'': .040, 'flat': .030, 'upright': .024}[SHAPE], {'': .046, 'flat': .036, 'upright': .030}[SHAPE]
+    left, right, top = X0 + edge, X1 - edge, Z1 - edge
+    s.mesh('steel', [(left, -.014, .2), (right, -.014, .2), (right, -.014, top), (left, -.014, top)], [(0, 1, 2, 3)], painted('steel face', steel_face(), (0, 2), .35), 0)
+    frame_bar(s, 'frame', (left, top - bar), (right, top))
+    for x in (left, right - bar):
+        frame_bar(s, 'frame', (x, .2), (x + bar, top))
+    for x in (left, right - bar):
+        s.box('corner', (x - .004, -.040, top - bar - .004), (x + bar + .004, .0, top + .004), M['dark'], .009)
+        put(s, lambda: s.round('screw', (0, 0, 0), .009, M['steel'], 18), MOVE((x + bar / 2, -.040, top - bar / 2)))
+    inner = right - bar
+    if SHAPE == 'upright':
+        return
+    k = 1 if SHAPE == '' else .72
+    x, z = inner - .045 * k, top - bar - .060 * k
+    for dx, dz, name in ((0, 0, 'clubGloss'), (.004, -.078, 'clubGloss'), (-.006, -.157, 'glaze'), (.002, -.236, 'clubGloss'), (0, -.314, 'glaze'), (-.004, -.393, 'yellow')):
+        magnet(s, (x + dx * k, z + dz * k), .030 * k, name)
+    # A ceiling light of its own, long and soft, that the enamel catches at the top.
+    area(s, 'board light', ((X0 + X1) / 2, -1.5, 3.1), (1.8, .12), (1, .93, .82), 7, (0, 1, -.62))
+
+
+def lay(s, x, z, make, turn=0.0, size=1.0):
+    """For things seen from above: built on a table (x to the right, y away, z up), then the table is put up like a wall."""
+    put(s, make, SIZE(size), TURN(turn, 'Z'), TURN(math.pi / 2, 'X'), MOVE((x, -.002, z)))
+
+
+def table_top():
+    """Boards under many coats of varnish, rings of a thousand glasses, and one heart somebody was not ashamed of."""
+    k = 1.0
+    top = Painting((X0 - .05, Z0 - .05), (X1 + .05, Z1 + .05), 620 if SHAPE != 'upright' else 760, srgb('#7a4a2b'), .52)
+    rng = np.random.default_rng(31)
+    board = .118 * k
+    row = np.floor((top.v - Z1) / board)
+    shade = rng.uniform(.80, 1.08, 200)[(row - row.min()).astype(int)]
+    shift = rng.uniform(0, 9, 200)[(row - row.min()).astype(int)]
+    wave = fbm(top.shape, (30, 4), 4)
+    grain = .5 + .5 * np.sin((top.v + .016 * np.sin(3.1 * top.u + shift) + .05 * (wave - .5)) * 520 + shift * 7)
+    fibre = fbm(top.shape, (260, 9), 3)
+    top.rgb *= (shade * (.80 + .16 * grain * wave + .22 * fibre))[..., None]
+    gap = np.abs((top.v - Z1) / board - row - .5) * 2
+    top.over(srgb('#1d120b'), .85 * smooth(.965, .992, gap), .8)
+    top.h -= .0022 * smooth(.94, .995, gap)
+    wide, high = X1 - X0, Z1 - Z0
+    for u, v, r in ((.10, .16, .036), (.135, .205, .036), (.52, .84, .040), (.30, .62, .034)):
+        x, z = X0 + wide * u, Z1 - high * v
+        far = np.hypot(top.u - x, top.v - z)
+        ring = smooth(.0040, .0012, np.abs(far - r)) * (.25 + .75 * fbm(top.shape, (30, 40), 2))
+        top.over(srgb('#2b170c'), .55 * ring, .25)
+    top.r += .12 * (fibre - .5)
+    return top
+
+
+def window_sun(s, strength, panes):
+    """Morning through the window of the back room; the bars lie across the table. Only the light knows that there is a window."""
+    towards = np.array((.62, 1, -.52))
+    sun('window sun', -towards, (1.0, .86, .66), strength, 1.1)
+    if not panes:
+        return
+    far = 1.35
+    shift = -towards * far
+    x0, x1, z1, z0 = panes
+    a, b, c, d = x0 + shift[0], x1 + shift[0], z1 + shift[2], z0 + shift[2]
+    bars = [((-9, -9), (a, 9)), ((b, -9), (9, 9)), ((a, c), (b, 9)), ((a, -9), (b, d))]
+    bars += [((a + (b - a) * q - .012, d), (a + (b - a) * q + .012, c)) for q in (1 / 3, 2 / 3)] + [((a, d + (c - d) * .5 - .012), (b, d + (c - d) * .5 + .012))]
+    for lo, hi in bars:
+        item = s.box('window', (lo[0], -far - .005, lo[1]), (hi[0], -far, hi[1]), M['dark'], 0)
+        item.visible_camera = item.visible_diffuse = item.visible_glossy = item.visible_transmission = False
+
+
+def coffee(s, x, z, size=1.0, turn=0.0):
+    """Cup, saucer, spoon; the foam has the pattern of a ball."""
+    def make():
+        s.lathe('saucer', [(0, .004), (.034, .004), (.040, .007), (.066, .012), (.074, .0165), (.0745, .018), (.066, .0145), (.040, .0095), (.030, .009), (0, .009)], (0, 0, 0), M['china'], 72)
+        s.lathe('saucer ring', [(.0665, .0150), (.0705, .0168)], (0, 0, 0), M['clubGloss'], 72)
+        s.lathe('cup', [(.022, .009), (.030, .012), (.041, .034), (.0455, .058), (.0465, .060), (.0440, .060), (.0400, .040)], (0, 0, 0), M['china'], 72)
+        s.lathe('coffee', [(0, .052), (.0432, .052)], (0, 0, 0), M['coffee'], 60)
+        s.lathe('foam', [(0, .0542), (.030, .0540), (.0365, .0526)], (0, 0, 0), M['foam'], 60)
+        five = [(0, 0, .0105)] + [(.0255 * math.cos(a), .0255 * math.sin(a), .0068) for a in np.linspace(0, math.tau, 6)[:-1] + .3]
+        for cx, cy, r in five:
+            own = math.atan2(cy, cx) if r < .01 else .3 + math.pi / 5
+            ring = [(cx + r * math.cos(own + a), cy + r * math.sin(own + a), .0549) for a in np.linspace(0, math.tau, 6)[:-1]]
+            s.mesh('cocoa', ring, [(0, 1, 2, 3, 4)], M['dark wood'], 0)
+        s.tube('ear', [(.043, 0, .046), (.056, .002, .050), (.066, .003, .044), (.066, .002, .032), (.054, 0, .024), (.040, 0, .024)], .0042, M['china'], 12)
+        s.tube('spoon', [(-.060, -.046, .020), (-.020, -.060, .019), (.034, -.066, .020)], .0024, M['steel'], 10)
+        blob(s, 'spoon bowl', (.046, -.067, .020), (.015, .0095, .0035), M['steel'])
+    lay(s, x, z, make, turn, size)
+
+
+def breakfast(s, x, z, size=1.0):
+    """The landlady likes him. It shows."""
+    def egg(cx, cy, seed, look):
+        rng = np.random.default_rng(seed)
+        a = np.linspace(0, math.tau, 72, endpoint=False)
+        edge = .0300 + .0030 * np.sin(3 * a + seed) + .0022 * np.sin(5 * a + 2 * seed)
+        s.grid('egg', [[(cx + e * k * math.cos(t), cy + e * k * math.sin(t), .0125 + h) for t, e in zip(a, edge)] for k, h in ((1.0, 0), (1.0, .0018), (.93, .0036), (.7, .0042), (.02, .0050))], M['egg white'], close_v=True, angle=180)
+        blob(s, 'yolk', (cx, cy, .0165), (.0135, .0135, .0095), M['yolk'])
+        s.round('olive', (cx + look[0], cy + look[1], .0255), .0047, M['black'], 20)
+
+    def make():
+        s.lathe('plate', [(0, .006), (.066, .006), (.076, .010), (.099, .016), (.104, .0185), (.1045, .0205), (.098, .0185), (.076, .0125), (.068, .0095), (0, .0095)], (0, 0, 0), M['china'], 96)
+        s.lathe('plate ring', [(.0905, .0172), (.0955, .0186)], (0, 0, 0), M['clubGloss'], 96)
+        egg(-.031, .026, 2, (.004, -.003))
+        egg(.033, .028, 5, (.003, -.003))
+        smile = [(.050 * math.sin(t), -.004 - .047 * math.cos(t) + .008 * t, .0195) for t in np.linspace(-1.12, 1.18, 30)]
+        s.tube('sausage', smile, np.array([.0025, .0068] + [.0086] * 26 + [.0068, .0025]), M['sausage'], 20)
+        for end, out in ((smile[0], -1), (smile[-1], 1)):
+            s.round('sausage tip', (end[0] + out * .001, end[1] + .001, end[2]), .0034, M['sausage'], 12)
+        blob(s, 'tomato', (.001, -.004, .0165), (.0125, .0120, .0100), M['tomato'])
+        blob(s, 'tomato light', (-.003, .001, .0262), (.0018, .0014, .0005), M['white'], 0, 12)
+        for side, lift in ((-1, .0), (1, .007)):
+            brow = [(side * .033 + u * .021, .062 + lift + .006 * (1 - u * u) - .004 * side * u, .016 + .0015 * math.sin(u * 7)) for u in np.linspace(-1, 1, 14)]
+            s.tube('bacon', brow, .0042, M['tomato'], 10)
+    lay(s, x, z, make, -.06, size)
+
+
+def cafe(s):
+    """The back room from above: an old table in the morning sun. Offers are laid on it, breakfast is the foot."""
+    lamp_y = -1.15
+    mid, z = (X0 + X1) / 2, (Z0 + Z1) / 2
+    wide = X1 - X0
+    for dx in (-.5, .5):
+        area(s, 'room light', (mid + dx * wide, lamp_y, z + .35), (.9, .9), (.86, .92, 1.0), 5.4 * max(.7, wide), (-.25 * dx, 1, -.22))
+    if SHAPE == 'foot':
+        catcher(s)
+        window_sun(s, 1.5, None)
+        # A cloth in checks along the near edge, its hem not quite straight, and breakfast on it.
+        check(s, X0 - .1, X1 + .1, -.06, .118)
+        breakfast(s, X1 - .215, .104, .90)
+        fork(s, X1 - .385, .012)
+        rolls(s, X0 + .285, .108)
+        sugar(s, X0 + .435, .060)
+        for k, (dx, dz, turn) in enumerate(((0, 0, .2), (.012, .006, .55), (-.006, .012, -.1))):
+            lay(s, X0 + .80 + dx, .095 + dz, lambda: (s.lathe('beer mat', [(0, 0), (.046, 0), (.047, .0008), (.047, .0026), (.046, .0034), (0, .0034)], (0, 0, .0036 * k), M['paper'], 64), s.lathe('beer mat ring', [(.036, .0036), (.041, .0036)], (0, 0, .0036 * k), M['clubGloss'], 64)), turn)
+        return
+    s.mesh('table', [(X0 - .05, 0, Z0 - .05), (X1 + .05, 0, Z0 - .05), (X1 + .05, 0, Z1 + .05), (X0 - .05, 0, Z1 + .05)], [(0, 1, 2, 3)], painted('table', table_top(), (0, 2), .3), 0)
+    window_sun(s, 3.0, {'': (X0 - .10, X0 + .78, Z1 - .02, Z1 - .74), 'flat': (X0 - .12, X0 + .62, Z1 + .02, Z1 - .52), 'upright': (X0 - .14, X0 + .44, Z1 + .03, Z1 - .62)}[SHAPE])
+    if SHAPE == 'upright':
+        return
+    if SHAPE == 'flat':
+        coffee(s, X1 - .075, Z1 - .085, .92, .6)
+        return
+    coffee(s, X1 - .112, Z1 - .135, 1.05, .6)
+    keys(s, X1 - .125, Z1 - .370)
+
+
+def check(s, x0, x1, z0, z1):
+    """Gingham: two stripes that cross are dark, one alone is half, none is white."""
+    g = Nodes('gingham')
+    at = g.add('SeparateXYZ', {0: g.add('NewGeometry').outputs['Position']}).outputs
+    math_ = lambda op, *v: g.add('Math', dict(enumerate(v)), operation=op).outputs[0]
+    stripe = lambda v: math_('GREATER_THAN', math_('FLOORED_MODULO', math_('DIVIDE', v, .0165), 2), 1)
+    both = math_('MULTIPLY', math_('ADD', stripe(at[0]), stripe(at[2])), .5)
+    own = g.add('RGB')
+    CLUB_NODES.append(own)
+    tint = g.add('Mix', {0: both, 6: rgba(srgb('#f3eee2')), 7: own.outputs[0]}, data_type='RGBA').outputs[2]
+    weave = g.add('TexNoise', {'Vector': g.add('TexCoord').outputs['Object'], 'Scale': 700, 'Detail': 2}).outputs['Fac']
+    cloth = g.finish(g.add('BsdfPrincipled', {'Base Color': tint, 'Roughness': .9, 'Normal': g.add('Bump', {'Height': weave, 'Distance': .0008, 'Strength': .7}).outputs[0]}).outputs[0])
+    us, vs = np.linspace(x0, x1, 400), np.linspace(0, 1, 26)
+    hem = lambda u: z1 + .0035 * math.sin(u * 9) + .0015 * math.sin(u * 31)
+    rise = lambda u, v: -.0040 - .0050 * max(0, math.sin(u * 7.3 + v * 1.4)) ** 6 * v - .0022 * max(0, math.sin(u * 17 - v * 2)) ** 8
+    s.grid('gingham', [[(u, rise(u, v), z0 + (hem(u) - z0) * v) for u in us] for v in vs], cloth, angle=180)
+    s.grid('hem', [[(u, rise(u, 1) + d, hem(u) + e) for u in us] for d, e in ((0, -.001), (-.0016, .0008), (0, .0022), (.0035, .0022))], cloth, angle=180)
+
+
+def fork(s, x, z):
+    def make():
+        s.tube('fork', [(0, 0, .010), (0, .05, .011), (0, .100, .010), (0, .118, .012)], np.array([.0048, .0032, .0024, .0040]), M['steel'], 12)
+        for k in range(4):
+            u = (k - 1.5) * .0048
+            s.tube('prong', [(u * .5, .116, .012), (u, .128, .0115), (u, .145, .012), (u, .166, .015)], .0015, M['steel'], 8)
+    lay(s, x, z, make, .05)
+
+
+def rolls(s, x, z):
+    """Two rolls on a saucer; the third is a crumb."""
+    def make():
+        s.lathe('small plate', [(0, .004), (.044, .004), (.066, .012), (.0685, .0145), (.064, .0130), (.044, .0065), (0, .0065)], (0, 0, 0), M['china'], 72)
+        s.lathe('small plate ring', [(.0585, .0112), (.0625, .0126)], (0, 0, 0), M['clubGloss'], 72)
+        for cx, cy, turn in ((-.021, .010, .5), (.026, -.010, -.35)):
+            def one():
+                blob(s, 'roll', (0, 0, .021), (.030, .023, .018), M['crust'])
+                for u in (-.012, .001, .014):
+                    s.tube('cut', [(u + .010 * (v + .5), .016 * v, .0368 + .0020 - .0085 * v * v) for v in np.linspace(-1, 1, 12)], np.array([.0004] + [.0026] * 10 + [.0004]), M['crumb'], 8)
+            put(s, one, TURN(turn, 'Z'), MOVE((cx, cy, 0)))
+        for cx, cy, r in ((.004, -.040, .0026), (-.012, -.034, .0016), (.082, .012, .0022), (.088, -.004, .0014)):
+            s.round('crumb', (cx, cy, .007 if math.hypot(cx, cy) < .06 else r), r, M['crust'], 10)
+    lay(s, x, z, make)
+
+
+def sugar(s, x, z):
+    """Three packets; one is already in the coffee."""
+    for dx, dz, turn in ((0, 0, .4), (.040, .020, -.5)):
+        def make():
+            s.box('sugar', (-.024, -.0125, 0), (.024, .0125, .0055), M['white'], .0022)
+            for u in (-.0225, .0165):
+                s.box('sugar end', (u, -.0128, .0005), (u + .006, .0128, .0058), M['clubGloss'], .001)
+        lay(s, x + dx, z + dz, make, turn)
+
+
+def keys(s, x, z):
+    """Somebody will look for these in an hour."""
+    def make():
+        s.tube('ring', [(.014 * math.cos(t), .014 * math.sin(t), .004 + .001 * math.sin(t)) for t in np.linspace(0, math.tau, 50)], .0012, M['steel'], 8)
+        for turn, long_, name in ((-2.0, .046, 'key brass'), (-1.45, .050, 'key steel')):
+            c, d = math.cos(turn), math.sin(turn)
+            at = lambda r, q, h=.005: (c * r - d * q, d * r + c * q, h)
+            s.lathe('key head', [(.0045, .003), (.0118, .003), (.0125, .0038), (.0125, .0058), (.0112, .0066), (.0045, .0060)], at(.022, 0, 0), M[name], 40)
+            s.tube('key spine', [at(.034, 0, .0055), at(.030 + long_ * .78, 0, .0055)], .0011, M[name], 8)
+            s.mesh('key', [at(r, q, h) for h in (.003, .0055) for r, q in ((.030, -.003), (.030, .003), (.030 + long_ * .8, .003), (.030 + long_ * .8, -.003))], [(0, 1, 2, 3), (7, 6, 5, 4), (0, 4, 5, 1), (1, 5, 6, 2), (2, 6, 7, 3), (3, 7, 4, 0)], M[name], 0)
+            for k in range(4):
+                s.mesh('key bit', [at(r, q, .0057) for r, q in ((.040 + k * .007, .003), (.0435 + k * .007, .0062 if k % 2 else .0050), (.047 + k * .007, .003))], [(0, 1, 2)], M[name], 0)
+        s.tube('strap', [(.012, .008, .005), (.026, .018, .006), (.040, .030, .005)], .0030, M['clubCloth'], 8)
+        s.ball('key ball', (.055, .043, .017), .017, .8, 5)
+    lay(s, x, z, make)
+
+
+def cone(s, at, high=.20, name='orange', size=1.0):
+    k = high * size
+    s.lathe('cone', [(.50 * k, .0), (.50 * k, .035 * k), (.36 * k, .05 * k), (.25 * k, .36 * k)], at, M[name], 40)
+    s.lathe('cone band', [(.2505 * k, .36 * k), (.17 * k, .63 * k)], at, M['white'], 40)
+    s.lathe('cone', [(.17 * k, .63 * k), (.07 * k, .97 * k), (.045 * k, 1.0 * k), (.035 * k, .97 * k)], at, M[name], 40)
+
+
+def hedgehog(s, at, size=1.0):
+    """Lives behind the cones. Has been registered as a groundsman for tax reasons."""
+    def make():
+        body = (.100, .074, .070)
+        blob(s, 'hedgehog', (0, 0, .066), body, M['hedgehog'])
+        blob(s, 'snout', (-.092, -.014, .052), (.046, .034, .031), M['hedgehog'], -.16)
+        s.round('nose', (-.138, -.020, .060), .0115, M['black'], 20)
+        for side in (-1, 1):
+            s.round('eye', (-.100, -.014 + side * .027, .074), .0078, M['black'], 18)
+            blob(s, 'ear', (-.066, side * .046 - .006, .102), (.016, .009, .017), M['hedgehog'])
+            for dx in (-.055, .050):
+                blob(s, 'paw', (dx, side * .036 - .010, .008), (.020, .014, .010), M['hedgehog'])
+        s.round('glint', (-.1055, -.0475, .0775), .0020, M['lampGlass'], 8)
+        s.tube('smile', [(-.118 + .016 * u, -.0455 + .003 * u, .041 - .006 * (1 - u * u)) for u in np.linspace(-1, 1, 9)], .0014, M['black'], 6)
+        rng, verts, faces = np.random.default_rng(4), [], []
+        golden = math.pi * (3 - 5 ** .5)
+        for k in range(1500):
+            c = 1 - 2 * (k + .5) / 1500
+            r, a = math.sqrt(1 - c * c), golden * k
+            n = np.array((r * math.cos(a), r * math.sin(a), c))
+            foot = n * body + (0, 0, .066)
+            if foot[2] < .034 or foot[0] < -.058 + .30 * max(0, .085 - foot[2]):
+                continue
+            out = n / np.array(body)
+            out = out / np.linalg.norm(out) + np.array((.55, 0, .12)) + rng.normal(0, .10, 3)
+            out /= np.linalg.norm(out)
+            side = np.cross(out, (0, 0, 1) if abs(out[2]) < .9 else (1, 0, 0))
+            side /= np.linalg.norm(side)
+            other, start, thick = np.cross(out, side), len(verts), .0029
+            verts.extend(foot - out * .004 + thick * (side * math.cos(t) + other * math.sin(t)) for t in (0, 2.094, 4.189))
+            verts.append(foot + out * rng.uniform(.026, .036))
+            faces.extend(((start, start + 1, start + 3), (start + 1, start + 2, start + 3), (start + 2, start, start + 3)))
+        s.mesh('spikes', verts, faces, M['spikes'], 0)
+        put(s, lambda: cone(s, (0, 0, 0), .105, 'orange'), TURN(-.22, 'Y'), MOVE((-.050, -.008, .116)))
+    put(s, make, SIZE(size), TURN(.30, 'Z'), MOVE(at))
+
+
+def washing_line(s, z, x0, x1, sag):
+    """The line across the shed, its wooden pegs, and one sock that has been drying since autumn."""
+    line = lambda x: z - sag * 4 * ((x - x0) / (x1 - x0)) * (1 - (x - x0) / (x1 - x0))
+    y = -.085
+    s.tube('line', [(x, y, line(x)) for x in np.linspace(x0, x1, 80)], .0034, M['net cord'], 8)
+    return y, line
+
+
+def peg(s, x, y, z, lean=0.0):
+    for side in (-1, 1):
+        s.box('peg', (x - .006, y + side * .006 - .0045, z - .040), (x + .006, y + side * .006 + .0045, z + .018), M['wood'], .002, tilt=lean)
+    s.tube('peg spring', [(x - .008, y, z - .004), (x + .008, y, z - .004)], .0062, M['steel'], 10)
+
+
+def sock(s, x, y, z, size=1.0):
+    """One of a pair. The other one is a mystery of the club's history."""
+    a = np.linspace(0, math.tau, 36, endpoint=False)
+    way = [(0, 0), (.002, -.070), (-.002, -.140), (.002, -.196), (-.004, -.232), (-.040, -.254), (-.082, -.262), (-.116, -.264)]
+    t = np.linspace(0, len(way) - 1, 90)
+    line = np.stack([np.interp(t, range(len(way)), [p[k] for p in way]) for k in (0, 1)], 1)
+    for _ in range(14):
+        line[1:-1] = (line[:-2] + 2 * line[1:-1] + line[2:]) / 4
+    half = np.interp(t, (0, .25, 1.6, 2.8, 3.7, 4.6, 6.2, 6.75, 7), (.034, .032, .037, .030, .037, .032, .031, .022, .002))
+    ahead = np.gradient(line, axis=0)
+    ahead /= np.linalg.norm(ahead, axis=1)[:, None]
+    rings = [[(x + (p[0] + d[1] * h * math.cos(k)) * size, y - (.014 * math.sin(k) + .0025 * math.sin(3 * k + i * .12)) * size, z + (p[1] - d[0] * h * math.cos(k)) * size) for k in a] for i, (p, d, h) in enumerate(zip(line, ahead, half))]
+    for name, lo, hi in (('cloth', 0, 7), ('clubCloth', 6, 12), ('cloth', 11, 17), ('clubCloth', 16, 22), ('cloth', 21, 78), ('clubCloth', 77, 90)):
+        s.grid('sock', rings[lo:hi], M[name], close_v=True, angle=180)
+    blob(s, 'hole', (x + .006 * size, y - .0145 * size, z - .125 * size), (.0095 * size, .0012, .0075 * size), M['dark'], .3, 20)
+
+
+def shed(s):
+    """Behind the pitch: boards, a washing line for the week, a shelf on the right; cones and the lodger are the foot."""
+    if SHAPE == 'foot':
+        catcher(s)
+        s.box('floor', (-4, -3, -.2), (4, .0, .002), M['old floor'], 0)
+        y = -.26
+        for k, x in enumerate((-.94, -.755, -.57)):
+            cone(s, (x, y, 0), .17)
+        put(s, lambda: cone(s, (0, 0, 0), .17), TURN(1.32, 'Y'), TURN(.35, 'Z'), MOVE((-.40, y, .083)))
+        s.ball('ball', (.10, y + .03, .078), .078, 1.9, 7)
+        hedgehog(s, (1.04, y, 0), .92)
+        return
+    house(s, planks)
+    k = {'': 1, 'flat': .82, 'upright': .80}[SHAPE]
+    z = Z1 - .050
+    for x in (X0 + .020, X1 - .020):
+        s.tube('eye', [(x, -.02, z), (x, -.088, z)], .006, M['steel'], 10)
+    y, line = washing_line(s, z, X0 + .020, X1 - .020, {'': .075, 'flat': .050, 'upright': .030}[SHAPE])
+    if SHAPE == 'upright':
+        for u in (.12, .19, .84):
+            peg(s, X0 + u * (X1 - X0), y, line(X0 + u * (X1 - X0)), .04)
+        return
+    # Empty pegs wait in small groups.
+    for u in (.045, .072, .30, .555, .575) if SHAPE == '' else (.05, .08, .45):
+        x = X0 + u * (X1 - X0)
+        peg(s, x, y, line(x), .05 * math.sin(40 * u))
+    x = X1 - (.135 if SHAPE == '' else .085)
+    peg(s, x, y - .001, line(x), .03)
+    sock(s, x, y, line(x) - .012, k)
+    if SHAPE == 'flat':
+        return
+    # The shelf: what a training week is made of.
+    left, right, front = X1 - .322, X1 - .050, -.235
+    for zz in (1.865, 1.560, 1.255):
+        s.box('shelf', (left, front, zz - .020), (right, -.022, zz), M['steel shelf'], .004)
+        s.box('shelf lip', (left, front - .004, zz - .034), (right, front + .004, zz + .004), M['steel shelf'], .003)
+    for px in (left + .010, right - .010):
+        s.box('post', (px - .011, front - .009, 1.19), (px + .011, front + .018, 1.930), M['steel shelf'], .003)
+    y = front + .105
+    for i in range(4):
+        put(s, lambda: s.lathe('cap', [(.070, 0), (.072, .004), (.030, .034), (.022, .036), (.020, .032), (.060, .004)], (0, 0, 0), M[('orange', 'yellow')[i % 2]], 40), MOVE((left + .100, y, 1.865 + .0125 * i)))
+    s.lathe('whistle', [(0, 0), (.018, 0), (.020, .006), (.020, .020), (.016, .026), (0, .026)], (right - .068, y, 1.865), M['clubGloss'], 30)
+    s.box('whistle', (right - .108, y - .009, 1.875), (right - .068, y + .009, 1.890), M['clubGloss'], .003)
+    for i, name in enumerate(('clubCloth', 'yellow', 'clubCloth', 'cloth')):
+        s.box('bibs', (left + .030 + .004 * i, y - .07, 1.560 + .024 * i), (left + .165 - .003 * i, y + .07, 1.560 + .024 * i + .022), M[name], .009)
+    s.ball('ball', (right - .070, y, 1.560 + .052), .052, .9, 6)
+    cone(s, (left + .078, y, 1.255), .16)
+    bottle(s, (right - .100, y + .01, 1.255), size=.86)
+    bottle(s, (right - .040, y - .02, 1.255), 'yellow', .86)
+
+
 def glare(light):
     """Only the lamps bloom; no evening air in here."""
     bright = np.minimum(np.maximum(0, light - 2.2), 30)
     for sigma, share in ((.0022, .10), (.010, .07), (.045, .050), (.12, .030)):
         light = light + share * blur(bright, sigma * light.shape[1]) * np.array((1.0, .92, .78))
     return light
+
+
+# The share of the width that pages write on, for the PC, for phones sideways and upright.
+CALM = {'pegs': (.78, .84, 1.1), 'tactics': (.92, .91, 1.1), 'cafe': (.88, .87, 1.1), 'shed': (.87, .90, 1.1)}
+
+
+def quiet(picture):
+    """The lamps may glow, but never so much that quiet writing in their light falls below 4.5 to 1."""
+    light = np.where(picture <= .04045, picture / 12.92, ((picture + .055) / 1.055) ** 2.4)
+    high, wide = light.shape[:2]
+    soft = blur(light @ np.array((.2126, .7152, .0722)), .008 * wide)[..., 0]
+    knee, end = .092, .115
+    held = np.where(soft > knee, knee + (end - knee) * (1 - np.exp(-np.maximum(0, soft - knee) / (end - knee))), soft)
+    edge = CALM[ROOM][('', 'flat', 'upright').index(SHAPE)]
+    here = smooth(edge + .01, edge - .03, (np.arange(wide) + .5) / wide)[None, :]
+    light = light * (1 + here * (held / np.maximum(soft, 1e-4) - 1))[..., None]
+    return np.where(light <= .0031308, light * 12.92, 1.055 * np.maximum(light, 1e-6) ** (1 / 2.4) - .055)
 
 
 def furnish():
@@ -719,22 +1428,29 @@ def furnish():
     M['old cord'] = plain('old cord', srgb('#eadfc0'), .9, wear=.30, scale=40)
     M['web'] = plain('web', (.9, .92, .95), .5, emission=.25)
     M['token'] = plain('token steel', srgb('#dfe4e2'), .36, metallic=1, wear=.30, scale=34, bump=.0009)
+    room_materials()
     room, DOOR, INSIDE = Shapes('room'), Shapes('doors'), Shapes('behind the doors')
     world = bpy.data.worlds.new('dark')
     scene.world = world
     world.color = (0, 0, 0)
-    {'office': office, 'locker': locker, 'plain': plain_wall, 'plainflat': plain_wall, 'shelf': shelf, 'doors': doors, 'goalwall': goalwall, 'jersey': jersey_alone, 'token': token}[PLACE](room)
+    {'office': office, 'locker': locker, 'plain': plain_wall, 'plainflat': plain_wall, 'shelf': shelf, 'doors': doors, 'goalwall': goalwall, 'jersey': jersey_alone, 'token': token,
+     'pegs': pegs, 'tactics': tactics, 'cafe': cafe, 'shed': shed}[ROOM](room)
     eye = camera()
     club(.80)
-    if PLACE in ('shelf', 'goalwall', 'jersey', 'token'):
+    if SHAPE == 'foot' or PLACE in ('shelf', 'goalwall', 'jersey', 'token'):
         scene.render.film_transparent = True
         near = render('back')
         club(0)
         black = render('back-black', 1, max(16, SAMPLES * 2 // 3))
         alpha = near[..., 3]
         solid = near[..., :3] / np.maximum(alpha, 1e-3)[..., None]
+        if SHAPE == 'foot':
+            # What is not solid is shadow on the wall; it has to be gone before the picture ends.
+            full = smooth(.72, .96, alpha)
+            alpha = full * alpha + (1 - full) * np.maximum(0, alpha - .05) * smooth(.02, .42, np.linspace(0, 1, len(alpha)))[:, None]
         save(f'{PLACE}-back', np.concatenate([tone(solid, EXPOSURE), alpha[..., None]], 2))
-        save(f'{PLACE}-club', club_share(near[..., :3], black[..., :3], near[..., :3]) * smooth(.3, .9, alpha)[..., None])
+        # The share reaches into the soft edge, otherwise cloth in club colour gets a white rim.
+        save(f'{PLACE}-club', club_share(near[..., :3], black[..., :3], near[..., :3]) * smooth(.08, .45, alpha)[..., None])
         return
     for name, shut, samples in (('', True, SAMPLES), ('-open', False, SAMPLES)):
         if not shut and PLACE not in ('office', 'doors'):
@@ -749,13 +1465,14 @@ def furnish():
             k = WIDTH * SCALE / 1920
             rows, columns = slice(round(180 * k), round(860 * k)), slice(0, round(236 * k))
             cut = lambda image: image[rows, columns]
-        save(f'{FORMAT}-back{name}', cut(tone(shown, EXPOSURE)))
+        developed = tone(shown, EXPOSURE)
+        save(f'{FORMAT}-back{name}', cut(quiet(developed) if ROOM in ROOMS else developed))
         if 'club' in LAYERS:
             club(0)
             without = render('back-black' + name, 1, max(16, SAMPLES * 2 // 3))[..., :3]
             club(.80)
             save(f'{FORMAT}-club{name}', cut(club_share(plainly, without, shown)))
-    if 'probe' in LAYERS:
+    if 'probe' in LAYERS and ROOM not in ROOMS:
         probe(scene, eye, [])
     with open(os.path.join(OUT, f'{FORMAT}.json'), 'w') as file:
         json.dump({'size': [WIDTH, HEIGHT], 'camera': {'position': [VIEW['at'][0], VIEW['at'][2], -VIEW['at'][1]], 'yaw': 0,

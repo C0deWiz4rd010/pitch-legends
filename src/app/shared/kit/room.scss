@@ -10,10 +10,25 @@
   > picture { display: contents; }
   :is(img, i, b) { position: absolute; top: 0; left: 0; width: 100%; height: 100dvh; opacity: 0; transition: opacity 120ms; }
   img { object-fit: cover; object-position: var(--at); }
-  > i { background: var(--club); mix-blend-mode: multiply; mask-size: cover; mask-position: var(--at); mask-mode: luminance; }
+  > i { background: var(--club); mix-blend-mode: multiply; mask: var(--mask) var(--at) / cover; mask-mode: luminance; }
   .kit-there { opacity: 1; }
   > b { opacity: .78; background: linear-gradient(90deg, transparent, var(--wall) 18% 82%, transparent); }
 }
+// The lamps of these rooms light the wall the page writes on, so the quieter writing is a little less quiet there.
+body:not(.high-contrast) .kit-room:not(.kit-bright):not([data-room='wall'], [data-room='office'], [data-room='locker']) { --on-wall-dim: #e0eae4; }
+
+// The same questions as the sources of the picture in room.ts.
+@media (max-aspect-ratio: 3/4) { .kit-room-stage > i { mask-image: var(--mask-upright, var(--mask)); } }
+@media (max-height: 31em) and (min-aspect-ratio: 8/5) { .kit-room-stage > i { mask-image: var(--mask-flat, var(--mask)); } }
+
+// What stands on the floor scrolls with the page and ends it. A narrow window sees its right end, a wide one all of it.
+.kit-footed { box-sizing: border-box; padding-bottom: max(104px, 12.05%); }
+.kit-room-foot {
+  position: absolute; z-index: -1; left: 0; bottom: 0; width: 100%; aspect-ratio: 1660 / 200; min-height: 104px; overflow: clip; pointer-events: none;
+  > :is(img, i) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 100% 100%; }
+  > i { background: var(--club); mix-blend-mode: multiply; mask: var(--mask) 100% 100% / cover; mask-mode: luminance; }
+}
+body.high-contrast .kit-room-foot { > img { opacity: .5; } > i { display: none; } }
 body.high-contrast .kit-room { background: var(--wall); .kit-room-stage img.kit-there { opacity: .22; } .kit-room-stage > i { display: none; } }
 
 // Inside a room small writing is never bold: the bold letters run together below 15 px.

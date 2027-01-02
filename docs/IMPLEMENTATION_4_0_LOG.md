@@ -1250,3 +1250,24 @@ Je 40 Spiele von rund 6,5 Minuten. Vorher gab es für diese Treffer keinen Halt.
 - Nach einem Foul fällt der Gefoulte nicht. Deshalb endet eine Grätsche selten mit einem Sturz.
 - Der Computer grätscht im Spiel gegen sich selbst fast nie.
 - Das Publikum gehört zum Heimteam: Schießt der Gast knapp vorbei, ist das Raunen kürzer und leiser.
+
+## M3. Räume der Karriereseiten: die ersten vier
+
+### Was es jetzt gibt
+
+- Umkleidewand mit Haken und Bank (`pegs`), Taktiktafel (`tactics`), Hinterzimmer im Café von oben (`cafe`) und Geräteschuppen (`shed`). Noch steht keine Seite darin, die Seiten folgen.
+- Jeder Raum hat vier Bilder: PC, Telefon quer, Telefon hochkant und den Fuß am Ende der Seite, dazu je eine Maske für die Vereinsfarbe. Der Fuß scrollt mit, die Wand bleibt stehen. Seinen Platz hält `app-room` frei.
+- Zum Schmunzeln: eine Ente im Vereinsschal, eine Freistoßmauer aus Kreide, ein Frühstück mit Gesicht, ein Igel mit Hütchen.
+- Alle Räume kommen aus `tools/blender/build_menu_places.py`, gepackt werden sie mit `tools/menu-kit/pack-rooms.mjs`. Ansehen: `/kit` in einer Entwicklungsfassung.
+
+### Gemessen
+
+- Kontrast im ruhigen Bereich an der hellsten Stelle von Wortgröße: Kreideweiß mindestens 5,0 zu 1, leise Schrift mindestens 4,5 zu 1. Die Lichtkegel der Lampen werden dafür beim Entwickeln begrenzt.
+- Auf der Bauteilseite in vier Fenstergrößen liegt im ruhigen Bereich keine Schrift unter 4,8 zu 1, und keine läuft in den Fuß.
+- Größe mit Masken: 215, 89, 117 und 111 kB je Raum. Ein Gerät lädt davon nur sein Format.
+
+### Offen
+
+- Goldene Schrift direkt im Lichtkegel erreicht keine 4,5 zu 1, sie gehört dort auf ein Blatt.
+- Über Wäscheleine, Haken, Tafelrahmen und den Dingen am rechten Rand ist Schrift ohne Unterlage nicht lesbar genug. Die Seiten müssen im ruhigen Bereich bleiben.
+- Schreibtisch, Kassenhäuschen, Werkstatt, Zaun, Pokalgang, Käfig, Trainingsplatz, Schneiderei, Schuhraum und Heizungskeller fehlen noch.
