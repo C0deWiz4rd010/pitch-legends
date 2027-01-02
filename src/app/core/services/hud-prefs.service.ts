@@ -14,9 +14,9 @@ export class HudPrefsService {
     void this.store.set(HUD_PREFS_KEY, JSON.stringify(next));
   }
 
-  /** The display only: who keeps goal is no matter of looks. */
+  /** The display only: who keeps goal and what opens first are no matter of looks. */
   reset(): void {
-    this.update({ ...DEFAULT_HUD_PREFS, keeperByHand: this.prefs().keeperByHand });
+    this.update({ ...DEFAULT_HUD_PREFS, keeperByHand: this.prefs().keeperByHand, titleFirst: this.prefs().titleFirst });
   }
 
   private load(): HudPrefs {

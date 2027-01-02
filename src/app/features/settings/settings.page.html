@@ -33,8 +33,17 @@
     <div class="setting">
       <span>{{ 'settings.language' | t }}</span>
       <div class="mini-seg" role="group" [attr.aria-label]="'settings.language' | t">
-        <button [class.active]="gs.game()?.settings?.locale === 'de'" [attr.aria-pressed]="gs.game()?.settings?.locale === 'de'" (click)="setLocale('de')">DE</button>
-        <button [class.active]="gs.game()?.settings?.locale === 'en'" [attr.aria-pressed]="gs.game()?.settings?.locale === 'en'" (click)="setLocale('en')">EN</button>
+        @for (locale of locales; track locale) {
+          <button [class.active]="gs.game()?.settings?.locale === locale" [attr.aria-pressed]="gs.game()?.settings?.locale === locale" (click)="setLocale(locale)">{{ locale.toUpperCase() }}</button>
+        }
+      </div>
+    </div>
+    <div class="setting">
+      <span>{{ i18n.pick('Beim Start', 'At the start') }}</span>
+      <div class="mini-seg" role="group" [attr.aria-label]="i18n.pick('Beim Start', 'At the start')">
+        @for (title of [true, false]; track title) {
+          <button [class.active]="hud.prefs().titleFirst === title" [attr.aria-pressed]="hud.prefs().titleFirst === title" (click)="hud.update({ titleFirst: title })">{{ title ? i18n.pick('Titelbild', 'Title') : i18n.pick('Direkt ins Büro', 'Straight to the office') }}</button>
+        }
       </div>
     </div>
     <div class="setting">

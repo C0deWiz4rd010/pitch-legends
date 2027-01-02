@@ -36,6 +36,7 @@ export class SettingsPage {
   protected readonly confirmNew = signal(false);
   protected readonly version = APP_VERSION;
 
+  protected readonly locales = ['de', 'en'] as const;
   protected readonly difficulties: GameSettings['difficulty'][] = ['easy', 'normal', 'hard'];
   protected readonly graphicsLevels: { value: GraphicsQualityPref; de: string; en: string }[] = [
     { value: 'auto', de: 'Auto', en: 'Auto' }, { value: 'high', de: 'Hoch', en: 'High' }, { value: 'balanced', de: 'Mittel', en: 'Medium' }, { value: 'low', de: 'Niedrig', en: 'Low' },

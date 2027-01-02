@@ -27,6 +27,8 @@ export interface HudPrefs {
   vibration: boolean;
   /** One on one and at penalties the player stands in goal himself. */
   keeperByHand: boolean;
+  /** A start with a career opens the title; otherwise it goes straight to the office. */
+  titleFirst: boolean;
 }
 
 export const HUD_PREFS_KEY = 'pitch-legends:hud:v1';
@@ -36,13 +38,13 @@ export const TEXT_SCALES: readonly TextScale[] = [1, 1.15, 1.3];
 export const SAFE_TEAM_COLORS = { home: '#5cb8ff', away: '#ff9f2e' } as const;
 
 export const DEFAULT_HUD_PREFS: HudPrefs = {
-  scale: 1, minimap: null, hints: true, passTarget: true, shotCone: true, switchMarks: true, safeColors: false, highContrast: false, textScale: 1, reducedMotion: false, vibration: true, keeperByHand: false,
+  scale: 1, minimap: null, hints: true, passTarget: true, shotCone: true, switchMarks: true, safeColors: false, highContrast: false, textScale: 1, reducedMotion: false, vibration: true, keeperByHand: false, titleFirst: true,
 };
 
 /** Anything that is not a valid choice falls back to the default for that field. */
 export function sanitizeHudPrefs(value: unknown): HudPrefs {
   const input = (typeof value === 'object' && value !== null ? value : {}) as Record<string, unknown>;
-  const flag = (key: 'hints' | 'passTarget' | 'shotCone' | 'switchMarks' | 'safeColors' | 'highContrast' | 'reducedMotion' | 'vibration' | 'keeperByHand') =>
+  const flag = (key: 'hints' | 'passTarget' | 'shotCone' | 'switchMarks' | 'safeColors' | 'highContrast' | 'reducedMotion' | 'vibration' | 'keeperByHand' | 'titleFirst') =>
     typeof input[key] === 'boolean' ? (input[key] as boolean) : DEFAULT_HUD_PREFS[key];
   const scale = input['scale'];
   return {
@@ -58,5 +60,6 @@ export function sanitizeHudPrefs(value: unknown): HudPrefs {
     reducedMotion: flag('reducedMotion'),
     vibration: flag('vibration'),
     keeperByHand: flag('keeperByHand'),
+    titleFirst: flag('titleFirst'),
   };
 }

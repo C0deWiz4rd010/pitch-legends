@@ -21,6 +21,7 @@ test('redirects a buffered pass after resuming on the live 3D pitch', { tag: '@c
   await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 30_000 });
   await expect.poll(() => readStore<MatchCheckpoint>(page, checkpointKey)).not.toBeNull();
   await page.goto('/');
+  await page.getByRole('link', { name: 'Karriere fortsetzen' }).click();
   await expect(page.getByTestId('career')).toBeVisible();
 
   // Seed the buffered release and the final approach of a low pass through the normal match-save format.
