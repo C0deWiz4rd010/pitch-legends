@@ -4,7 +4,7 @@ header { text-align: center; }
 h2 { font-size: 36px; }
 .round { margin: 0 0 4px; font: 400 20px/1.2 var(--font-sign); color: var(--on-wall-dim); b { margin-left: 10px; padding: 3px 10px 1px; color: #fff; background: #a92d41; font-weight: 400; } }
 .weather { margin: 4px 0 0; color: var(--on-wall-dim); line-height: inherit; }
-.duel { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin: 20px 0; }
+.duel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin: 20px 0; }
 .side { display: grid; grid-template-columns: auto auto; justify-content: end; align-items: center; gap: 6px 16px; span { grid-column: 1 / -1; text-align: right; } }
 .side:last-child { justify-content: start; span { text-align: left; } app-club-crest { order: 1; } span { order: 2; } }
 .them { display: flex; align-items: flex-start; gap: 20px; padding: 18px 24px 20px; color: var(--paper-ink); background: linear-gradient(112deg, #fbf4e2, #e9dcbc); border-radius: 4px; box-shadow: 1px 4px 7px rgb(2 9 13 / 38%); app-story-face { --wide: 104px; } p { margin: 0 0 7px; line-height: inherit; text-wrap: pretty; } p:last-child { margin: 0; } }
@@ -24,6 +24,8 @@ h3 { margin: 18px 0 4px; font: 400 23px/1.1 var(--font-sign); &:first-child { ma
 .reset { margin: 14px 0 0; text-align: right; }
 @container prep (max-width: 560px) {
   h2 { font-size: 27px; }
+  .duel { gap: 12px; }
+  .side, .side:last-child { grid-template-columns: minmax(0, 1fr); align-content: start; justify-content: stretch; justify-items: center; span { text-align: center; overflow-wrap: anywhere; } app-club-crest { order: 0; } }
   .them { display: block; padding: 14px 16px; app-story-face { --wide: 68px; float: left; margin: 2px 14px 6px 0; } }
   .go { justify-content: center; }
   .board { padding: 16px 12px 12px; margin-inline: -6px; }

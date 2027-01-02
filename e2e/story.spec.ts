@@ -1,4 +1,7 @@
 import { expect, Page, test } from '@playwright/test';
+import { readStore } from './storage';
+
+const KEY = 'pitch-legends:legends-story:v1';
 
 const WINDOWS = [[360, 640], [390, 844], [844, 390], [768, 1024], [1366, 768], [2560, 1080]];
 
@@ -65,10 +68,37 @@ for (const [locale, textScale] of [['de', 1.3], ['en', 1]] as const) {
     for (const tab of ['team', 'cup', 'schools', 'book']) { await page.locator(`#story-tab-${tab}`).click(); await everywhere(page, tab); }
 
     // Everything is saved after every step.
-    const before = await page.evaluate(() => localStorage.getItem('pitch-legends:legends-story:v1'));
+    const before = await readStore(page, KEY);
+    expect(before.story.waiting[0].is).toBe('report');
+    expect(before.story.records).toHaveLength(1);
     await page.reload();
     await expect(page.locator('app-story-report')).toBeVisible();
-    expect(await page.evaluate(() => localStorage.getItem('pitch-legends:legends-story:v1'))).toBe(before);
+    expect(await readStore(page, KEY)).toEqual(before);
     expect(errors).toEqual([]);
   });
 }
+
+test('a match that was kicked off and left asks what becomes of it, and can be given away', async ({ page }) => {
+  test.setTimeout(300_000);
+  await page.addInitScript(() => localStorage.setItem('pitch-legends:locale:v1', 'de'));
+  await page.goto('/modes/story');
+  await page.getByTestId('story-word').fill('KRAN KREIDE 7');
+  await page.getByTestId('story-start').click();
+  await until(page, 'match');
+  await expect(page.getByTestId('story-left')).toHaveCount(0);
+  await page.getByTestId('story-play').click();
+  await page.waitForURL('**/play');
+  const kicked = await readStore(page, KEY);
+  expect(kicked.story.waiting[0]).toMatchObject({ is: 'match', kicked: 1 });
+  await page.goto('/modes/story');
+  await expect(page.getByTestId('story-left')).toBeVisible();
+  await expect(page.getByTestId('story-watch')).toHaveCount(0);
+  await everywhere(page, 'left');
+  // Giving a match away asks once more before it is done.
+  await page.getByTestId('story-forfeit').click();
+  await expect(page.locator('app-story-report')).toHaveCount(0);
+  await page.getByTestId('story-forfeit').click();
+  await expect(page.locator('app-story-report')).toBeVisible();
+  const after = await readStore(page, KEY);
+  expect(after.story.records[0]).toMatchObject({ goals: 0, against: 3, won: false });
+});
