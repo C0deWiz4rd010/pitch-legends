@@ -151,7 +151,7 @@
           @for (card of pagedCards(); track card.id) {
             <div class="card-cell" [attr.data-card-id]="card.id">
               <button type="button" class="card-button" [class.marked]="selling().includes(card.id)" [class.locked]="isInSquad(card)" [attr.aria-pressed]="selling().includes(card.id)" (click)="toggleSell(card)">
-                <app-legends-card [card]="card" [seed]="seed()" [duplicate]="duplicateIds().has(card.id)" [thumbnail]="true" />
+                <app-legends-card [card]="card" [seed]="seed()" [duplicate]="duplicateIds().has(card.id)" />
                 <small>{{ isInSquad(card) ? text('Im Kader', 'In squad') : quickSellValue(card) + ' ' + text('Münzen', 'coins') }}</small>
               </button>
               <small class="level">{{ text('Stufe', 'Level') }} {{ levelOf(card) }}</small>

@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, si
 import { RouterLink } from '@angular/router';
 import { resolvePlayerLook } from '../../core/player-appearance';
 import { I18nService } from '../../core/services/i18n.service';
-import { PortraitService } from '../../core/services/portrait.service';
 import { PlayerLibraryService } from '../../core/services/player-library.service';
 import { Player } from '../../models/player.model';
 import { Team } from '../../models/team.model';
@@ -10,10 +9,11 @@ import { PlayerLook } from '../../models/visual.model';
 import { KIT } from '../kit/kit';
 import { KitList } from '../kit/list';
 import { PlayerLookSummaryComponent } from './player-look-summary.component';
+import { PlayerPortraitComponent } from './player-portrait.component';
 
 @Component({
   selector: 'app-appearance-picker',
-  imports: [RouterLink, PlayerLookSummaryComponent, KIT, KitList],
+  imports: [RouterLink, PlayerLookSummaryComponent, PlayerPortraitComponent, KIT, KitList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <details>
@@ -28,8 +28,8 @@ import { PlayerLookSummaryComponent } from './player-look-summary.component';
           </label>
           @if (preview(); as images) {
             <div class="preview">
-              <figure><img [src]="images.current" alt="" /><figcaption>{{ i18n.pick('Jetzt', 'Now') }}</figcaption></figure>
-              <figure><img [src]="images.next" alt="" /><figcaption>{{ i18n.pick('Danach', 'After') }}</figcaption></figure>
+              <figure><app-player-portrait [player]="images.current" [team]="images.team" [size]="84" aria-hidden="true" /><figcaption>{{ i18n.pick('Jetzt', 'Now') }}</figcaption></figure>
+              <figure><app-player-portrait [player]="images.next" [team]="images.team" [size]="84" aria-hidden="true" /><figcaption>{{ i18n.pick('Danach', 'After') }}</figcaption></figure>
               <app-player-look-summary [look]="images.look" />
             </div>
           }
@@ -47,11 +47,11 @@ import { PlayerLookSummaryComponent } from './player-look-summary.component';
     label { display: grid; gap: 6px; flex: 1 1 100%; max-width: 380px; min-width: 0; }
     .preview { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 10px 14px; }
     figure { margin: 0; text-align: center; }
-    img { display: block; box-sizing: border-box; width: 84px; height: 84px; border: 4px solid #f9f4e6; box-shadow: 1px 3px 5px rgb(2 9 13 / 45%); }
+    app-player-portrait { box-sizing: border-box; border-radius: 0; border: 4px solid #f9f4e6; box-shadow: 1px 3px 5px rgb(2 9 13 / 45%); }
     app-player-look-summary { flex: 1 1 200px; }
     p { flex: 1 1 100%; margin: 0; }
     /* Under a small card there is hardly room for the words. */
-    @container picker (max-width: 200px) { summary > span { font-size: 15px; } .inside { gap: 10px; } .inside :is(button, a) { max-width: 100%; } img { width: 64px; height: 64px; } }
+    @container picker (max-width: 200px) { summary > span { font-size: 15px; } .inside { gap: 10px; } .inside :is(button, a) { max-width: 100%; } app-player-portrait { width: 64px !important; height: 64px !important; } }
   `],
 })
 export class AppearancePickerComponent {
@@ -60,7 +60,6 @@ export class AppearancePickerComponent {
   readonly lookChange = output<PlayerLook | null>();
   protected readonly library = inject(PlayerLibraryService);
   protected readonly i18n = inject(I18nService);
-  private readonly portraits = inject(PortraitService);
   protected readonly selected = signal('');
   protected readonly message = signal('');
   private readonly selectedFigure = computed(() => this.library.figures().find(entry => entry.id === this.selected()));
@@ -70,8 +69,7 @@ export class AppearancePickerComponent {
     const player = this.player();
     const team = this.team();
     return {
-      current: this.portraits.thumbnail(player, team),
-      next: this.portraits.thumbnail({ ...player, appearanceOverride: preset.look }, team),
+      current: player, next: { ...player, appearanceOverride: preset.look }, team,
       look: resolvePlayerLook(player.visuals, preset.look, player.equipment?.look),
     };
   });

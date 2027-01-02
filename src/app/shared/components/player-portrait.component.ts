@@ -4,6 +4,7 @@ import { Team } from '../../models/team.model';
 import { PortraitService } from '../../core/services/portrait.service';
 import { GameStateService } from '../../core/services/game-state.service';
 
+/** The one picture of a player in lists, cards and papers. */
 @Component({
   selector: 'app-player-portrait',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -29,22 +30,18 @@ export class PlayerPortraitComponent {
   readonly player = input.required<Player>();
   readonly team = input<Team>();
   readonly size = input(64);
-  readonly thumbnail = input(false);
   protected readonly src = signal('');
 
   constructor() {
     effect((onCleanup) => {
       const player = this.player();
       const team = this.team() ?? this.gameState.game()?.teams.find((candidate) => candidate.players.some((member) => member.id === player.id));
-      if (this.thumbnail()) {
-        this.src.set(this.portraits.thumbnail(player, team));
-        return;
-      }
       let active = true;
       const request = new AbortController();
       onCleanup(() => { active = false; request.abort(); });
-      this.src.set('');
-      void this.portraits.portrait(player, team, request.signal).then((src) => {
+      const size = this.size();
+      this.src.set(this.portraits.ready(player, team, size));
+      void this.portraits.portrait(player, team, request.signal, size).then((src) => {
         if (active && this.player().id === player.id) this.src.set(src);
       });
     });

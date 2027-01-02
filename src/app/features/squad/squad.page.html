@@ -39,7 +39,7 @@
             <thead><tr>
               @for (player of both; track player.id) {
                 @if ($last) { <td></td> }
-                <th scope="col" colspan="2"><span [class.turned]="$last"><app-player-portrait [player]="player" [team]="gs.playerTeam() ?? undefined" [size]="48" [thumbnail]="true" /><b>{{ playerName(player) }}</b></span></th>
+                <th scope="col" colspan="2"><span [class.turned]="$last"><app-player-portrait [player]="player" [team]="gs.playerTeam() ?? undefined" [size]="48" /><b>{{ playerName(player) }}</b></span></th>
               }
             </tr></thead>
             <tbody>
@@ -68,7 +68,7 @@
             <span class="kit-hang" aria-hidden="true">
               @if (shirt(p); as kit) { <app-mini-kit [kit]="kit" [size]="0" [number]="p.kitNumber ?? ''" /> }
               @if (p.injuryWeeks > 0) { <svg class="ice" viewBox="0 0 44 46"><path class="bag" d="M15 11Q3 17 3 30Q3 44 22 44Q41 44 41 30Q41 17 29 11Z" /><path class="cap" d="M14 2H30Q32 2 32 5L31 11Q31 13 28 13H16Q13 13 13 11L12 5Q12 2 14 2Z" /><path class="cubes" d="M11 25L19 22L21 30L13 33ZM24 20L32 23L29 31L22 28ZM19 34L27 33L28 40L20 40Z" /></svg> }
-              <app-player-portrait [player]="p" [team]="gs.playerTeam() ?? undefined" [size]="36" [thumbnail]="true" />
+              <app-player-portrait [player]="p" [team]="gs.playerTeam() ?? undefined" [size]="36" />
             </span>
 
             <span class="who">

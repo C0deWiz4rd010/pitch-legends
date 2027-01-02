@@ -7,6 +7,7 @@ import { prepareStance, standAtEase, standInRow } from './features/match/animati
 import { FigureAssets, installFigureAssets, parseFigureAssets } from './features/match/footballer/figure-assets';
 import { StanceId } from './features/match/footballer/men';
 import { createMatchFootballer } from './features/match/footballer/modelled-footballer';
+import { rasterFigure } from './features/match/portrait-still';
 import { ProceduralFootballer } from './features/match/three-player.factory';
 
 const file = (name: string): ArrayBuffer => new Uint8Array(readFileSync(`public/assets/figures/${name}.glb`)).buffer;
@@ -74,4 +75,16 @@ describe('Squads of comic men', () => {
       model.destroy();
     }
   }, 60_000);
+
+  it('draws a face without any graphics card: eyes, hair and shirt where they belong', () => {
+    const [model] = team(4711, 'medium'), size = 96, head = model.headForm!;
+    const centre = head.foreheadHeight, pixels = rasterFigure(model, size, centre, 0.28), man = model.man!;
+    const at = (x: number, y: number) => { const column = Math.round((x / 0.28 + 1) * size / 2), row = Math.round((1 - (y - centre) / 0.28) * size / 2); return pixels.slice((row * size + column) * 4, (row * size + column) * 4 + 4); };
+    expect(at(-0.26, centre + 0.26)[3]).toBe(0);
+    const cheek = at(0.05, (head.foreheadHeight + head.mouthHeight) / 2 - 0.02), skin = new THREE.Color(man.skin).getHSL({ h: 0, s: 0, l: 0 });
+    expect(cheek[3]).toBe(255);
+    expect(Math.abs(new THREE.Color(cheek[0] / 255, cheek[1] / 255, cheek[2] / 255).getHSL({ h: 0, s: 0, l: 0 }).h - skin.h)).toBeLessThan(0.06);
+    const covered = pixels.filter((_, i) => i % 4 === 3).filter((alpha) => alpha > 0).length / (size * size);
+    expect(covered).toBeGreaterThan(0.3); expect(covered).toBeLessThan(0.9);
+  });
 });

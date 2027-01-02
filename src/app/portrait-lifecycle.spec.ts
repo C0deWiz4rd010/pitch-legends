@@ -4,7 +4,7 @@ import { PORTRAIT_RENDERER_LOADER, PortraitService } from './core/services/portr
 import { GraphicsPrefsService } from './core/services/graphics-prefs.service';
 import { createPracticeTeams } from './core/football/practice';
 
-const render = vi.fn(async (_player: unknown, _kit: unknown, _full: boolean, needed: () => boolean) => needed() ? 'data:image/png;base64,portrait' : '');
+const render = vi.fn(async (_player: unknown, _kit: unknown, _frame: string, needed: () => boolean) => needed() ? 'data:image/png;base64,portrait' : '');
 const release = vi.fn();
 
 describe('Portrait work lifecycle', () => {
@@ -33,15 +33,25 @@ describe('Portrait work lifecycle', () => {
     expect(await b).toContain('data:image/png');
     expect(render).toHaveBeenCalledTimes(1);
   });
-  it('draws a new portrait when the player figures are switched, and keeps both', async () => {
+  it('draws the same man whatever figures are chosen for the match, small for lists and large to look at', async () => {
     const service = TestBed.inject(PortraitService), graphics = TestBed.inject(GraphicsPrefsService), { home } = createPracticeTeams();
     graphics.update({ figures: undefined });
-    await service.portrait(home.players[0], home);
+    expect(service.ready(home.players[0], home)).toBe('');
+    const small = await service.portrait(home.players[0], home);
     graphics.update({ figures: 'classic' });
-    await service.portrait(home.players[0], home);
+    expect(await service.portrait(home.players[0], home)).toBe(small);
+    expect(service.ready(home.players[0], home)).toBe(small);
+    await service.portrait(home.players[0], home, undefined, 150);
     graphics.update({ figures: undefined });
-    await service.portrait(home.players[0], home);
-    expect(render.mock.calls.map((call: unknown[]) => (call[4] as { figures?: string }).figures)).toEqual([undefined, 'classic']);
+    expect(render.mock.calls.map((call: unknown[]) => call[2])).toEqual(['small', 'large']);
+  });
+  it('keeps a limited number of pictures and forgets the one not seen for longest', async () => {
+    const service = TestBed.inject(PortraitService), { home } = createPracticeTeams(), man = (i: number) => ({ ...home.players[1], id: `crowd-${i}` });
+    for (let i = 0; i < 512; i++) await service.portrait(man(i), home);
+    await service.portrait(man(0), home);
+    await service.portrait(man(512), home);
+    expect(service.ready(man(0), home)).not.toBe('');
+    expect(service.ready(man(1), home)).toBe('');
   });
   it('invalidates queued work when the portrait cache is cleared', async () => {
     const service = TestBed.inject(PortraitService), { home } = createPracticeTeams();

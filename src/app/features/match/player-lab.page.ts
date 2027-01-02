@@ -27,6 +27,7 @@ import { createMatchFootballer, createModelledFootballer } from './footballer/mo
 import { GraphicsPrefsService } from '../../core/services/graphics-prefs.service';
 import { RenderCadence } from './render-cadence';
 import { PlayerLookSummaryComponent } from '../../shared/components/player-look-summary.component';
+import { PlayerPortraitComponent } from '../../shared/components/player-portrait.component';
 
 /** Where the studio puts the ball for an action with a contact: height, distance in front of the figure, and the kind of contact. */
 const dealtIdentity = (id: string) => dealIdentity(createPlayerVisualIdentity(id), {}, []);
@@ -74,7 +75,7 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
 ];
 
 @Component({
-  selector: 'app-player-lab', imports: [FormsModule, RouterLink, PlayerLookSummaryComponent], changeDetection: ChangeDetectionStrategy.OnPush,
+  selector: 'app-player-lab', imports: [FormsModule, RouterLink, PlayerLookSummaryComponent, PlayerPortraitComponent], changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="bar">
       <a routerLink="/">← {{ i18n.pick('Start', 'Home') }}</a>
@@ -118,7 +119,7 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
             <span class="page">{{ galleryPage() + 1 }} / 8</span>
             <button [disabled]="galleryPage() === 7" (click)="galleryPage.set(galleryPage() + 1)" [attr.aria-label]="i18n.pick('Nächste Identitäten', 'Next identities')">→</button>
           </div>
-          <div class="gallery">@for (entry of gallery(); track entry.seed) { <button [class.active]="entry.seed === seed()" (click)="selectSeed(entry.seed)" [attr.aria-label]="i18n.pick('Spieler', 'Player') + ' ' + (entry.seed + 1)">@if (entry.src) { <img [src]="entry.src" alt="" /> }<span>{{ entry.seed + 1 }}</span></button> }</div>
+          <div class="gallery">@for (entry of gallery(); track entry.seed) { <button [class.active]="entry.seed === seed()" (click)="selectSeed(entry.seed)" [attr.aria-label]="i18n.pick('Spieler', 'Player') + ' ' + (entry.seed + 1)"><app-player-portrait [player]="entry.player" [team]="teams.home" [size]="80" aria-hidden="true" /><span>{{ entry.seed + 1 }}</span></button> }</div>
           <button class="wide" (click)="randomSeed()">{{ i18n.pick('Überrasch mich', 'Surprise me') }} ↗</button>
         </section>
         <section>
@@ -321,7 +322,7 @@ const SPEEDS: { value: number; de: string; en: string }[] = [
     .head { display:flex; align-items:center; gap:.4rem; margin-bottom:.7rem; } .head h2 { margin:0 auto 0 0; } .page { font-size:.72rem; color:var(--muted); min-width:2.6rem; text-align:center; }
     .gallery { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:.45rem; }
     .gallery button { position:relative; padding:0; aspect-ratio:1; overflow:hidden; border-radius:12px; background:#143340; }
-    .gallery img { width:100%; height:100%; object-fit:cover; display:block; } .gallery span { position:absolute; left:.3rem; bottom:.25rem; font-size:.62rem; color:var(--ink); background:#06131ab3; border-radius:999px; padding:.05rem .35rem; }
+    .gallery app-player-portrait { width:100% !important; height:100% !important; border-radius:0; } .gallery span { position:absolute; left:.3rem; bottom:.25rem; font-size:.62rem; color:var(--ink); background:#06131ab3; border-radius:999px; padding:.05rem .35rem; }
     .gallery .active { border-color:var(--accent); box-shadow:0 0 0 2px var(--accent); }
     .wide { width:100%; margin-top:.7rem; } .kits { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; } .kits button { display:flex; align-items:center; gap:.5rem; text-align:left; }
     .kits i { width:1rem; height:1rem; border-radius:50%; border:2px solid #ffffff55; flex:none; }
@@ -386,7 +387,7 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
   readonly galleryPage = signal(0);
   readonly error = signal('');
   readonly portrait = signal('');
-  readonly gallery = signal<{ seed: number; src: string }[]>([]);
+  readonly gallery = computed(() => Array.from({ length: 16 }, (_, index) => { const seed = this.galleryPage() * 16 + index; return { seed, player: this.playerFor(seed) }; }));
   protected readonly roles = FIGURE_GROUPS;
   protected readonly lookGroups = LOOK_GROUPS;
   protected readonly groupLabels = STUDIO_GROUP_LABELS;
@@ -478,7 +479,7 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
       let active = true; cleanup(() => { active = false; request.abort(); });
       this.modelled();
       untracked(() => { if (this.renderer) void this.showModel(); });
-      void this.portraits.portrait(player, { ...this.teams.home, visuals: { ...this.teams.home.visuals, kits: { ...this.teams.home.visuals.kits, home: kit, goalkeeper: kit } } }, request.signal).then(src => { if (active) this.portrait.set(src); });
+      void this.portraits.portrait(player, { ...this.teams.home, visuals: { ...this.teams.home.visuals, kits: { ...this.teams.home.visuals.kits, home: kit, goalkeeper: kit } } }, request.signal, 160).then(src => { if (active) this.portrait.set(src); });
     });
     effect(() => {
       // The foot-slide readout follows the shown gait and figure.
@@ -486,13 +487,6 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
       this.player();
       if (action !== 'jog' && action !== 'sprint') { this.slideCm.set(null); return; }
       queueMicrotask(() => this.measureSlide());
-    });
-    effect(() => {
-      const offset = this.galleryPage() * 16;
-      this.gallery.set(Array.from({ length: 16 }, (_, index) => {
-        const seed = offset + index;
-        return { seed, src: this.portraits.thumbnail(this.playerFor(seed), this.teams.home) };
-      }));
     });
     effect(() => {
       this.paused();
