@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { answerPeople, rivalOf } from '../../core/career/people';
 import type { Pair } from '../../core/career/people-log';
 import { ARC_MORALE, arcQuestion, openArc } from '../../core/career/story-arcs';
@@ -30,8 +30,8 @@ import { ModalDirective } from '../../shared/modal.directive';
         <div class="kit-actions"><button appChalk type="button" (click)="open.set(false)"><span>{{ text('Später', 'Later') }}</span></button></div>
       </dialog>
     }
-    @if (promise(); as p) { <p class="line" data-testid="people-promise"><b>{{ text('Versprochen', 'Promised') }}:</b> {{ p }}</p> }
-    @if (rival(); as r) { <p class="line" data-testid="people-rival"><b>{{ r.rival.name }}:</b> {{ pick(r.text) }}</p> }
+    @if (promise(); as p) { <p class="line" tabindex="-1" data-testid="people-promise"><b>{{ text('Versprochen', 'Promised') }}:</b> {{ p }}</p> }
+    @if (rival(); as r) { <p class="line" tabindex="-1" data-testid="people-rival"><b>{{ r.rival.name }}:</b> {{ pick(r.text) }}</p> }
   `,
   styles: `
     :host { display: block; }
@@ -44,14 +44,23 @@ import { ModalDirective } from '../../shared/modal.directive';
     .ask app-icon:last-child { width: 15px; height: 15px; }
     .line { margin: 0; padding: 7px 2px; border-bottom: 1.5px solid #16303a55; line-height: 1.25; overflow-wrap: break-word; }
     .deal { font-weight: 600; }
-    .answers { display: grid; justify-items: start; gap: 4px; margin-top: 20px; }
+    /* The chalk ring of the focus reaches 9px beyond its tape and must not cross the line below. */
+    .answers { display: grid; justify-items: start; gap: 10px; margin-top: 20px; }
     .answers button { max-width: 100%; height: auto; white-space: normal; text-align: left; }
-    .answers p { margin: 0 0 14px; padding-left: 4px; }
+    .answers p { margin: 0 0 10px; padding-left: 4px; }
+    /* A phone lying down: the two answers side by side, each with what it costs, so that none is below the fold. */
+    @media (min-width: 640px) and (max-height: 500px) {
+      dialog { max-width: min(94vw, 760px); }
+      .answers { grid-template: auto auto / 1fr 1fr; grid-auto-flow: column; column-gap: 26px; margin-top: 14px; }
+      .answers p { margin-bottom: 0; }
+    }
   `,
 })
 export class PeopleComponent {
   private readonly gs = inject(GameStateService);
   private readonly i18n = inject(I18nService);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
   protected readonly morale = ARC_MORALE;
   protected readonly open = signal(false);
   protected pick(pair: Pair): string { return this.i18n.pick(pair[0], pair[1]); }
@@ -76,5 +85,14 @@ export class PeopleComponent {
   protected answer(yes: boolean): void {
     this.open.set(false);
     this.gs.mutate((draft) => answerPeople(draft, yes));
+    // The question and the dialog are gone now; without this the focus would fall back to the top of the page.
+    afterNextRender(() => this.focusAfterAnswer(), { injector: this.injector });
+  }
+  /** The promise, if one was given; otherwise the next thing below these lines that can be worked. */
+  private focusAfterAnswer(): void {
+    const host = this.host.nativeElement;
+    const next = (): HTMLElement | undefined => [...host.ownerDocument.querySelectorAll<HTMLElement>('a[href], button:not([disabled])')]
+      .find((one) => !host.contains(one) && host.compareDocumentPosition(one) & Node.DOCUMENT_POSITION_FOLLOWING && one.getClientRects().length > 0);
+    (host.querySelector<HTMLElement>('[data-testid="people-promise"]') ?? next() ?? host.querySelector<HTMLElement>('[tabindex]'))?.focus();
   }
 }

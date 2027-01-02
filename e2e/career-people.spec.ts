@@ -24,7 +24,7 @@ async function goOn(page: Page): Promise<void> {
 /** Puts a question, and a rival at the next opponent, into the running career. */
 async function meet(page: Page): Promise<{ man: string; rival: string }> {
   const save = (await readStore(page, KEY))!, own = save.teams.find((team: any) => team.id === save.clubId), next = save.league.fixtures.find((one: any) => !one.played && [one.homeTeamId, one.awayTeamId].includes(own.id));
-  const other = save.teams.find((team: any) => team.id === (next.homeTeamId === own.id ? next.awayTeamId : next.homeTeamId)), man = own.players[6], rival = other.players.find((player: any) => player.positionGroup === 'ATT'), keeper = own.players.find((player: any) => player.positionGroup === 'GK');
+  const other = save.teams.find((team: any) => team.id === (next.homeTeamId === own.id ? next.awayTeamId : next.homeTeamId)), man = own.players[6], rival = other.players.find((player: any) => player.positionGroup === 'ATT' && other.formation.slots.some((slot: any) => slot.playerId === player.id)), keeper = own.players.find((player: any) => player.positionGroup === 'GK');
   save.arcs = [{ id: 'note', stage: 'asked', playerId: man.id, name: man.lastName, age: man.age, need: 3, have: 0, within: 8, played: 0, season: 1, week: save.league.currentWeek, way: 0, rested: 0 }];
   save.settings.controlLearning.introSeen = true;
   save.personalRivals = [{ playerId: rival.id, name: `${rival.firstName} ${rival.lastName}`, clubId: other.id, cause: 'brace', n: 2, oursId: keeper.id, ours: keeper.lastName, marks: 2, rival: true, habit: 'sandwich', fresh: false, next: { text: ['Das Käsebrot hat er wieder dabei.', 'He has brought the cheese sandwich again.'], habit: true }, heat: 60, since: { season: 1, week: 1 }, met: 1, beaten: 0 }];
@@ -53,6 +53,8 @@ for (const locale of ['de', 'en'] as const) test(`a man asks, the answer stays, 
         expect(box.x + box.width, `${width}x${height}`).toBeLessThanOrEqual(width + 1);
         if ((await line.evaluate((element) => element.tagName)) === 'BUTTON') expect(box.height).toBeGreaterThanOrEqual(43.5);
       }
+      // A phone lying down: both answers are there without scrolling the note.
+      if (open && width === 844) for (const answer of ['people-yes', 'people-no']) await expect(page.getByTestId(answer)).toBeInViewport({ ratio: 1 });
       await page.screenshot({ path: info.outputPath(`${locale}-${width}x${height}${open ? '-question' : ''}.png`) });
       if (open) await page.keyboard.press('Escape');
     }
@@ -63,11 +65,29 @@ for (const locale of ['de', 'en'] as const) test(`a man asks, the answer stays, 
   await question.press('Enter');
   await page.getByTestId('people-yes').click();
   await expect(question).toHaveCount(0);
+  await expect(page.getByTestId('people-promise')).toBeFocused();
   await expect(page.getByTestId('people-promise')).toContainText(locale === 'de' ? '0 von 3' : '0 of 3');
   await expect.poll(async () => (await readStore(page, KEY)).arcs[0].stage).toBe('promised');
   await goOn(page);
   await expect(page.getByTestId('people-promise')).toContainText(man);
   expect(errors).toEqual([]);
+});
+
+test('after a no the focus goes on to the next thing, and in high contrast the ring of an answer stays off the text', async ({ page }) => {
+  test.setTimeout(180_000);
+  await found(page, 'de');
+  await meet(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByTestId('people-question').press('Enter');
+  await page.evaluate(() => document.body.classList.add('high-contrast'));
+  // The ring reaches 9px beyond the button; the line about the morale starts below it.
+  for (const [button, line] of [['people-yes', 0], ['people-no', 1]] as const) {
+    const box = (await page.getByTestId(button).boundingBox())!, below = (await page.locator('app-people .answers p').nth(line).boundingBox())!;
+    expect(below.y - (box.y + box.height)).toBeGreaterThanOrEqual(9);
+  }
+  await page.getByTestId('people-no').press('Enter');
+  await expect(page.getByTestId('people-question')).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.tagName)).toMatch(/^(A|BUTTON)$/);
 });
 
 test('the lower third introduces the rival at kick-off, and he fits on a phone', async ({ page }, info) => {
