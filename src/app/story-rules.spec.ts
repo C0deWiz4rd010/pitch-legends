@@ -7,14 +7,15 @@ import type { StopKind } from './data/story-mode/year-words';
 import { schoolOf, schoolWorld } from './core/schoolworld/world';
 import { beatUsFirst, factNames, firstMeeting, holds, speakersHere } from './core/story/cast';
 import { Action, act, barred, cupStrength, detention, endingOf, harder, lastChance, leaver, lineupFor, playable, startStory, testStrength, waysOf } from './core/story/engine';
-import { bonuses, kickoff, ourTeam } from './core/story/match';
+import { STYLES, STYLE_PLAN, bonuses, kickoff, ourTeam, theirTeam } from './core/story/match';
 import { builtFor, findsMax, nextStep, stylesOf } from './core/story/rules';
 import { SCENES } from './data/story-mode/scenes';
 import { byId, storyId } from './core/story/squad';
-import { AUTUMN_EDGE, MODES, PARTS, SUMMER_EDGE, TIER_STRENGTH, US, closeRound, drawCup, table } from './core/story/year';
+import { MODES, PARTS, SUMMER_EDGE, TIER_STRENGTH, US, autumnEdge, closeRound, drawCup, table } from './core/story/year';
 import { playUntil } from './core/story/story-bot';
 import type { MatchFacts, StoryMatch, StoryState } from './models/story-mode.model';
 import { Rng } from './core/util';
+import { defaultTactics } from './models/tactics.model';
 
 /** One small test for every rule of the school year, each with the number that stands on the page. A rule that is changed by accident turns one of these red. */
 const WORD = 'KRAN-KREIDE-07', world = schoolWorld(WORD), ONE = world.schools.find((school) => school.tier === 1 && !school.written)!.id;
@@ -342,9 +343,9 @@ describe('the ladder', () => {
       expect(others.every((id) => schoolOf(world, id).tier === tier - 1)).toBe(true);
       expect(others).not.toContain(RIVAL_SCHOOL);
       for (const id of owed) expect(others).toContain(id);
-      expect(plan.edge).toBe(0);
+      expect(plan.edge).toBe(-2);
     }
-    expect(drawCup(world, new Rng(1), wish('autumn', 1)).edge).toBe(AUTUMN_EDGE);
+    expect(drawCup(world, new Rng(1), wish('autumn', 1)).edge).toBe(autumnEdge(1, 2));
   });
 
   it('summer is a mountain: everybody 3 stronger, the rival, and one school of the step above', () => {
@@ -367,9 +368,9 @@ describe('the ladder', () => {
     expect(factNames(s, facts(3, 1), a()).has('revenge')).toBe(false);
   });
 
-  it('the endless years stop getting harder after three', () => {
+  it('the endless years stop getting harder after two', () => {
     const extra = (year: number): number => harder({ ...start(), year }, ONE);
-    expect([5, 6, 7, 8, 9, 30].map(extra)).toEqual([0, 1, 2, 3, 3, 3]);
+    expect([5, 6, 7, 8, 9, 30].map(extra)).toEqual([0, 1, 2, 2, 2, 2]);
     expect(TIER_STRENGTH[4]).toBe(70);
   });
 });
@@ -504,4 +505,39 @@ describe('a name that falls', () => {
     s.players = s.players.filter((p) => storyId(p) !== 'gustl');
     expect(speakersHere(s, soup)).toBe(false);
   });
+});
+
+describe('five-a-side', () => {
+  it('leaves no side with a plan that loses before it starts', () => {
+    const s = start(), m = { id: 'x', kind: 'friendly' as const, schoolId: ONE, small: true, home: true, weather: 'clear' as const, night: false, derby: false, knockout: false, strength: 55 };
+    for (const style of STYLES) {
+      s.style = style;
+      const k = kickoff(world, s, m, lineupFor(s, m)), full = theirTeam({ ...schoolOf(world, ONE), style }, 55, false), five = theirTeam({ ...schoolOf(world, ONE), style }, 55, true);
+      for (const t of [k.home.tactics, five.tactics]) expect([t.buildUp, t.defensiveLine, t.pressing, t.passing], style).toEqual(['balanced', 'medium', 'medium', 'short']);
+      expect(full.tactics.buildUp, style).toBe({ ...defaultTactics(), ...STYLE_PLAN[style].tactics }.buildUp);
+    }
+  });
+});
+
+describe('the autumn cup', () => {
+  it('is for sides we have outgrown, every year', () => {
+    expect([1, 2, 3, 4].map((tier) => autumnEdge(tier as 1, 2))).toEqual([-6, -2, -2, -2]);
+    expect(autumnEdge(4, 6)).toBe(-5);
+  });
+});
+
+describe('the same occasion', () => {
+  it('is not told in another version during the same tournament', () => {
+    let s = start(); const shown: { id: string; step: number }[] = [];
+    for (let i = 0; i < 12; i++) {
+      s = startStory(world, { word: 'KRAN KREIDE 7', firstName: 'Jonte', lastName: 'Brandt', archetype: 'finisher', onlyFootball: false, run: i + 1, now: 'x' });
+      const known = new Set<string>();
+      playUntil(world, s, { rng: new Rng(i + 1), skill: 4, careful: true }, 3, (now) => { for (const [id, step] of Object.entries(now.seen)) { const key = `${i}|${id}|${step}`; if (!known.has(key)) { known.add(key); shown.push({ id: `${i}|${id}`, step }); } } });
+    }
+    const clean = shown.filter((x) => /\|m-clean(-[bc])?$/.test(x.id)).sort((a, b) => a.id.localeCompare(b.id));
+    expect(clean.length).toBeGreaterThan(8);
+    const close = clean.filter((a) => clean.some((b) => b !== a && b.id.split('|')[0] === a.id.split('|')[0] && b.id !== a.id && Math.abs(b.step - a.step) < 15));
+    // A small pool never runs dry, so that it is rare and not impossible.
+    expect(close.length / clean.length).toBeLessThan(0.1);
+  }, 60_000);
 });

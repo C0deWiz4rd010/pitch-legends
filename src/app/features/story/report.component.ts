@@ -58,7 +58,12 @@ export class StoryReportComponent {
   protected readonly names = computed(() => { const sides = [this.view.call('home'), this.view.call(this.item().match.schoolId)]; return this.item().match.home ? sides : sides.reverse(); });
   protected readonly score = computed(() => { const { goals, against } = this.facts(), dash = this.view.text(':', '–'); return this.item().match.home ? `${goals}${dash}${against}` : `${against}${dash}${goals}`; });
   protected readonly best = computed(() => (this.facts().best && this.view.man(this.story(), this.facts().best!) ? this.view.face(this.story(), this.facts().best as never, []) : null));
-  protected readonly goals = computed(() => this.facts().scorers.map((goal) => `${this.view.first(this.story(), goal.id)} ${goal.minute}’`));
+  /** What the others put into their own goal. */
+  private readonly gifts = computed(() => {
+    const count = this.facts().forfeit ? 0 : this.facts().goals - this.facts().scorers.length;
+    return count < 1 ? [] : [count === 1 ? this.view.text('ein Eigentor von drüben', 'one own goal from the other side') : this.view.text(`${count} Eigentore von drüben`, `${count} own goals from the other side`)];
+  });
+  protected readonly goals = computed(() => this.facts().scorers.map((goal) => `${this.view.first(this.story(), goal.id)} ${goal.minute}’`).concat(this.gifts()));
   protected readonly before = computed(() => this.view.meeting(this.story(), this.item().match.schoolId));
   protected readonly extras = computed(() => {
     const f = this.facts(), v = this.view, s = this.story(), out: string[] = [];

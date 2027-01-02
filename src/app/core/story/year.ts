@@ -47,7 +47,7 @@ export interface TournamentPlan {
 /** The others train too: points they gain from one part of the year to the next. */
 export const PART_STEP = 1.2;
 /** Five of our men are always our best five; the others bring theirs as well. Measured against the real engine. */
-export const SMALL_EDGE = 9;
+export const SMALL_EDGE = 2;
 /** What the sides of a step of the ladder are worth. */
 export const TIER_STRENGTH: Record<Tier, number> = { 1: 50, 2: 57, 3: 64, 4: 70 };
 
@@ -78,8 +78,8 @@ export interface CupWishes {
   houseRules: readonly string[];
 }
 
-/** In autumn of the first step there is nobody we have outgrown yet: the weakest come, on a bad day. */
-export const AUTUMN_EDGE = -4;
+/** Autumn is for feeling how far we have come. On the first step there is nobody we have outgrown yet: the weakest come, on a bad day. */
+export const autumnEdge = (tier: Tier, year: number): number => (tier === 1 ? -6 : year > 5 ? -5 : -2);
 export const SUMMER_EDGE = 3;
 
 export function drawCup(world: SchoolWorld, rng: Rng, wish: CupWishes): TournamentPlan {
@@ -99,7 +99,7 @@ export function drawCup(world: SchoolWorld, rng: Rng, wish: CupWishes): Tourname
   const rule = first ? ({ autumn: 'three-goals', winter: 'pick', spring: 'two-of-three', summer: 'short-break' } as const)[wish.part] : rng.pick(usable);
   const plan: TournamentPlan = {
     part: wish.part, tier: wish.tier, name: { de: `${name[0]}pokal ${host.call.de}`, en: `${host.call.en} ${name[1]} Cup` }, mode, small, night: wish.part === 'winter' || wish.night || (wish.part === 'summer' && rng.bool(0.5)), host: host.id, rule,
-    prize: wish.part === 'summer' ? 'bricks' : rng.pick(['find', 'bricks', 'mood', 'grow'] as const), teams, fixtures: [], round: 0, extra: {}, edge: high ? SUMMER_EDGE : easy && wish.tier === 1 ? AUTUMN_EDGE : 0,
+    prize: wish.part === 'summer' ? 'bricks' : rng.pick(['find', 'bricks', 'mood', 'grow'] as const), teams, fixtures: [], round: 0, extra: {}, edge: high ? SUMMER_EDGE : easy ? autumnEdge(wish.tier, wish.year) : 0,
   };
   if (mode === 'group') {
     // The rival, when he is there, waits until the last round.

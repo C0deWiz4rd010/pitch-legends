@@ -47,7 +47,7 @@ const ALL_STYLES: readonly SchoolStyle[] = ['balanced', 'possession', 'gegenpres
 /** The line that trains along when the compasses are at hand. */
 export const NEXT_LINE: Record<PositionGroup, PositionGroup> = { GK: 'DEF', DEF: 'MID', MID: 'ATT', ATT: 'MID' };
 /** The endless years get harder up to here and no further. */
-export const ENDLESS_MAX = 3;
+export const ENDLESS_MAX = 2;
 export const RULES_A_YEAR = 2;
 export const ownFinds = own;
 export const findPool = (state: StoryState): Find[] => FINDS.filter((find) => !state.finds.includes(find.id));

@@ -153,7 +153,7 @@ export const MATCHES: readonly Scene[] = [
   {
     id: 'm-clean', moment: 'after', weight: 2.5, when: { facts: ['cleanSheet'], notFacts: ['lost'], no: 'voigt-comes' }, title: ['Hinten nichts', 'Nothing at the back'],
     lines: [
-      ['piet', 'Null. Ich habe zweimal nachgesehen. Auch im Netz.', 'Nil. I checked twice. In the net as well.'],
+      ['piet', 'Null. Ich habe zweimal nachgesehen. Auch hinter mir.', 'Nil. I checked twice. Behind me as well.'],
       ['arne', 'Da war nichts.', 'There was nothing in it.'],
       ['piet', 'Deswegen zweimal.', 'Hence twice.'],
     ],

@@ -35,7 +35,7 @@ export const STOP_WORDS: Record<StopKind, { name: Pair; gain: Pair; cost: Pair }
   friendly: { name: ['Testspiel', 'Friendly'], gain: ['Erfahrung, du kennst den Gegner', 'Experience, and you know them'], cost: ['ein Spiel lang Kraft', 'a match worth of strength'] },
   cage: { name: ['Käfig', 'Cage'], gain: ['Sieg: eine Fundsache', 'Win: a find'], cost: ['Niederlage: 6 Stimmung', 'Defeat: 6 mood'] },
   event: { name: ['Begegnung', 'Encounter'], gain: ['weiß man vorher nie', 'you never know'], cost: ['du entscheidest', 'you decide'] },
-  rest: { name: ['Freistunde', 'Free period'], gain: ['22 Kraft, 3 Stimmung', '22 strength, 3 mood'], cost: ['die anderen trainieren: im Turnier um 1 stärker', 'the others train: 1 stronger in the tournament'] },
+  rest: { name: ['Freistunde', 'Free period'], gain: ['22 Kraft, 3 Stimmung', '22 strength, 3 mood'], cost: ['die anderen trainieren, im Turnier +1', 'the others train, +1 in the tournament'] },
   newcomer: { name: ['Neuzugang', 'Newcomer'], gain: ['ein Mann mehr', 'one more man'], cost: ['4 Noten für Papierkram', '4 marks for paperwork'] },
   study: { name: ['Lernen', 'Study'], gain: ['14 Noten', '14 marks'], cost: ['2 Stimmung', '2 mood'] },
   feud: { name: ['Neue Mole', 'New Pier'], gain: ['Voigt, der früher hier war', 'Voigt, who used to be here'], cost: ['Achtung oder Reibung', 'respect or friction'] },

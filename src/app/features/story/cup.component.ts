@@ -97,7 +97,7 @@ export class StoryCupComponent {
   /** Why the opponents are stronger or weaker than their school. */
   protected readonly stronger = computed(() => {
     const s = this.story(), t = this.view.text.bind(this.view), out: string[] = [];
-    if (s.part === 'autumn') out.push(s.tier === 1 ? t('Im Herbst kommen die Kleinsten. Zu denen gehört ihr.', 'In autumn the smallest turn up. That includes you.') : t('Im Herbst kommen Schulen, die ihr schon hinter euch habt.', 'In autumn the schools you have left behind turn up.'));
+    if (s.part === 'autumn') out.push(s.tier === 1 ? t('Im Herbst kommen die Kleinsten. Bis letztes Jahr wart ihr das.', 'In autumn the smallest turn up. Until last year that was you.') : t('Im Herbst kommen Schulen, die ihr schon hinter euch habt.', 'In autumn the schools you have left behind turn up.'));
     if (s.part === 'summer') out.push(t(`Im Sommer bringt jeder sein Bestes: +${this.plan().edge}.`, `In summer everybody brings his best: +${this.plan().edge}.`));
     if (s.idle) out.push(t(`Sie haben trainiert, während ihr frei hattet: +${s.idle}.`, `They trained while you took it easy: +${s.idle}.`));
     return out.join(' ');

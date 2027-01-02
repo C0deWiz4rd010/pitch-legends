@@ -25,6 +25,13 @@ export const STYLE_PLAN: Record<SchoolStyle, { formation: string; tactics: Parti
   balanced: { formation: '4-4-2', tactics: {} }, possession: { formation: '4-3-3', tactics: PHILOSOPHY_TACTICS.possession }, gegenpress: { formation: '4-2-3-1', tactics: PHILOSOPHY_TACTICS.gegenpress },
   counter: { formation: '4-4-2', tactics: PHILOSOPHY_TACTICS.counter }, 'low-block': { formation: '5-3-2', tactics: PHILOSOPHY_TACTICS['low-block'] }, wing: { formation: '4-3-3', tactics: { width: 'wide', passing: 'mixed', buildUp: 'balanced', tempo: 'fast', counterAttack: false } },
 };
+/**
+ * What is left of a way of playing when five play against five. There, building up from the back hands over two goals a
+ * match and a full press lets nobody breathe: measured over equal teams, the style alone decided between 14 and 86 %.
+ */
+export function smallTactics(t: Tactics): Tactics {
+  return { ...t, buildUp: 'balanced', defensiveLine: 'medium', passing: 'short', tempo: 'fast', width: 'balanced', offsideTrap: false, pressing: 'medium', mentality: t.mentality === 'ultra-defensive' ? 'defensive' : t.mentality };
+}
 export const STYLES: readonly SchoolStyle[] = ['balanced', 'possession', 'gegenpress', 'counter', 'low-block', 'wing'];
 
 const captainSpot: Record<SchoolStyle, PositionGroup> = { balanced: 'MID', possession: 'MID', gegenpress: 'MID', counter: 'ATT', 'low-block': 'DEF', wing: 'ATT' };
@@ -55,7 +62,10 @@ export function theirTeam(school: School, strength: number, small: boolean, year
   }
   place(team, team.players);
   team.tactics.captainId = captain.id;
-  return small ? smallSidedTeam(team) : team;
+  if (!small) return team;
+  const five = smallSidedTeam(team);
+  five.tactics = smallTactics(five.tactics);
+  return five;
 }
 
 /** Our men whom the rival has bought play for him from then on. */
@@ -102,7 +112,7 @@ export function ourTeam(state: StoryState, match: StoryMatch, lineup: readonly s
   team.formation.slots.forEach((slot, i) => { slot.playerId = starters[i]?.id ?? null; });
   const leader = ['hinnerk', 'hero'].map((id) => starters.find((p) => storyId(p) === id)).find((p) => p) ?? starters[0], hero = starters.find((p) => storyId(p) === 'hero');
   team.tactics = { ...defaultTactics(), ...STYLE_PLAN[state.style].tactics, captainId: leader?.id ?? null, penaltyTakerId: hero?.id ?? null, freeKickTakerId: null, cornerTakerId: null };
-  if (match.small) team.tactics = { ...team.tactics, passing: 'short', tempo: 'fast', width: 'balanced', offsideTrap: false };
+  if (match.small) team.tactics = smallTactics(team.tactics);
   const pairs = Object.entries(state.links).sort((a, b) => b[1] - a[1]), partners: NonNullable<Team['partners']> = {}, key = (id: string): string | undefined => starters.find((p) => storyId(p) === id)?.id;
   for (const [pair, strength] of pairs) {
     const [a, b] = pair.split('|').map(key);

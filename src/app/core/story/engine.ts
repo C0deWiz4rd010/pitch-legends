@@ -521,9 +521,14 @@ function queueMoment(world: SchoolWorld, s: StoryState, moment: Moment, around: 
   if (moment === 'event') { const fallback = choose(rng, playable(s, 'event', around), s.memory, s.step, 90), cast = fallback && castOf(s, fallback, rng); if (fallback && cast) enter(world, s, fallback, cast, around.school); }
 }
 
+const occasion = (id: string): string => id.replace(/-[bcd]$/, '');
+const versionsOf = (scene: Scene): string[] => SCENES.filter((other) => other !== scene && !other.must && occasion(other.id) === occasion(scene.id)).map((other) => other.id);
+
 function enter(world: SchoolWorld, s: StoryState, scene: Scene, cast: string[], school?: string, front = false): void {
   s.seen[scene.id] = s.step;
   s.memory[scene.id] = s.step + ((scene.rest ?? 90) - 90);
+  // Another version of the same occasion waits at least until this tournament is over.
+  for (const id of versionsOf(scene)) s.memory[id] = Math.max(s.memory[id] ?? -Infinity, s.step - 60);
   if (s.onlyFootball && !scene.choices) { s.chronicle.push({ year: s.year, part: s.part, scene: scene.id, cast, school }); run(world, s, scene.then ?? [], cast, []); return; }
   if (!scene.choices) s.chronicle.push({ year: s.year, part: s.part, scene: scene.id, cast, school });
   const item: Extract<Waiting, { is: 'scene' }> = { is: 'scene', scene: scene.id, cast, school };
