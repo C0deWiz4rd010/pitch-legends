@@ -1,3 +1,4 @@
+import * as exact from '../exact';
 import { Draft, HouseKind } from './build';
 import { Cell, Pt, area, centre, cut, dist, frame, inside, mix, shrink, slab } from './shapes';
 import { PitchGround } from './sheet';
@@ -21,7 +22,7 @@ export const HOUSES = {
 export function divide(draft: Draft, cell: Cell, most: number, gap: number, seams: [Pt, Pt][], skew = 0.07): Cell[] {
   const size = Math.abs(area(cell.ring));
   if (size <= most) return [cell];
-  const f = frame(cell.ring), at = draft.rng.float(-0.11, 0.11), p = { x: f.c.x + Math.cos(f.angle) * f.long * at, y: f.c.y + Math.sin(f.angle) * f.long * at };
+  const f = frame(cell.ring), at = draft.rng.float(-0.11, 0.11), p = { x: f.c.x + exact.cos(f.angle) * f.long * at, y: f.c.y + exact.sin(f.angle) * f.long * at };
   const done = cut(cell, p, f.angle + Math.PI / 2 + draft.rng.float(-skew, skew), gap);
   if (!done) return [cell];
   seams.push(done.seam);
@@ -75,7 +76,7 @@ export function rim(draft: Draft, ring: readonly Pt[], style: RimStyle): Pt[] | 
 function single(draft: Draft, ring: readonly Pt[], style: RimStyle): void {
   const f = frame(ring), lots = Math.max(1, Math.round((f.long * 0.82) / ((style.lot[0] + style.lot[1]) / 2))), step = (f.long * 0.82) / lots;
   for (let k = 0; k < lots; k++) {
-    const at = (k + 0.5) * step - f.long * 0.41, c = { x: f.c.x + Math.cos(f.angle) * at, y: f.c.y + Math.sin(f.angle) * at };
+    const at = (k + 0.5) * step - f.long * 0.41, c = { x: f.c.x + exact.cos(f.angle) * at, y: f.c.y + exact.sin(f.angle) * at };
     const ok = slab(c, f.angle, step * (1 - (style.apart ?? 0)), Math.min(style.deep, f.wide * 0.6));
     if (ok.every((p) => inside(ring, p.x, p.y))) draft.house(ok, style.kind);
     else if (draft.rng.bool(0.5)) draft.sprite(tree(draft), draft.warp(c), 9);
@@ -98,7 +99,7 @@ export function trees(draft: Draft, ring: readonly Pt[], count: number, size: [n
 }
 
 export function spot(draft: Draft, ring: readonly Pt[]): Pt | null {
-  const f = frame(ring), cos = Math.cos(f.angle), sin = Math.sin(f.angle);
+  const f = frame(ring), cos = exact.cos(f.angle), sin = exact.sin(f.angle);
   for (let guard = 20; guard > 0; guard--) {
     const u = draft.rng.float(-0.5, 0.5) * f.long, v = draft.rng.float(-0.5, 0.5) * f.wide, p = { x: f.c.x + cos * u - sin * v, y: f.c.y + sin * u + cos * v };
     if (inside(ring, p.x, p.y)) return p;
@@ -106,7 +107,7 @@ export function spot(draft: Draft, ring: readonly Pt[]): Pt | null {
   return null;
 }
 
-const at = (c: Pt, angle: number, u: number, v: number): Pt => ({ x: c.x + Math.cos(angle) * u - Math.sin(angle) * v, y: c.y + Math.sin(angle) * u + Math.cos(angle) * v });
+const at = (c: Pt, angle: number, u: number, v: number): Pt => ({ x: c.x + exact.cos(angle) * u - exact.sin(angle) * v, y: c.y + exact.sin(angle) * u + exact.cos(angle) * v });
 
 /** Builds one block in the manner of its quarter. The block is already free of its streets. */
 export function fill(draft: Draft, block: readonly Pt[], grain: Grain): void {
@@ -188,9 +189,9 @@ export function fill(draft: Draft, block: readonly Pt[], grain: Grain): void {
     }
     case 'park': {
       draft.area('park', [draft.bent(block)], 1);
-      const ground = shrink(block, 14) ?? block.slice(), pond = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return at(f.c, f.angle, Math.cos(a) * f.long * 0.15 * rng.float(0.8, 1.2) + f.long * 0.1, Math.sin(a) * f.wide * 0.17 * rng.float(0.8, 1.2)); });
+      const ground = shrink(block, 14) ?? block.slice(), pond = Array.from({ length: 12 }, (_, i) => { const a = (i / 12) * Math.PI * 2; return at(f.c, f.angle, exact.cos(a) * f.long * 0.15 * rng.float(0.8, 1.2) + f.long * 0.1, exact.sin(a) * f.wide * 0.17 * rng.float(0.8, 1.2)); });
       for (let i = 0; i < 3; i++) {
-        const way = [0, 1, 2, 3, 4].map((k) => at(f.c, f.angle, (k / 4 - 0.5) * f.long * 0.94, Math.sin(k * 1.7 + i * 2.1) * f.wide * 0.34));
+        const way = [0, 1, 2, 3, 4].map((k) => at(f.c, f.angle, (k / 4 - 0.5) * f.long * 0.94, exact.sin(k * 1.7 + i * 2.1) * f.wide * 0.34));
         draft.line('path', curve(way.map(draft.warp)), 5);
       }
       draft.area('basin', [curveRing(pond.map(draft.warp))], 1.1);
@@ -267,7 +268,7 @@ export function pitch(draft: Draft, c: Pt, angle: number, long: number, wide: nu
   box(-long * 0.405, 0, long * 0.14, wide * 0.5);
   box(long * 0.405, 0, long * 0.14, wide * 0.5);
   draft.line('pitch', draft.bent([at(c, angle, 0, -wide * 0.46), at(c, angle, 0, wide * 0.46)], 20, false), 1.3);
-  draft.line('pitch', Array.from({ length: 21 }, (_, i) => draft.warp(at(c, angle, Math.cos((i / 10) * Math.PI) * wide * 0.15, Math.sin((i / 10) * Math.PI) * wide * 0.15))), 1.3);
+  draft.line('pitch', Array.from({ length: 21 }, (_, i) => draft.warp(at(c, angle, exact.cos((i / 10) * Math.PI) * wide * 0.15, exact.sin((i / 10) * Math.PI) * wide * 0.15))), 1.3);
   for (const end of [-1, 1]) draft.other('net', draft.warp(at(c, angle, end * long * 0.475, 0)), wide * 0.09, 7, { angle });
   if (lights) for (const [u, v] of [[-0.5, -0.56], [0.5, -0.56], [-0.5, 0.56], [0.5, 0.56]] as const) draft.other('mast', draft.warp(at(c, angle, u * long, v * wide)), 6, 62);
   return bent;

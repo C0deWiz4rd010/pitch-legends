@@ -1,3 +1,4 @@
+import { exp } from '../schoolworld/exact';
 import { CUP_WORDS, CupRule, PRIZE_WORDS } from '../../data/story-mode/year-words';
 import type { SchoolStyle } from '../../data/story-mode/school-words';
 import { RIVAL_SCHOOL } from '../../data/story-mode/written-schools';
@@ -120,11 +121,11 @@ export const ownFixture = (plan: TournamentPlan): Fixture | undefined => plan.fi
 /** Goals of a match nobody watches: two Poisson rolls whose mean follows the difference in strength, as measured on the engine. */
 export function quickScore(rng: Rng, a: number, b: number, small: boolean): [number, number] {
   const lean = (a - b) / (small ? 9 : 15), mean = small ? 0.72 : 1.02;
-  return [poisson(rng, clamp(mean * Math.exp(lean * 0.72), 0.08, 5)), poisson(rng, clamp(mean * Math.exp(-lean * 0.72), 0.08, 5))];
+  return [poisson(rng, clamp(mean * exp(lean * 0.72), 0.08, 5)), poisson(rng, clamp(mean * exp(-lean * 0.72), 0.08, 5))];
 }
 
 export function poisson(rng: Rng, mean: number): number {
-  const limit = Math.exp(-mean);
+  const limit = exp(-mean);
   let product = rng.next(), count = 0;
   while (product > limit && count < 12) { count++; product *= rng.next(); }
   return count;

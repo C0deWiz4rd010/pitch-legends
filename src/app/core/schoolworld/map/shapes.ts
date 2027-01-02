@@ -1,4 +1,5 @@
 /** Plane geometry for the wall maps. Everything here is pure; y points down, as on the sheet. */
+import * as exact from '../exact';
 
 export interface Pt {
   x: number;
@@ -78,7 +79,7 @@ export function along(line: readonly Pt[], at: number): { x: number; y: number; 
     const a = line[i - 1], b = line[i], step = dist(a, b);
     if (rest <= step || i === line.length - 1) {
       const t = step ? rest / step : 0;
-      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, angle: Math.atan2(b.y - a.y, b.x - a.x) };
+      return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, angle: exact.atan2(b.y - a.y, b.x - a.x) };
     }
     rest -= step;
   }
@@ -123,7 +124,7 @@ export interface Cell {
 
 /** Cuts a convex cell along the line through `p` in direction `angle`. Returns the pieces and the cut itself. */
 export function cut(cell: Cell, p: Pt, angle: number, gap: number): { left: Cell; right: Cell; seam: [Pt, Pt] } | null {
-  const nx = -Math.sin(angle), ny = Math.cos(angle);
+  const nx = -exact.sin(angle), ny = exact.cos(angle);
   const side = cell.ring.map((q) => (q.x - p.x) * nx + (q.y - p.y) * ny);
   if (side.every((s) => s >= -1e-6) || side.every((s) => s <= 1e-6)) return null;
   const left: Cell = { ring: [], gap: [] }, right: Cell = { ring: [], gap: [] }, seam: Pt[] = [];
@@ -176,7 +177,7 @@ export function frame(ring: readonly Pt[]): { c: Pt; angle: number; long: number
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i], b = ring[(i + 1) % ring.length];
     if (dist(a, b) < 1) continue;
-    const angle = Math.atan2(b.y - a.y, b.x - a.x), cos = Math.cos(angle), sin = Math.sin(angle);
+    const angle = exact.atan2(b.y - a.y, b.x - a.x), cos = exact.cos(angle), sin = exact.sin(angle);
     let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
     for (const p of ring) {
       const u = p.x * cos + p.y * sin, v = -p.x * sin + p.y * cos;
@@ -194,6 +195,6 @@ export function frame(ring: readonly Pt[]): { c: Pt; angle: number; long: number
 
 /** A rectangle around `c`, `long` along `angle`. */
 export function slab(c: Pt, angle: number, long: number, wide: number): Pt[] {
-  const ux = (Math.cos(angle) * long) / 2, uy = (Math.sin(angle) * long) / 2, vx = (-Math.sin(angle) * wide) / 2, vy = (Math.cos(angle) * wide) / 2;
+  const ux = (exact.cos(angle) * long) / 2, uy = (exact.sin(angle) * long) / 2, vx = (-exact.sin(angle) * wide) / 2, vy = (exact.cos(angle) * wide) / 2;
   return [pt(c.x - ux - vx, c.y - uy - vy), pt(c.x + ux - vx, c.y + uy - vy), pt(c.x + ux + vx, c.y + uy + vy), pt(c.x - ux + vx, c.y - uy + vy)];
 }

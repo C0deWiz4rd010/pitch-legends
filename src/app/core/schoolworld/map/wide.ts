@@ -1,3 +1,4 @@
+import * as exact from '../exact';
 import { NOTES, WATER_WORDS } from '../../../data/story-mode/atlas-words';
 import { Lay, TOWN_BACK, TOWN_FRONT, TOWN_NEVER } from '../../../data/story-mode/school-words';
 import { Rng } from '../../util';
@@ -57,7 +58,7 @@ function draw(world: SchoolWorld, scale: WideScale, attempt: number): Sheet | nu
   const far = Math.max(...world.schools.filter((s) => plan.tiers.includes(s.tier)).map((s) => s.km)) * plan.unit;
   const home = top(points(ground, 3).filter((p) => fits(p, 90) && toSea.at(p.x, p.y) < 190), (p) => {
     let room = 0;
-    for (let a = 0; a < 24; a++) if (fits({ x: p.x + Math.cos(a * 0.262) * far * 0.9, y: p.y + Math.sin(a * 0.262) * far * 0.9 })) room++;
+    for (let a = 0; a < 24; a++) if (fits({ x: p.x + exact.cos(a * 0.262) * far * 0.9, y: p.y + exact.sin(a * 0.262) * far * 0.9 })) room++;
     return Math.min(room, 9) + rng.float(0, 1.5);
   });
   if (!home) return null;
@@ -97,7 +98,7 @@ function draw(world: SchoolWorld, scale: WideScale, attempt: number): Sheet | nu
     let found: Pt | null = null;
     for (const loose of [0.06, 0.14, 0.3]) {
       const spots: Pt[] = [];
-      for (let a = 0; a < 90; a++) for (const r of [-1, 0, 1]) { const p = pt(home.x + Math.cos(a * 0.0698) * away * (1 + r * loose), home.y + Math.sin(a * 0.0698) * away * (1 + r * loose)); if (fits(p, school.tier === 1 ? 40 : 75) && toRiver(p) > 26 && nodes.every((n) => dist(n, p) >= Math.min(apart, n.school?.tier === 1 ? 150 : 999))) spots.push(p); }
+      for (let a = 0; a < 90; a++) for (const r of [-1, 0, 1]) { const p = pt(home.x + exact.cos(a * 0.0698) * away * (1 + r * loose), home.y + exact.sin(a * 0.0698) * away * (1 + r * loose)); if (fits(p, school.tier === 1 ? 40 : 75) && toRiver(p) > 26 && nodes.every((n) => dist(n, p) >= Math.min(apart, n.school?.tier === 1 ? 150 : 999))) spots.push(p); }
       found = top(spots, (p) => suits(school.lay, p) + rng.float(0, 0.5));
       if (found) break;
     }
@@ -168,13 +169,13 @@ function draw(world: SchoolWorld, scale: WideScale, attempt: number): Sheet | nu
   for (let i = 0; i < 130; i++) {
     const p = pt(rng.float(view[0], view[2]), rng.float(view[1], view[3])), turn = rng.float(0, Math.PI), wide = rng.float(26, 46), long = rng.float(90, 170), count = rng.int(2, 5);
     if (scale === 'country' || !isLand(p) || toSea.at(p.x, p.y) < 190 || woods.at(p.x, p.y) > -0.08 || high.at(p.x, p.y) > 0.72 || nodes.some((n) => dist(n, p) < (scale === 'city' ? 560 : 210)) || rivers.some((r) => nearLine(p, r, 130)) || roads.some((r) => nearLine(p, r.line, 130))) continue;
-    for (let k = 0; k < count; k++) draft.area((['field-a', 'field-b', 'field-c', 'field-d'] as const)[rng.int(0, 3)], [draft.bent(slab(pt(p.x - Math.sin(turn) * (k - count / 2) * wide, p.y + Math.cos(turn) * (k - count / 2) * wide), turn, long, wide - 3))]);
+    for (let k = 0; k < count; k++) draft.area((['field-a', 'field-b', 'field-c', 'field-d'] as const)[rng.int(0, 3)], [draft.bent(slab(pt(p.x - exact.sin(turn) * (k - count / 2) * wide, p.y + exact.cos(turn) * (k - count / 2) * wide), turn, long, wide - 3))]);
   }
   for (const ring of woods.rings(0)) if (ring.length > 14) draft.area('forest', [curve(ring.filter((_, i) => i % 2 === 0))]);
   for (const ring of coast) { draft.line('coast', [...ring, ring[0]], 3); }
   for (const river of rivers) draft.line('river', river, scale === 'city' ? 26 : 9);
   for (const road of roads) draft.line(road.main && scale !== 'city' ? 'highway' : 'road', road.line, road.main ? 9 : 5);
-  for (const road of roads) for (const river of rivers) for (const p of meets(road.line, river)) { const a = nearAngle(road.line, p); draft.line('bridge', [pt(p.x - Math.cos(a) * 24, p.y - Math.sin(a) * 24), pt(p.x + Math.cos(a) * 24, p.y + Math.sin(a) * 24)], road.main ? 13 : 9); }
+  for (const road of roads) for (const river of rivers) for (const p of meets(road.line, river)) { const a = nearAngle(road.line, p); draft.line('bridge', [pt(p.x - exact.cos(a) * 24, p.y - exact.sin(a) * 24), pt(p.x + exact.cos(a) * 24, p.y + exact.sin(a) * 24)], road.main ? 13 : 9); }
   for (const route of routes) draft.line(route.look === 'ferry' ? 'ferry' : scale === 'city' ? 'tram' : 'rail', route.line, route.look === 'ferry' ? 3 : 4);
 
   // Lettering of the schools comes first, because every one of them must be readable.
@@ -191,7 +192,7 @@ function draw(world: SchoolWorld, scale: WideScale, attempt: number): Sheet | nu
     const urban = scale === 'city', count = n.home ? 46 : urban ? (n.school?.tier === 1 ? 10 : 52) : n.school ? 24 : 7, wide = urban ? (n.school?.tier === 1 ? 80 : 300) : n.home ? 110 : n.school ? 80 : 46, size = urban ? 30 : 15, turn = rng.float(-0.5, 0.5);
     const kind = HOUSES[n.lay === 'works' ? 'halls' : n.lay === 'rich' ? 'villas' : n.lay === 'town' || n.home ? 'blocks' : 'rows'];
     for (let i = 0, built = 0; i < count * 5 && built < count; i++) {
-      const a = rng.float(0, Math.PI * 2), r = 24 + wide * Math.sqrt(rng.float(0, 1)), p = pt(n.x + Math.cos(a) * r, n.y + Math.sin(a) * r), long = size * rng.float(0.8, 1.7), deep = size * rng.float(0.6, 0.9);
+      const a = rng.float(0, Math.PI * 2), r = 24 + wide * Math.sqrt(rng.float(0, 1)), p = pt(n.x + exact.cos(a) * r, n.y + exact.sin(a) * r), long = size * rng.float(0.8, 1.7), deep = size * rng.float(0.6, 0.9);
       if (!isLand(p) || toSea.at(p.x, p.y) < size || rivers.some((l) => nearLine(p, l, size + 8)) || roads.some((l) => nearLine(p, l.line, size * 0.8)) || !stand([p.x - long * 0.55, p.y - long * 0.55, p.x + long * 0.55, p.y + long * 0.55])) continue;
       const shrinkBy = urban ? 1 : 0.5, thing = draft.houseOn(slab(p, turn + (rng.bool(0.5) ? Math.PI / 2 : 0), long, deep), kind);
       thing.high = thing.high! * shrinkBy; thing.rise = thing.rise! * shrinkBy;
@@ -302,7 +303,7 @@ function meets(a: readonly Pt[], b: readonly Pt[]): Pt[] {
 
 function nearAngle(line: readonly Pt[], p: Pt): number {
   const at = top(line.slice(1).map((b, i) => [line[i], b] as const), ([a, b]) => -distToSegment(p, a, b))!;
-  return Math.atan2(at[1].y - at[0].y, at[1].x - at[0].x);
+  return exact.atan2(at[1].y - at[0].y, at[1].x - at[0].x);
 }
 
 /** The same line a little above itself, for a name that follows it. */
