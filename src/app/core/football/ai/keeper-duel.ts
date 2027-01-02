@@ -1,4 +1,4 @@
-import type { KeeperState } from '../../../models/match.model';
+import type { KeeperState, PlayerActionState } from '../../../models/match.model';
 import type { ArcadeMatch } from '../../services/arcade-match';
 import { HK } from '../../rpg/effects';
 import { clamp } from '../../util';
@@ -13,8 +13,9 @@ import { handsReach, keeperReaction, keeperSpan, keepsByHand } from './keeper-bo
 
 /**
  * One on one. A carrier who is through meets a keeper who decides: he throws himself at the ball (`smother`), makes himself wide (`spread`) or stays
- * on his feet for now (`stay`). The first two he shows before he does them: for `windUp` ticks he sinks and opens his arms. Where he will go is settled as
- * that begins. Whoever runs on as he came runs into him. What the carrier changes in that time beats him: a chip, a cut, another pace, a wide way round.
+ * on his feet for now (`stay`). The first two he shows before he does them: for `windUp` ticks he sinks and opens his arms. He shows where he means to go;
+ * whoever runs on as he came runs into him. As he leaps he still makes up for most of what the carrier has changed by then, a good keeper more, and when
+ * the man is out of his reach he stays up and goes with him (`goesWith`). A trick he falls for stops all that: then he throws himself at the place he has shown.
  * The same for every keeper, whoever steers him; the level of the computer only changes what it chooses and how early.
  */
 type Duel = NonNullable<KeeperState['duel']>;
@@ -39,10 +40,13 @@ function meetingPoint(m: ArcadeMatch, keeper: ArcadeActor, carrier: ArcadeActor,
 /** Height of his hands when he goes down at the feet (m). */
 const LOW = 0.25;
 
+/** An advantage is open play as well: if he wins the ball in it, the free kick comes back by itself. */
+function inPlay(m: ArcadeMatch): boolean { return m.rule.phase === 'playing' || m.rule.phase === 'advantage'; }
+
 /** The carrier a keeper may go for: in reach of his hands and alone with him, or so near that nobody else can help any more. */
 function opponentThrough(m: ArcadeMatch, keeper: ArcadeActor): ArcadeActor | undefined {
   const owner = m.owner();
-  if (!owner || owner.side === keeper.side || owner.player.positionGroup === 'GK' || m.ball.z > T.oneOnOne.height || m.rule.phase !== 'playing') return undefined;
+  if (!owner || owner.side === keeper.side || owner.player.positionGroup === 'GK' || m.ball.z > T.oneOnOne.height || !inPlay(m)) return undefined;
   const gap = distance(keeper, m.ball);
   if (gap > T.oneOnOne.range || !m.inOwnPenaltyArea(keeper)) return undefined;
   if (gap < T.oneOnOne.near) return owner;
@@ -63,6 +67,11 @@ export function squareMate(m: ArcadeMatch, carrier: ArcadeActor): ArcadeActor | 
   return best;
 }
 
+/** His first go at this man has come to nothing. */
+function isAgain(m: ArcadeMatch, state: KeeperState, carrier: ArcadeActor): boolean { return state.again?.id === carrier.player.id && m.tick < state.again.until; }
+/** So long he shows that he goes down. */
+function showTicks(m: ArcadeMatch, state: KeeperState, carrier: ArcadeActor): number { return isAgain(m, state, carrier) ? T.oneOnOne.again.windUp : T.oneOnOne.windUp; }
+
 function begin(m: ArcadeMatch, keeper: ArcadeActor, state: KeeperState, carrier: ArcadeActor, kind: Duel['kind'], aim: { x: number; y: number }): void {
   if (kind !== 'stay') {
     // Judged by eye: a little beside it, a poor keeper more.
@@ -70,7 +79,7 @@ function begin(m: ArcadeMatch, keeper: ArcadeActor, state: KeeperState, carrier:
     const off = clamp(m.rng.normal(0, 1), -2, 2) * T.oneOnOne.misjudges * clamp(1 + (75 - keeperReaction(m, keeper)) * 0.02, 0.4, 2);
     aim = { x: aim.x - dy / way * off, y: aim.y + dx / way * off };
   }
-  const wait = kind === 'smother' ? T.oneOnOne.windUp : kind === 'spread' ? T.oneOnOne.spreadUp : 0;
+  const wait = kind === 'smother' ? showTicks(m, state, carrier) : kind === 'spread' ? T.oneOnOne.spreadUp : 0;
   const lasts = kind === 'smother' ? 1 : kind === 'spread' ? T.oneOnOne.spreadTicks : T.oneOnOne.stayTicks;
   state.duel = { kind, carrierId: carrier.player.id, since: m.tick, at: m.tick + wait, until: m.tick + wait + lasts, x: aim.x, y: aim.y };
   if (kind === 'stay') return;
@@ -101,7 +110,7 @@ function inReachOfHand(m: ArcadeMatch, keeper: ArcadeActor): ArcadeActor | undef
 export function smotherByHand(m: ArcadeMatch, keeper: ArcadeActor, state: KeeperState): boolean {
   const carrier = inReachOfHand(m, keeper);
   if (!carrier) return false;
-  if (!state.duel || state.duel.kind === 'stay') begin(m, keeper, state, carrier, 'smother', meetingPoint(m, keeper, carrier, T.oneOnOne.windUp) ?? ballThen(m, carrier, T.oneOnOne.windUp + 8));
+  if (!state.duel || state.duel.kind === 'stay') begin(m, keeper, state, carrier, 'smother', meetingPoint(m, keeper, carrier, showTicks(m, state, carrier)) ?? ballThen(m, carrier, showTicks(m, state, carrier) + 8));
   return true;
 }
 
@@ -127,21 +136,48 @@ export function keeperIsLow(m: ArcadeMatch, state: KeeperState | undefined): 'si
   return !duel || !settled(m, duel) ? null : duel.kind === 'spread' && m.tick >= duel.at ? 'wide' : 'sinking';
 }
 
+/** His first go at him has come to nothing: on his feet he stays between ball and goal and closes in, and needs only a short moment to go down the next time. */
+function goesWith(m: ArcadeMatch, keeper: ArcadeActor, carrier: ArcadeActor, dt: number): boolean {
+  const goalX = m.attackDirection(keeper.side) > 0 ? 0 : FIELD_LENGTH, ball = ballThen(m, carrier, T.oneOnOne.again.ahead);
+  const dx = goalX - ball.x, dy = FIELD_WIDTH / 2 - ball.y, way = len2(dx, dy) || 1, near = Math.min(T.oneOnOne.again.gap, way * 0.6);
+  const toX = ball.x + dx / way * near - keeper.x, toY = ball.y + dy / way * near - keeper.y, left = len2(toX, toY);
+  m.setAction(keeper, 'keeper-ready');
+  m.moveActor(keeper, left > 0.1 ? toX : 0, left > 0.1 ? toY : 0, false, dt, Math.min(1, left * 4 / Math.max(0.1, m.maxSpeed(keeper, false))));
+  turnFacing(keeper, m.ball.x - keeper.x, m.ball.y - keeper.y, 10 * dt);
+  return true;
+}
+
+/** The carrier has left the way on which he was to be met, to the side and not only by slowing down. */
+function wentAside(m: ArcadeMatch, keeper: ArcadeActor, duel: Duel, carrier: ArcadeActor): boolean {
+  const dx = duel.x - keeper.x, dy = duel.y - keeper.y, way = len2(dx, dy) || 1;
+  return Math.abs((m.ball.x - keeper.x) * dy - (m.ball.y - keeper.y) * dx) / way > T.oneOnOne.aside;
+}
+
+/** He runs straight at him, not past him. */
+function comesAt(keeper: ArcadeActor, carrier: ArcadeActor): boolean {
+  return Math.abs((keeper.x - carrier.x) * carrier.vy - (keeper.y - carrier.y) * carrier.vx) / (len2(carrier.vx, carrier.vy) || 1) < T.oneOnOne.beside;
+}
+
 /** One tick of it. True while his body is taken up. `alone`: nobody steers him. */
 export function stepKeeperDuel(m: ArcadeMatch, keeper: ArcadeActor, state: KeeperState, dt: number, alone: boolean): boolean {
   let duel = state.duel;
-  if (duel && m.tick >= duel.until) duel = state.duel = undefined;
+  if (duel && m.tick >= duel.until) {
+    if (duel.kind === 'spread') state.again = { id: duel.carrierId, until: m.tick + T.oneOnOne.again.ticks };
+    duel = state.duel = undefined;
+  }
   if (!duel) {
     const carrier = alone ? opponentThrough(m, keeper) : undefined;
     if (!carrier || shooting(m, carrier)) return false;
-    const mind = T.oneOnOne.mind[m.aiLevel(keeper.side)], meets = meetingPoint(m, keeper, carrier, T.oneOnOne.windUp);
-    if (!meets) return false;
-    if (meets.ticks > mind.sees) {
-      // Not in his hands yet. He waits, unless the man is on his way past him and it will never be easier.
-      const later = mind.lastChance ? meetingPoint(m, keeper, carrier, T.oneOnOne.windUp + 5) : meets;
-      if (later && later.ticks <= meets.ticks) return false;
+    const mind = T.oneOnOne.mind[m.aiLevel(keeper.side)], again = isAgain(m, state, carrier), wait = showTicks(m, state, carrier), meets = meetingPoint(m, keeper, carrier, wait);
+    // The man is between him and the ball: whoever goes down now takes his legs.
+    if (!meets || (again && distance(keeper, m.ball) > distance(keeper, carrier) + T.oneOnOne.again.shielded)) return again && goesWith(m, keeper, carrier, dt);
+    if (!again) {
+      // He waits while it gets easier: until he sees that the man can be had, and then another moment, once more and once less, so that nobody can count his steps. But never too
+      // long, and not when the man is on his way past him.
+      const later = mind.lastChance ? meetingPoint(m, keeper, carrier, wait + 5) : meets, easier = !!later && later.ticks <= meets.ticks;
+      if (easier && (meets.ticks > mind.sees || (meets.ticks > T.oneOnOne.latest && comesAt(keeper, carrier) && !m.rng.bool(T.oneOnOne.goes)))) return false;
     }
-    begin(m, keeper, state, carrier, decide(m, keeper, carrier, Math.abs(meets.y - keeper.y)), meets);
+    begin(m, keeper, state, carrier, again ? 'smother' : decide(m, keeper, carrier, Math.abs(meets.y - keeper.y)), meets);
     duel = state.duel!;
   }
   if (duel.kind === 'stay') return false;
@@ -152,12 +188,22 @@ export function stepKeeperDuel(m: ArcadeMatch, keeper: ArcadeActor, state: Keepe
   if (!carrier && duel.kind === 'smother') duel.at = Math.min(duel.at, Math.max(m.tick, (m.activeShot!.releasedTick ?? m.tick) + T.oneOnOne.struckTicks));
   m.setAction(keeper, 'keeper-ready');
   if (m.tick < duel.at) {
-    // He stops and sinks; what he shows now he cannot take back.
+    // He stops and sinks. The second time he does it on the move.
+    if (carrier && alone && isAgain(m, state, carrier)) return goesWith(m, keeper, carrier, dt);
     m.moveActor(keeper, 0, 0, false, dt);
     turnFacing(keeper, m.ball.x - keeper.x, m.ball.y - keeper.y, 10 * dt);
     return true;
   }
-  if (duel.kind === 'smother') { leap(m, keeper, state, duel, carrier); return true; }
+  // Out of reach now: he does not throw himself after it but stays up and goes with the man. A trick has him go all the same, and so does the swing of a leg.
+  if (alone && carrier && !duel.fooled && !shooting(m, carrier) && (duel.kind === 'smother' || wentAside(m, keeper, duel, carrier)) && !meetingPoint(m, keeper, carrier, 0)) {
+    state.duel = undefined;
+    state.again = { id: duel.carrierId, until: m.tick + T.oneOnOne.again.ticks };
+    return goesWith(m, keeper, carrier, dt);
+  }
+  if (duel.kind === 'smother') {
+    leap(m, keeper, state, duel, carrier);
+    return true;
+  }
   // Wide and low he only shuffles, to stay between ball and goal.
   const goalX = m.attackDirection(keeper.side) > 0 ? 0 : FIELD_LENGTH, far = Math.abs(m.ball.x - goalX) || 1;
   const line = FIELD_WIDTH / 2 + (m.ball.y - FIELD_WIDTH / 2) * clamp(Math.abs(keeper.x - goalX) / far, 0, 1), aside = line - keeper.y;
@@ -176,6 +222,7 @@ function leap(m: ArcadeMatch, keeper: ArcadeActor, state: KeeperState, duel: Due
   const pace = carrier ? clamp((way - 0.5) / (flight * 0.6 / 60), most * 0.5, most) : most, land = m.tick + flight;
   const rise = Math.round(T.keeper.riseTicks - (m.stat(keeper, 'pace') + m.stat(keeper, 'physical')) / 2 * T.keeper.risePerSkill);
   state.duel = undefined;
+  state.again = { id: duel.carrierId, until: land + rise + T.oneOnOne.again.ticks };
   state.phase = 'takeoff'; state.since = m.tick; state.until = land;
   state.dive = { tick: m.tick, land, up: land + rise, vx: dx / way * pace, vy: dy / way * pace, z: LOW, feet: duel.carrierId };
   m.setAction(keeper, 'keeper-dive', true);
@@ -199,7 +246,7 @@ function feetReach(m: ArcadeMatch, keeper: ArcadeActor, state: KeeperState): num
  */
 export function resolveKeeperDuels(m: ArcadeMatch): void {
   const carrier = m.owner();
-  if (!carrier || carrier.player.positionGroup === 'GK' || m.rule.phase !== 'playing') return;
+  if (!carrier || carrier.player.positionGroup === 'GK' || !inPlay(m)) return;
   for (const keeper of m.actors) {
     const state = keeper.keeper;
     if (!keeper.active || keeper.side === carrier.side || !state || (!state.dive?.feet && !state.duel) || state.phase === 'contact' || !m.inOwnPenaltyArea(keeper)) continue;
@@ -253,6 +300,7 @@ function take(m: ArcadeMatch, keeper: ArcadeActor, state: KeeperState, carrier: 
     m.football.rebound = { side: carrier.side, untilTick: m.tick + T.rebound.ticks };
   }
   state.duel = undefined;
+  state.again = undefined;
   state.phase = 'contact'; state.since = m.tick;
   state.until = m.tick + (held && !state.dive ? 40 : T.keeper.contactTicks);
   if (!state.dive) keeper.actionTarget = touch;
@@ -277,19 +325,26 @@ export function keeperAgainst(m: ArcadeMatch, carrier: ArcadeActor): ArcadeActor
     && (actor.keeper?.duel?.carrierId === carrier.player.id || actor.keeper?.dive?.feet === carrier.player.id));
 }
 
-/** A trick in front of a keeper who is about to go: he keeps to what he has shown. */
-export function foolKeeper(keeper: ArcadeActor): void {
+/** Whether he falls for it: a good dribbler fools him more often, a good keeper less, and every time he has seen the same one in this match he knows it better. */
+function falls(m: ArcadeMatch, keeper: ArcadeActor, carrier: ArcadeActor, trick: PlayerActionState): boolean {
+  const k = T.oneOnOne.fooled, seen = ((m.football.tricksSeen ??= {})[keeper.player.id] ??= {}), before = seen[trick] ?? 0;
+  seen[trick] = before + 1;
+  return m.rng.bool(clamp(k.base + (m.stat(carrier, 'dribbling') - m.stat(keeper, 'goalkeeping')) * k.perPoint - before * k.learned, k.least, k.most));
+}
+
+/** A trick in front of a keeper who is about to go: if he falls for it he keeps to what he has shown. */
+export function foolKeeper(m: ArcadeMatch, keeper: ArcadeActor, carrier: ArcadeActor, trick: PlayerActionState): void {
   const duel = keeper.keeper?.duel;
-  if (duel && duel.kind !== 'stay') duel.fooled = true;
+  if (duel && duel.kind !== 'stay' && !duel.fooled && falls(m, keeper, carrier, trick)) duel.fooled = true;
 }
 
 /** A feinted shot draws him down at once, where the ball is now. */
 export function biteAtFeint(m: ArcadeMatch, keeper: ArcadeActor, carrier: ArcadeActor): void {
   const state = keeper.keeper, duel = state?.duel;
-  if (duel?.carrierId === carrier.player.id && duel.kind !== 'stay') { duel.fooled = true; return; }
+  if (duel?.carrierId === carrier.player.id && duel.kind !== 'stay') { foolKeeper(m, keeper, carrier, 'fake-shot'); return; }
   // Whoever keeps goal by hand is fooled by his own eyes or not at all.
   if (!state || state.dive || state.phase === 'contact' || state.phase === 'recover' || keepsByHand(m, keeper) || opponentThrough(m, keeper) !== carrier || distance(keeper, m.ball) > T.oneOnOne.bites) return;
-  if (!m.rng.bool(clamp(1 - m.stat(keeper, 'goalkeeping') / 220 - (m.aiLevel(keeper.side) === 'hard' ? 0.15 : 0), 0.2, 0.9))) return;
+  if (!falls(m, keeper, carrier, 'fake-shot')) return;
   begin(m, keeper, state, carrier, 'smother', ballThen(m, carrier, 6));
   Object.assign(state.duel!, { at: m.tick + T.oneOnOne.biteTicks, until: m.tick + T.oneOnOne.biteTicks + 1, fooled: true });
 }

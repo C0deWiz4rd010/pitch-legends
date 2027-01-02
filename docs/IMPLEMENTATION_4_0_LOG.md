@@ -1290,7 +1290,7 @@ Käfig, Tore eigene : fremde. Allein laufen 100 Spiele wie in `solo:check`, sons
 | Computer gegen Computer, Tore je Seite | 2,56 | 2,34 |
 | Computer gegen Computer, angekommene Pässe | 65 % | 69,5 % |
 
-Nur das Referenzspiel `auto-small` wurde dafür erneuert. Mit den Torwart-Duellen aus C3 sind es im Käfig inzwischen 2,44 und 3,17 Tore für den, der allein läuft.
+Nur das Referenzspiel `auto-small` wurde dafür erneuert. Mit den Torwart-Duellen aus C3 sind es im Käfig inzwischen 2,44 und 3,24 Tore für den, der allein läuft.
 
 Prüfungen auf festen Commits (`5070dfe`, danach `a9d13ac`), ohne offene Dateien anderer:
 
@@ -1412,55 +1412,68 @@ Transfers (`/transfer`) und Training (`/training`) sind ganz in die Welt „Aus 
 ### Was es jetzt gibt
 
 - **Der Torwart nimmt den Ball vom Fuß.** Wer allein vor ihm einfach weiterläuft, verliert ihn. Vorher konnte man ihn jedes Mal überlaufen.
-- **Er zeigt vorher, was er tut.** Er kommt heraus und entscheidet sich: Er wirft sich vor die Füße (Ansatz 24 Ticks, 0,4 s: tief in die Hocke, Arme weit auf), er macht sich breit (Ansatz 18 Ticks, 0,3 s, dann gut eine halbe Sekunde breit und tief) oder er bleibt vorerst stehen. Wohin er geht, steht mit dem Ansatz fest.
+- **Er zeigt vorher, was er tut.** Er kommt heraus und entscheidet sich: Er wirft sich vor die Füße (Ansatz 24 Ticks, 0,4 s: tief in die Hocke, Arme weit auf), er macht sich breit (Ansatz 18 Ticks, 0,3 s, dann gut eine halbe Sekunde breit und tief) oder er bleibt vorerst stehen. Der Ansatz zeigt, wohin er will. Beim Absprung gleicht er das meiste von dem aus, was der Angreifer seither geändert hat (bei Wert 75 zu 80 %, ein besserer Torwart mehr). Nur wenn er auf einen Trick hereinfällt, wirft er sich dorthin, wohin er gezeigt hat.
+- **Er läuft mit**: Kommt der Ball im Ansatz aus seiner Reichweite, bleibt er auf den Beinen, hält sich zwischen Ball und Tor und geht nach einem kurzen zweiten Ansatz (10 Ticks) noch einmal hin. Auch nach einem Fehlgriff. Wer quer läuft, den begleitet er.
+- **Er lernt Tricks**: Ein guter Dribbler täuscht ihn öfter, ein guter Torwart fällt seltener herein, und dieselbe Finte wirkt im selben Spiel jedes Mal schlechter.
 - **Vier Ausgänge**: gehalten, weggespitzelt (zur Seite, nicht vors Tor), verfehlt und am Boden, oder Foul mit Elfmeter und Karte. Es entscheidet, wo Ball, Hände und Körper in diesem Moment sind, nicht ein Würfel.
 - **Das schlägt ihn**: Heber über den Liegenden, Haken oder Trick zur Seite, angetäuschter Schuss, früher Flachschuss, Tempowechsel außen herum. Wird der Ball im Ansatz geschossen, geht er sofort hin und kommt noch ein Stück weit.
 - **Gleiche Regel für alle**, Mensch und Computer, beide Seiten. Die Schwierigkeit ändert nur, was er wählt und wie früh er es sieht. Wie gut er springt, trifft und festhält, hängt an seinen Werten und an denen des Angreifers.
 - **Der Computer kennt die Antworten auch**: Dribbler und Freche laufen auf den Torwart zu, wenn ihnen niemand im Nacken sitzt, und heben, haken, legen quer oder gehen außen herum. Etwa die Hälfte der Stürmer tut das, die anderen schießen früh.
 - **Abpraller**: Steht einer dicht davor, lenkt er den Ball weiter und schärfer zur Seite.
-- **Kein Heber von weitem**: Solange er auf den Beinen ist, läuft er unter einem langsamen Heber zurück.
+- **Heber von weitem**: Ab etwa 14 m läuft er unter einem langsamen Heber zurück, weil er ihn früh erkennt und einen kaum begonnenen Ansatz abbricht. Aus 11 bis 13 m bleibt der blinde Heber ein Glücksspiel (15 bis 33 %), auf leicht geht er auch von weiter weg öfter hinein (bis 52 % aus 16 m).
+- **Auch im Vorteil** gilt das Duell. Vorher war es dann abgeschaltet, und wer geradeaus lief, traf immer.
 - **Von Hand**: Schuss ohne Richtung wirft ihn vor die Füße, Stellen macht ihn breit, beides mit demselben Ansatz.
 - Bewegung aus den vorhandenen Knochen, keine neuen Bilder. Regel in `ai/keeper-duel.ts`, Werte in `T.oneOnOne`, Haltung in `clips-keeper.ts` und `keeper-pose.ts`.
 
 ### Gemessen
 
-`duel-check`, 200 Versuche, allein ab 27 m, Tore:
+`duel-check`, 200 Versuche, allein ab 27 m, Tore. Das Werkzeug meldet jetzt selbst einen Fehler: geradeaus oder nur außen herum höchstens 15 %, jedes andere Rezept höchstens 65 %, die fünf guten Antworten mindestens 25 %.
 
-| | normal vorher | leicht | normal | schwer |
-|---|---|---|---|---|
-| geradeaus im Sprint | 200 | 3 | 0 | 0 |
-| außen herum und hineinlaufen | 200 | 19 | 3 | 4 |
-| Heber über den Liegenden | – | 125 | 116 | 119 |
-| Haken zur Seite | – | 106 | 96 | 83 |
-| angetäuschter Schuss | – | 115 | 102 | 88 |
-| früher Flachschuss in die Ecke | – | 85 | 89 | 95 |
-| Tempowechsel außen herum | – | 137 | 111 | 117 |
-| Computer allein ab 25 m | 32 | 64 | 108 | 116 |
+| | leicht | normal | schwer |
+|---|---|---|---|
+| geradeaus im Sprint | 2 | 0 | 0 |
+| außen herum und hineinlaufen | 15 | 2 | 2 |
+| Heber über den Liegenden | 130 | 113 | 114 |
+| Haken zur Seite | 116 | 101 | 103 |
+| angetäuschter Schuss, dann weit zur Seite | 113 | 86 | 88 |
+| früher Flachschuss in die Ecke | 94 | 95 | 98 |
+| Tempowechsel weit außen herum | 67 | 78 | 68 |
+| Computer allein ab 25 m | 63 | 69 | 83 |
+| blinder Heber aus 11 / 12 / 13 m | 59 / 60 / 66 | 49 / 52 / 35 | 40 / 53 / 29 |
+| blinder Heber aus 14 / 15 / 16 / 17 m | 37 / 52 / 103 / 78 | 8 / 8 / 28 / 14 | 8 / 4 / 21 / 22 |
+| blinder Flachschuss aus 11 / 12 / 13 m | 96 / 126 / 119 | 115 / 117 / 93 | 104 / 116 / 95 |
+| blinder Flachschuss aus 14 / 15 m | 103 / 69 | 31 / 12 | 41 / 13 |
+| blinder Trick aus 10 / 12 m, dann zur Seite | 92 / 110 | 116 / 116 | 109 / 109 |
+| blind zur Seite ab 10 / 12 m | 127 / 58 | 106 / 14 | 111 / 5 |
 
-`solo-check`, Tore des Spielers je Spiel (60 Spiele, Käfig 100). `ROUND_LIMITED` ist jetzt an, alle Zellen grün:
+Vor der Nacharbeit traf der blinde Heber aus 14 m in 72 bis 94 % und jeder lange Weg zur Seite in 84 bis 93 % der Fälle.
+
+`solo-check`, Tore des Spielers je Spiel (60 Spiele, Käfig 100), alle Zellen grün. „Vorher“ ist der Stand vor C3:
 
 | | normal vorher | jetzt | schwer vorher | jetzt | leicht vorher | jetzt | Käfig vorher | jetzt |
 |---|---|---|---|---|---|---|---|---|
-| allein, läuft | 2,03 | 1,63 | 1,93 | 1,45 | 5,53 | 4,60 | 3,90 | 2,44 |
-| allein, schießt früh | 2,12 | 1,40 | 1,32 | 1,12 | 3,80 | 3,55 | 4,38 | 3,17 |
-| geduldig passen | 3,35 | 3,53 | 3,00 | 3,12 | 5,47 | 4,97 | 2,63 | 2,52 |
-| allein, um den Torwart | 2,35 | 1,37 | 2,05 | 1,40 | 7,90 | 4,07 | 2,22 | 3,06 |
-| dasselbe mit Schuss | 2,13 | 1,65 | 1,68 | 1,63 | 6,87 | 4,60 | 2,71 | 3,19 |
-| nach vorn passen, dann um den Torwart | 4,75 | 3,08 | 4,37 | 2,60 | 10,10 | 5,33 | 2,06 | 3,46 |
+| allein, läuft | 2,03 | 1,78 | 1,93 | 1,65 | 5,53 | 4,57 | 3,90 | 2,44 |
+| allein, schießt früh | 2,12 | 1,68 | 1,32 | 1,50 | 3,80 | 3,17 | 4,38 | 3,24 |
+| geduldig passen | 3,35 | 3,23 | 3,00 | 3,02 | 5,47 | 5,57 | 2,63 | 2,41 |
+| allein, um den Torwart | 2,35 | 1,43 | 2,05 | 1,50 | 7,90 | 3,98 | 2,22 | 2,44 |
+| dasselbe mit Schuss | 2,13 | 1,58 | 1,68 | 1,60 | 6,87 | 4,48 | 2,71 | 2,79 |
+| nach vorn passen, dann um den Torwart | 4,75 | 3,13 | 4,37 | 3,03 | 10,10 | 4,85 | 2,06 | 2,38 |
 
-- **500 Spiele Computer gegen Computer**: 2,66 Tore (vorher 2,64), Pässe 68,6 %, Fouls 0,74, gewonnene Zweikämpfe 1,60, Unentschieden 27,4 % (25,4), Elfmeter 0,07 je Spiel (0,08). 60 Duelle mit dem Torwart, kein Foul darin.
-- **Ball nach einer Parade wieder beim Schützen** (binnen 1 s): aus 5 m 68 auf 44 %, aus 8 m 58 auf 49 %, aus 12 m unverändert 39 %.
-- **Lektionen** alle 60 von 60. **Herausforderung Abschluss**, guter Spieler: Silber 61 auf 56 %, Gold 12 auf 9 %.
-- **Spielstand mitten im Duell**: 645 Vergleiche über 9 Ticks, keine Abweichung. Alte Stände ohne Duell laufen weiter.
-- **Referenzspiele**: 12 von 15 neu, weil sich das Spiel vor dem Torwart absichtlich geändert hat.
+- **500 Spiele Computer gegen Computer**: 2,74 Tore, Pässe 68,7 %, Fouls 0,78, gewonnene Zweikämpfe 1,55, Unentschieden 27,6 %, Elfmeter 0,09 je Spiel. Mit anderen Startwerten 2,54 / 68,3 % / 0,79 / 1,54 / 26,6 %. Alles in den Grenzen.
+- **Ball nach einer Parade wieder beim Schützen** (binnen 1 s): aus 5 m 68 auf 46 %, aus 8 m 58 auf 49 %, aus 12 m unverändert 39 %.
+- **Lektionen** alle 60 von 60. **Herausforderung Abschluss**, guter Spieler: Silber 61 auf 56 %, Gold 12 auf 4 %.
+- **Spielstand mitten im Duell**: 1762 Vergleiche über 9 Ticks, keine Abweichung. Alte Stände ohne Duell laufen weiter.
+- **Referenzspiele**: 12 von 15 neu, mit der Nacharbeit noch einmal alle 15, weil sich das Spiel vor dem Torwart absichtlich geändert hat.
 
 ### Offen
 
-- Ein Trick zur Seite mit anschließendem Sprint bringt einem maschinell genauen Spieler etwa 75 % auf allen Stufen, gleich wann er ihn im Ansatz macht (vorher 100 %). Ziel waren höchstens 65 %.
-- Ein blinder Flachschuss aus genau 14 m trifft auf normal zu 63 %, aus 15 m zu 3 %. Diese Kante ist scharf.
-- Wer den eigenen Torwart von Hand führt, kassiert gegen einen allein durchgebrochenen Computer mehr als der Torwart allein (ab 24 m 71 bis 94 statt 49 von 200). Das war vorher genauso (78 bis 96 statt 57) und ist nicht behoben.
-- Im Käfig lohnt es sich jetzt mehr, um den Torwart herumzugehen (2,22 auf 3,06 Tore), bleibt aber unter der Grenze von 4.
-- Im freien Training läuft ein einzelner Gegner jetzt bis zum Torwart, statt aus 24 m zu schießen: 126 statt 330 Schüsse in 60 Minuten, 23 statt 29 Tore. Der Test dazu erlaubt ihm mit Torwart 17 statt 15 s am Ball. Der Test auf springende Passziele nimmt 18 statt 6 Spiele, bei gleicher Grenze (in 176 Spielen 7,3 auf 8,8 je Minute, Grenze 12).
+- **Die 65 % sind nicht ganz dicht.** Eine Zufallssuche über 1800 maschinell genaue Rezepte fand nach Nachmessen mit frischen Startwerten (600 Versuche) welche mit bis zu 68 %, die besten aus einer Finte oder einem Trick im Ansatz und danach langem Sprint zur Seite. Vor der Nacharbeit waren es bis 96 %. Die Suche lief vor der letzten kleinen Anpassung der Werte, das Nachmessen danach.
+- Auf leicht trifft ein blinder Flachschuss aus 12 m in 63 % der Fälle, aus 14 m noch in gut der Hälfte.
+- **`balance-check --styles`** verfehlt mit den festen Startwerten eine Grenze um ein Hundertstel: Flügelspiel 2,09 statt mindestens 2,1 Tore (vorher 2,13). Mit anderen Startwerten 2,13 und grün. Die Grenze ist nicht verändert. Flügelspiel lag schon vorher am Rand.
+- Wer den eigenen Torwart von Hand führt, kassiert gegen einen allein durchgebrochenen Computer mehr als der Torwart allein (normal ab 24 m 71 bis 95 statt 38 von 200). Nicht behoben.
+- Gold in der Herausforderung Abschluss ist für einen guten Spieler selten geworden (4 %).
+- Im freien Training läuft ein einzelner Gegner bis zum Torwart, statt aus 24 m zu schießen: 104 Schüsse in 60 Minuten, in 9 von 60 Spielen keiner, weil ihm der Torwart den Ball vorher abnimmt. Er hat den Ball höchstens 15,55 s am Stück, der Test erlaubt 15,7 s mit und 15 s ohne Torwart.
+- Der Test auf springende Passziele nimmt 18 statt 6 Spiele, bei gleicher Grenze (zuletzt 8,3 je Minute über 39 Spiele, Grenze 12).
 - Ein Foul des Torwarts bringt den Gefoulten nicht zu Fall.
 - Zwischen zwei Computermannschaften ist das Duell selten (eines in acht Spielen).
 

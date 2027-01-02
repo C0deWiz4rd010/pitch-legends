@@ -193,6 +193,10 @@ export const MATCH_TUNING = {
     /** Back towards his line under a ball that was lifted over him, eyes on it (m/s), and what each point of pace adds. */
     runsBack: 3.6,
     runsBackPerPace: 0.012,
+    /** A high, slow ball he needs not read: so many ticks after the strike he is on his way at the latest. */
+    seesLob: 10,
+    /** Alone against a man who runs across he moves along with him by so many seconds ahead. */
+    goesAlong: 0.3,
     /** Ticks of the hands at the ball, of finding his feet after a save standing up, and of getting up after a dive, less with pace and strength. */
     contactTicks: 8,
     steadyTicks: 10,
@@ -626,14 +630,14 @@ export const MATCH_TUNING = {
     height: 0.9,
     /**
      * Ticks in which he shows it before he goes down at the feet or makes himself wide, how long he stays wide, and how long he waits when he has decided to stay on his feet.
-     * After `settles` ticks he goes through with it even if the ball is struck, now at the ball itself (see `struckTicks`), and above `over` (m) he then has next to nothing.
+     * Struck in the first `settles` ticks the ball finds him still on his feet; after that he goes through with it, now at the ball itself (see `struckTicks`), and above `over` (m) he then has next to nothing.
      * Wide he covers the share `wide` of his span at once, arms and legs out, up to `wideHeight`.
      * His arms are out `armsTicks` after the push for a shot and `armsAtFeet` for a ball somebody has; to the sides he then is only as wide as his body (`slim`, m).
      */
     windUp: 24,
     spreadUp: 18,
-    spreadTicks: 34,
-    settles: 10,
+    spreadTicks: 28,
+    settles: 16,
     over: 0.9,
     wide: 0.8,
     wideHeight: 1.7,
@@ -662,20 +666,20 @@ export const MATCH_TUNING = {
      * where he can have the ball. The good ones also go when the man is on his way past them and it will never be easier (`lastChance`).
      */
     mind: {
-      easy: { smother: 0.5, spread: 0.2, stay: 0.3, sees: 16, lastChance: true },
+      easy: { smother: 0.6, spread: 0.2, stay: 0.2, sees: 16, lastChance: true },
       normal: { smother: 0.54, spread: 0.42, stay: 0.17, sees: 17, lastChance: true },
       hard: { smother: 0.54, spread: 0.5, stay: 0.13, sees: 17, lastChance: true },
     } as Record<Difficulty, { smother: number; spread: number; stay: number; sees: number; lastChance: boolean }>,
     /**
-     * Of what the carrier has changed since he began to show it he makes up this share as he goes, for a keeper of 75, and so much more per point;
-     * fooled by a trick only `fooledShare` of that.
+     * Of what the carrier has changed since he began to show it he makes up this share as he leaps, for a keeper of 75, and so much more per point;
+     * if he has fallen for a trick only `fooledShare` of that.
      */
     corrects: 0.8,
     correctsPerSkill: 0.008,
     fooledShare: 0.25,
     /** Struck while he shows it, he goes down for the ball itself after so many ticks, and makes up only this share of what he would at the feet. */
-    struckTicks: 5,
-    struckShare: 0.5,
+    struckTicks: 4,
+    struckShare: 0.65,
     /** Struck while he shows it, a shot finds him with his weight forward: he leaves so much later (s). */
     caught: 0.1,
     /** The man is this far in front of him on his way down and no further beside it (m), and the ball is not: he takes his legs. How hard the referee sees it: a yellow card. */
@@ -696,6 +700,22 @@ export const MATCH_TUNING = {
     pokePace: 8,
     stopped: 24,
     lostTicks: 40,
+    /**
+     * He goes when the man can be had, but not always at the same step: every tick with this chance, and for certain once the place where he has him is only
+     * `latest` ticks of the leap away. So nobody beats him by counting metres. Only for a man who comes straight at him, less than `beside` (m) past him.
+     */
+    goes: 0.08,
+    latest: 9,
+    beside: 1.5,
+    /** Wide and low he gets up and goes with a man whose ball has left the way he went for by so much (m). */
+    aside: 1.2,
+    /**
+     * His first go has come to nothing (the man has got out of his reach, or past him): for `ticks` he goes with him, `gap` (m) in front of where the ball is in
+     * `ahead` ticks, and goes down after a short `windUp`. Not when the man is between him and the ball by more than `shielded` (m).
+     */
+    again: { windUp: 10, ticks: 90, ahead: 12, gap: 3.5, shielded: 0.3 },
+    /** How often he falls for a trick when he is as good as the dribbler, for each point between the two, and less for every time he has seen the same one in this match. */
+    fooled: { base: 0.42, perPoint: 0.006, learned: 0.12, least: 0.15, most: 0.85 },
     /** A feinted shot this near (m) draws him down after so many ticks. */
     biteTicks: 5,
     bites: 4.5,
@@ -706,7 +726,7 @@ export const MATCH_TUNING = {
     takeOn: { running: 2.5, from: 26, until: 3.2, heels: 1.8, perPoint: 0.06, likes: 0.8 },
     /** How a computer's carrier reads the keeper: ticks until he sees what he shows, and the chance that he then finds an answer, before his own ability. */
     answer: {
-      easy: { ticks: 15, finds: 0.3 }, normal: { ticks: 10, finds: 0.5 }, hard: { ticks: 7, finds: 0.53 },
+      easy: { ticks: 15, finds: 0.45 }, normal: { ticks: 10, finds: 0.7 }, hard: { ticks: 7, finds: 0.75 },
     } as Record<Difficulty, { ticks: number; finds: number }>,
   },
   /**

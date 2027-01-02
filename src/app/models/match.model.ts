@@ -403,10 +403,12 @@ export interface KeeperState {
   /** A dive: ticks of the push, the landing and of standing again. In the air the velocity stays what it was at the push. `z` is the height he goes for. */
   dive?: { tick: number; land: number; up: number; vx: number; vy: number; z: number; /** He goes down at the feet of this man, who still has the ball. */ feet?: string };
   /**
-   * One on one with this carrier: what he is about to do. From `since` to `at` he shows it, and it is settled already where he will go (`x`, `y`); `until` ends it.
-   * `fooled`: a trick in that time, he no longer corrects himself.
+   * One on one with this carrier: what he is about to do. From `since` to `at` he shows it and where he means to go (`x`, `y`); `until` ends it. As he leaps he makes up for
+   * most of what the carrier has changed since. `fooled`: he has fallen for a trick and goes for what he has shown.
    */
   duel?: { kind: KeeperDuelKind; carrierId: string; since: number; at: number; until: number; x: number; y: number; fooled?: boolean };
+  /** His first go at this man has come to nothing: until this tick he goes with him and needs only a short moment for the next. */
+  again?: { id: string; until: number };
   /** How he is about to give the ball away, and since when. */
   release?: { kind: KeeperRelease; since: number; at: number };
 }

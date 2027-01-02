@@ -6,6 +6,8 @@ export const ANSWERS = ['chip', 'cut', 'feint', 'earlyShot', 'goRound'] as const
 export type Answer = (typeof ANSWERS)[number];
 /** Ticks until somebody who watches the keeper has seen what he shows and pressed something: 0.2 to 0.3 s, he is waiting for it. */
 const SEES = 12, SEES_SPREAD = 6;
+/** So long (ticks) he takes it wide after a trick and round the outside. Found by random search: shorter ways come back into the keeper's arms. */
+const WIDE = 38, ROUND = 29;
 
 /**
  * Somebody who knows one answer to a keeper who comes out, and plays it well: he runs at him, watches, and answers what the keeper shows.
@@ -43,11 +45,11 @@ export class DuelPlayer {
       if (answer === 'goRound') {
         const ahead = keeper.x - me.x, clear = ahead < 0.4 || Math.abs(me.y - keeper.y) > 1.6 && since > 20;
         if (clear && left < 12) { this.aimY = clampOne((middle - me.y) / 6) * 0.5; return this.shoot(c); }
-        return { ...c, moveX: since < 12 ? 0.3 : 1, moveY: since < 12 ? this.side : clampOne((keeper.y + this.side * 2.2 - me.y) / 3) };
+        return { ...c, moveX: since < ROUND ? 0.3 : 1, moveY: since < ROUND ? this.side : clampOne((keeper.y + this.side * 2.2 - me.y) / 3) };
       }
       // Past him: straight on to goal, and in as soon as the way is free.
-      if (since < 12) return { ...c, moveX: 0.35, moveY: this.side, sprint: false };
-      if (left < 11 || since > 30) { this.aimY = clampOne((me.y - keeper.y) * 0.8 || open); return this.shoot(c); }
+      if (since < WIDE) return { ...c, moveX: 0.6, moveY: this.side, sprint: true };
+      if (left < 6.5 || keeper.x < me.x + 0.3) { this.aimY = clampOne((me.y - keeper.y) * 0.8 || open); return this.shoot(c); }
       return { ...c, moveX: 1, moveY: clampOne((middle - me.y) / 6) };
     }
     if (left < 20) Object.assign(c, { sprint: false });
@@ -78,4 +80,40 @@ export class DuelPlayer {
     return { ...c, aimY: this.aimY, lob, shoot: this.held <= 5, moveX: 0.6 };
   }
   private get chipping(): boolean { return this.held > 1 && Math.abs(this.aimY) < 0.8; }
+}
+
+/** Recipes of somebody who does not look at the keeper at all: at this distance from goal (m) always the same. None of them may be a way to score every time. */
+export const BLIND = [
+  ...[11, 12, 13, 14, 15, 16, 17].map((from) => ({ name: `chip${from}`, from, act: 'chip' as const, wide: 0, jog: false })),
+  ...[11, 12, 13, 14, 15].map((from) => ({ name: `low${from}`, from, act: 'low' as const, wide: 0, jog: false })),
+  { name: 'trick10', from: 10, act: 'trick' as const, wide: 38, jog: false }, { name: 'trick12', from: 12.6, act: 'trick' as const, wide: 38, jog: false },
+  { name: 'aside10', from: 10, act: 'aside' as const, wide: 18, jog: true }, { name: 'aside12', from: 12, act: 'aside' as const, wide: 18, jog: true },
+];
+export type Blind = (typeof BLIND)[number];
+
+/** Runs at goal and plays one of them, up to 0.7 m early or late, as a hand does it. */
+export class BlindPlayer {
+  private since = 0;
+  private side = 1;
+  private aimY = 0;
+  private readonly from: number;
+
+  constructor(private readonly m: ArcadeMatch, private readonly recipe: Blind, seed: number) { this.from = recipe.from + ((seed * 37) % 11 - 5) / 5 * 0.7; }
+
+  move(me: ArcadeActor): Partial<MatchCommand> {
+    const { m, recipe } = this, middle = m.pitch.width / 2, clampOne = (value: number) => Math.max(-1, Math.min(1, value)), left = m.pitch.length - me.x;
+    const c: Partial<MatchCommand> = { moveX: 1, moveY: clampOne((middle - me.y) / 12), sprint: !recipe.jog, aimX: 1 };
+    const keeper = m.actors.find((actor) => actor.active && actor.side !== me.side && actor.player.positionGroup === 'GK');
+    if (!keeper || !this.since && left >= this.from) return c;
+    if (!this.since) {
+      this.since = m.tick;
+      this.side = Math.sign(middle - me.y) || 1;
+      this.aimY = recipe.act === 'chip' ? clampOne((middle - me.y) / 20) * 0.5 : me.y + (keeper.y - me.y) * left / Math.max(0.5, keeper.x - me.x) > middle ? -0.8 : 0.8;
+    }
+    const ticks = m.tick - this.since;
+    if (recipe.act === 'chip' || recipe.act === 'low') return { ...c, sprint: false, moveX: recipe.act === 'chip' ? 1 : 0.6, moveY: recipe.act === 'chip' ? c.moveY : 0, aimY: this.aimY, lob: recipe.act === 'chip', shoot: ticks < (recipe.act === 'chip' ? 5 : 8) };
+    if (recipe.act === 'trick' && ticks < 3) return { moveX: 0, moveY: this.side, skill: ticks < 2, aimX: 1 };
+    if (ticks < recipe.wide) return { moveX: recipe.act === 'trick' ? 0.6 : 0, moveY: this.side, sprint: true, aimX: 1 };
+    return { ...c, sprint: true, aimY: clampOne((me.y - keeper.y) * 0.8), shoot: m.tick % 14 < 5 };
+  }
 }

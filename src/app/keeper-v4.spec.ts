@@ -78,7 +78,7 @@ describe('Goalkeeper 2.0', () => {
         if (hold && !since) since = { id: hold.id, tick: hold.sinceTick };
         else if (since && (!hold || hold.id !== since.id)) {
           // Only releases by the keeper himself count: a whistle or a lost ball ends a hold too.
-          if (match.ball.lastTouchPlayerId === since.id && !match.ball.ownerId) {
+          if (match.ball.lastTouchPlayerId === since.id && !match.ball.ownerId && match.rule.phase === 'playing') {
             const seconds = (match.tick - since.tick) / 60;
             holds++; longest = Math.max(longest, seconds); shortest = Math.min(shortest, seconds);
           }

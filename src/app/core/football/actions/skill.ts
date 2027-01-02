@@ -83,7 +83,7 @@ export function performSkill(m: ArcadeMatch, actor: ArcadeActor, dx: number, dy:
   // Moving the ball inside the wind-up of a tackle beats that tackle; without one, a defender this close simply takes it.
   const evaded = evadeTackles(m, move === 'step-over' || move === 'body-feint');
   const keeper = keeperAgainst(m, actor);
-  if (keeper) foolKeeper(keeper);
+  if (keeper) foolKeeper(m, keeper, actor, move);
   if (!evaded && opponentGap < 1.05 && move !== 'roulette' && move !== 'nutmeg') { failSkill(m, actor, 4); return; }
 
   const magnitude = len2(dx, dy);

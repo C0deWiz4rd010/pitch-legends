@@ -211,7 +211,13 @@ export function keeperClaimTarget(m: ArcadeMatch, keeper: ArcadeActor, direction
 /** Where he belongs for the ball as it is now. */
 export function keeperPlace(m: ArcadeMatch, keeper: ArcadeActor): KeeperIntent {
   const direction = m.attackDirection(keeper.side), owner = m.owner();
-  return keeperPositionIntent(keeper, m.ball, !!owner, direction, keeperIsAlone(m, keeper, owner, direction), m.config.weather !== 'clear', owner ? -owner.vx * direction : 0);
+  const alone = keeperIsAlone(m, keeper, owner, direction), place = keeperPositionIntent(keeper, m.ball, !!owner, direction, alone, m.config.weather !== 'clear', owner ? -owner.vx * direction : 0);
+  // A man who runs across in front of him he goes along with, instead of always being a step behind: the way between ball and goal moves as the ball does, and less close to the goal.
+  if (alone) {
+    const goalX = direction > 0 ? 0 : FIELD_LENGTH;
+    place.y += owner!.vy * T.keeper.goesAlong * Math.min(1, Math.abs(place.x - goalX) / Math.max(1, Math.abs(m.ball.x - goalX)));
+  }
+  return place;
 }
 
 /** Alone against the carrier: nobody of his own between the ball and the goal. */

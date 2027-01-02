@@ -166,17 +166,20 @@ describe('Free training', () => {
   it('sends a lone opponent at the goal instead of into the corner', () => {
     for (const keeper of [true, false]) for (let seed = 1; seed <= 5; seed++) {
       const run = begin({ situation: 'open', own: 1, opponents: 1, keeper }, seed), { match } = run;
-      let spell = 0, longest = 0, tick = 0;
+      let spell = 0, longest = 0, tick = 0, atKeeper = false;
       // One shot, and then the player only watches.
       play(run, () => ({ ...EMPTY_MATCH_COMMAND, aimX: 1, shoot: ++tick > 20 && tick < 40 }), 60, () => {
         const owner = match.actors.find((actor) => actor.player.id === match.ball.ownerId);
         spell = owner?.side === 'away' && owner.player.positionGroup !== 'GK' ? spell + 1 : 0;
         longest = Math.max(longest, spell);
+        const duel = match.football.lastKeeperDuel;
+        atKeeper ||= match.actors.some((actor) => actor.side === 'away' && actor.player.id === duel?.carrierId);
         return false;
       });
-      // From his own goal to the other one it is 15 s; with a keeper in it he no longer shoots from 24 m but runs at him, which is 2 s more.
-      expect(longest / 60, `keeper ${keeper}, seed ${seed}`).toBeLessThan(keeper ? 17 : 15);
-      expect(match.stats('away').shots, `keeper ${keeper}, seed ${seed}`).toBeGreaterThan(0);
+      // From his own goal to the other one it is 15 s. With a keeper in it he runs at him instead of shooting from 24 m: 15.10 s at most here, 15.55 s in 60 matches.
+      expect(longest / 60, `keeper ${keeper}, seed ${seed}`).toBeLessThan(keeper ? 15.7 : 15);
+      // He shoots, or the keeper has taken it off his feet.
+      expect(match.stats('away').shots > 0 || atKeeper, `keeper ${keeper}, seed ${seed}`).toBe(true);
     }
   }, 30_000);
 

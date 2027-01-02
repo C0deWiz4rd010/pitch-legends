@@ -1,12 +1,13 @@
 import { ArcadeMatch, MATCH_TICK } from './core/services/arcade-match';
 import { takesKeeperOn } from './core/football/ai/attack';
-import { resolveKeeperDuels } from './core/football/ai/keeper-duel';
+import { keeperTouched } from './core/football/ai/keeper-body';
+import { foolKeeper, resolveKeeperDuels } from './core/football/ai/keeper-duel';
 import type { ArcadeActor } from './core/football/match-types';
 import { createPracticeTeams } from './core/football/practice';
 import { setupScenario } from './core/football/scenario';
 import { MATCH_TUNING } from './core/football/tuning';
 import { EMPTY_MATCH_COMMAND, KeeperDuelKind, KeeperDuelOutcome, MatchCheckpoint, MatchCommand, MatchConfig } from './models/match.model';
-import { Answer, DuelPlayer } from '../../tools/duel-player';
+import { Answer, BLIND, BlindPlayer, DuelPlayer } from '../../tools/duel-player';
 
 const T = MATCH_TUNING.oneOnOne;
 
@@ -30,8 +31,8 @@ const straight = (actor: ArcadeActor): Partial<MatchCommand> => ({ moveX: 1, mov
 const step = (match: ArcadeMatch, command: Partial<MatchCommand> = {}) => match.step(MATCH_TICK, { ...EMPTY_MATCH_COMMAND, device: 'keyboard', ...command });
 
 interface Ending { goal: boolean; kind?: KeeperDuelKind; outcome?: KeeperDuelOutcome }
-function ending(seed: number, answer: Answer | null, patch: Partial<MatchConfig> = {}): Ending {
-  const { match, striker } = through(seed, patch), player = answer && new DuelPlayer(match, answer, seed);
+function ending(seed: number, answer: Answer | null, patch: Partial<MatchConfig> = {}, blind = ''): Ending {
+  const { match, striker } = through(seed, patch), recipe = BLIND.find(({ name }) => name === blind), player = recipe ? new BlindPlayer(match, recipe, seed) : answer && new DuelPlayer(match, answer, seed);
   for (let i = 0; i < 480 && match.rule.phase === 'playing' && !match.homeScore; i++) {
     const owner = match.owner();
     if (owner && owner.side !== 'home') break;
@@ -41,7 +42,7 @@ function ending(seed: number, answer: Answer | null, patch: Partial<MatchConfig>
   return { goal: match.homeScore > 0, kind: duel?.kind, outcome: duel?.outcome };
 }
 const SEEDS = Array.from({ length: 24 }, (_, index) => index + 1);
-const goals = (answer: Answer | null) => SEEDS.filter((seed) => ending(seed, answer).goal).length;
+const goals = (answer: Answer | null, tries = 24) => Array.from({ length: tries }, (_, index) => index + 1).filter((seed) => ending(seed, answer).goal).length;
 
 /** Runs on until the keeper begins to show that he goes down. */
 function winding(kind: 'smother' | 'spread' = 'smother', patch: Partial<MatchConfig> = {}) {
@@ -49,7 +50,7 @@ function winding(kind: 'smother' | 'spread' = 'smother', patch: Partial<MatchCon
     const scene = through(seed, patch);
     for (let i = 0; i < 480 && scene.match.rule.phase === 'playing' && scene.match.owner() === scene.striker; i++) {
       step(scene.match, straight(scene.striker));
-      if (scene.keeper.keeper?.duel?.kind === kind) return scene;
+      if (scene.keeper.keeper?.duel?.kind === kind) return { ...scene, seed };
     }
   }
   throw new Error(`no ${kind}`);
@@ -78,11 +79,32 @@ describe('One on one with the keeper', () => {
   it('takes the ball off whoever just runs on, and is beaten by a chip, a cut, a feint, an early shot and a way round him', () => {
     expect(goals(null)).toBeLessThanOrEqual(3);
     for (const answer of ['chip', 'cut', 'feint', 'earlyShot', 'goRound'] as const) {
-      const scored = goals(answer);
-      expect(scored, answer).toBeGreaterThanOrEqual(8);
-      expect(scored, answer).toBeLessThanOrEqual(20);
+      const scored = goals(answer, 48);
+      expect(scored, answer).toBeGreaterThanOrEqual(14);
+      expect(scored, answer).toBeLessThanOrEqual(36);
     }
   }, 60_000);
+
+  it('is not beaten by somebody who always does the same at the same distance and never looks at him', () => {
+    for (const difficulty of ['easy', 'normal', 'hard'] as const) for (const recipe of ['chip13', 'chip14', 'low13', 'trick10', 'aside10']) {
+      expect(SEEDS.filter((seed) => ending(seed, null, { difficulty }, recipe).goal).length, `${recipe} on ${difficulty}`).toBeLessThanOrEqual(18);
+    }
+  }, 90_000);
+
+  it('goes for the ball while an advantage is played as well, and the free kick comes back when he has it', () => {
+    let goals = 0, back = 0;
+    for (const seed of SEEDS.slice(0, 12)) {
+      const { match, striker } = through(seed, {}, false, 19);
+      step(match, straight(striker));
+      match.rule = match.newRule('advantage', 'home', match.ball.x, match.ball.y);
+      match.rule.advantageSide = 'home';
+      for (let i = 0; i < 300 && !match.homeScore && (match.rule.phase === 'advantage' || match.rule.phase === 'playing') && match.owner()?.side !== 'away'; i++) step(match, straight(striker));
+      goals += match.homeScore;
+      if (match.rule.phase === 'freeKick') back++;
+    }
+    expect(goals).toBeLessThanOrEqual(3);
+    expect(back).toBeGreaterThanOrEqual(1);
+  });
 
   it('goes by the same rule when the computer runs at the keeper of the player', () => {
     let duels = 0;
@@ -168,14 +190,46 @@ describe('One on one with the keeper', () => {
     expect(keeper.card).not.toBe('none');
   });
 
-  it('is fooled by a trick and keeps to what he has shown', () => {
-    const { match, keeper } = winding(), before = keeper.keeper!.duel!;
-    expect(before.kind).toBe('smother');
-    const { x, y } = before;
-    for (let i = 0; i < 8; i++) step(match, { moveY: 1, moveX: 0.2, skill: i < 3 });
-    const duel = keeper.keeper!.duel!;
-    expect([duel.x, duel.y]).toEqual([x, y]);
-    expect(duel.fooled).toBe(true);
+  it('goes for what he has shown when he falls for a trick, and stays up and goes with the man when he does not', () => {
+    for (const falls of [true, false]) {
+      const { match, keeper, striker } = winding(), before = { ...keeper.keeper!.duel! }, bool = match.rng.bool.bind(match.rng);
+      expect(before.kind).toBe('smother');
+      match.rng.bool = (chance) => { bool(chance); return falls; };
+      for (let i = 0; i < 8; i++) step(match, { moveY: 1, moveX: 0.2, skill: i < 3 });
+      expect(!!keeper.keeper!.duel!.fooled).toBe(falls);
+      // Wide and quick, until he would have to go.
+      while (match.tick <= before.at) step(match, { moveY: 1, moveX: 0.3, sprint: true });
+      expect(!!keeper.keeper!.dive, `falls: ${falls}`).toBe(falls);
+      if (falls) expect(Math.hypot(keeper.actionTarget!.x - before.x, keeper.actionTarget!.y - before.y)).toBeLessThan(1.5);
+      else {
+        expect(keeper.keeper!.again!.id).toBe(striker.player.id);
+        const from = Math.hypot(keeper.vx, keeper.vy);
+        for (let i = 0; i < 10; i++) step(match, { moveY: 1, moveX: 0.3, sprint: true });
+        expect(Math.hypot(keeper.vx, keeper.vy), 'he goes along').toBeGreaterThan(from);
+      }
+    }
+  });
+
+  it('falls for the same trick less often every time, and more often for a good dribbler', () => {
+    const chances = (dribbling: number, times: number): number[] => {
+      const { match, keeper, striker } = winding(), stat = match.stat.bind(match), asked: number[] = [];
+      match.stat = (actor, name) => actor === striker && name === 'dribbling' ? dribbling : actor === keeper && name === 'goalkeeping' ? 75 : stat(actor, name);
+      match.rng.bool = (chance = 0.5) => { asked.push(chance); return false; };
+      for (let i = 0; i < times; i++) foolKeeper(match, keeper, striker, 'ball-roll');
+      return asked;
+    };
+    const same = chances(75, 5);
+    expect(same[0]).toBeCloseTo(T.fooled.base);
+    expect(same[1]).toBeLessThan(same[0]);
+    expect(same[4]).toBe(T.fooled.least);
+    expect(chances(92, 1)[0]).toBeGreaterThan(same[0]);
+  });
+
+  it('has nothing left to show once his hands were at the ball', () => {
+    const { match, keeper } = winding();
+    keeperTouched(match, keeper, true, 20);
+    expect(keeper.keeper!.duel).toBeUndefined();
+    expect(keeper.keeper!.phase).toBe('contact');
   });
 
   it('goes at once for a ball that is struck while he shows it, and gets part of the way to it', () => {
@@ -193,14 +247,14 @@ describe('One on one with the keeper', () => {
   });
 
   it('comes through a checkpoint in the middle of it, and an old save without it plays on', () => {
-    const { match, keeper } = winding(), saved = JSON.parse(JSON.stringify(match.checkpoint())) as MatchCheckpoint, copy = through(1).match;
+    const { match, keeper, seed } = winding(), saved = JSON.parse(JSON.stringify(match.checkpoint())) as MatchCheckpoint, copy = through(seed).match;
     expect(copy.restore(saved)).toBe(true);
     const twin = copy.actors.find((actor) => actor.player.id === keeper.player.id)!;
     expect(twin.keeper!.duel).toEqual(keeper.keeper!.duel);
     for (let i = 0; i < 90; i++) { step(match); step(copy); }
     expect(copy.stateHash()).toBe(match.stateHash());
     for (const actor of saved.actors) if (actor.keeper) { delete actor.keeper.duel; if (actor.keeper.dive) delete actor.keeper.dive.feet; }
-    const old = through(1).match;
+    const old = through(seed).match;
     expect(old.restore(saved)).toBe(true);
     for (let i = 0; i < 300; i++) step(old);
     expect(old.tick).toBeGreaterThan(saved.tick);

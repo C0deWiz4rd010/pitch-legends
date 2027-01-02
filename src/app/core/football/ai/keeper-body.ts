@@ -41,7 +41,7 @@ export function resetKeepers(m: ArcadeMatch): void {
 export function groundKeepers(m: ArcadeMatch): void {
   for (const { keeper: state } of m.actors) {
     if (!state) continue;
-    state.release = state.duel = undefined;
+    state.release = state.duel = state.again = undefined;
     if (!state.dive && state.phase !== 'position') enter(m, state, 'position');
   }
 }
@@ -90,6 +90,8 @@ export function launchDive(m: ArcadeMatch, keeper: ArcadeActor, to: { x: number;
 /** He has his hands at the ball: from here on he needs a moment, standing or on the ground. */
 export function keeperTouched(m: ArcadeMatch, keeper: ArcadeActor, holds: boolean, actionTicks: number): void {
   const state = keeperState(m, keeper);
+  // Whatever he was about to do, it is over.
+  state.duel = state.again = undefined;
   enter(m, state, 'contact', T.keeper.contactTicks);
   if (state.dive) return;
   // Holding it he finishes what he is doing; after a parry he only has to find his feet.
@@ -162,7 +164,8 @@ export function stepKeeper(m: ArcadeMatch, keeper: ArcadeActor, dt: number, inpu
   if (shot && shot.side !== keeper.side && !shot.checkedKeeper && !m.ball.ownerId) {
     read(m, keeper, state, shot);
     if (state.phase !== 'set') enter(m, state, 'set');
-    if (m.tick >= state.leaves! && runsBack(m, keeper, dt)) return true;
+    // A high, slow ball needs no reading.
+    if (m.tick >= Math.min(state.leaves!, state.read! + T.keeper.seesLob) && runsBack(m, keeper, dt)) return true;
     if (byHand && !state.called) {
       // Without a dive there are only his side steps, as for every other keeper.
       m.setAction(keeper, 'keeper-ready');
