@@ -83,9 +83,10 @@ test('whoever holds a key runs on after a repeat and after a pause, and a reload
   const start = await state(page), x = async () => (await state(page)).x;
   const runsOff = () => expect.poll(x, { timeout: 20_000 }).toBeLessThan(start.x - 4);
   await page.keyboard.down('KeyA');
-  await runsOff();
+  // The page tells his place once a second, and by then he is off again: only from far away does the way back show for sure.
+  await expect.poll(x, { timeout: 20_000 }).toBeLessThan(start.x - 12);
   await page.keyboard.press('Backspace');
-  await expect.poll(x, { timeout: 10_000, intervals: [100] }).toBeGreaterThan(start.x - 3);
+  await expect.poll(x, { timeout: 10_000, intervals: [100] }).toBeGreaterThan(start.x - 9);
   await runsOff();
   // The clock of the match stands still in the pause, and the key that is still down steers again afterwards.
   await page.keyboard.press('Escape');
