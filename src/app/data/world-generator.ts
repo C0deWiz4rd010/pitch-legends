@@ -3,6 +3,7 @@ import { Delaunay } from 'd3-delaunay';
 import { Rng } from '../core/util';
 import { hash32 } from '../core/visual-identity';
 import { UNFILED_FEMALE_NAMES } from './female-names';
+import { FEMALE_SOUNDING_NAMES } from './female-sounding-names';
 import { ClubIdentity } from './names';
 import { ClubRivalry, TravelRoute, WorldCity, WorldPoint, WorldRegion, WorldState } from '../models/world.model';
 
@@ -43,20 +44,31 @@ export function generatePersonName(seed: number, key: string | number): Generate
   const firstName = faker.person.firstName(), lastName = faker.person.lastName();
   return {
     // Everybody in the game is a man. Drawn after the rest, so that whoever already had a man's name keeps it in every world.
-    firstName: firstNames(index).male.includes(firstName) ? firstName : maleName(index),
+    firstName: isMansName(firstName, index) ? firstName : maleName(index),
     lastName,
     nationality: NATIONALITIES[index],
   };
 }
 
-/** Straight from the list: asked for a man, the library still mixes in names it files under no sex. */
-const maleName = (index: number): string => fakerForLocale(index).helpers.arrayElement(firstNames(index).male);
+const isMansName = (name: string, index: number): boolean => firstNames(index).male.includes(name) && !FEMALE_SOUNDING_NAMES.has(name);
+
+/**
+ * Straight from the list: asked for a man, the library still mixes in names it files under no sex. A name that does not read as a man's is drawn
+ * again instead of being taken off the list, so that nobody else is renamed.
+ */
+function maleName(index: number): string {
+  for (;;) {
+    const name = fakerForLocale(index).helpers.arrayElement(firstNames(index).male);
+    if (!FEMALE_SOUNDING_NAMES.has(name)) return name;
+  }
+}
 
 interface FirstNames { male: readonly string[]; female: readonly string[]; generic?: readonly string[] }
 const firstNames = (index: number): FirstNames => PERSON_LOCALES[index].person!.first_name as FirstNames;
 
-/** Whether a generated first name is clearly a woman's in the country of its bearer. Names of both sexes do not count. */
+/** Whether a generated first name is a woman's in the country of its bearer, or reads as one. Other names of both sexes do not count. */
 export function isFemaleName(firstName: string, nationality: string): boolean {
+  if (FEMALE_SOUNDING_NAMES.has(firstName)) return true;
   const index = NATIONALITIES.findIndex((known) => known === nationality);
   if (index >= 0) return !firstNames(index).male.includes(firstName) && (firstNames(index).female.includes(firstName) || UNFILED_FEMALE_NAMES.has(firstName));
   const lists = PERSON_LOCALES.map((_, at) => firstNames(at));

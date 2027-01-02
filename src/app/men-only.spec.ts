@@ -12,7 +12,9 @@ import { renameFemaleCards } from './core/services/legends.service';
 import { SaveService } from './core/services/save.service';
 import { createPlayerVisualIdentity } from './core/visual-identity';
 import { createNewGame } from './data/generators';
+import { FEMALE_SOUNDING_NAMES } from './data/female-sounding-names';
 import { HAIR_CATALOG } from './data/player-look-catalog';
+import { FIRST_NAMES } from './data/story-mode/first-names';
 import { generatePersonName, isFemaleName, maleNameFor } from './data/world-generator';
 import { MatchCheckpoint } from './models/match.model';
 import { STAFF_ROLES } from './models/staff.model';
@@ -21,7 +23,7 @@ import { PLAYER_HAIR_STYLES } from './models/visual.model';
 const LISTS: Record<string, { male: readonly string[]; female: readonly string[] }> = Object.fromEntries(
   Object.entries({ Germany: de, England: en, France: fr, Spain: es, Italy: italian, Brazil: pt_BR, Netherlands: nl, Poland: pl })
     .map(([nation, locale]) => [nation, locale.person!.first_name as never]));
-const isMans = ({ firstName, nationality }: { firstName: string; nationality: string }) => LISTS[nationality].male.includes(firstName);
+const isMans = ({ firstName, nationality }: { firstName: string; nationality: string }) => LISTS[nationality].male.includes(firstName) && !FEMALE_SOUNDING_NAMES.has(firstName);
 
 describe('Everybody in the game is a man', () => {
   it('gives every generated person a man\'s first name, always the same one', () => {
@@ -42,7 +44,34 @@ describe('Everybody in the game is a man', () => {
 
   it('knows which names are clearly a woman\'s in the country of the player', () => {
     for (const [name, nation] of [['Petra', 'Germany'], ['Andrea', 'Germany'], ['Abigail', 'England'], ['Ecrin', 'Germany'], ['Constance', 'France'], ['Petra', 'Atlantis']]) expect(isFemaleName(name, nation), name).toBe(true);
-    for (const [name, nation] of [['Andrea', 'Italy'], ['Simone', 'Italy'], ['Kim', 'Germany'], ['Camille', 'France'], ['Robin', 'Netherlands'], ['Jordan', 'England'], ['Xyrax', 'Germany'], ['Kim', 'Atlantis']]) expect(isFemaleName(name, nation), name).toBe(false);
+    // Men in Italy, women to everybody who plays this.
+    for (const [name, nation] of [['Andrea', 'Italy'], ['Simone', 'Italy'], ['Vivien', 'France'], ['Salomè', 'Italy'], ['Taylor', 'Atlantis']]) expect(isFemaleName(name, nation), name).toBe(true);
+    for (const [name, nation] of [['Kim', 'Germany'], ['Camille', 'France'], ['Robin', 'Netherlands'], ['Jordan', 'England'], ['Xyrax', 'Germany'], ['Kim', 'Atlantis']]) expect(isFemaleName(name, nation), name).toBe(false);
+  });
+});
+
+describe('Names that only the library takes for a man\'s', () => {
+  it('leaves enough men in every country, and strikes nobody who is not listed', () => {
+    const left = Object.fromEntries(Object.entries(LISTS).map(([nation, { male }]) => [nation, male.filter((name) => !FEMALE_SOUNDING_NAMES.has(name)).length]));
+    expect(left).toEqual({ Germany: 556, England: 466, France: 459, Spain: 106, Italy: 1053, Brazil: 88, Netherlands: 565, Poland: 229 });
+    const everybody = Object.values(LISTS).flatMap(({ male }) => male);
+    expect([...FEMALE_SOUNDING_NAMES].filter((name) => !everybody.includes(name))).toEqual([]);
+    expect(FIRST_NAMES.filter((name) => FEMALE_SOUNDING_NAMES.has(name))).toEqual([]);
+  });
+
+  it('never hands one out, by either way a man gets his name', () => {
+    const given = Array.from({ length: 30000 }, (_, key) => generatePersonName(3, key).firstName);
+    expect(given.filter((name) => FEMALE_SOUNDING_NAMES.has(name))).toEqual([]);
+    const replaced = Object.keys(LISTS).flatMap((nation) => Array.from({ length: 2000 }, (_, id) => maleNameFor(`p-${id}`, nation)));
+    expect(replaced.filter((name) => FEMALE_SOUNDING_NAMES.has(name))).toEqual([]);
+  });
+
+  it('renames an Andrea of an old save and lets the manager keep the name he was given', () => {
+    const game = createNewGame({ managerName: 'Andrea Simone', clubName: 'Old FC', seed: 8127 }), italian = game.teams[3].players.find((player) => player.nationality === 'Italy') ?? game.teams[3].players[0];
+    italian.firstName = 'Andrea';
+    const loaded = TestBed.inject(SaveService).parseImport(JSON.stringify(game));
+    expect(loaded.teams[3].players.find((player) => player.id === italian.id)!.firstName).toBe(maleNameFor(italian.id, italian.nationality));
+    expect([loaded.managerName, loaded.manager.firstName]).toEqual(['Andrea Simone', 'Andrea']);
   });
 });
 
