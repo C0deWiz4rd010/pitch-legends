@@ -57,7 +57,7 @@ test('a centre-back goes from development planning to a committed worker match r
     await benchEntry.click();
   }
   await expect(page.locator('.formation-slot').filter({ has: page.getByText(defender.lastName, { exact: true }) })).toBeVisible();
-  await page.locator('.inspector-tabs').getByRole('button', { name: /spielidee|game plan/i }).click();
+  await page.locator('.inspector-tabs').getByRole('tab', { name: /spielidee|game plan/i }).click();
   await page.getByLabel(/defensivlinie|defensive line/i).selectOption('high');
   await expect.poll(async () => {
     const current = await getCareer();

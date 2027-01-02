@@ -19,8 +19,8 @@ test('areas lead to their pages and list the sub pages as tabs', async ({ page }
   await expect(page.locator('.sidebar nav a[aria-current]')).toHaveText(/Team/);
   const formation = page.locator('.command-head select');
   await expect(formation).toHaveValue(/./);
-  expect(await formation.evaluate((select: HTMLSelectElement) => select.selectedOptions[0].text.trim()))
-    .toBe((await page.locator('.command-title h1').innerText()).trim());
+  const shown = await formation.evaluate((select: HTMLSelectElement) => select.selectedOptions[0].text.trim());
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Taktik, ${shown}`);
 });
 
 test('the phone menu opens sub pages and closes on the current page too', async ({ page }) => {

@@ -6,6 +6,7 @@ import { LastDeviceService } from './last-device.service';
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export type MenuDirection = 'up' | 'down' | 'left' | 'right';
+const ARROW: Record<MenuDirection, string> = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
 export interface MenuRect { left: number; top: number; right: number; bottom: number }
 
 /**
@@ -112,6 +113,8 @@ export class GamepadMenuService {
 
   private step(direction: MenuDirection): void {
     const active = this.document.activeElement as HTMLElement | null;
+    // A thing that is held moves itself; the page says so by taking the arrow key.
+    if (active?.hasAttribute('data-held') && !active.dispatchEvent(new KeyboardEvent('keydown', { key: ARROW[direction], bubbles: true, cancelable: true }))) return;
     if ((direction === 'left' || direction === 'right') && adjust(active, direction === 'right' ? 1 : -1)) return;
     const scope = this.modal() ?? this.document.body;
     const items = [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(element =>

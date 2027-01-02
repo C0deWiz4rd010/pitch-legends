@@ -1,244 +1,191 @@
-<section class="tactics-page fade-up">
-  <header class="command-head">
-    <div class="command-title">
-      <p class="eyebrow">{{ text('Taktikzentrale', 'Tactical command') }}</p>
-      <h1>{{ team()?.formation?.name ?? '—' }}</h1>
-      <span class="preset-state" [class.custom]="activePreset() === 'custom'">{{ presetLabel(activePreset()) }}</span>
-    </div>
+@if (team(); as club) {
+  <app-room place="tactics" [foot]="false">
+    <section class="tactics tactics-workspace" appMagnets (lifted)="pushed.set($event)" (dropped)="dropped($event)" [attr.data-tab]="tab()" [class.upright]="upright()">
+      <h1 class="kit-sr">{{ text('Taktik', 'Tactics') }}, {{ club.formation.name }}</h1>
+      <p class="kit-sr" role="status">{{ said() }}</p>
 
-    <div class="head-readouts">
-      <div class="readout">
-        <span>{{ text('Team-Fit', 'Team fit') }}</span>
-        <strong [style.color]="ratingColor(teamFit())">{{ teamFit() }}</strong>
-      </div>
-      <div class="readout">
-        <span>{{ text('Startelf', 'Starting XI') }}</span>
-        <strong>{{ starters().length }}/11</strong>
-      </div>
-    </div>
-
-    <div class="head-actions">
-      <select [attr.aria-label]="text('Formation', 'Formation')" (change)="changeFormation($any($event.target).value)">
-        @for (formation of formations; track formation.id) {
-          <option [value]="formation.id" [selected]="formation.id === team()?.formation?.id">{{ formation.name }}</option>
-        }
-      </select>
-      <button class="btn btn--ghost btn--sm" [disabled]="!undoSnapshot()" (click)="undo()">{{ text('Rückgängig', 'Undo') }}</button>
-      <button class="btn btn--primary btn--sm" (click)="autoFill()">{{ text('Auto-Aufstellung', 'Auto lineup') }}</button>
-    </div>
-  </header>
-
-  <nav class="mobile-view-switch" role="tablist" [attr.aria-label]="text('Taktikansicht', 'Tactics view')">
-    <button role="tab" [attr.aria-selected]="mobileView() === 'pitch'" [class.active]="mobileView() === 'pitch'" (click)="mobileView.set('pitch')">{{ text('Feld', 'Pitch') }}</button>
-    <button role="tab" [attr.aria-selected]="mobileView() === 'inspector'" [class.active]="mobileView() === 'inspector'" (click)="mobileView.set('inspector')">{{ text('Inspektor', 'Inspector') }}</button>
-  </nav>
-
-  <div class="tactics-workspace" [class.mobile-inspector]="mobileView() === 'inspector'">
-    <section class="pitch-panel">
-      <div class="pitch-tools">
-        <div>
-          <strong>{{ text('Spielrichtung', 'Attack direction') }} →</strong>
-          <small>{{ shapeEdit() ? text('Spieler ziehen oder mit Pfeiltasten bewegen', 'Drag players or use arrow keys') : text('Spieler ziehen, um Plätze zu tauschen', 'Drag players to swap slots') }}</small>
+      <header class="command-head">
+        <span class="kit-list"><select appList [attr.aria-label]="text('Formation', 'Formation')" (change)="changeFormation($any($event.target).value)">
+          @for (formation of formations; track formation.id) { <option [value]="formation.id" [selected]="formation.id === club.formation.id">{{ formation.name }}</option> }
+        </select></span>
+        <dl class="facts">
+          <div class="plan"><dt>{{ text('Spielidee', 'Game plan') }}</dt><dd class="kit-sign">{{ say(presetWords(preset())) }}</dd></div>
+          <div><dt>{{ text('Eignung', 'Team fit') }}</dt><dd><app-rate [value]="teamFit()" /></dd></div>
+          <div><dt>{{ text('Startelf', 'Line-up') }}</dt><dd class="kit-num" [class.short]="starters().length < 11">{{ starters().length }}/11</dd></div>
+        </dl>
+        <div class="deeds">
+          <button type="button" appTape class="kit-small" [disabled]="!before()" (click)="undo()"><span>{{ text('Rückgängig', 'Undo') }}</span></button>
+          @if (starters().length < 11) {
+            <button type="button" appBand="small" class="auto" (click)="autoFill()"><span>{{ text('Beste Elf', 'Best eleven') }}</span></button>
+          } @else {
+            <button type="button" appTape class="auto kit-small" (click)="autoFill()"><span>{{ text('Beste Elf', 'Best eleven') }}</span></button>
+          }
         </div>
-        <button class="mode-toggle" [class.active]="shapeEdit()" [attr.aria-pressed]="shapeEdit()" (click)="shapeEdit.set(!shapeEdit())">
-          {{ shapeEdit() ? text('✓ Positionen bearbeiten', '✓ Edit positions') : text('Positionen bearbeiten', 'Edit positions') }}
-        </button>
-        @if (shapeEdit()) {
-          <button class="btn btn--ghost btn--sm" (click)="resetFormation()">{{ text('Formation zurücksetzen', 'Reset shape') }}</button>
-        }
+      </header>
+
+      <div class="inspector-tabs" appRail role="tablist" [attr.aria-label]="text('Taktik', 'Tactics')">
+        @for (one of tabs; track one[0]) { <button type="button" appPlate role="tab" [id]="'tab-' + one[0]" [selected]="tab() === one[0]" aria-controls="tactics-panel" (click)="tab.set(one[0])"><span>{{ say(one[1]) }}</span></button> }
       </div>
 
-      <div class="pitch-shell">
-        <div
-          class="tactic-pitch"
-          [class.editing]="shapeEdit()"
-          [class.width-wide]="tactics()?.width === 'wide'"
-          [class.width-narrow]="tactics()?.width === 'narrow'"
-          [class.press-high]="tactics()?.pressing === 'high' || tactics()?.pressing === 'gegenpress'"
-          (dragover)="allowDrop($event)"
-          (drop)="dropShape($event)"
-        >
-          <div class="pitch-stripes"></div>
-          <div class="halfway"></div><div class="centre-circle"></div><div class="centre-dot"></div>
-          <div class="penalty-box own"></div><div class="penalty-box away"></div>
-          <div class="goal-box own"></div><div class="goal-box away"></div>
-          <div class="goal own"></div><div class="goal away"></div>
-          <div class="width-overlay"></div>
-          <div class="press-overlay"></div>
-          <div
-            class="defensive-line"
-            [style.left.%]="tactics()?.defensiveLine === 'high' ? 48 : tactics()?.defensiveLine === 'deep' ? 24 : 36"
-          ><span>{{ text('Linie', 'Line') }}</span></div>
-          @if (tactics()?.counterAttack) {
-            <div class="run-line run-one">› › ›</div><div class="run-line run-two">› › ›</div>
-          }
-          @if (tactics()?.passing === 'short') {
-            <div class="pass-web one"></div><div class="pass-web two"></div>
-          }
+      <section class="pitch-panel" [attr.aria-label]="text('Spielfeld', 'Pitch')">
+        <div class="tools">
+          <div class="kit-picks" role="group" [attr.aria-label]="text('Was die Kreide zeigt', 'What the chalk shows')">
+            @for (one of phases; track one[0]) { <button type="button" appPick [chosen]="phase() === one[0] && !shapeEdit()" [disabled]="shapeEdit()" (click)="phase.set(one[0])"><span>{{ say(one[1]) }}</span></button> }
+          </div>
+          <button type="button" appTape class="mode-toggle kit-small" [attr.aria-pressed]="shapeEdit()" (click)="toggleShape()"><span class="far">{{ text('Plätze verschieben', 'Move places') }}</span><span class="near">{{ text('Verschieben', 'Move') }}</span></button>
+        </div>
 
-          @for (slot of slots(); track slot.id) {
-            <button
-              type="button"
-              class="formation-slot"
-              [class.selected]="slot.id === selectedSlotId()"
-              [class.empty]="!slot.playerId"
-              [class.shape-node]="shapeEdit()"
-              [class.keeper]="slot.position === 'GK'" [style.left]="slot.position === 'GK' && !shapeEdit() ? '31px' : 'clamp(56px, ' + slot.x * 100 + '%, calc(100% - 56px))'"
-              [style.top.%]="slot.y * 100"
-              [draggable]="true"
-              [attr.aria-label]="slotPlayer(slot) ? playerName(slotPlayer(slot)!) + ', ' + slot.position : text('Leere Position ', 'Empty position ') + slot.position"
-              (click)="selectSlot(slot.id)"
-              (dblclick)="selectSlot(slot.id, true)"
-              (keydown)="onSlotKeydown(slot, $event)"
-              (dragstart)="beginSlotDrag(slot, $event)"
-              (dragover)="allowDrop($event)"
-              (drop)="dropOnSlot(slot.id, $event)"
-            >
-              @if (slotPlayer(slot); as player) {
-                <app-player-portrait [player]="player" [team]="team()!" [size]="34" />
-                @if (injuryRisk(player); as risk) { <span class="risk-badge" [title]="risk">⚠</span> }
-                <span class="slot-copy">
-                  <b>{{ player.lastName }}</b>
-                  <small><i>{{ slot.position }}</i> <em [style.color]="ratingColor(slotFit(slot))">{{ slotFit(slot) }}</em></small>
-                </span>
-              } @else {
-                <span class="empty-plus">+</span><span class="slot-copy"><b>{{ slot.position }}</b><small>{{ text('Leer', 'Empty') }}</small></span>
-              }
+        <div class="tactic-pitch" #pitch data-pitch [class.editing]="shapeEdit()">
+          <svg class="chalk" aria-hidden="true">
+            <path class="field" [attr.d]="field().lines" /><path class="field goal" [attr.d]="field().goals" />
+            <circle class="field" [attr.cx]="field().centre.x" [attr.cy]="field().centre.y" [attr.r]="field().circle" />
+            @if (zone(); as where) { <path class="zone" [attr.d]="where" /> }
+            @if (chalk(); as drawn) {
+              @if (drawn.line) { <path class="back-line" [attr.d]="drawn.line" /> }
+              <path class="foes" [attr.d]="drawn.foes" />
+              @for (one of drawn.arrows; track one.id) { <path class="run" [class.hunts]="one.hunts" [class.mine]="one.id === selectedId()" [attr.d]="one.d" /> }
+            }
+          </svg>
+          @if (chalk()?.ball; as ball) { <i class="ball" aria-hidden="true" [style.left.px]="ball.x" [style.top.px]="ball.y"></i> }
+
+          @for (place of places(); track place.slot.id) {
+            <button type="button" appThing class="formation-slot" [chosen]="place.slot.id === selectedId()" [armed]="isHeld(place.slot.id)" [attr.data-slot]="place.slot.id"
+              [attr.data-empty]="place.player || shapeEdit() ? null : ''" [attr.data-held]="shapeEdit() && isHeld(place.slot.id) ? '' : null" [style.left.%]="place.left" [style.top.%]="place.top"
+              [attr.aria-label]="(place.player ? nameOf(place.player) : text('Leerer Platz', 'Empty place')) + ', ' + placeName(place.slot) + (place.player ? ', ' + text('Eignung', 'fit') + ' ' + place.fit : '') + (place.risk ? ', ' + place.risk : '')"
+              (click)="press(place.slot)" (keydown)="steer(place.slot, $event)">
+              <span class="disc">@if (place.player; as player) { <app-player-portrait [player]="faceOf(player)" [team]="shirt()!" [size]="64" /> } @else { <b class="plus">+</b> }</span>
+              @if (place.risk) { <app-icon class="risk" name="injury" /> }
+              @if (place.player && place.player.id === tactics()?.captainId) { <b class="captain" [attr.title]="text('Kapitän', 'Captain')">C</b> }
+              <span class="slot-copy"><b>{{ place.player?.lastName ?? text('frei', 'open') }}</b><small><i>{{ place.slot.position }}</i>@if (place.player) { <app-rate [value]="place.fit" /> }</small></span>
             </button>
           }
         </div>
-      </div>
-      @if (riskyStarters().length) {
-        <p class="medical-warning" role="status">⚠ {{ text('Empfehlung der medizinischen Abteilung · ', 'Medical staff guidance · ') }}{{ riskyStarters().join(', ') }}</p>
-      }
-      <div class="pitch-legend">
-        <span><i class="legend-line"></i>{{ text('Abwehrlinie', 'Defensive line') }}</span>
-        <span><i class="legend-zone"></i>{{ text('Pressingzone', 'Pressing zone') }}</span>
-        <span><i class="legend-run"></i>{{ text('Tiefenläufe', 'Forward runs') }}</span>
-      </div>
-    </section>
 
-    <aside class="inspector card">
-      <nav class="inspector-tabs">
-        <button [class.active]="tab() === 'lineup'" (click)="tab.set('lineup')">{{ text('Aufstellung', 'Lineup') }}</button>
-        <button [class.active]="tab() === 'idea'" (click)="tab.set('idea')">{{ text('Spielidee', 'Game plan') }}</button>
-        <button [class.active]="tab() === 'roles'" (click)="tab.set('roles')">{{ text('Rollen', 'Roles') }}</button>
-        <button [class.active]="tab() === 'setpieces'" (click)="tab.set('setpieces')">{{ text('Standards', 'Set pieces') }}</button>
-      </nav>
+        <div class="legend" [class.still]="!shapeEdit()">
+          @if (shapeEdit()) {
+            <p>{{ text('Magnet ziehen, oder wählen und mit den Pfeiltasten schieben.', 'Push a magnet, or choose it and use the arrow keys.') }}</p>
+            <button type="button" appChalk (click)="resetFormation()"><span>{{ text('Alle zurück auf ihren Platz', 'Put all back in place') }}</span></button>
+          } @else if (chalk(); as drawn) {
+            @switch (phase()) {
+              @case ('order') { <p>{{ text('So stehen sie beim Anstoß.', 'This is how they line up.') }}{{ ' ' }}<b class="blue">{{ text('Abwehrlinie bei ' + drawn.metres + ' m.', 'Back line at ' + drawn.metres + ' m.') }}</b></p> }
+              @case ('ball') { <p>{{ text('Hierhin laufen sie, wenn der Ball in der Mitte ist, auf ' + drawn.wide + ' m Breite.', 'Where they run with the ball in the middle, across ' + drawn.wide + ' m.') }}{{ ' ' }}<b class="blue">{{ text('Abwehrlinie bei ' + drawn.metres + ' m.', 'Back line at ' + drawn.metres + ' m.') }}</b></p> }
+              @case ('against') { <p><b class="red">{{ text(drawn.hunters === 1 ? 'Einer geht auf den Ball.' : drawn.hunters + ' gehen auf den Ball.', drawn.hunters === 1 ? 'One goes for the ball.' : drawn.hunters + ' go for the ball.') }}</b>{{ ' ' }}<b class="blue">{{ text('Abwehrlinie bei ' + drawn.metres + ' m.', 'Back line at ' + drawn.metres + ' m.') }}</b>{{ ' ' }}{{ text('Kreuze: ein Gegner im 4-4-2.', 'Crosses: an opponent in a 4-4-2.') }}</p> }
+            }
+          }
+          @if (warned().count) { <p class="medical-warning"><app-icon name="injury" /><span class="far">{{ text('Der Physio', 'The physio') }}: {{ warned().text }}</span><span class="near">{{ text('Nicht frisch: ' + warned().count, 'Not fresh: ' + warned().count) }}</span></p> }
+        </div>
+      </section>
 
-      <div class="inspector-content">
+      <section class="inspector" id="tactics-panel" role="tabpanel" [attr.aria-labelledby]="'tab-' + tab()">
         @switch (tab()) {
           @case ('lineup') {
-            <section class="inspector-section">
-              @if (selectedSlot(); as slot) {
-                <div class="selected-player">
-                  @if (slotPlayer(slot); as player) {
-                    <app-player-portrait [player]="player" [team]="team()!" [size]="62" />
-                    <div><span class="position-chip">{{ slot.position }}</span><h2>{{ playerName(player) }}</h2><p>{{ text('Rollen-Fit', 'Role fit') }} <b [style.color]="ratingColor(slotFit(slot))">{{ slotFit(slot) }}</b></p></div>
-                    <button class="icon-button" [attr.aria-label]="text('Position leeren', 'Clear position')" (click)="clearSlot()">×</button>
-                  } @else {
-                    <div class="empty-portrait">+</div><div><span class="position-chip">{{ slot.position }}</span><h2>{{ text('Position offen', 'Open position') }}</h2><p>{{ text('Wähle einen Spieler aus dem Kader.', 'Choose a player from the squad.') }}</p></div>
-                  }
-                </div>
-              } @else {
-                <div class="select-prompt"><span>↖</span><h2>{{ text('Position auswählen', 'Select a position') }}</h2><p>{{ text('Wähle einen Spieler auf dem Feld, um ihn zu bearbeiten.', 'Choose a player on the pitch to edit the slot.') }}</p></div>
-              }
-
-              <div class="section-heading"><div><p class="eyebrow">{{ text('Ersatzbank', 'Bench') }}</p><strong>{{ bench().length }} {{ text('verfügbar', 'available') }}</strong></div><small>{{ text('Ziehen oder klicken', 'Drag or click') }}</small></div>
-              <div class="bench-list">
-                @for (player of bench(); track player.id) {
-                  <button class="bench-player" [disabled]="!selectedSlot()" [draggable]="true" (dragstart)="beginPlayerDrag(player, $event)" (click)="assignToSelected(player.id)">
-                    <app-player-portrait [player]="player" [team]="team()!" [size]="38" />
-                    <span><b>{{ playerName(player) }}</b><small>{{ player.position }} · {{ player.age }} {{ text('J.', 'yrs') }}</small></span>
-                    <em [style.color]="ratingColor(player.overall)">{{ player.overall }}</em>
-                  </button>
+            <div class="chosen" [class.none]="!chosen() && !inHand()">
+              @if (chosen(); as place) {
+                <span class="disc">@if (place.player; as player) { <app-player-portrait [player]="faceOf(player)" [team]="shirt()!" [size]="64" /> } @else { <b class="plus">+</b> }</span>
+                <div class="who"><h2 class="kit-sign">{{ place.player ? nameOf(place.player) : text('Platz ist frei', 'Place is open') }}</h2><p>{{ placeName(place.slot) + (place.player ? '' : text('. Nimm jemanden von der Bank.', '. Take somebody from the bench.')) }}</p>@if (place.risk) { <p class="medical-warning"><app-icon name="injury" /><span>{{ place.risk }}</span></p> }</div>
+                @if (place.player) {
+                  <app-rate [value]="place.fit" [attr.aria-label]="text('Eignung', 'Fit') + ' ' + place.fit" />
+                  <div class="acts">
+                    <button type="button" appTape class="kit-small" [attr.aria-pressed]="isHeld(place.slot.id)" (click)="lift()"><span>{{ isHeld(place.slot.id) ? text('Wohin?', 'Where to?') : text('Tauschen', 'Swap') }}</span></button>
+                    <button type="button" appChalk (click)="tab.set('roles')"><span>{{ text('Auftrag', 'Orders') }}</span></button>
+                    <button type="button" appChalk (click)="takeOff()"><span>{{ text('Auf die Bank', 'To the bench') }}</span></button>
+                  </div>
                 }
-              </div>
-            </section>
+              } @else {
+                <p class="hint">{{ inHand() ? text('In der Hand. Wähle einen Platz auf dem Feld.', 'In hand. Choose a place on the pitch.') : text('Wähle einen Magneten, oder zieh ihn auf einen anderen Platz.', 'Choose a magnet, or push it to another place.') }}</p>
+              }
+            </div>
+            <div class="bench" data-bench>
+              <h2 class="kit-sign">{{ text('Bank', 'Bench') }} <small>{{ bench().length }} · {{ chosen() ? text('Eignung als', 'fit as') + ' ' + chosen()!.slot.position : text('Stärke', 'rating') }}</small></h2>
+              <ul>
+                @for (one of bench(); track one.player.id) {
+                  <li><button type="button" appThing class="bench-player" [chosen]="isInHand(one.player.id)" [armed]="isInHand(one.player.id)" [attr.data-player]="one.player.id" (click)="pressBench(one.player)">
+                    <span class="disc"><app-player-portrait [player]="faceOf(one.player)" [team]="shirt()!" [size]="64" /></span>
+                    <span class="of"><b><span class="kit-sr">{{ one.player.firstName }} </span>{{ one.player.lastName }}</b><small>{{ one.player.position }}<span class="years"> · {{ one.player.age }} {{ text('J.', 'yrs') }}</span>@if (one.risk) { <span class="kit-sr">, {{ one.risk }}</span><app-icon name="injury" /> }</small></span>
+                    <app-rate [value]="one.rate" />
+                  </button></li>
+                } @empty { <li><app-empty [text]="text('Alle stehen auf dem Platz.', 'Everybody is on the pitch.')" /></li> }
+              </ul>
+            </div>
           }
 
           @case ('idea') {
-            <section class="inspector-section game-plan">
-              <div class="section-heading"><div><p class="eyebrow">{{ text('Identität', 'Identity') }}</p><strong>{{ presetLabel(activePreset()) }}</strong></div><small>{{ text('Ein Klick setzt alle Regler', 'One click sets every lever') }}</small></div>
-              <div class="preset-grid">
-                @for (preset of presetIds; track preset) {
-                  <button [class.active]="activePreset() === preset" [attr.aria-pressed]="activePreset() === preset" (click)="applyPreset(preset)"><span>{{ presetLabel(preset) }}</span><i></i></button>
-                }
-              </div>
-
-              @if (analysis(); as data) {
-                <div class="analysis-grid">
-                  @for (metric of analysisKeys; track metric) {
-                    <div class="analysis-row" [class.hot]="metric === 'risk' || metric === 'fitnessLoad'">
-                      <span>{{ analysisLabel(metric) }}</span><b>{{ data[metric] }}</b>
-                      <div><i [style.width.%]="data[metric]"></i></div>
-                    </div>
-                  }
-                </div>
-                @if (data.warnings.length) {
-                  <div class="warning-stack">
-                    @for (warning of data.warnings; track warning.id) {
-                      <div class="tactic-warning" [class]="warning.severity"><b>!</b><span>{{ text(warning.de, warning.en) }}</span></div>
-                    }
-                  </div>
-                }
+            <h2 class="kit-sign">{{ say(presetWords(preset())) }} <small>{{ text('ein Griff stellt alle Karten unten', 'one press sets all the cards below') }}</small></h2>
+            <div class="preset-grid" role="group" [attr.aria-label]="text('Spielidee', 'Game plan')">
+              @for (id of presets; track id) { <button type="button" appTape class="kit-small" [attr.aria-pressed]="preset() === id" (click)="applyPreset(id)"><span>{{ say(presetWords(id)) }}</span></button> }
+            </div>
+            @if (analysis(); as data) {
+              <dl class="gauges">
+                @for (gauge of gauges; track gauge[0]) { <div><dt>{{ say(gauge[1]) }}</dt><dd class="kit-num">{{ data[gauge[0]] }}</dd><app-stroke [value]="data[gauge[0]]" [label]="say(gauge[1])" /></div> }
+              </dl>
+              @for (warning of data.warnings; track warning.id) { <p class="tactic-warning" [attr.data-severity]="warning.severity"><app-icon name="warning" /><span>{{ text(warning.de, warning.en) }}</span></p> }
+            }
+            <div class="cards">
+              @for (lever of levers; track lever.key) {
+                <div class="lever"><label><span class="kit-sign">{{ say(lever.name) }}</span><span class="kit-list kit-wide"><select appList [attr.aria-describedby]="'does-' + lever.key" (change)="setTactic(lever.key, $any($event.target).value)">
+                  @for (card of lever.cards; track card.value) { <option [value]="card.value" [selected]="card.value === tactics()?.[lever.key]">{{ say(card.name) }}</option> }
+                </select></span></label><p [id]="'does-' + lever.key">{{ say(leverOf(lever.key).does) }}</p></div>
               }
-
-              <div class="control-grid">
-                <label><span>{{ text('Mentalität', 'Mentality') }}</span><select (change)="setTactic('mentality', $any($event.target).value)">@for (value of mentalities; track value) { <option [value]="value" [selected]="value === tactics()?.mentality">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Pressing', 'Pressing') }}</span><select (change)="setTactic('pressing', $any($event.target).value)">@for (value of pressings; track value) { <option [value]="value" [selected]="value === tactics()?.pressing">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Tempo', 'Tempo') }}</span><select (change)="setTactic('tempo', $any($event.target).value)">@for (value of tempos; track value) { <option [value]="value" [selected]="value === tactics()?.tempo">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Breite', 'Width') }}</span><select (change)="setTactic('width', $any($event.target).value)">@for (value of widths; track value) { <option [value]="value" [selected]="value === tactics()?.width">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Defensivlinie', 'Defensive line') }}</span><select (change)="setTactic('defensiveLine', $any($event.target).value)">@for (value of lines; track value) { <option [value]="value" [selected]="value === tactics()?.defensiveLine">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Aufbau', 'Build-up') }}</span><select (change)="setTactic('buildUp', $any($event.target).value)">@for (value of buildUps; track value) { <option [value]="value" [selected]="value === tactics()?.buildUp">{{ tacticLabel(value) }}</option> }</select></label>
-                <label><span>{{ text('Passstil', 'Passing') }}</span><select (change)="setTactic('passing', $any($event.target).value)">@for (value of passings; track value) { <option [value]="value" [selected]="value === tactics()?.passing">{{ tacticLabel(value) }}</option> }</select></label>
-              </div>
-              <div class="toggle-row"><label><input type="checkbox" [checked]="tactics()?.counterAttack" (change)="setTactic('counterAttack', $any($event.target).checked)" /> {{ text('Konter aktiv', 'Counter attack') }}</label><label><input type="checkbox" [checked]="tactics()?.offsideTrap" (change)="setTactic('offsideTrap', $any($event.target).checked)" /> {{ text('Abseitsfalle', 'Offside trap') }}</label></div>
-            </section>
+              <div class="lever turn"><label><input type="checkbox" appSwitch [checked]="tactics()?.counterAttack" aria-describedby="does-counter" (change)="setTactic('counterAttack', $any($event.target).checked)" /><span class="kit-sign">{{ text('Konter', 'Counter attack') }}</span></label><p id="does-counter">{{ say(counter) }}</p></div>
+              <div class="lever turn"><label><input type="checkbox" appSwitch [checked]="tactics()?.offsideTrap" aria-describedby="does-trap" (change)="setTactic('offsideTrap', $any($event.target).checked)" /><span class="kit-sign">{{ text('Abseitsfalle', 'Offside trap') }}</span></label><p id="does-trap">{{ say(trap) }}</p></div>
+            </div>
           }
 
           @case ('roles') {
-            <section class="inspector-section">
-              @if (selectedSlot(); as slot) {
-                <div class="role-hero"><span class="position-chip">{{ slot.position }}</span><div><p class="eyebrow">{{ text('Individueller Auftrag', 'Individual brief') }}</p><h2>{{ slotPlayer(slot)?.lastName ?? text('Leere Position', 'Empty position') }}</h2></div></div>
-                <label class="large-field"><span>{{ text('Rolle', 'Role') }}</span><select (change)="setRole($any($event.target).value)">@for (role of rolesFor(slot); track role.id) { <option [value]="role.id" [selected]="role.id === slot.roleId">{{ role.name }}</option> }</select><small>{{ getRole(slot.roleId).description }}</small></label>
-                <div class="control-grid role-controls">
-                  <label><span>{{ text('Aufgabe', 'Duty') }}</span><select (change)="setInstruction('duty', $any($event.target).value)">@for (value of duties; track value) { <option [value]="value" [selected]="value === slot.instruction.duty">{{ tacticLabel(value) }}</option> }</select></label>
-                  <label><span>{{ text('Vorwärtsläufe', 'Forward runs') }}</span><select (change)="setInstruction('forwardRuns', $any($event.target).value)">@for (value of runsOpts; track value) { <option [value]="value" [selected]="value === slot.instruction.forwardRuns">{{ tacticLabel(value) }}</option> }</select></label>
-                  <label><span>{{ text('Deckung', 'Marking') }}</span><select (change)="setInstruction('marking', $any($event.target).value)">@for (value of markings; track value) { <option [value]="value" [selected]="value === slot.instruction.marking">{{ tacticLabel(value) }}</option> }</select></label>
-                  <label><span>{{ text('Pressing-Bias', 'Pressing bias') }} {{ slot.instruction.pressingBias > 0 ? '+' : '' }}{{ slot.instruction.pressingBias }}</span><input type="range" min="-1" max="1" step="1" [value]="slot.instruction.pressingBias" (input)="setInstruction('pressingBias', +$any($event.target).value)" /></label>
+            <div class="turner">
+              <button type="button" appSnip="back" [attr.aria-label]="text('Voriger Spieler', 'Previous player')" (click)="turnTo(-1)"></button>
+              @if (orders(); as it) {
+                <span class="disc">@if (it.player; as player) { <app-player-portrait [player]="faceOf(player)" [team]="shirt()!" [size]="64" /> } @else { <b class="plus">+</b> }</span>
+                <div class="who"><h2 class="kit-sign">{{ it.player ? nameOf(it.player) : text('Platz ist frei', 'Place is open') }}</h2><p>{{ placeName(it.slot) }}</p></div>
+                @if (it.player) { <app-rate [value]="it.fit" [attr.aria-label]="text('Eignung', 'Fit') + ' ' + it.fit" /> }
+              } @else { <p class="hint">{{ text('Wähle einen Magneten oder blättere durch die Elf.', 'Choose a magnet or leaf through the eleven.') }}</p> }
+              <button type="button" appSnip="next" [attr.aria-label]="text('Nächster Spieler', 'Next player')" (click)="turnTo(1)"></button>
+            </div>
+            @if (orders(); as it) {
+              <label class="role"><span class="kit-sign">{{ text('Rolle', 'Role') }}</span><span class="kit-list kit-wide"><select appList aria-describedby="brief" (change)="setRole($any($event.target).value)">
+                @for (role of it.roles; track role.id) { <option [value]="role.id" [selected]="role.id === it.slot.roleId">{{ say(roleWords(role)) }}</option> }
+              </select></span></label>
+              <app-sheet kind="paper" held="tape" class="brief" id="brief"><p>@for (sentence of it.brief; track $index) { {{ say(sentence) }}{{ ' ' }} }</p></app-sheet>
+              <div class="counts">
+                <h3 class="kit-sign">{{ text('Darauf kommt es an', 'What counts') }} <app-care [label]="text('Was ist Eignung?', 'What is fit?')" [text]="text('Eignung: diese Werte, je nach Anteil, mal Fitness und wie gut er die Position kennt. Sie zählt in berechneten Spielen. Auf dem Platz zählt, was er kann und wohin er läuft.', 'Fit: these values by their share, times fitness and how well he knows the position. It counts in simulated matches. On the pitch his own skills and where he runs count.')" /></h3>
+                <dl class="gauges">@for (one of it.counts; track one.name) { <div><dt>{{ one.name }} <small>{{ one.share }} %</small></dt><dd class="kit-num">{{ one.value ?? '–' }}</dd><app-stroke [value]="one.value ?? 0" [label]="one.name" /></div> }</dl>
+              </div>
+              @if (!it.keeper) {
+                <div class="orders">
+                  <div><span class="kit-sign" id="o-duty">{{ text('Aufgabe', 'Duty') }}</span><div class="kit-picks" role="group" aria-labelledby="o-duty">@for (one of duties; track one[0]) { <button type="button" appPick [chosen]="it.slot.instruction.duty === one[0]" (click)="order('duty', one[0])"><span>{{ say(one[1]) }}</span></button> }</div></div>
+                  <div><span class="kit-sign" id="o-runs">{{ text('Läufe nach vorn', 'Forward runs') }}</span><div class="kit-picks" role="group" aria-labelledby="o-runs">@for (one of runs; track one[0]) { <button type="button" appPick [chosen]="it.slot.instruction.forwardRuns === one[0]" [disabled]="it.slot.instruction.stayInPosition" (click)="order('forwardRuns', one[0])"><span>{{ say(one[1]) }}</span></button> }</div></div>
+                  <div><span class="kit-sign" id="o-mark">{{ text('Deckung', 'Marking') }}</span><div class="kit-picks" role="group" aria-labelledby="o-mark">@for (one of markings; track one[0]) { <button type="button" appPick [chosen]="it.slot.instruction.marking === one[0]" (click)="order('marking', one[0])"><span>{{ say(one[1]) }}</span></button> }</div></div>
+                  <div><span class="kit-sign" id="o-bias">{{ text('Geht auf den Ball', 'Goes for the ball') }}</span><div class="kit-picks" role="group" aria-labelledby="o-bias">@for (one of biases; track one[0]) { <button type="button" appPick [chosen]="it.slot.instruction.pressingBias === one[0]" (click)="order('pressingBias', one[0])"><span>{{ say(one[1]) }}</span></button> }</div></div>
+                  <label><input type="checkbox" appSwitch [checked]="it.slot.instruction.stayInPosition" (change)="order('stayInPosition', $any($event.target).checked)" /><span class="kit-sign">{{ text('Position halten', 'Hold position') }}</span></label>
                 </div>
-                <label class="stay-toggle"><input type="checkbox" [checked]="slot.instruction.stayInPosition" (change)="setInstruction('stayInPosition', $any($event.target).checked)" /><span><b>{{ text('Position halten', 'Hold position') }}</b><small>{{ text('Reduziert freie Bewegungen und stabilisiert Abstände.', 'Limits roaming and stabilises spacing.') }}</small></span></label>
-              } @else {
-                <div class="select-prompt"><span>◎</span><h2>{{ text('Erst Spieler wählen', 'Choose a player first') }}</h2><p>{{ text('Rollen und Anweisungen gelten immer für eine konkrete Position.', 'Roles and instructions always belong to a specific slot.') }}</p></div>
               }
-            </section>
+            }
           }
 
           @case ('setpieces') {
-            <section class="inspector-section set-pieces">
-              <div class="section-heading"><div><p class="eyebrow">{{ text('Verantwortung', 'Responsibility') }}</p><strong>{{ text('Standardschützen', 'Set-piece takers') }}</strong></div><small>{{ text('Vorschläge aus echten Attributen', 'Suggestions from real attributes') }}</small></div>
-              @for (type of setPieceTypes; track type) {
-                <article class="set-piece-card">
-                  <div class="set-piece-head"><span>{{ setPieceLabel(type) }}</span><small>{{ text('Top-Vorschlag', 'Top pick') }}</small></div>
-                  @if (setPieceRanking(type)[0]; as suggested) {
-                    <div class="suggested-player"><app-player-portrait [player]="suggested" [team]="team()!" [size]="44" /><span><b>{{ playerName(suggested) }}</b><small>{{ type === 'captain' ? text('Führung', 'Leadership') : type === 'penalty' ? text('Schuss', 'Shooting') : text('Technik', 'Technique') }}</small></span><em>{{ setPieceScore(suggested, type) }}</em></div>
-                  }
-                  <select (change)="setSetPiece(type, $any($event.target).value)">
-                    <option value="" [selected]="!setPieceValue(type)">{{ text('Nicht festgelegt', 'Not assigned') }}</option>
-                    @for (player of setPieceRanking(type); track player.id) { <option [value]="player.id" [selected]="player.id === setPieceValue(type)">{{ playerName(player) }} · {{ setPieceScore(player, type) }}</option> }
-                  </select>
-                </article>
+            <ul class="takers">
+              @for (taker of takers(); track taker.type) {
+                <li>
+                  <span class="disc">@if (taker.chosen; as player) { <app-player-portrait [player]="faceOf(player)" [team]="shirt()!" [size]="64" /> } @else { <b class="plus">?</b> }</span>
+                  <div>
+                    <label><span class="kit-sign">{{ say(taker.name) }}</span><span class="kit-list kit-wide"><select appList (change)="setTactic(taker.key, $any($event.target).value || null)">
+                      <option value="" [selected]="!taker.id">{{ text('Nicht festgelegt', 'Not assigned') }}</option>
+                      @if (taker.away) { <option [value]="taker.id" selected>{{ nameOf(taker.chosen!) }}, {{ text('auf der Bank', 'on the bench') }}</option> }
+                      @for (one of taker.ranked; track one.player.id) { <option [value]="one.player.id" [selected]="one.player.id === taker.id">{{ nameOf(one.player) }} · {{ one.score }}</option> }
+                    </select></span></label>
+                    @if (taker.ranked[0]; as best) {
+                      @if (!taker.best) {
+                        <p>{{ text('Vorschlag', 'Suggestion') }}: {{ nameOf(best.player) }}, <b class="kit-num">{{ best.score }}</b> {{ say(taker.from) }}. <button type="button" appChalk (click)="setTactic(taker.key, best.player.id)"><span>{{ text('Er soll es machen', 'Let him do it') }}</span></button></p>
+                      } @else { <p>{{ text('Der Beste dafür', 'The best man for it') }}: <b class="kit-num">{{ best.score }}</b> {{ say(taker.from) }}.</p> }
+                    }
+                    @if (!taker.id || taker.away) { <p>{{ say(taker.none) }}</p> }
+                  </div>
+                </li>
               }
-            </section>
+            </ul>
           }
         }
-      </div>
-    </aside>
-  </div>
-
-  <div class="mobile-sticky-actions">
-    <button class="btn btn--ghost" [disabled]="!undoSnapshot()" (click)="undo()">{{ text('Rückgängig', 'Undo') }}</button>
-    <button class="btn btn--primary" (click)="autoFill()">{{ text('Auto', 'Auto') }}</button>
-  </div>
-</section>
+      </section>
+    </section>
+  </app-room>
+}

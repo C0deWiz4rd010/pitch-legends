@@ -121,4 +121,19 @@ describe('The controller in menus', () => {
     press();
     expect(back).toHaveBeenCalledTimes(1);
   });
+
+  it('lets a thing that is held move itself before the focus moves on', () => {
+    const held = document.getElementById('a')!, moved: string[] = [];
+    held.addEventListener('keydown', (event) => { moved.push(event.key); if (moved.length === 1) event.preventDefault(); });
+    held.focus();
+    const push = () => { pad.axes = [0, 1, 0, 0]; poll(); pad.axes = [0, 0, 0, 0]; poll(); };
+    push();
+    expect([moved.length, moved[0]]).not.toEqual([1, 'ArrowDown']);
+    held.focus();
+    held.dataset['held'] = '';
+    moved.length = 0;
+    push();
+    expect(moved).toEqual(['ArrowDown']);
+    expect(document.activeElement).toBe(held);
+  });
 });
