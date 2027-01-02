@@ -3,10 +3,12 @@ import { readStore } from './storage';
 
 const STORY = 'pitch-legends:legends-story:v1', STORY_MATCH = 'pitch-legends:legends-story-match:v1', CAREER_MATCH = 'pitch-legends:match-checkpoint:v2';
 
-interface Now { phase: string; tick: number; score: string }
+interface Now { phase: 'intro' | 'match'; tick: number }
+/** What the page itself shows and publishes about once a second. The component cannot be asked in a production build. */
 const now = (page: Page): Promise<Now | null> => page.evaluate(() => {
-  const host = document.querySelector('app-match'), component = host && (window as any).ng?.getComponent(host);
-  return component?.arcade ? { phase: component.phase(), tick: component.arcade.tick, score: `${component.arcade.homeScore}:${component.arcade.awayScore}` } : null;
+  if (document.querySelector('app-match .intro-skip')) return { phase: 'intro' as const, tick: 0 };
+  const state = document.querySelector<HTMLCanvasElement>('app-match canvas[data-match-state]')?.dataset['matchState'];
+  return state ? { phase: 'match' as const, tick: JSON.parse(state).tick as number } : null;
 });
 
 /** Cuts the walk-on short, lets the ball roll for a moment and stops the clock, which writes the checkpoint. */
@@ -14,12 +16,13 @@ async function playABit(page: Page, from = 0): Promise<Now> {
   await expect.poll(async () => (await now(page))?.phase, { timeout: 60_000 }).toMatch(/intro|match/);
   await expect(page.locator('.graphics-loading')).toHaveCount(0, { timeout: 90_000 });
   if ((await now(page))!.phase === 'intro') await page.keyboard.press('Enter');
-  await expect.poll(async () => (await now(page))?.phase).toBe('match');
+  await expect.poll(async () => (await now(page))?.phase, { timeout: 30_000 }).toBe('match');
   const help = page.getByRole('button', { name: /verstanden|schließen|got it|close/i }).first();
   if (await help.isVisible().catch(() => false)) await help.click();
   await expect.poll(async () => (await now(page))!.tick, { timeout: 60_000 }).toBeGreaterThan(from + 120);
   await page.keyboard.press('Escape');
-  await page.waitForTimeout(900);
+  // Long enough for the tick it stopped at to be published.
+  await page.waitForTimeout(2500);
   return (await now(page))!;
 }
 
