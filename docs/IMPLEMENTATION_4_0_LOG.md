@@ -1118,3 +1118,39 @@ Plan mit Begründung: `docs/PITCH_LEGENDS_4_0_GESCHICHTE_PLAN.md`. Eigener Modus
 - Karriere-Teile und Titel-Eintrag müssen noch angeschlossen werden.
 - Wer während eines Geschichtsspiels neu lädt, landet in einem Übungsspiel. Der Spielstand bleibt heil, das Spiel wartet weiter unter `/modes/story`.
 - Nicht geprüft: echte Menschen, Controller, echte Telefone, Vorleseprogramme, Firefox und WebKit.
+
+## B2/M2. Titel, Vereinsgründung, Rahmen und Zentrale
+
+### Was es jetzt gibt
+
+- **Titel**: der gemalte Spielertunnel mit eigenem Hoch- und Querformat (`features/start`). Die Männer tragen das Trikot des eigenen Vereins mit Muster, Hose und Stutzen, ohne Karriere das Trikot des Hauses. Der Joker hält den
+  Ball wirklich in der Luft und schießt ihn höher, wenn man etwas auswählt. Im ruhigen Modus liegt der Ball auf dem Schuh. Eine Zeile unter der Liste erklärt den gewählten Eintrag.
+- **Gründung**: ein Klemmbrett neben dem Tunnel. Farben, Wappen und Trikots sieht man sofort an der Mannschaft. Der große Knopf steht fest unter dem Formular und verdeckt nichts. Nach dem Start geht man durch das Tor in die
+  Zentrale, auch bei der allerersten Karriere.
+- **Rahmen**: Spinde als Menü, auf dem Handy als Schrank hinter dem Burger. Seiten, die noch nicht umgebaut sind, hängen als Tafel an der Wand und haben dort die neue Leseschrift. Sie zeigen keine zweite Überschrift, und hat eine
+  Seite einen eigenen Hauptknopf, hängt „Spielen“ nur als Klebeband daneben.
+- **Wappen, Trikots und Trainerfoto** sind überall glatt gezeichnet statt in Pixeln (`club-crest`, `mini-kit`, `manager-portrait`).
+- **Werkzeuge**: `pack-title.mjs`, `pack-jersey.mjs` und `clear-lockers.mjs` in `tools/menu-kit`. `kit:check` zählt jetzt auch Links ohne Ziel, Elemente mit `role="button"` und eigene Farben über Teilen des Baukastens.
+
+### Bei der Prüfung gefunden und behoben
+
+- Kam eine Seite nicht an, blieb der Titel leer. Jetzt kommen alle zurück, eine Meldung sagt es, und der Fokus steht wieder auf dem Eintrag.
+- Der Fokus ging bei der Gründung, bei „Zeitung lesen“ und beim beschädigten Spielstand verloren. Das Steuerkreuz sprang im Formular auf „Karriere starten“, und die Taste B verließ den Titel.
+- Bei 130 % Text wuchs die Schrift im Titel nicht mit. Auf schmalen Handys und bei 568 x 320 bleibt sie weiterhin gleich groß, weil kein Platz da ist.
+- Die Vereinsfarbe färbte Pokal, Ball und Koffer in den Spinden mit ein.
+- Der neue Rand alter Seiten auf schmalen Fenstern hatte das laufende Spiel auf dem Handy verschoben. Das fand `mobile-match-layout.spec.ts`.
+
+### Gemessen
+
+- **Kontrast** auf echten Bildpunkten: Titel, Gründung, Zentrale und Schrank mit fünf Vereinsfarben auf 1366 x 768 und 390 x 844, Mitte der Buchstaben nirgends unter 4,5 (niedrigster Wert 4,53 im Schrank bei Rot).
+  Auf der alten Kaderseite liegt ein Blitz-Zeichen bei 4,25.
+- **Titelschrift** bei 100 und 130 %, kleine und große Zeile in Bildpunkten: 1366 x 768 22,8/32,0 und 25,1/34,0; 844 x 390 16,5/22,8 und 18,2/22,8; 390 x 844 unverändert 20,7/27,7.
+- **Vorab geladen für offline**: 6,9 MB (4.937.075 Byte Programm in 94 Dateien, 1.969.760 Byte Bilder in 86). Muster der Trikots und Posen der Männer, zusammen 787.083 Byte, kommen erst, wenn sie gebraucht werden.
+- **Baukasten**: Grundlinie 465 einfache Bedienelemente, 414 eigene Farbregeln, 91 Regeln über Teilen des Baukastens (neu gezählt).
+
+### Offen
+
+- Kader, Büro, Transfers und die übrigen alten Seiten sind nur eingehängt, nicht umgebaut. Dieser Stand soll erst veröffentlicht werden, wenn die nächsten Seiten folgen.
+- `format:check` meldet die Datei `shootout.ts`. Sie gehört zu einer anderen Arbeit.
+- `free-training.spec.ts` verpasst unter Last den kurzen Moment nach „Nochmal“: zweimal rot neben anderen Läufen, allein grün.
+- Nicht geprüft: echte Telefone, echte Grafikkarte, echter Controller, Vorleseprogramme, Firefox und Safari. Der Windows-Kontrastmodus wurde nur im Browser nachgestellt.
