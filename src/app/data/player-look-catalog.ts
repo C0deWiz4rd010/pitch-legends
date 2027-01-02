@@ -44,6 +44,7 @@ const haircuts = {
   'swept-fringe': [['Diagonaler Pony', 'Swept fringe'], 'styled', 'sweep'],
   'double-buns': [['Zwei kleine Dutts', 'Double buns'], 'long', 'double'],
   'braided-ponytail': [['Geflochtener Pferdeschwanz', 'Braided ponytail'], 'braids', 'tail'],
+  mane: [['Mähne', 'Mane'], 'long', 'long'],
 } as const satisfies Record<(typeof PLAYER_HAIR_STYLES)[number], Haircut>;
 
 export const HAIR_CATALOG = PLAYER_HAIR_STYLES.map((style, id) => {

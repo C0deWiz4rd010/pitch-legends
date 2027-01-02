@@ -1,5 +1,5 @@
 import { Player } from '../models/player.model';
-import { PlayerLook, PlayerVisualIdentity, PLAYER_HAIR_STYLES, RunStyle } from '../models/visual.model';
+import { HEAD_SHAPES, PlayerLook, PlayerVisualIdentity, PLAYER_HAIR_STYLES, RunStyle } from '../models/visual.model';
 import { createPlayerStyle } from './player-style';
 import { BOOT_LOOKS } from './rpg/equipment';
 import { createPlayerVisualIdentity, hairByChance, hash32 } from './visual-identity';
@@ -29,7 +29,7 @@ export function createPlayerLook(identity: PlayerVisualIdentity): PlayerLook {
   return {
     version: 1,
     face: {
-      shape: index(identity.headShape, 8, 'shape'), skin: index(identity.skinTone, SKIN_COLORS.length, 'skin'), nose: roll('nose') % 4,
+      shape: index(identity.headShape, HEAD_SHAPES, 'shape'), skin: index(identity.skinTone, SKIN_COLORS.length, 'skin'), nose: roll('nose') % 4,
       eyes: roll('eyes') % 4, brows: roll('brows') % 4, detailSeed: roll('details'),
     },
     hair: {
@@ -59,7 +59,7 @@ export function normalizePlayerLook(value: unknown, fallback: PlayerLook): Playe
   return {
     version: 1,
     face: {
-      shape: index(look.face?.shape, 8, fallback.face.shape),
+      shape: index(look.face?.shape, HEAD_SHAPES, fallback.face.shape),
       skin: index(look.face?.skin, SKIN_COLORS.length, fallback.face.skin),
       nose: index(look.face?.nose, 4, fallback.face.nose),
       eyes: index(look.face?.eyes, 4, fallback.face.eyes),

@@ -3,6 +3,7 @@ import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PlayerLook, PlayerVisualIdentity, KitDesign } from '../../models/visual.model';
 import { Player } from '../../models/player.model';
 import { HAIR_COLORS, SKIN_COLORS, resolvePlayerLook } from '../../core/player-appearance';
+import { formOf } from '../../core/player-casting';
 import { hash32 } from '../../core/visual-identity';
 import { blendJointSkin } from './joint-skinning';
 import { buildHead } from './player-head';
@@ -40,8 +41,8 @@ export function createAppearanceRecipe(identity: PlayerVisualIdentity, override?
     version: 2, seed, look,
     height: look.body.heightCm / 100,
     shoulderWidth: (0.405 + ((seed >>> 8) % 8) / 1000) * build,
-    headWidth: faceWidths[look.face.shape],
-    headDepth: faceDepths[look.face.shape],
+    headWidth: faceWidths[formOf(look.face.shape)],
+    headDepth: faceDepths[formOf(look.face.shape)],
     skin: SKIN_COLORS[look.face.skin],
     hair: HAIR_COLORS[look.hair.color],
     identity: { ...identity },
@@ -176,7 +177,7 @@ export function createProceduralFootballer(baseIdentity: PlayerVisualIdentity, k
   const recipe = createAppearanceRecipe(baseIdentity, override, equipmentLook);
   const { look } = recipe;
   const identity: PlayerVisualIdentity = {
-    ...baseIdentity, headShape: look.face.shape, skinTone: look.face.skin, hairStyle: look.hair.style,
+    ...baseIdentity, headShape: formOf(look.face.shape), skinTone: look.face.skin, hairStyle: look.hair.style,
     hairColor: look.hair.color, facialHair: look.hair.beard, bootColor: look.gear.bootColor,
     longSleeves: look.gear.longSleeves, wristTape: look.gear.tape, headAccessory: look.gear.headwear,
     goalkeeperGloves: look.gear.gloves,
@@ -245,7 +246,7 @@ export function createProceduralFootballer(baseIdentity: PlayerVisualIdentity, k
     add: (geometry, color, x, y, z, partScale, rotation) => data.add(geometry, color, indices.head, bind.head.clone().add(new THREE.Vector3(x * headScale, (y + 0.02) * headScale - 0.02, z * headScale)),
       (partScale ?? new THREE.Vector3(1, 1, 1)).clone().multiplyScalar(headScale), rotation,
       level === 'near' ? { ...extraFor('head', color), faceOrigin: bind.head } : extraFor('head', color)),
-    identity, face: look.face, distant, style: recipe.style, kit, skin: recipe.skin, hair: recipe.hair, headWidth: recipe.headWidth, headDepth: recipe.headDepth, compact: coarse,
+    identity, face: { ...look.face, shape: formOf(look.face.shape) }, distant, style: recipe.style, kit, skin: recipe.skin, hair: recipe.hair, headWidth: recipe.headWidth, headDepth: recipe.headDepth, compact: coarse,
   });
 
   // The software path and previews without a print retain geometric rear numbers at readable sizes.

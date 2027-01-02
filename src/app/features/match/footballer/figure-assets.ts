@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { FootballerDetail } from '../three-player.factory';
+import { FACES } from '../../../core/player-casting';
 import { surfaceTexture } from './surface-texture';
 
 /** The body, or one exchangeable part, as it comes out of tools/blender/build_footballer.py. */
@@ -12,6 +13,9 @@ export interface FigureLevel {
   /** What each corner is made of (see Slot) and how much light reaches it, 0 to 1. */
   slot: Uint8Array;
   shade: Float32Array;
+  tint?: Float32Array;
+  /** Places before the head was bent: what is painted on a face belongs to the face as it was carved. */
+  paint?: Float32Array;
 }
 
 export interface FigureAssets {
@@ -28,18 +32,21 @@ export interface FigureFiles { body: ArrayBuffer; heads: ArrayBuffer; gear: Arra
 const LEVELS = ['near', 'medium', 'far'] as const;
 const SUFFIX: Record<FootballerDetail, string> = { near: 'near', medium: 'game', far: 'far' };
 
-/** Order of the parts in the head files: HEAD_PARTS in the Blender script. */
+/** Order of the parts in the head files: HEAD_PARTS in the Blender script, with the styles in the order of PLAYER_HAIR_STYLES; `buzz` is painted (see face-paint.ts). */
 export const HEAD_PARTS = [
-  'buzz', 'crop', 'afro', 'quiff', 'bun', 'mohawk', 'curls', 'side-part', 'ponytail', 'flat-top', 'dreads', 'spikes', 'long', 'slick-back', 'cornrows',
+  ...FACES.map((face) => `face-${face}`),
+  'crop', 'afro', 'quiff', 'bun', 'mohawk', 'curls', 'side-part', 'ponytail', 'flat-top', 'dreads', 'spikes', 'long', 'slick-back', 'cornrows',
   'curtains', 'band', 'curl-fade', 'undercut', 'short-locs', 'twin-braids', 'low-bun', 'waves', 'textured-crop', 'rope-twists', 'swept-fringe',
-  'double-buns', 'braided-ponytail', 'moustache', 'goatee', 'short-beard', 'full-beard', 'headband', 'protective-cap', 'goggles', 'nose-strip',
-  'eye-black', 'hair-band', 'hair-tie', 'braid-ties',
-] as const;
+  'double-buns', 'braided-ponytail', 'mane', 'beard-full', 'beard-short', 'goatee', 'tache-full', 'tache-short', 'tache-curl',
+  'headband', 'protective-cap', 'cap-strap', 'goggles', 'hair-band', 'hair-tie', 'braid-ties',
+  // Added later, behind the end: the numbers of the others stay.
+  'spikes-hook', 'tache-trim',
+];
 
 /** Order of the parts in the gear files: GEAR_PARTS in the Blender script. */
 export const GEAR_PARTS = [
   'shirt-loose', 'shirt-tucked', 'socks-high', 'socks-low', 'socks-over-knee', 'under-shorts', 'boot-laces', 'boot-classic', 'boot-stripes',
-  'boot-two-tone', 'boot-collar', 'glove-slim', 'glove-wide', 'glove-long', 'snood', 'earring', 'ankle-tape',
+  'boot-collar', 'glove-slim', 'glove-wide', 'glove-long', 'snood', 'earring', 'ankle-tape', 'armband', 'trousers', 'trainers', 'collar-polo',
 ] as const;
 
 let current: FigureAssets | null = null;

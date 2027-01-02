@@ -121,7 +121,8 @@ export function hairByChance(style: number, roll: number, among: readonly number
 }
 
 function legacyOrExtendedHair(legacy: number, roll: number): number {
-  return roll % 4 === 0 ? 18 + ((roll >>> 2) % (PLAYER_HAIR_STYLES.length - 18)) : legacy;
+  // Eleven styles came after the first eighteen. Later ones are only dealt, so that an identity drawn from an id stays what it was.
+  return roll % 4 === 0 ? 18 + ((roll >>> 2) % 11) : legacy;
 }
 
 export function createManagerVisualIdentity(managerId: string, clubPrimary = '#37d8ff', salt = 0): ManagerVisualIdentity {

@@ -33,7 +33,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const TURN = new THREE.Quaternion(), VECTOR = new THREE.Vector3(), POINT = new THREE.Vector3();
 const EYE_YAW = 0.42, EYE_PITCH = 0.24, TOE_BEND = 0.75;
 /** The hand of the model rests half closed. */
-const REST_GRIP = 0.3;
+const REST_GRIP = 0.5;
 
 /** Rotation of a bone in the space of the figure, from the joints alone (world matrices may be a frame old). */
 function modelRotation(bone: THREE.Object3D, hips: THREE.Object3D, out: THREE.Quaternion): THREE.Quaternion {
@@ -78,9 +78,10 @@ export function poseHelperBones(joints: Joints, helpers: HelperBones, cues: Help
     helpers[side.twist].quaternion.setFromAxisAngle(UP, Math.atan2(hand.y, Math.abs(hand.w)) * Math.sign(hand.w || 1));
 
     const grip = clamp(sign > 0 ? cues.leftGrip : cues.rightGrip, 0, 1) - REST_GRIP;
-    helpers[side.fingers].rotation.set(0, 0, -sign * grip * 1.7);
-    helpers[side.tips].rotation.set(0, 0, -sign * grip * (grip > 0 ? 2.1 : 0.9));
-    helpers[side.thumb].rotation.set(grip * 0.55, 0, -sign * grip * 0.6);
+    helpers[side.fingers].rotation.set(0, 0, -sign * grip * (grip > 0 ? 1.9 : 0.8));
+    helpers[side.tips].rotation.set(0, 0, -sign * grip * (grip > 0 ? 2.5 : 2.2));
+    // In a fist it lies across the fingers.
+    helpers[side.thumb].rotation.set(grip * (grip > 0 ? 1.7 : 0.9), 0, -sign * grip * (grip > 0 ? 1.3 : 0.6));
   }
   for (const side of SIDES) {
     // On tiptoe the toes stay flat on the turf; in the air they are straight.

@@ -101,7 +101,16 @@ export const PLAYER_HAIR_STYLES = [
   'flat-top', 'dreads', 'spikes', 'long', 'slick-back', 'cornrows', 'curtains', 'band',
   'curl-fade', 'undercut', 'short-locs', 'twin-braids', 'low-bun', 'waves',
   'textured-crop', 'rope-twists', 'swept-fringe', 'double-buns', 'braided-ponytail',
+  // Stored by number: new ones go to the end.
+  'mane',
 ] as const;
+
+/** The heads of tools/blender/figure_faces.json, and the five ways a face rests. */
+export const PLAYER_HEADS = ['captain', 'joker', 'keeper', 'veteran', 'newcomer', 'striker', 'boy', 'nose', 'hawk', 'bull', 'moon', 'horse', 'model'] as const;
+export const PLAYER_MOODS = ['grin', 'cheeky', 'proud', 'grumpy', 'dreamy'] as const;
+/** A stored head shape below this is one of the eight forms of before 4.0; from here on it names a head and a mood. */
+export const HEAD_BASE = 8;
+export const HEAD_SHAPES = HEAD_BASE + PLAYER_HEADS.length * PLAYER_MOODS.length;
 
 export type BodyFrame = 'lean' | 'balanced' | 'powerful' | 'compact';
 export type RunStyle = 'tight' | 'balanced' | 'wide';

@@ -448,6 +448,7 @@ function buildHair(
       ball(hair, 0, .006, -D * 1.13, W * .54, .040, .048, 9);
       ball(hairLight, 0, -.019, -D * 1.39, .049, .035, .037, 7);
       return;
+    case 'mane':
     case 'waves':
       cap(hair, 1.57, 1.043);
       for (const sign of [-1, 1]) {

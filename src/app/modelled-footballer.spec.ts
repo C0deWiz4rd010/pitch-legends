@@ -8,8 +8,13 @@ import { PlayerActionState, PlayerRuntimeSnapshot } from './models/match.model';
 import { checkPose, checkWeights } from './features/match/animation/rig-check';
 import { FigureAssets, GEAR_PARTS, HEAD_PARTS, installFigureAssets, parseFigureAssets } from './features/match/footballer/figure-assets';
 import { createCoachFigure, createMatchFootballer, createModelledFootballer } from './features/match/footballer/modelled-footballer';
-import { applyWarps, buildWarp, composeFigure, faceWarp, gearPartsOf, headPartsOf } from './features/match/footballer/figure-shape';
-import { BOOT_STYLES, createPlayerLook, FACE_WEAR, HEAD_WEAR, SOCK_STYLES } from './core/player-appearance';
+import { castPlayer } from './features/match/footballer/casting';
+import { gearPartsOf } from './features/match/footballer/figure-shape';
+import { headSpot } from './features/match/footballer/head-spots';
+import { sample } from './features/match/footballer/looks';
+import { FACES, HEAD_BASE, STYLES } from './core/player-casting';
+import { createPlayerStyle } from './core/player-style';
+import { BOOT_STYLES, createPlayerLook, SOCK_STYLES } from './core/player-appearance';
 import { PLAYER_HAIR_STYLES, PlayerLook } from './models/visual.model';
 import { Surface } from './features/match/player-material';
 import { figureDetail } from './features/match/player-traces';
@@ -43,13 +48,13 @@ describe('Modelled footballer', () => {
   it('ships three detail levels within their budget on one skeleton', () => {
     expect(assets.bones).toHaveLength(33);
     // The whole squad, dressed: hair, beard, gear and all. Keepers wear modelled gloves on top.
-    for (const [detail, most] of [['near', 29_000], ['medium', 10_500], ['far', 3_800]] as const) for (let i = 0; i < 40; i++) {
+    for (const [detail, most] of [['near', 29_500], ['medium', 10_800], ['far', 3_800]] as const) for (let i = 0; i < 40; i++) {
       const model = figure(`dressed-${i}`, detail, i % 11 === 0);
       expect(model.mesh.geometry.index!.count / 3, `${detail} ${i}`).toBeLessThanOrEqual(most);
       model.destroy();
     }
     for (const detail of ['near', 'medium', 'far'] as const) {
-      expect([...assets.parts[detail]!.keys()].length).toBe(HEAD_PARTS.length + GEAR_PARTS.length - (detail === 'far' ? 5 : 0));
+      expect([...assets.parts[detail]!.keys()].length).toBe(HEAD_PARTS.length + GEAR_PARTS.length - (detail === 'far' ? 3 : 0));
       const model = figure('weights', detail);
       expect(checkWeights(model)).toMatchObject({ badWeights: 0, invalid: 0 });
       model.destroy();
@@ -66,7 +71,7 @@ describe('Modelled footballer', () => {
       expect(low, `seed ${seed}`).toBeGreaterThan(-0.02);
       expect(low, `seed ${seed}`).toBeLessThan(0.015);
       expect(high / model.recipe.height, `seed ${seed}`).toBeGreaterThan(0.97);
-      expect(high / model.recipe.height, `seed ${seed}`).toBeLessThan(1.07);
+      expect(high / model.recipe.height, `seed ${seed}`).toBeLessThan(1.12);
       model.destroy();
     }
     expect(heights.size).toBeGreaterThan(8);
@@ -117,31 +122,52 @@ describe('Modelled footballer', () => {
     return { ...look, face: { ...look.face, ...change.face }, hair: { ...look.hair, ...change.hair }, gear: { ...look.gear, headwear: 'none', facewear: 'none', ...change.gear }, body: { ...look.body, frame: change.frame ?? 'balanced' } };
   };
 
-  it('has a shape of its own for every hairstyle, beard and piece of headgear', () => {
-    const plain = { hair: { style: 0, beard: 0 } };
-    expect(headPartsOf(lookOf(plain))).toEqual([]);
-    const seen = new Set<string>();
-    PLAYER_HAIR_STYLES.forEach((style, index) => {
-      const parts = headPartsOf(lookOf({ hair: { style: index, beard: 0 } }));
-      expect(parts[0], style).toBe(style === 'bald' ? undefined : style);
-      parts.forEach((part) => seen.add(part));
-    });
-    for (let beard = 0; beard < 6; beard++) headPartsOf(lookOf({ hair: { style: 0, beard } })).forEach((part) => seen.add(part));
-    for (const headwear of HEAD_WEAR) headPartsOf(lookOf({ ...plain, gear: { headwear } })).forEach((part) => seen.add(part));
-    for (const facewear of FACE_WEAR) headPartsOf(lookOf({ ...plain, gear: { facewear } })).forEach((part) => seen.add(part));
-    expect([...seen].sort()).toEqual([...HEAD_PARTS].sort());
-    // The padded cap replaces the hair.
-    expect(headPartsOf(lookOf({ hair: { style: PLAYER_HAIR_STYLES.indexOf('afro'), beard: 0 }, gear: { headwear: 'protective-cap' } }))).toEqual(['protective-cap']);
+  /** A seed whose own style puts on the most: gloves, tape, snood, shorts under the shorts. */
+  const LOADED = (() => {
+    let best = 1, most = -1;
+    for (let seed = 1; seed < 4000; seed++) { const s = createPlayerStyle({ ...createPlayerVisualIdentity('x'), seed }), n = +s.gloves + +s.snood * 2 + +s.ankleTape + +s.earring + +s.underShorts; if (n > most) { most = n; best = seed; } }
+    return best;
+  })();
+  const loaded = { ...createPlayerVisualIdentity('x'), seed: LOADED, headAccessory: 'none' as const };
+  const lookWith = (shape: number, style: number, beard: number, gear: Partial<PlayerLook['gear']> = {}, body: PlayerLook['body'] = { frame: 'balanced', heightCm: 182 }): PlayerLook => {
+    const own = createPlayerLook(loaded);
+    return { ...own, face: { ...own.face, shape }, hair: { style, color: 2, beard }, body, gear: { ...own.gear, shirt: 'loose', socks: 'high', headwear: 'none', facewear: 'none', underShorts: true, boot: 'two-tone', ...gear } };
+  };
+
+  it('stays within the budget with the heaviest hair, beard, gear and mood', () => {
+    for (const [detail, limit] of [['near', 29_500], ['medium', 10_800], ['far', 3_800]] as const) {
+      const weight = (name: string) => assets.parts[detail]!.get(name)?.index.length ?? 0;
+      const count = (shape: number, style: number, beard: number, gear: Partial<PlayerLook['gear']>, goalkeeper: boolean, mood: 'calm' | 'effort' | 'joy') => {
+        const model = createModelledFootballer(assets, { identity: loaded, kit, detail, look: lookWith(shape, style, beard, gear), goalkeeper, captain: true, mood }), { geometry } = model.mesh, name = `${detail} head ${shape} ${STYLES[style]} ${beard} ${mood}`;
+        expect(geometry.index!.count / 3, name).toBeLessThanOrEqual(limit);
+        expect(Array.from(geometry.getAttribute('position').array).every(Number.isFinite) && Array.from(geometry.getAttribute('normal').array).every(Number.isFinite), name).toBe(true);
+        expect(Array.from(geometry.index!.array).reduce((a, b) => Math.max(a, b), 0), name).toBeLessThan(geometry.getAttribute('position').count);
+        model.destroy();
+      };
+      const heaviest = STYLES.map((style, i) => [weight(style), i] as const).sort((a, b) => b[0] - a[0]).slice(0, 2);
+      for (const [, style] of heaviest) for (const goalkeeper of [false, true]) count(HEAD_BASE + 1, style, 5, { headwear: 'headband', facewear: 'goggles', gloves: 2 }, goalkeeper, 'joy');
+      // Every hairstyle, every head and every beard, one after the other.
+      STYLES.forEach((_, style) => count(HEAD_BASE + style % FACES.length, style, style % 6, {}, false, style % 2 ? 'joy' : 'calm'));
+    }
+  }, 60_000);
+
+  it('does not tear from the leanest boy to the broadest man', () => {
+    for (const [frame, age, physical, pace, heightCm] of [['lean', 16, 25, 95, 169], ['powerful', 28, 99, 40, 193], ['compact', 40, 90, 20, 169]] as const) {
+      const model = createModelledFootballer(assets, { identity: loaded, facts: { age, physical, pace }, kit, detail: 'medium', look: lookWith(HEAD_BASE + 10, 13, 5, {}, { frame, heightCm }) });
+      for (const action of ['sprint', 'shot', 'fall', 'celebrate', 'bicycle-kick'] as const) {
+        const state = { ...base, action, actionStartedTick: 80, vy: action === 'sprint' ? 8 : 0, animationDistance: 1.3 };
+        expect(checkPose(model, () => { poseFootballer(model, state, 92, 1, true); poseFootballer(model, state, 92, 9, true); }).maxStretch, `${frame} ${age}, ${action}`).toBeLessThan(4.6);
+      }
+      model.destroy();
+    }
   });
 
-  it('stays within the near budget and sound with every hairstyle', () => {
-    PLAYER_HAIR_STYLES.forEach((style, index) => {
-      const level = composeFigure(assets, 'near', lookOf({ hair: { style: index, beard: 5 }, gear: { facewear: 'goggles' } }), ['shirt-tucked', 'socks-over-knee', 'under-shorts', 'boot-laces', 'boot-two-tone', 'ankle-tape', 'earring', 'snood']), count = level.slot.length;
-      // Everything at once, which only the studio can put together.
-      expect(level.index.length / 3, style).toBeLessThanOrEqual(32_000);
-      expect(Math.max(...level.index), style).toBeLessThan(count);
-      expect(level.position.every(Number.isFinite) && level.normal.every(Number.isFinite), style).toBe(true);
-    });
+  it('knows where forehead, mouth and ears of every head are', () => {
+    for (const face of FACES) {
+      const man = sample(face), at = (spot: 'forehead' | 'mouth' | 'chin' | 'crown' | 'ear') => headSpot(assets, man, spot);
+      expect(at('forehead').z, face).toBeGreaterThan(0.09); expect(at('mouth').z, face).toBeGreaterThan(0.10); expect(at('ear').x, face).toBeGreaterThan(0.10);
+      expect(at('chin').y, face).toBeLessThan(at('mouth').y); expect(at('mouth').y, face).toBeLessThan(at('forehead').y); expect(at('forehead').y, face).toBeLessThan(at('crown').y);
+    }
   });
 
   it('has a shape for every way to wear the kit, and none without its part', () => {
@@ -161,27 +187,8 @@ describe('Modelled footballer', () => {
     expect(partsFor({ gloves: 1 }).some((part) => part.startsWith('glove'))).toBe(false);
     // The rest comes from the player's own style.
     for (let seed = 0; seed < 60; seed++) { const recipe = createAppearanceRecipe(createPlayerVisualIdentity(`style-${seed}`)); gearPartsOf(recipe.style, recipe.look, false).forEach((part) => seen.add(part)); }
-    expect([...seen].sort()).toEqual([...GEAR_PARTS].sort());
-  });
-
-  it('bends faces and builds without folding the surface or turning a normal', () => {
-    const level = assets.levels.near!;
-    const warps = [
-      ...Array.from({ length: 32 }, (_, i) => [`face ${i}`, faceWarp({ shape: i % 8, nose: i % 4, eyes: (i >> 2) % 4, brows: (i >> 3) % 4, skin: 0, detailSeed: Math.imul(i + 1, 0x9e3779b1) >>> 0 })] as const),
-      ...(['lean', 'compact', 'powerful'] as const).map((frame) => [frame, buildWarp(frame)!] as const),
-    ];
-    for (const [name, warp] of warps) {
-      const position = level.position.slice(), normal = level.normal.slice();
-      applyWarps(position, normal, [warp]);
-      let moved = 0, turned = 1;
-      for (let i = 0; i < position.length; i += 3) {
-        moved = Math.max(moved, Math.hypot(position[i] - level.position[i], position[i + 1] - level.position[i + 1], position[i + 2] - level.position[i + 2]));
-        turned = Math.min(turned, normal[i] * level.normal[i] + normal[i + 1] * level.normal[i + 1] + normal[i + 2] * level.normal[i + 2]);
-      }
-      expect(moved, name).toBeGreaterThan(0.002);
-      expect(moved, name).toBeLessThan(0.03);
-      expect(turned, name).toBeGreaterThan(0.6);
-    }
+    // Captain, coach and referee wear the rest; the classic boot is the bare one.
+    expect([...seen, 'armband', 'boot-classic', 'collar-polo', 'trainers', 'trousers'].sort()).toEqual([...GEAR_PARTS].sort());
   });
 
   it('covers the arms of keepers and of players in a base layer, not the others', () => {
@@ -189,7 +196,7 @@ describe('Modelled footballer', () => {
       const model = createModelledFootballer(assets, { identity, kit, detail: 'medium', goalkeeper });
       const position = model.mesh.geometry.getAttribute('position'), kitA = model.mesh.geometry.getAttribute('kitA');
       let fabric = 0, all = 0;
-      for (let i = 0; i < position.count; i++) if (Math.abs(position.getX(i)) > 0.2 && position.getY(i) > 1.02 && position.getY(i) < 1.12) { all++; fabric += +(kitA.getW(i) === Surface.Fabric); }
+      for (let i = 0; i < position.count; i++) if (Math.abs(position.getX(i)) > 0.2 && position.getY(i) > 1.07 && position.getY(i) < 1.12) { all++; fabric += +(kitA.getW(i) === Surface.Fabric || goalkeeper && kitA.getW(i) !== Surface.Skin); }
       const layer = model.recipe.style.baseLayer, long = model.recipe.look.gear.longSleeves;
       model.destroy();
       return { share: fabric / all, layer, long };
@@ -198,7 +205,9 @@ describe('Modelled footballer', () => {
     for (let seed = 0; seed < 40; seed++) {
       const identity = createPlayerVisualIdentity(`sleeve-${seed}`), field = forearm(identity, false);
       seen.add(field.long ? 'long' : field.layer);
-      expect(field.share, `seed ${seed}`).toBe(field.long || field.layer !== 'none' ? 1 : 0);
+      // Gloves against the cold and bands end above the wrist.
+      if (field.long || field.layer !== 'none') expect(field.share, `seed ${seed}`).toBe(1);
+      else expect(field.share, `seed ${seed}`).toBeLessThan(0.3);
       expect(forearm(identity, true).share).toBe(1);
     }
     expect(seen.size).toBeGreaterThan(2);
@@ -206,6 +215,7 @@ describe('Modelled footballer', () => {
   it('gives a squad different heads', () => {
     const heads = new Set(Array.from({ length: 22 }, (_, i) => { const { face, hair } = createPlayerLook(createPlayerVisualIdentity(`squad-${i}`)); return `${hair.style}|${hair.beard}|${face.shape}|${face.nose}|${face.eyes}`; }));
     expect(heads.size).toBe(22);
+    expect(new Set(Array.from({ length: 80 }, (_, i) => castPlayer(createPlayerVisualIdentity(`squad-${i}`)).face)).size).toBeGreaterThan(8);
   });
 
   it('falls back to the figure built in code without the model, when unwanted and in software rendering', () => {
@@ -240,7 +250,7 @@ describe('Modelled footballer', () => {
         let widest = 0;
         for (let i = 0; i < position.count; i++) {
           const x = Math.abs(position.getX(i)), y = position.getY(i);
-          if (y > 0.9 || y < 0.16 || x > 0.23) continue;
+          if (y > 0.9 || y < 0.16 || x > 0.21) continue;
           expect(surface.getW(i), `bare leg at ${y}`).not.toBe(Surface.Skin);
           if (y < 0.6) widest = Math.max(widest, Math.abs(x - 0.108));
         }

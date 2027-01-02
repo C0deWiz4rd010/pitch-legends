@@ -34,8 +34,8 @@ describe('Player heads', () => {
     const counts = HAIR_STYLES.map((_, style) => vertices({ hairStyle: style, facialHair: 0 }));
     const bald = counts[HAIR_STYLES.indexOf('bald')];
     for (const [style, count] of counts.entries()) if (HAIR_STYLES[style] !== 'bald') expect(count).toBeGreaterThan(bald);
-    // No two styles are the same geometry.
-    expect(new Set(counts).size).toBeGreaterThanOrEqual(HAIR_STYLE_COUNT - 2);
+    // No two styles are the same geometry; the mane borrows the waves here.
+    expect(new Set(counts).size).toBeGreaterThanOrEqual(HAIR_STYLE_COUNT - 3);
   }, 60_000);
 
   it('adds a beard in every style but the clean-shaven one', () => {
