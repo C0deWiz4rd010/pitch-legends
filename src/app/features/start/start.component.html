@@ -10,7 +10,7 @@
       <i class="coat" aria-hidden="true" [style]="px(layout().rows)"></i>
       <span #mark class="mark" aria-hidden="true"></span>
       @if (lead(); as entry) {
-        <a appThing class="entry lead" [attr.data-id]="entry.id" [style]="px(layout().lead)" [class.active]="active() === entry.id" [href]="href(entry)" [attr.aria-description]="entry.hint" (mouseenter)="activate(entry)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></a>
+        <a appThing class="entry lead" [attr.data-id]="entry.id" [style]="px(layout().lead)" [class.active]="active() === entry.id" [href]="href(entry.path!)" [attr.aria-description]="entry.hint" (mouseenter)="hover(entry, $event)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></a>
       }
       <div class="rows" [style]="px(layout().rows)">
         @for (group of groups(); track $index) {
@@ -18,9 +18,9 @@
             <span class="sort" aria-hidden="true"><i>{{ group.name }}</i></span>
             @for (entry of group.entries; track entry.id) {
               @if (entry.path) {
-                <a appThing class="entry" [attr.data-id]="entry.id" [class.active]="active() === entry.id" [href]="href(entry)" [attr.aria-description]="entry.hint" (mouseenter)="activate(entry)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></a>
+                <a appThing class="entry" [attr.data-id]="entry.id" [class.active]="active() === entry.id" [href]="href(entry.path!)" [attr.aria-description]="entry.hint" (mouseenter)="hover(entry, $event)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></a>
               } @else {
-                <button type="button" appThing class="entry" [attr.data-id]="entry.id" [class.active]="active() === entry.id" [attr.aria-description]="entry.hint" (mouseenter)="activate(entry)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></button>
+                <button type="button" appThing class="entry" [attr.data-id]="entry.id" [class.active]="active() === entry.id" [attr.aria-description]="entry.hint" (mouseenter)="hover(entry, $event)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></button>
               }
             }
           </div>
@@ -29,13 +29,13 @@
       <div class="prize" [style]="px(layout().prize)">
         <span class="cup" aria-hidden="true"><img [src]="picture(layout().picture.name + '-prize')" alt="" /><i [style.mask-image]="'url(' + picture(layout().picture.name + '-prize-club') + ')'"></i></span>
         @if (honours(); as entry) {
-          <a appThing class="entry shelf" data-id="meta" [class.active]="active() === entry.id" [href]="href(entry)" [attr.aria-description]="entry.hint" (mouseenter)="activate(entry)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></a>
+          <a appThing class="entry shelf" data-id="meta" [class.active]="active() === entry.id" [href]="href(entry.path!)" [attr.aria-description]="entry.hint" (mouseenter)="hover(entry, $event)" (focus)="activate(entry)" (click)="open(entry, $event)"><span>{{ entry.label }}</span></a>
         }
       </div>
     </nav>
     <nav class="signs" [style]="px(layout().signs)" [attr.aria-label]="i18n.pick('Hilfe und Sprache', 'Help and language')">
-      @if (gs.playerTeam() && layout().kind !== 'upright') { <a appPlate class="guide-link" routerLink="/tutorial"><span>{{ i18n.pick('Tutorial', 'Tutorial') }}</span></a> }
-      <a appPlate class="guide-link" routerLink="/controls"><span>{{ i18n.pick('Steuerung', 'Controls') }}</span></a>
+      @if (gs.playerTeam() && layout().kind !== 'upright') { <a appPlate class="guide-link" [href]="href('/tutorial')" (click)="go('/tutorial', $event)"><span>{{ i18n.pick('Tutorial', 'Tutorial') }}</span></a> }
+      <a appPlate class="guide-link" [href]="href('/controls')" (click)="go('/controls', $event)"><span>{{ i18n.pick('Steuerung', 'Controls') }}</span></a>
       @if (layout().kind === 'wide') {
         <span class="pair" role="group" [attr.aria-label]="i18n.pick('Sprache', 'Language')">
           <button type="button" appPlate class="tongue" lang="de" title="Deutsch" [attr.aria-current]="i18n.locale() === 'de' ? 'true' : null" (click)="i18n.setLocale('de')"><span>DE</span></button>
@@ -45,24 +45,24 @@
         <button type="button" appPlate class="tongue" [lang]="other()" [title]="other() === 'en' ? 'Switch to English' : 'Auf Deutsch umstellen'" (click)="i18n.setLocale(other())"><span>{{ other().toUpperCase() }}</span></button>
       }
     </nav>
-    <p class="hint" aria-hidden="true" [style]="px(layout().hint)"><span>{{ hint() }}</span></p>
+    <p class="hint" aria-hidden="true" [style]="px(layout().hint)"><span>@if (hint().club; as club) {<span class="club">{{ club }}</span>}<span>{{ hint().rest }}</span></span></p>
     @if (stuck()) { <p class="note damaged stuck" role="alert" [style.left.px]="layout().hint.x" [style.top.px]="layout().hint.y"><span><b>{{ i18n.pick('Die Seite kam nicht an.', 'The page did not arrive.') }}</b> {{ i18n.pick('Prüfe die Verbindung und versuche es noch einmal.', 'Check the connection and try again.') }}</span></p> }
 
     <div class="ticket-place" [style]="px(layout().ticket)">
       @if (gs.loadIssue()) {
         <button type="button" appThing class="note damaged" (click)="openCareer()"><span><b>{{ i18n.pick('Dein Spielstand ist beschädigt', 'Your save is damaged') }}</b> {{ i18n.pick('Hier wiederherstellen oder exportieren', 'Restore or export it here') }}</span></button>
       } @else if (next(); as match) {
-        <a appThing class="ticket" routerLink="/match" [attr.aria-label]="match.spoken">
+        <a appThing class="ticket" [href]="href('/match')" (click)="go('/match', $event)" [attr.aria-label]="match.spoken">
           <span class="cloths" aria-hidden="true">
             @for (team of layout().kind === 'low' && layout().ticket.w < 125 ? [match.opponent] : [gs.playerTeam()!, match.opponent]; track team.id) { <app-pennant [team]="team" /> }
           </span>
           @if (layout().ticket.w >= 90) { <span class="stub" aria-hidden="true"><b>{{ layout().ticket.w < { wide: 0, low: 125, upright: 300 }[layout().kind] ? match.short : match.time }}</b>@for (line of layout().ticket.w > 125 && layout().kind === 'wide' ? match.lines : layout().ticket.w < 125 && layout().kind === 'low' ? [] : [match.brief]; track $index) { <span>{{ line }}</span> }</span> }
         </a>
       }
-      @if (gs.playerTeam() && layout().kind === 'upright') { <a appThing class="note guide-link" routerLink="/tutorial"><span><b>{{ i18n.pick('Tutorial', 'Tutorial') }}</b></span></a> }
+      @if (gs.playerTeam() && layout().kind === 'upright') { <a appThing class="note guide-link" [href]="href('/tutorial')" (click)="go('/tutorial', $event)"><span><b>{{ i18n.pick('Tutorial', 'Tutorial') }}</b></span></a> }
     </div>
     @if (!gs.playerTeam() && !gs.loadIssue()) {
-      <a appThing class="note lesson guide-link" routerLink="/tutorial" [style.left.px]="layout().kind === 'wide' ? layout().rows.x + layout().sort + layout().column : null" [style.right.px]="layout().kind === 'wide' ? null : window().width - layout().rows.x - layout().rows.w" [style.top.px]="layout().rows.y"><span><b>{{ i18n.pick('Neu hier?', 'New here?') }}</b> {{ i18n.pick('Sechs kurze Übungen', 'Six short drills') }}</span></a>
+      <a appThing class="note lesson guide-link" [href]="href('/tutorial')" (click)="go('/tutorial', $event)" [style.left.px]="layout().kind === 'wide' ? layout().rows.x + layout().sort + layout().column : null" [style.right.px]="layout().kind === 'wide' ? null : window().width - layout().rows.x - layout().rows.w" [style.top.px]="layout().rows.y"><span><b>{{ i18n.pick('Neu hier?', 'New here?') }}</b> {{ i18n.pick('Sechs kurze Übungen', 'Six short drills') }}</span></a>
     }
     @if (lineUp()) { <p class="kit-sr">{{ i18n.pick('Im Tunnel stehen:', 'In the tunnel:') }} {{ lineUp() }}</p> }
     @if (layout().kind === 'wide') {

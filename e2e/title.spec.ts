@@ -42,8 +42,8 @@ const faults = (page: Page) => page.evaluate(() => {
     if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 2 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 2) found.push(`one on the other: ${text(press[i])} and ${text(press[i + 1 + k])}`);
   }));
   for (const element of document.querySelectorAll('.logo, .mark, .hint, .ticket')) inside(element);
-  const hint = document.querySelector('.hint > span')!;
-  if (hint.scrollWidth > hint.clientWidth + 1) found.push(`cut off: ${hint.textContent}`);
+  // The paint behind the words is longer than they are; only the words themselves must be whole.
+  for (const words of document.querySelectorAll('.hint > span > span')) if (words.scrollWidth > words.clientWidth + 1) found.push(`cut off: ${words.textContent}`);
   const [logo, list] = [document.querySelector('.logo')!.getBoundingClientRect(), document.querySelector('.entry')!.getBoundingClientRect()];
   if (logo.top > height * .25) found.push('the name does not hang from the top');
   if (list.top < logo.bottom - 1) found.push('the list reaches into the name');
@@ -188,6 +188,78 @@ test('a page that does not arrive brings everybody back into the tunnel', async 
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('a club that is founded while its office cannot be fetched is kept, and the title says what happened', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('app-title-gate.seen canvas[data-ready="true"]')).toBeAttached();
+  await page.waitForLoadState('networkidle');
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
+  await page.getByPlaceholder('Alex Stone').fill('Mara Menu');
+  await page.getByPlaceholder('Harbour City').fill('Verne City');
+  await page.route('**/*.js', (route) => route.abort());
+  await page.getByRole('button', { name: 'Karriere starten' }).click();
+  const go = page.getByRole('link', { name: 'Karriere fortsetzen' });
+  await expect(page.getByRole('alert')).toContainText('Die Seite kam nicht an');
+  await expect(go).toBeFocused();
+  await page.waitForTimeout(400);
+  await expect(page.getByRole('alert')).toBeVisible();
+  await page.unroute('**/*.js');
+  await go.click();
+  await expect(page.locator('.sidebar')).toBeAttached();
+  await expect(page.locator('app-start')).toHaveCount(0);
+});
+
+test('signs, notes and the ticket say so too when their page does not arrive', async ({ page }) => {
+  await page.goto('/');
+  await found(page, 'Verne City');
+  await page.goto('/menu');
+  await expect(page.locator('app-title-gate.seen canvas[data-ready="true"]')).toBeAttached();
+  await page.waitForLoadState('networkidle');
+  await page.route('**/*.js', (route) => route.abort());
+  for (const sign of [page.getByRole('link', { name: 'Steuerung' }), page.getByRole('link', { name: 'Tutorial' }), page.locator('a.ticket')]) {
+    await sign.press('Enter');
+    await expect(page.getByRole('alert')).toContainText('Die Seite kam nicht an');
+    await expect(sign).toBeFocused();
+    await expect(page).toHaveURL(/\/menu$/);
+    await page.locator('[data-id="quick"]').focus();
+    await expect(page.getByRole('alert')).toHaveCount(0);
+    await page.locator('[data-id="continue"]').focus();
+  }
+  await page.unroute('**/*.js');
+  await page.getByRole('link', { name: 'Steuerung' }).click();
+  await expect(page).toHaveURL(/\/controls$/);
+});
+
+test('the man on the photo of the founding sheet sits in the office afterwards', async ({ page }) => {
+  const face = (place: string) => page.locator(`${place} app-manager-portrait svg`).first().evaluate((svg) => [...svg.querySelectorAll('path, rect')].map((part) => `${part.getAttribute('d')}${part.getAttribute('fill')}`).join());
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Verein gründen' }).click();
+  await page.getByPlaceholder('Harbour City').fill('Verne City');
+  const first = await face('app-club-founding');
+  await page.getByRole('button', { name: 'Manager würfeln' }).click();
+  await expect.poll(() => face('app-club-founding')).not.toBe(first);
+  const shown = await face('app-club-founding');
+  await page.getByRole('button', { name: 'Karriere starten' }).click();
+  await expect(page.locator('.sidebar')).toBeAttached();
+  await page.goto('/office');
+  expect(await face('app-office')).toBe(shown);
+});
+
+test('a very long club name gives way, and week and paint stay whole', async ({ page }) => {
+  await page.goto('/');
+  await found(page, 'Spielvereinigung Unterhaching-Süd');
+  for (const scale of [1, 1.3]) {
+    await prefer(page, scale, 'de');
+    await page.locator('[data-id="continue"]').focus();
+    for (const [width, height] of WINDOWS) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.evaluate(() => {
+        const line = document.querySelector('.hint > span')!, [club, rest] = [...line.children] as HTMLElement[], box = line.getBoundingClientRect(), end = rest.getBoundingClientRect();
+        return [rest.textContent, rest.scrollWidth <= rest.clientWidth + 1, end.right <= box.right + 1, club.clientWidth > 40, box.right <= innerWidth];
+      }), { message: `${width}x${height}, ${scale * 100} %` }).toEqual([', Saison 1, Woche 1', true, true, true, true]);
+    }
+  }
+});
+
 test('whatever has the focus on the founding sheet can be seen', async ({ page }) => {
   await page.goto('/');
   for (const [width, height] of [[390, 844], [844, 390], [1366, 768]]) {
@@ -208,6 +280,30 @@ test('whatever has the focus on the founding sheet can be seen', async ({ page }
   }
 });
 
+test('the ball touches no word, no shelf and no ticket, however often somebody chooses', async ({ page }) => {
+  test.setTimeout(90_000);
+  await page.goto('/');
+  await found(page, 'Verne City');
+  await page.goto('/menu');
+  for (const [width, height] of [[1366, 768], [1024, 768], [844, 390], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await expect(page.locator('.ball')).toBeVisible();
+    const seen = await page.evaluate(() => new Promise<{ frames: number; hits: string[] }>((done) => {
+      const entries = [...document.querySelectorAll<HTMLElement>('.entry')], things = [...document.querySelectorAll('.entry > span, .prize, .ticket, .hint > span, .logo')], hits = new Set<string>(), end = performance.now() + 5000;
+      let frames = 0, next = 0, turn = 0;
+      const look = () => {
+        if (performance.now() > next) { entries[turn++ % entries.length].focus(); next = performance.now() + 900; }
+        const { left, top, width } = document.querySelector('.ball')!.getBoundingClientRect(), x = left + width / 2, y = top + width / 2, r = width / 2.16;
+        for (const thing of things) { const box = thing.getBoundingClientRect(); if (Math.hypot(Math.max(box.left - x, 0, x - box.right), Math.max(box.top - y, 0, y - box.bottom)) < r) hits.add(`${thing.className} ${thing.textContent}`.trim()); }
+        frames++;
+        if (performance.now() < end) requestAnimationFrame(look); else done({ frames, hits: [...hits] });
+      };
+      look();
+    }));
+    expect(seen.hits, `${width}x${height}, ${seen.frames} frames`).toEqual([]);
+  }
+});
+
 test('the ball stays in the air, and rests on the boot in calm mode', async ({ page }) => {
   const highest = () => page.evaluate(() => new Promise<number>((done) => {
     const ball = document.querySelector('.ball')!, floor = ball.getBoundingClientRect().height, tops: number[] = [], end = performance.now() + 2500;
@@ -221,4 +317,66 @@ test('the ball stays in the air, and rests on the boot in calm mode', async ({ p
   await page.goto('/menu');
   await expect(page.locator('.ball')).toBeVisible();
   expect(await highest()).toBe(0);
+});
+
+/** How far the armband lies from the chosen word: nothing when it goes all the way round and its middle is the middle of the word. */
+const astray = (page: Page) => page.evaluate(() => {
+  const mark = document.querySelector('.mark')!.getBoundingClientRect(), word = document.querySelector('.entry.active > span')!.getBoundingClientRect(), { innerWidth, innerHeight } = window;
+  const faults: string[] = [], off = Math.abs(mark.top + mark.height / 2 - word.top - word.height / 2);
+  if (off > word.height * .3) faults.push(`${Math.round(off)} px too high or too low`);
+  if (mark.left > word.left || mark.right < word.right) faults.push(`word from ${Math.round(word.left)} to ${Math.round(word.right)}, band from ${Math.round(mark.left)} to ${Math.round(mark.right)}`);
+  if (mark.left < -1 || mark.top < -1 || mark.right > innerWidth + 1 || mark.bottom > innerHeight + 1) faults.push('outside the window');
+  return faults;
+});
+
+/** It must get there, and it must still be there when everything has settled. */
+async function worn(page: Page, when: string) {
+  await expect.poll(() => astray(page), { message: when, timeout: 1500 }).toEqual([]);
+  await page.waitForTimeout(250);
+  expect(await astray(page), `${when}, a moment later`).toEqual([]);
+}
+
+for (const calm of ['not', 'by the setting', 'by the device'] as const) {
+  test.describe(`movement turned off: ${calm}`, () => {
+    test('the armband lies around the chosen word from the start, after turning, resizing, larger text and another language', async ({ page }) => {
+      test.setTimeout(120_000);
+      if (calm === 'by the device') await page.emulateMedia({ reducedMotion: 'reduce' });
+      await page.goto('/');
+      await found(page, 'Verne City');
+      for (const textScale of [1, 1.3]) {
+        await page.evaluate((prefs) => localStorage.setItem('pitch-legends:hud:v1', JSON.stringify(prefs)), { textScale, reducedMotion: calm === 'by the setting' });
+        for (const [width, height] of [[844, 390], [667, 375], [390, 844], [1366, 768]]) {
+          await page.setViewportSize({ width, height });
+          await page.goto('/menu');
+          await expect(page.locator('.entry.lead')).toBeVisible();
+          await worn(page, `start ${width}x${height}, ${textScale * 100} %`);
+        }
+        for (const [width, height] of [[1024, 768], [1920, 1080], [390, 844], [844, 390], [390, 844], [1366, 768]]) {
+          await page.setViewportSize({ width, height });
+          await worn(page, `turned or resized to ${width}x${height}, ${textScale * 100} %`);
+        }
+        for (const id of ['legends', 'meta', 'play']) {
+          await page.locator(`[data-id="${id}"]`).focus();
+          await worn(page, `on ${id}`);
+          await page.locator('.tongue:not([aria-current])').first().click();
+          await worn(page, `on ${id} in the other language`);
+        }
+      }
+    });
+  });
+}
+
+test('letters that arrive late take the armband with them', async ({ page }) => {
+  let bring = () => {};
+  const late = new Promise<void>((done) => (bring = done));
+  await page.route('**/*.woff2', async (route) => { await late; await route.continue(); });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/');
+  await expect(page.locator('.entry.lead')).toBeVisible();
+  const width = () => page.evaluate(() => document.querySelector('.entry.lead > span')!.getBoundingClientRect().width), before = await width();
+  await worn(page, 'in the letters of the system');
+  bring();
+  await expect.poll(width).not.toBe(before);
+  await worn(page, 'in our own letters');
 });

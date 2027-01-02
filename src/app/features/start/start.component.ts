@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, output, signal, untracked, viewChild } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, NgZone, output, signal, untracked, viewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { ClubColourService, writingOnPaint } from '../../core/services/club-colour.service';
 import { GameStateService } from '../../core/services/game-state.service';
 import { HudPrefsService } from '../../core/services/hud-prefs.service';
@@ -15,12 +15,12 @@ import { HOUSE_KEEPER, HOUSE_KIT, TitleGateComponent } from './title-gate.compon
 import { Box, CAP, foundingLayout, PICTURES, titleLayout } from './title-layout';
 
 /** One word of the main menu; `walk` leads through the gate instead of straight to the page. */
-interface MenuEntry { id: 'continue' | 'play' | 'quick' | 'career' | 'legends' | 'challenges' | 'players' | 'meta'; label: string; hint: string; path?: string; walk?: boolean }
+interface MenuEntry { id: 'continue' | 'play' | 'quick' | 'career' | 'legends' | 'challenges' | 'players' | 'meta'; label: string; hint: string; /** The hint begins with this name; where room is short, it gives way. */ club?: string; path?: string; walk?: boolean }
 
 /** The title: the menu is lettered on the wall of the players' tunnel, and the captain's armband lies around the chosen word. */
 @Component({
   selector: 'app-start',
-  imports: [RouterLink, PennantComponent, KitPlate, KitThing, TitleGateComponent, ClubFoundingComponent],
+  imports: [PennantComponent, KitPlate, KitThing, TitleGateComponent, ClubFoundingComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './start.component.html',
   styleUrl: './start.component.scss',
@@ -81,7 +81,7 @@ export class StartComponent {
 
   protected readonly lead = computed<MenuEntry>(() => {
     const team = this.gs.playerTeam(), { pick } = this;
-    return team ? { id: 'continue', label: pick('Karriere fortsetzen', 'Continue career'), path: '/', walk: true, hint: this.gs.seasonOver() ? pick(`${team.name}, Saison ${this.gs.season()} ist gespielt`, `${team.name}, season ${this.gs.season()} is over`) : pick(`${team.name}, Saison ${this.gs.season()}, Woche ${this.gs.currentWeek()}`, `${team.name}, season ${this.gs.season()}, week ${this.gs.currentWeek()}`) } : this.play();
+    return team ? { id: 'continue', label: pick('Karriere fortsetzen', 'Continue career'), path: '/', walk: true, club: team.name, hint: this.gs.seasonOver() ? pick(`${team.name}, Saison ${this.gs.season()} ist gespielt`, `${team.name}, season ${this.gs.season()} is over`) : pick(`${team.name}, Saison ${this.gs.season()}, Woche ${this.gs.currentWeek()}`, `${team.name}, season ${this.gs.season()}, week ${this.gs.currentWeek()}`) } : this.play();
   });
   private readonly play = computed<MenuEntry>(() => ({ id: 'play', label: this.pick('Sofort spielen', 'Play now'), hint: this.pick('Ohne Vorbereitung aufs Feld', 'Straight onto the pitch'), path: '/play', walk: true }));
   protected readonly groups = computed<{ name: string; entries: MenuEntry[] }[]>(() => {
@@ -100,7 +100,7 @@ export class StartComponent {
   protected readonly honours = computed<MenuEntry>(() => ({ id: 'meta', label: this.pick('Erfolge', 'Achievements'), hint: this.pick('Rekorde und Belohnungen ansehen', 'View records and rewards'), path: '/meta' }));
   private readonly entries = computed(() => [this.lead(), ...this.groups().flatMap((group) => group.entries), this.honours()]);
   protected readonly active = signal<MenuEntry['id']>(this.gs.hasGame() ? 'continue' : 'play');
-  protected readonly hint = computed(() => this.entries().find((entry) => entry.id === this.active())?.hint ?? '');
+  protected readonly hint = computed(() => { const { hint = '', club = '' } = this.entries().find((entry) => entry.id === this.active()) ?? {}; return { club, rest: hint.slice(club.length) }; });
 
   constructor() {
     const leave = inject(DestroyRef);
@@ -120,11 +120,14 @@ export class StartComponent {
     // The armband lies where the word stands: after another word, another language, another window and once the letters are there.
     effect(() => {
       this.active(); this.layout(); this.entries(); this.list();
-      untracked(() => afterNextRender(() => this.wear(), { injector: this.injector }));
+      untracked(() => afterNextRender(() => { this.wear(); this.settle(); }, { injector: this.injector }));
     });
-    const lettered = () => this.wear(false);
+    const lettered = () => this.settle();
     document.fonts?.addEventListener?.('loadingdone', lettered);
-    leave.onDestroy(() => document.fonts?.removeEventListener?.('loadingdone', lettered));
+    leave.onDestroy(() => { document.fonts?.removeEventListener?.('loadingdone', lettered); cancelAnimationFrame(this.settling); });
+    const moved = (event: MouseEvent) => { this.pointer = [event.screenX, event.screenY]; };
+    inject(NgZone).runOutsideAngular(() => document.addEventListener('mousemove', moved, { passive: true }));
+    leave.onDestroy(() => document.removeEventListener('mousemove', moved));
     // A career that was thrown away takes its entry with it.
     effect(() => { if (!this.entries().some((entry) => entry.id === this.active())) untracked(() => this.active.set(this.entries()[0].id)); });
   }
@@ -138,9 +141,20 @@ export class StartComponent {
   protected px({ x, y, w, h }: Box): Record<string, string> {
     return { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` };
   }
-  protected href(entry: MenuEntry): string { return this.location.prepareExternalUrl(entry.path!); }
+  protected href(path: string): string { return this.location.prepareExternalUrl(path); }
 
-  protected activate(entry: MenuEntry): void { this.active.set(entry.id); this.stuck.set(false); }
+  protected activate(entry: MenuEntry): void {
+    // Everybody who comes back stands on the entry he left with; the message is for him.
+    if (entry.id === this.active()) return;
+    this.active.set(entry.id);
+    this.stuck.set(false);
+  }
+
+  private pointer: [number, number] = [NaN, NaN];
+  /** When the wall moves under a mouse that lies still, nobody has chosen anything. */
+  protected hover(entry: MenuEntry, event: MouseEvent): void {
+    if (event.screenX !== this.pointer[0] || event.screenY !== this.pointer[1]) this.activate(entry);
+  }
 
   protected open(entry: MenuEntry, event: MouseEvent): void {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
@@ -148,6 +162,13 @@ export class StartComponent {
     this.active.set(entry.id);
     if (entry.id === 'career') this.openCareer();
     else void this.leave(entry.path!, !!entry.walk);
+  }
+
+  /** Signs, ticket and notes: straight to their page, and a word about it when it does not come. */
+  protected go(path: string, event: MouseEvent): void {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.button) return;
+    event.preventDefault();
+    void this.leave(path, false);
   }
 
   /** To the next page, past the men and out through the gate. Without a connection the page may not come: then everybody is back in the tunnel. */
@@ -163,11 +184,13 @@ export class StartComponent {
     }
     const there = await this.router.navigateByUrl(path, { onSameUrlNavigation: 'reload' }).catch(() => false);
     if (there) return;
+    const away = walk || this.view() !== 'menu';
     this.gate().stand();
     this.view.set('menu');
     this.leaving.set(false);
     this.stuck.set(true);
-    afterNextRender(() => this.element(this.active())?.focus({ preventScroll: true }), { injector: this.injector });
+    // Whoever pressed a sign still has it in his hand.
+    if (away) afterNextRender(() => this.element(this.active())?.focus({ preventScroll: true }), { injector: this.injector });
   }
 
   /** The club is founded and saved before anybody walks: whoever closes the game on the way still has it. */
@@ -211,11 +234,24 @@ export class StartComponent {
   private element(id: string): HTMLElement | null { return this.list()?.nativeElement.querySelector<HTMLElement>(`[data-id="${id}"]`) ?? null; }
 
   private worn = '';
+  private place = '';
   private flight?: Animation;
-  /** Puts the armband around the chosen word. It flies there as a small ring in front of the wall, never as a bar over two words. */
-  private wear(fly = true): void {
+  private settling = 0;
+  /** Late letters, larger text and a turned phone move the words once more after the page has been drawn. The band looks again until they stand still. */
+  private settle(): void {
+    cancelAnimationFrame(this.settling);
+    let still = 0;
+    const look = () => {
+      still = this.wear(false) ? 0 : still + 1;
+      if (still < 3) this.settling = requestAnimationFrame(look);
+    };
+    this.settling = requestAnimationFrame(look);
+  }
+
+  /** Puts the armband around the chosen word and says whether it had to move. It flies there as a small ring in front of the wall, never as a bar over two words. */
+  private wear(fly = true): boolean {
     const mark = this.mark()?.nativeElement, entry = this.element(this.active()), word = entry?.firstElementChild as HTMLElement | null, list = this.list()?.nativeElement;
-    if (!mark || !entry || !word || !list) return;
+    if (!mark || !entry || !word || !list) return false;
     const { kind, row, letters } = this.layout(), lead = entry.classList.contains('lead'), shelf = entry.classList.contains('shelf');
     let x = 0, y = 0;
     for (let node: HTMLElement | null = entry; node && node !== list; node = node.offsetParent as HTMLElement | null) { x += node.offsetLeft; y += node.offsetTop; }
@@ -223,15 +259,19 @@ export class StartComponent {
     // Where two words stand close together the band ends before the next one.
     const next = lead || shelf ? null : entry.nextElementSibling as HTMLElement | null, room = next ? next.offsetLeft - entry.offsetLeft - word.offsetLeft - 13 + pad : Infinity;
     const to = { left: x + word.offsetLeft - pad, top: y + word.offsetTop + word.offsetHeight / 2 - tall / 2 - letters * .04, width: Math.min(room, word.offsetWidth + pad * 2 + seam), height: tall };
-    const from = { left: mark.offsetLeft, top: mark.offsetTop, width: mark.offsetWidth, height: mark.offsetHeight }, moved = this.worn !== '' && this.worn !== this.active();
+    const from = { left: mark.offsetLeft, top: mark.offsetTop, width: mark.offsetWidth, height: mark.offsetHeight }, moved = mark.style.left !== '' && this.worn !== this.active();
+    const place = Object.entries(to).map(([key, value]) => `${key}: ${value.toFixed(1)}px`).join('; ');
+    if (place === this.place && mark.style.left) return false;
     this.worn = this.active();
+    this.place = place;
     for (const [key, value] of Object.entries(to)) mark.style.setProperty(key, `${value.toFixed(1)}px`);
     this.flight?.cancel();
-    if (!fly || !moved || this.calm() || !mark.animate) return;
+    if (!fly || !moved || this.calm() || !mark.animate) return true;
     const ring = Math.min(to.height, 62), middle = (box: typeof to) => box.left + Math.min(box.width, letters * 7) / 2 - ring / 2, box = (one: Partial<typeof to>) => Object.fromEntries(Object.entries({ ...to, ...one }).map(([key, value]) => [key, `${value}px`]));
     this.flight = mark.animate([
       { ...box(from), easing: 'ease-in' }, { ...box({ left: middle(from), top: from.top - 5, width: ring, height: from.height }), offset: .28 },
       { ...box({ left: middle(to), top: to.top - 3, width: ring }), offset: .66, easing: 'ease-out' }, { ...box({ left: to.left - 5, width: to.width + 10, height: to.height - 3, top: to.top + 1.5 }), offset: .88 }, box({}),
     ], { duration: 150 });
+    return true;
   }
 }

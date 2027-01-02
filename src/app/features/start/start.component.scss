@@ -78,10 +78,10 @@
 .keys .mark::after, .entries:has(.entry:focus-visible) .mark::after { opacity: 1; }
 
 // ---- one place for the explanation: the club's stripe below the list ----
-.hint { display: flex; align-items: center; isolation: isolate; color: var(--on-stripe); font: 500 max(14px, min(20px, calc(var(--letters) * .64)))/1.15 var(--font-read); > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  // Fresh paint behind the words, one broad stroke: the old stripe is too dark in the corner and too dull for writing.
-  > span { position: relative; }
-  &::before { content: ''; position: absolute; z-index: -1; inset: 4% auto 4% calc(var(--letters) * -.7); width: min(100%, 24em); background: color-mix(in srgb, var(--club) 72%, var(--under)); mask: url('title/stroke.svg') 0 0 / 100% 100%; }
+.hint { display: flex; align-items: center; isolation: isolate; color: var(--on-stripe); font: 500 max(14px, min(20px, calc(var(--letters) * .64)))/1.15 var(--font-read);
+  > span { position: relative; display: flex; align-self: stretch; align-items: center; box-sizing: border-box; min-width: min(100% - 1.5em, 23em); max-width: calc(100% - 1.5em); > span { overflow: hidden; text-overflow: ellipsis; white-space: pre; } > .club + span { flex: none; } }
+  // Fresh paint behind the words, one broad stroke as long as they are: the old stripe is too dark in the corner and too dull for writing.
+  > span::before { content: ''; position: absolute; z-index: -1; inset: 4% -1.5em 4% calc(var(--letters) * -.7); background: color-mix(in srgb, var(--club) 72%, var(--under)); mask: url('title/stroke.svg') 0 0 / 100% 100%; }
 }
 
 // ---- the next match: two pennants on a nail and the ticket ----
@@ -141,7 +141,7 @@
   .parapet > .paint { background: #000508; }
   .logo { box-shadow: 0 0 0 8px #fff; }
   .mark { z-index: 1; outline: 3px solid #000508; outline-offset: 2px; }
-  .hint::before { display: none; }
+  .hint > span::before { display: none; }
   .hint { color: #fff; background: #000508; box-shadow: -10px 0 #000508; }
   .stub, .note { background: #fff; box-shadow: inset 0 0 0 2px #000508; clip-path: none; }
   .shelf > span { padding: 2px 6px; background: #fff; }
