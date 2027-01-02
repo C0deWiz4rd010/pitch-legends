@@ -18,7 +18,9 @@ const TOE = 0.17, HEEL = -0.07;
 /** Share of the swing at which the boot is highest. */
 const PEAK = 0.42;
 /** The most a boot may still move in the frame in which it comes down; what is missing it lands beside its place. */
-const LANDING_SKID = 0.02;
+const LANDING_SKID = 0.004;
+/** What a limp adds to it: the hurt leg is dragged and comes down flat. */
+const LIMPING_SKID = 0.016;
 const SWING_SECONDS = 0.48, STEP_SECONDS = 0.3;
 const SIDES: readonly Side[] = ['left', 'right'];
 export const GAIT_ACTIONS: ReadonlySet<string> = new Set(['jog', 'sprint', 'carry', 'press', 'support-press', 'jockey', 'keeper-rush']);
@@ -300,7 +302,7 @@ function step(ctx: PoseContext, plan: Plan, seconds: number, way: number): void 
       const ahead = dx * Math.sin(yaw) + dy * Math.cos(yaw), left = (dx * Math.cos(yaw) - dy * Math.sin(yaw)) * (i ? -1 : 1);
       if (t < plan.duty) foot.armed = true;
       // The studs hold; only when the hip cannot turn any further the boot pivots on its toes.
-      const off = wrap(foot.yaw - yaw - (i ? -1 : 1) * 0.12), over = off - clamp(off, -0.62, 0.62);
+      const off = wrap(foot.yaw - yaw - (i ? -1 : 1) * 0.12), over = off - clamp(off, -0.72, 0.72);
       if (over) {
         const toeX = foot.x + Math.sin(foot.yaw) * TOE, toeY = foot.y + Math.cos(foot.yaw) * TOE;
         foot.yaw -= over; foot.twist += Math.abs(over);
@@ -327,7 +329,7 @@ function step(ctx: PoseContext, plan: Plan, seconds: number, way: number): void 
       // Always the same share of the way that is left: when the body turns off, the foot bends its way instead of jumping to a new one.
       const share = foot.s >= 1 ? 1 : (glide(foot.s) - gone) / (1 - gone);
       let dx = (spot.x + Math.sin(foot.yaw) * ahead - foot.x) * share, dy = (spot.y + Math.cos(foot.yaw) * ahead - foot.y) * share;
-      const jump = hypot(dx, dy), most = LANDING_SKID + Math.max(0, 1 - foot.s) * 0.45;
+      const jump = hypot(dx, dy), most = LANDING_SKID + LIMPING_SKID * ctx.limp + Math.max(0, 1 - foot.s) * 0.45;
       if (foot.s > 0.85 && jump > most) { dx *= most / jump; dy *= most / jump; }
       foot.x += dx; foot.y += dy;
       if (foot.s >= 1) {
