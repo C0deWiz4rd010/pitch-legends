@@ -4,6 +4,7 @@ import type { Grid } from './field';
 import { Land, bow } from './lands';
 import { Pt, centre, crossing, dist, lengthOf, mix } from './shapes';
 import { WALL_H, WALL_W } from './wall';
+import { leaves } from './ways';
 
 export interface Street {
   a: number;
@@ -16,7 +17,7 @@ export interface Street {
   main?: boolean;
 }
 export interface Quarter { ring: Pt[]; c: Pt; /** Number of the piece it was joined to when a street fell out. */ group: number }
-export interface Streets { nodes: Pt[]; streets: Street[]; quarters: Quarter[]; rows: Pt[][] }
+export interface Streets { nodes: Pt[]; streets: Street[]; quarters: Quarter[]; rows: Pt[][]; /** Crossings that reach each other without leaving the sheet. */ inner: Set<number> }
 
 const SHORE = 50, STEPS = 10;
 
@@ -52,7 +53,7 @@ export function layStreets(land: Land, rng: Rng, attempt = 0): Streets | null {
     };
   } else if (round) {
     xs = spread(0, Math.PI * 2, 9, 0.07).slice(0, 8);
-    ys = [235, 452, 850, 1190, 1560, 1980];
+    ys = [235, 440, 850, 1290, 1740, 2200];
     place = (i, j) => { const a = xs[i] + lean + j * 0.05, r = ys[j] + (j > 1 ? off(i, j).x : 0); return { x: land.hub.x + exact.cos(a) * r * 1.16, y: land.hub.y + exact.sin(a) * r * 0.84 }; };
   } else if (style === 'fan') {
     const far = { n: { x: W / 2, y: -900 }, s: { x: W / 2, y: H + 900 }, e: { x: W + 900, y: H / 2 }, w: { x: -900, y: H / 2 } }[land.side], upright = land.side === 'n' || land.side === 's', out = exact.atan2(H / 2 - far.y, W / 2 - far.x);
@@ -92,23 +93,24 @@ export function layStreets(land: Land, rng: Rng, attempt = 0): Streets | null {
 
   // Everybody must get everywhere: dry streets first, then the shortest bridges until the country hangs together.
   const team = nodes.map((_, i) => i), head = (i: number): number => { while (team[i] !== i) i = team[i] = team[team[i]]; return i; };
-  const kept: Street[] = [];
-  for (const s of streets) if (!s.over) { kept.push(s); team[head(s.a)] = head(s.b); }
-  const bridges = streets.filter((s) => s.over).map((s) => ({ s, long: dist(s.line[s.over![0]], s.line[s.over![1]]) })).sort((p, q) => p.long - q.long || p.s.a - q.s.a || p.s.b - q.s.b);
+  // Only what stays on the sheet counts: a way must not go around over the frame.
+  const kept: Street[] = [], within = (s: Street): boolean => !leaves(s.line);
+  for (const s of streets) if (!s.over) { kept.push(s); if (within(s)) team[head(s.a)] = head(s.b); }
+  const bridges = streets.filter((s) => s.over && within(s)).map((s) => ({ s, long: dist(s.line[s.over![0]], s.line[s.over![1]]) })).sort((p, q) => p.long - q.long || p.s.a - q.s.a || p.s.b - q.s.b);
   const spans: Street[] = [];
   const free = (s: Street): boolean => { const m = mix(s.line[s.over![0]], s.line[s.over![1]], 0.5); return spans.every((o) => dist(mix(o.line[o.over![0]], o.line[o.over![1]], 0.5), m) > 230); };
   for (const { s, long } of bridges) { if (head(s.a) === head(s.b) && !(long < 300 && spans.length < 5 && free(s) && rng.bool(0.6))) continue; kept.push(s); spans.push(s); team[head(s.a)] = head(s.b); }
   const members = new Map<number, number>();
-  for (const s of kept) members.set(head(s.a), (members.get(head(s.a)) ?? 0) + 1);
-  for (let guard = 0; guard < 6; guard++) {
-    const groups = [...new Set(kept.map((s) => head(s.a)))];
+  for (const s of kept) if (within(s)) members.set(head(s.a), (members.get(head(s.a)) ?? 0) + 1);
+  for (let guard = 0; guard < 12; guard++) {
+    const groups = [...new Set(kept.filter(within).map((s) => head(s.a)))];
     if (groups.length < 2) break;
     let best: Street | null = null, least = 620;
     for (let a = 0; a < nodes.length; a++) if (!sunk[a]) for (let b = a + 1; b < nodes.length; b++) if (!sunk[b] && head(a) !== head(b) && members.has(head(a)) && members.has(head(b))) {
       const d = dist(nodes[a], nodes[b]);
       if (d >= 900) continue;
       const s = span(ground, { a, b, line: Array.from({ length: 21 }, (_, k) => mix(nodes[a], nodes[b], k / 20)), chain: 'x' });
-      if (!s || kept.some((o) => o.a !== a && o.b !== a && o.a !== b && o.b !== b && crossing(nodes[a], nodes[b], nodes[o.a], nodes[o.b]))) continue;
+      if (!s || !within(s) || s.line.some((p) => land.steep(p.x, p.y) > 0.4) || kept.some((o) => o.a !== a && o.b !== a && o.a !== b && o.b !== b && crossing(nodes[a], nodes[b], nodes[o.a], nodes[o.b]))) continue;
       const long = s.over ? dist(s.line[s.over[0]], s.line[s.over[1]]) : 0;
       if (long < least) { least = long; best = s; }
     }
@@ -117,10 +119,12 @@ export function layStreets(land: Land, rng: Rng, attempt = 0): Streets | null {
     team[head(best.a)] = head(best.b);
   }
   const count = new Map<number, number>();
-  for (const s of kept) count.set(head(s.a), (count.get(head(s.a)) ?? 0) + lengthOf(s.line));
+  for (const s of kept) if (within(s)) count.set(head(s.a), (count.get(head(s.a)) ?? 0) + lengthOf(s.line));
   const mainland = [...count].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]?.[0];
   if (mainland === undefined) return null;
-  let all = kept.filter((s) => head(s.a) === mainland);
+  const inner = new Set(nodes.map((_, i) => i).filter((i) => head(i) === mainland));
+  for (const s of kept) team[head(s.a)] = head(s.b);
+  const [some] = inner; let all = kept.filter((s) => head(s.a) === head(some));
 
   // The two roads that cross near the old town carry the traffic.
   const near = (name: string): number => { let d = Infinity; for (const s of all) if (s.chain === name) for (const p of s.line) d = Math.min(d, dist(p, land.hub)); return d; };
@@ -131,9 +135,9 @@ export function layStreets(land: Land, rng: Rng, attempt = 0): Streets | null {
   // Some streets fall out, so that quarters differ in size; nobody is cut off by it.
   const degree = (k: number): number => all.filter((s) => s.a === k || s.b === k).length;
   for (const s of rng.shuffle(all.filter((x) => !x.main && !x.over))) {
-    if (!rng.bool((style === 'grid' ? 0.14 : 0.2) + Math.min(0.3, attempt * 0.05)) || degree(s.a) < 3 || degree(s.b) < 3) continue;
+    if (!rng.bool((style === 'grid' ? 0.14 : round ? 0.38 : 0.22) + Math.min(round ? 0.45 : 0.3, attempt * 0.07)) || degree(s.a) < 3 || degree(s.b) < 3) continue;
     const rest = all.filter((x) => x !== s);
-    if (reaches(rest, s.a, s.b)) all = rest;
+    if (reaches(within(s) ? rest.filter(within) : rest, s.a, s.b)) all = rest;
   }
 
   const quarters: Quarter[] = [], open = new Set(all.map((s) => `${s.a}-${s.b}`)), side = (a: number, b: number): Pt[] => sides.get(`${a}-${b}`) ?? sides.get(`${b}-${a}`)?.slice().reverse() ?? [nodes[a], nodes[b]];
@@ -149,7 +153,7 @@ export function layStreets(land: Land, rng: Rng, attempt = 0): Streets | null {
     else if (right !== undefined && !open.has(`${id(i + 1, j)}-${id(i + 1, j + 1)}`) && !sunk[id(i + 1, j)] && !sunk[id(i + 1, j + 1)] && quarters[right].group === right) quarters[right].group = me.group;
   }
   if (round) { const ring = Array.from({ length: nx }, (_, i) => side(id(i, 0), id(i + 1, 0)).slice(0, -1)).flat(); quarters.push({ ring, c: centre(ring), group: quarters.length }); }
-  return { nodes, streets: all, quarters, rows };
+  return { nodes, streets: all, quarters, rows, inner };
 }
 
 /** The same line with points no further apart than 14 units. */

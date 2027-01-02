@@ -2,7 +2,7 @@ import { Rng } from '../../util';
 import { hash32 } from '../../visual-identity';
 import * as exact from '../exact';
 import { Grid, rough } from './field';
-import { Pt, distToSegment, mix } from './shapes';
+import { Pt, mix } from './shapes';
 import { LAND_KINDS, LandKind, WALL_H, WALL_W } from './wall';
 
 export type Side = 'n' | 'e' | 's' | 'w';
@@ -48,14 +48,15 @@ export const blobAt = (c: Pt, rx: number, ry: number, angle = 0): Shape => {
   return (x, y) => { const dx = x - c.x, dy = y - c.y, u = (dx * cos + dy * sin) / rx, v = (dy * cos - dx * sin) / ry, r = Math.sqrt(u * u + v * v); return (r - 1) * least * (r > 1 ? 1.15 : 1); };
 };
 export function streamAt(s: Stream): Shape {
+  // Asked for every cell of the sheet: the piece that was nearest last time is most likely nearest again, and the others fall out at once.
+  const n = s.line.length, ax = s.line.map((p) => p.x), ay = s.line.map((p) => p.y), w = s.wide; let last = 1;
+  const to = (i: number, x: number, y: number): number => { const dx = ax[i] - ax[i - 1], dy = ay[i] - ay[i - 1], ux = x - ax[i - 1], uy = y - ay[i - 1], t = Math.max(0, Math.min(1, (ux * dx + uy * dy) / (dx * dx + dy * dy || 1))), vx = ux - dx * t, vy = uy - dy * t; return Math.sqrt(vx * vx + vy * vy) - (w[i - 1] + (w[i] - w[i - 1]) * t) / 2; };
   return (x, y) => {
-    let best = Infinity;
-    const p = { x, y };
-    for (let i = 1; i < s.line.length; i++) {
-      const a = s.line[i - 1], b = s.line[i], w = Math.max(s.wide[i - 1], s.wide[i]) / 2;
-      if (Math.min(a.x, b.x) - w - best > x || Math.max(a.x, b.x) + w + best < x || Math.min(a.y, b.y) - w - best > y || Math.max(a.y, b.y) + w + best < y) continue;
-      const dx = b.x - a.x, dy = b.y - a.y, t = Math.max(0, Math.min(1, ((x - a.x) * dx + (y - a.y) * dy) / (dx * dx + dy * dy || 1)));
-      best = Math.min(best, distToSegment(p, a, b) - (s.wide[i - 1] + (s.wide[i] - s.wide[i - 1]) * t) / 2);
+    let best = to(last, x, y);
+    for (let i = 1; i < n; i++) {
+      const reach = best + (w[i - 1] > w[i] ? w[i - 1] : w[i]) / 2, a = ax[i - 1], b = ax[i], c = ay[i - 1], d = ay[i];
+      if ((a < b ? a : b) - reach > x || (a > b ? a : b) + reach < x || (c < d ? c : d) - reach > y || (c > d ? c : d) + reach < y) continue;
+      const here = to(i, x, y); if (here < best) { best = here; last = i; }
     }
     return best;
   };

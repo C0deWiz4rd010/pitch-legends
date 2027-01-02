@@ -71,6 +71,8 @@ export interface WallPlace {
   id: string;
   kind: PlaceKind;
   name: BothWords;
+  /** What everybody calls a school: for the phone and other narrow slips. */
+  call?: BothWords;
   /** Where a way ends and a pin goes in: beside the place, never on it. */
   x: number;
   y: number;
@@ -106,6 +108,8 @@ export interface WallMap {
   title: WallTitle;
   /** Middle of the compass rose. */
   rose: { x: number; y: number; r: number };
+  /** What the phone shows first, from x to x in full height. The own school with its pennant is always in it. */
+  phone: [number, number];
   /** The small title of the phone print. */
   plaque: Box;
   /** Land, as rings that are filled even-odd. */

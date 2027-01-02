@@ -83,7 +83,7 @@ export const RANGE_STOCK: readonly Pair[] = [['Graue Zähne', 'Grey Teeth'], ['Z
 /** Small remarks at the edge, by what lies around them. Twenty of every kind: one season each for five years. */
 export const REMARKS: Record<RemarkTag, readonly Pair[]> = {
   sea: [
-    ['trägt Schal', 'wears a scarf'], ['hier zieht’s', 'draughty here'], ['Fähre, meistens', 'ferry, mostly'], ['Wasser, sehr viel', 'water, quite a lot'], ['ein Ball, treibt noch', 'one ball, still afloat'], ['Fische, scheu', 'fish, shy'], ['nicht gründlich vermessen', 'not surveyed with care'], ['Wellen (Beispiel)', 'waves (sample)'], ['Möwen stehlen', 'gulls steal'], ['Kapitän grüßt zurück', 'captain waves back'],
+    ['Seeschlange: nett', 'sea serpent: nice'], ['hier zieht’s', 'draughty here'], ['Fähre, meistens', 'ferry, mostly'], ['Wasser, sehr viel', 'water, quite a lot'], ['ein Ball, treibt noch', 'one ball, still afloat'], ['Fische, scheu', 'fish, shy'], ['nicht gründlich vermessen', 'not surveyed with care'], ['Wellen (Beispiel)', 'waves (sample)'], ['Möwen stehlen', 'gulls steal'], ['Kapitän grüßt zurück', 'captain waves back'],
     ['Seekrank ab hier', 'seasick from here'], ['Flaschenpost, leer', 'message bottle, empty'], ['angeblich ein Wal', 'a whale, allegedly'], ['Nebel von Beruf', 'fog, professional'], ['Anker verloren 1931', 'lost an anchor, 1931'], ['salzig, geprüft', 'salty, tested'], ['Horizont, nicht ganz', 'horizon, not quite'], ['hier sang mal wer', 'someone once sang here'], ['zu tief zum Ballholen', 'too deep to fetch a ball'], ['Ebbe nach Absprache', 'low tide on request'],
   ],
   lake: [

@@ -7,8 +7,9 @@ import type { BothWords } from './sheet';
 import { r1 } from './town';
 import { PrintMode, RemarkTag, WALL_H, WALL_W, WallMargin, WallName } from './wall';
 
-/** What the phone shows of the sheet at first: from here to there, in full height. Title and rose lie outside of it where they can. */
-export const PHONE: readonly [number, number] = [690, 2310];
+/** How much of the sheet the phone shows at first, in full height: the middle, moved just as far as the own school needs. */
+const PHONE_WIDE = 1620;
+export const phoneView = (home: Box): [number, number] => { const from = Math.round(Math.max(60, Math.min(WALL_W - 60 - PHONE_WIDE, Math.max(home[2] + 36 - PHONE_WIDE, Math.min(home[0] - 36, (WALL_W - PHONE_WIDE) / 2))))); return [from, from + PHONE_WIDE]; };
 /** Everything that no name may lie on. */
 export const TAKEN = WATER | ROAD | RAIL | PLACE | NAME | STEEP | PENNANT | TITLE;
 export const ROSE = 84;
@@ -60,10 +61,10 @@ export class Lettering {
     return null;
   }
 
-  /** The phone shows the middle of the sheet only, with a small plaque and few names of its own, twice as large. Returns the plaque. */
-  phone(): Box | null {
+  /** The phone shows a part of the sheet only, with a small plaque and few names of its own, twice as large. Returns the plaque. */
+  phone([from, to]: readonly [number, number]): Box | null {
     const { room, ground, names } = this, around = (x: number, y: number): Box => [x - 220, y - 92, x + 220, y + 92];
-    const plaque = room.find(440, 184, PLACE | ROAD | PENNANT | TITLE, [PHONE[0] + 16, 300, PHONE[1] - 16, 1700], 20, (x, y) => wet(ground, around(x, y)) * 3 - Math.abs(x - 1500) / 3000 - room.count(around(x, y), NAME | RAIL) / 200) ?? room.find(440, 184, PLACE | PENNANT | TITLE, [PHONE[0], 170, PHONE[1], 1900], 20, (x, y) => -room.count(around(x, y), ROAD));
+    const plaque = room.find(440, 184, PLACE | ROAD | PENNANT | TITLE, [from + 16, 300, to - 16, 1700], 20, (x, y) => wet(ground, around(x, y)) * 3 - Math.abs(x - (from + to) / 2) / 3000 - room.count(around(x, y), NAME | RAIL) / 200) ?? room.find(440, 184, PLACE | PENNANT | TITLE, [from, 170, to, 1900], 20, (x, y) => -room.count(around(x, y), ROAD));
     if (!plaque) return null;
     const taken: Box[] = [plaque], sea = (n: WallName): number => Number(n.look === 'water' && n.size > 40);
     for (const name of names.filter((n) => n.look === 'quarter' || n.look === 'water' || n.look === 'town' || n.look === 'city').sort((a, b) => sea(b) - sea(a) || b.size - a.size)) {
@@ -72,7 +73,7 @@ export class Lettering {
       let size = 0, box: Box | null = null;
       for (size of [64, 54]) {
         const long = Math.max(...[name.text.de, name.text.en].map((t) => textWidth(t.toUpperCase(), 'sign', size, size * (look === 'water' ? 0.24 : 0.1)))) + 20;
-        box = room.find(long, size * 1.04, PLACE | ROAD | RAIL | PENNANT | TITLE | (look === 'water' ? 0 : WATER), [Math.max(PHONE[0], mx - 300 - long / 2), Math.max(190, my - 300), Math.min(PHONE[1], mx + 300 + long / 2), Math.min(1880, my + 300)], 10, (x, y, b) => (taken.some((o) => boxesMeet(o, b)) ? null : look === 'water' && [0, 0.5, 1].some((t) => ground.at(b[0] + (b[2] - b[0]) * t, y) > -36) ? null : -dist({ x, y }, { x: mx, y: my })));
+        box = room.find(long, size * 1.04, PLACE | ROAD | RAIL | PENNANT | TITLE | (look === 'water' ? 0 : WATER), [Math.max(from, mx - 300 - long / 2), Math.max(190, my - 300), Math.min(to, mx + 300 + long / 2), Math.min(1880, my + 300)], 10, (x, y, b) => (taken.some((o) => boxesMeet(o, b)) ? null : look === 'water' && [0, 0.5, 1].some((t) => ground.at(b[0] + (b[2] - b[0]) * t, y) > -36) ? null : -dist({ x, y }, { x: mx, y: my })));
         if (box) break;
       }
       if (!box) continue;

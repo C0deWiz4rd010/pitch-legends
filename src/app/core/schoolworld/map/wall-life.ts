@@ -5,7 +5,7 @@ import { Land, bow } from './lands';
 import type { Streets } from './net';
 import { HOUSE, NAME, PLACE, RAIL, ROAD, Room, SHADE, STEEP, TITLE, WATER } from './room';
 import { Box, Pt, along, dist, distToLine, inside, lengthOf, mix } from './shapes';
-import { Site, house, r2, round } from './town';
+import { Site, house, r2, round, scatter } from './town';
 import { WALL_H, WALL_W, WallRoad } from './wall';
 import type { Grain } from './wall-words';
 
@@ -120,4 +120,21 @@ export function infill(site: Site, ring: readonly Pt[], box: Box, grain: Grain, 
     if (rng.bool(0.86)) house(site, a, b, deep, { high: tall ? rng.float(17, 29) : grain === 'ware' || grain === 'works' ? rng.float(15, 24) : rng.float(12, 18), rise: rng.float(9, 14), gable: rng.bool(0.5), step: grain === 'old' && rng.bool(0.4), wall: rng.pick(grain === 'works' || grain === 'miner' ? ['brick', 'stone'] : ['cream', 'stone', 'ochre', 'rose', 'white']), roof: rng.pick(grain === 'works' || grain === 'ware' ? ['slate', 'red'] : ['red', 'red', 'brick', 'slate']) });
     const t = at(u + du / 2, v + rng.float(-6, 12)); if (rng.bool(tall ? 0.16 : 0.5) && inside(ring, t.x, t.y) && site.clear(t, 9)) site.sign(grain === 'chalet' ? 'fir' : 'tree', t.x, t.y, grain === 'chalet' ? rng.float(18, 26) : rng.float(5.5, 8.5));
   }
+}
+
+/** Where a quarter has ground left over somebody has built a row of houses, planted an orchard or fenced in a few gardens. */
+export function leftovers(site: Site, room: Room, green: (x: number, y: number) => number, grown: (x: number, y: number) => boolean): void {
+  const { rng } = site, ring: Pt[] = [{ x: 80, y: 130 }, { x: WALL_W - 80, y: 130 }, { x: WALL_W - 80, y: WALL_H - 90 }, { x: 80, y: WALL_H - 90 }], taken: Box[] = [];
+  scatter(site, ring, 150, (p) => {
+    if ([-46, 0, 46].some((d) => grown(p.x + d, p.y) || grown(p.x, p.y + d))) return;
+    const turn = rng.float(-0.3, 0.3), cos = exact.cos(turn), sin = exact.sin(turn), at = (a: number, b: number): Pt => ({ x: p.x + a * cos - b * sin, y: p.y + a * sin + b * cos }), open = green(p.x / 300, p.y / 300) > 0, kind = rng.float(0, 1), box = (w: number, h: number): Box => [p.x - w, p.y - h, p.x + w, p.y + h * 0.7];
+    if (kind < (open ? 0.34 : 0.72)) {
+      const n = rng.int(2, 4), walls = rng.pick([['cream', 'white', 'rose'], ['brick', 'stone', 'cream'], ['ochre', 'cream', 'white']] as const), two = rng.bool(0.5);
+      for (const row of two ? [-15, 17] : [0]) for (let i = 0; i < n; i++) { const u = (i - (n - 1) / 2) * 26; if (rng.bool(0.1)) continue; house(site, at(u + 11.5, row + 8), at(u - 11.5, row + 8), 17, { high: rng.float(12, 19), rise: rng.float(9, 13), gable: rng.bool(0.5), wall: rng.pick(walls), roof: rng.pick(['red', 'red', 'brick', 'slate']) }); }
+      site.sign('tree', at(n * 13 + 10, 6).x, at(n * 13 + 10, 6).y, rng.float(6, 9)); taken.push(box(62, 38));
+    } else if (kind < 0.84) {
+      const rows = rng.int(2, 3); for (let v = 0; v < rows; v++) for (let u = 0; u < 4; u++) { const q = at((u - 1.5) * 21, (v - 1) * 20); site.sign('tree', q.x, q.y, 6.6); } taken.push(box(50, 36));
+    } else { for (let v = 0; v < 2; v++) for (let u = 0; u < 2; u++) { const q = at((u - 0.5) * 46, (v - 0.5) * 31 + 8); site.sign('allotment', q.x, q.y, 1); } taken.push(box(54, 40)); }
+  }, 56, 128);
+  for (const b of taken) room.box(HOUSE, b);
 }
