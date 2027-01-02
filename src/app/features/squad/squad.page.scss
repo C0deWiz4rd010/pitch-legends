@@ -232,7 +232,7 @@
   padding: 40px;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 900px) {
 
   .pcard { grid-template-columns: 36px 40px minmax(0, 1fr) auto 20px; }
 }
@@ -267,7 +267,7 @@
 .money span { white-space: nowrap; }
 
 // Responsive hiding last, so it wins over the column rules above.
-@media (max-width: 760px) { .hide-sm { display: none; } }
+@media (max-width: 900px) { .hide-sm { display: none; } }
 @media (max-width: 520px) { .hide-md { display: none; } }
 
 .load-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--success); }

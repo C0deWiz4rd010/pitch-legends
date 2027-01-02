@@ -57,7 +57,7 @@
 .archive-row strong { font: 600 13px var(--font-body); color:var(--accent-3); }
 .archive-row small { color:var(--text-mute); }
 .cup-board .muted,.archive-grid .muted { padding:0 14px; color:var(--text-mute); }
-@media (max-width: 760px) {
+@media (max-width: 1100px) {
   .league-head { grid-template-columns:auto minmax(0,1fr); }
   .league-controls { grid-column:1 / -1; justify-content:start; }
   .league-tabs { overflow-x:auto; max-width:100%; }

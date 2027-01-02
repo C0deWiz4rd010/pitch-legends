@@ -2,6 +2,8 @@
 // pages still dress controls themselves. Both numbers may only shrink: more than the baseline fails as new
 // debt, less fails until `--update` locks the gain in, so nobody can quietly spend it again.
 //
+// A third number counts where a page paints over a part of the kit: rules for a class that stands on such a control.
+//
 //   node tools/check-kit.mjs            check against the baseline
 //   node tools/check-kit.mjs --update   write lower numbers as the new baseline (refuses higher ones)
 //   node tools/check-kit.mjs --list features/office   show what is still plain
@@ -59,16 +61,19 @@ function componentsOf(path) {
 
 function kindOf(node, names, attributes) {
   if (node.name === 'button' || node.name === 'select' || node.name === 'textarea' || node.name === 'summary' || node.name === 'dialog') return node.name;
-  if (node.name === 'a') return names.some((name) => name === 'routerLink' || name === 'href' || name === 'attr.href') ? 'link' : undefined;
+  if (node.name === 'a' && names.some((name) => name === 'routerLink' || name === 'href' || name === 'attr.href')) return 'link';
   if (node.name === 'input') return { range: 'range', checkbox: 'checkbox', radio: 'radio', number: 'number', color: 'colour', file: 'file' }[attributes.type] ?? 'text';
   // A click on something that is no control is a control nobody can reach with keys or a controller.
-  return (node.outputs ?? []).some((output) => output.name === 'click') && !node.name.startsWith('app-') ? `clickable:${node.name.replace(/^:svg:/, '')}` : undefined;
+  // Somebody who writes the role of a button onto something else owes the keys as well.
+  const pressed = attributes.role === 'button' || (!node.name.startsWith('app-') && (node.outputs ?? []).some((output) => output.name === 'click'));
+  return pressed ? `clickable:${node.name.replace(/^:svg:/, '')}` : undefined;
 }
 
-const plain = {}, rules = {}, missing = [], listed = [], bold = [];
+const plain = {}, rules = {}, over = {}, missing = [], listed = [], bold = [];
 for (const path of walk(root).filter((name) => name.endsWith('.ts') && !name.endsWith('.spec.ts'))) {
   const file = relative(root, path).replaceAll('\\', '/');
   for (const component of componentsOf(path)) {
+    const worn = new Set();
     const visit = (nodes, parents = []) => {
       for (const node of nodes ?? []) {
         if (node.name && node.attributes && node.inputs) {
@@ -77,6 +82,7 @@ for (const path of walk(root).filter((name) => name.endsWith('.ts') && !name.end
           const kind = kindOf(node, names, attributes);
           if (kind) {
             const part = (PARTS[kind] ?? []).find((name) => names.includes(name)), line = component.line + node.startSourceSpan.start.line + 1;
+            if (part) for (const name of [...(attributes.class ?? '').split(/\s+/), ...node.inputs.filter((input) => input.type === 2).map((input) => input.name)]) if (name) worn.add(name);
             // Angular says nothing when a directive is written but not imported: the attribute is just dead.
             if (part && !component.imports.includes(FORMS.includes(part) ? 'KIT_FORMS' : 'KIT') && !component.imports.includes(part === 'appSheet' ? 'KitDialog' : part.replace('app', 'Kit'))) missing.push(`${file}:${line} ${part} is not imported`);
             if (AROUND[part] && !AROUND[part].some((around) => parents.includes(around))) missing.push(`${file}:${line} ${part} needs ${AROUND[part][0]} around it`);
@@ -96,6 +102,7 @@ for (const path of walk(root).filter((name) => name.endsWith('.ts') && !name.end
     postcss().process(component.css, { parser: scss, from: undefined }).root.walkDecls(/^(background|border|box-shadow|color|font|text-transform|letter-spacing|outline|appearance)/, (declaration) => {
       const last = (declaration.parent.selector ?? '').split(',').some((selector) => /(^|[\s>+~&])(button|select|input|summary|textarea)(?![\w-])[^\s>+~]*$|\.btn[^\s>+~]*$/.test(selector.trim()));
       if (last) rules[file] = (rules[file] ?? 0) + 1;
+      else if ((declaration.parent.selector ?? '').split(',').some((selector) => (/[^\s>+~]*$/.exec(selector.trim())?.[0].match(/\.[\w-]+/g) ?? []).some((name) => worn.has(name.slice(1))))) over[file] = (over[file] ?? 0) + 1;
     });
   }
 }
@@ -104,11 +111,11 @@ const sum = (map) => Object.values(map).reduce((total, count) => total + count, 
 const sorted = (map) => Object.fromEntries(Object.entries(map).sort(([a], [b]) => a.localeCompare(b)));
 const only = value('--list');
 if (only !== undefined) { console.log(listed.filter((entry) => entry.startsWith(only)).join('\n')); process.exit(0); }
-const now = { controls: { total: sum(plain), files: sorted(plain) }, dress: { total: sum(rules), files: sorted(rules) } };
+const now = { controls: { total: sum(plain), files: sorted(plain) }, dress: { total: sum(rules), files: sorted(rules) }, over: { total: sum(over), files: sorted(over) } };
 const before = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : undefined;
-const compare = (want) => ['controls', 'dress'].flatMap((part) => [...new Set([...Object.keys(now[part].files), ...Object.keys(before?.[part].files ?? {})])]
-  .map((file) => ({ part, file, was: before?.[part].files[file] ?? 0, is: now[part].files[file] ?? 0 })).filter(({ was, is }) => (want === 'more' ? is > was : is < was)));
-const show = (rows) => rows.map(({ part, file, was, is }) => `  ${part === 'dress' ? 'own dress of controls' : 'plain controls'} ${file}: ${was} -> ${is}`).join('\n');
+const compare = (want) => ['controls', 'dress', 'over'].flatMap((part) => [...new Set([...Object.keys(now[part].files), ...Object.keys(before?.[part]?.files ?? {})])]
+  .map((file) => ({ part, file, was: before?.[part]?.files[file] ?? 0, is: now[part].files[file] ?? 0 })).filter(({ was, is }) => (want === 'more' ? is > was : is < was)));
+const show = (rows) => rows.map(({ part, file, was, is }) => `  ${{ dress: 'own dress of controls', over: 'paint over a kit part', controls: 'plain controls' }[part]} ${file}: ${was} -> ${is}`).join('\n');
 const more = before ? compare('more') : [], less = before ? compare('less') : [];
 if (missing.length) { console.error(`Kit parts that do nothing:\n  ${missing.join('\n  ')}`); process.exit(1); }
 if (bold.length) { console.error(`Bold reading face below 15 px, take the regular one:\n  ${bold.join('\n  ')}`); process.exit(1); }
@@ -116,8 +123,8 @@ if (more.length) { console.error(`New controls without a kit part (see --list <f
 if (process.argv.includes('--update') || !before) {
   if (!process.argv.includes('--update')) { console.error('No baseline yet; run with --update first.'); process.exit(1); }
   writeFileSync(baselinePath, JSON.stringify(now, null, 2) + '\n');
-  console.log(`Baseline written: ${now.controls.total} plain controls in ${Object.keys(plain).length} files, ${now.dress.total} own declarations on controls.`);
+  console.log(`Baseline written: ${now.controls.total} plain controls in ${Object.keys(plain).length} files, ${now.dress.total} own declarations on controls, ${now.over.total} over kit parts.`);
   process.exit(0);
 }
 if (less.length) { console.error(`Fewer than the baseline, well done. Lock it in with --update:\n${show(less)}`); process.exit(1); }
-console.log(`Kit check passed: ${now.controls.total} plain controls and ${now.dress.total} own declarations left.`);
+console.log(`Kit check passed: ${now.controls.total} plain controls and ${now.dress.total} own declarations left, ${now.over.total} over kit parts.`);

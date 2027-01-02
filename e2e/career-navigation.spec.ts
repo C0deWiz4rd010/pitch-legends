@@ -12,11 +12,11 @@ test.beforeEach(async ({ page }) => {
 test('areas lead to their pages and list the sub pages as tabs', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
   await expect(page.locator('.sidebar nav a')).toHaveCount(7);
-  await page.locator('.sidebar nav').getByRole('link', { name: 'Mannschaft' }).click();
+  await page.locator('.sidebar nav').getByRole('link', { name: 'Team', exact: true }).click();
   await expect(page).toHaveURL(/\/squad$/);
   await page.locator('.area-tabs').getByRole('link', { name: 'Taktik' }).click();
   await expect(page).toHaveURL(/\/tactics$/);
-  await expect(page.locator('.sidebar nav a[aria-current]')).toHaveText(/Mannschaft/);
+  await expect(page.locator('.sidebar nav a[aria-current]')).toHaveText(/Team/);
   const formation = page.locator('.command-head select');
   await expect(formation).toHaveValue(/./);
   expect(await formation.evaluate((select: HTMLSelectElement) => select.selectedOptions[0].text.trim()))

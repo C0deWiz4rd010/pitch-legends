@@ -65,5 +65,23 @@
       "shared/components/shootout-panel.component.ts": 10,
       "shared/components/touch-controls.component.ts": 19
     }
+  },
+  "over": {
+    "total": 91,
+    "files": {
+      "app.ts": 3,
+      "features/dashboard/dashboard.page.ts": 10,
+      "features/kit/kit.page.ts": 1,
+      "features/modes/modes.page.ts": 6,
+      "features/start/start.component.ts": 11,
+      "features/story/begin.component.ts": 8,
+      "features/story/cards.component.ts": 10,
+      "features/story/match.component.ts": 9,
+      "features/story/scene.component.ts": 8,
+      "features/story/team.component.ts": 3,
+      "features/story/ways.component.ts": 10,
+      "shared/components/meta-toasts.component.ts": 5,
+      "shell/lockers.component.ts": 7
+    }
   }
 }

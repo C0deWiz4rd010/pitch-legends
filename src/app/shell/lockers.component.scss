@@ -24,7 +24,8 @@ nav { position: static; }
 .door[aria-current] span { margin: 0 0 2px 7px; padding: 11px 9px 7px; }
 
 .foot { position: absolute; top: 79.6%; left: 7%; width: 86%; height: 18%; display: flex; flex-direction: column; align-items: flex-start; }
-.foot .kit-chalk { color: inherit; font-size: 18px; }
+/* On paint of any colour only a strip of tape is sure to be read. */
+.foot .kit-chalk { --ring-gap: -5px; min-height: 40px; margin-bottom: 5px; padding: 9px 12px 5px; color: #16262b; font-size: 18px; background: linear-gradient(112deg, #f1e8d1, #ddd0b3); box-shadow: 1px 2px 3px rgb(20 8 0 / 40%); clip-path: polygon(0 4%, 3% 0, 98% 3%, 100% 20%, 98.5% 45%, 100% 72%, 98% 100%, 4% 97%, 0 82%, 1.6% 50%); &:focus-visible { clip-path: none; } }
 .foot .version { margin-top: auto; padding-left: 6px; font: 400 13px/1.2 var(--font-read); color: #f3e8d2; text-shadow: 0 1px 2px rgb(0 0 0 / 80%); }
 .help-link { display: none; }
 
@@ -35,11 +36,11 @@ nav { position: static; }
 .way i.paint { background: var(--club); mask: var(--doors-club) calc(12.5% * var(--i)) 0 / 900% 100%; mask-mode: luminance; }
 .way[aria-current] i { background-image: var(--doors-open); }
 .way[aria-current] i.paint { background-image: none; mask-image: var(--doors-open-club); }
-.way span { position: absolute; left: 3px; right: 3px; bottom: 9%; text-align: center; font: 400 17px/1 var(--font-sign); color: #fffdf4; text-shadow: 0 1px 2px rgb(4 20 26 / 95%), 0 0 5px rgb(4 20 26 / 80%), 0 0 2px rgb(4 20 26 / 90%); overflow-wrap: anywhere; }
+.way span { position: absolute; left: 0; right: 0; bottom: 0; padding: 20px 3px 9%; background: linear-gradient(transparent, rgb(4 20 26 / 62%) 45%); text-align: center; font: 400 17px/1 var(--font-sign); color: #fffdf4; text-shadow: 0 1px 2px rgb(4 20 26 / 95%), 0 0 5px rgb(4 20 26 / 80%), 0 0 2px rgb(4 20 26 / 90%); overflow-wrap: anywhere; }
 .way[aria-current] span { left: 8px; right: 8px; bottom: 7%; padding: 6px 0 2px; }
 .way:active span { transform: scale(.95); }
 
-@media (max-width: 1400px) { .help-link { display: inline-flex; } .foot .kit-chalk { min-height: 40px; } }
+@media (max-width: 1400px) { .help-link { display: inline-flex; } }
 @media (min-width: 1600px) and (min-height: 860px) { .door span { margin-left: 16px; font-size: 23px; } .brand strong { font-size: 23px; } .foot .kit-chalk { font-size: 20px; } }
 @media (min-width: 1900px) and (min-height: 1000px) { .door span { font-size: 24px; } .brand { gap: 12px; } .brand strong { font-size: 26px; } .brand small { font-size: 18px; } .door[aria-current] span { padding: 16px 11px 11px; } }
 
@@ -53,7 +54,7 @@ nav { position: static; }
   header strong { flex: 1; min-width: 0; font: 400 22px/1.05 var(--font-sign); overflow-wrap: anywhere; }
   .ways { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 430px; box-shadow: 0 0 0 5px rgb(0 0 0 / 22%), 3px 8px 14px rgb(0 0 0 / 45%); }
   .lists { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px 18px; }
-  .lists small { display: block; font: 400 14px/1.2 var(--font-read); opacity: .85; }
+  .lists small { display: block; font: 400 14px/1.2 var(--font-read); }
   .lists .kit-chalk { display: flex; width: fit-content; color: inherit; font-size: 19px; text-align: left; }
   .lists .kit-chalk[aria-current]::before { opacity: 1; transform: scaleY(1.9); }
   .version { font: 400 13px/1.2 var(--font-read); opacity: .85; }

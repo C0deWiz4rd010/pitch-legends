@@ -4,6 +4,8 @@
 @font-face { font-family: 'Choreo PL'; src: url('./kit/choreo.woff2') format('woff2'); font-display: swap; }
 @font-face { font-family: 'Kabine PL'; src: url('./kit/kabine.woff2') format('woff2'); font-weight: 100 549; font-display: swap; }
 @font-face { font-family: 'Kabine PL'; src: url('./kit/kabine-bold.woff2') format('woff2'); font-weight: 550 900; font-display: swap; }
+// For pages that are not rebuilt yet: they ask for bold letters in sizes where the bold cut runs together.
+@font-face { font-family: 'Kabine PL Plain'; src: url('./kit/kabine.woff2') format('woff2'); font-weight: 100 900; font-display: swap; }
 
 :root {
   /** Meaning. Fixed, never the colour of a club. `--chosen` and `--on-chosen` come from _tokens.scss. */

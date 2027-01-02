@@ -4,3 +4,20 @@
 // The camp event had no row of its own and was written over the plan as soon as the page was low.
 app-training .training-page .week-schedule:has(.camp-event) { grid-template-rows: none; grid-auto-rows: max-content; overflow-y: auto; }
 @media (min-width: 1100px) and (min-height: 680px) { app-training .training-page { min-height: 590px; } }
+
+.layout .content:not(:has([data-room])) { --font-body: 'Kabine PL Plain', 'Segoe UI', system-ui, sans-serif; font-family: var(--font-body); font-synthesis: none; }
+
+// The sign between the lamps and the white plate already say where we are; a screen reader still finds the heading.
+.layout .content :is(app-squad, app-office, app-settings, app-finances, app-facilities, app-modes, app-controls, app-transfer) h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.layout .content :is(app-squad, app-facilities, app-office, app-settings, app-finances) .page-head { justify-content: flex-start; margin-bottom: 12px; &:not(:has(> :not(div:first-child, h1))) { margin: 0; } }
+
+// Lime is the next step, and there is only one: where the page has a main button of its own, the match waits on a strip of tape.
+.main:has(> .content :is(.btn--primary, .kit-band)) > .topbar .play {
+  --face: #ddd0b3; --mx: 14px; --my: 11px; color: #16262b;
+  &::before { inset: -11px -14px; border-width: 24px 42px 26px 38px; border-image: url('./kit/tape.webp') 48 84 52 76 fill / 24px 42px 26px 38px stretch; }
+}
+
+// On a phone or a tablet every pixel of width belongs to the page: the board fills the wall and keeps only its upper edge.
+@media (max-width: 900px), (max-height: 500px) {
+  body:not(.match-immersive) .layout .content:not(:has([data-room])) { width: 100%; max-width: none; margin-top: 4px; padding: 10px 10px 12px; border-width: 9px 0 0; }
+}

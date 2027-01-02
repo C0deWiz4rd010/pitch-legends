@@ -8,7 +8,7 @@ export const NAV_AREAS: NavArea[] = [
   { id: 'home', path: '', de: 'Zentrale', en: 'Home', icon: 'home', pages: [] },
   { id: 'match', path: 'match', de: 'Spieltag', en: 'Matchday', icon: 'pitch',
     pages: [{ path: 'match', de: 'Nächstes Spiel', en: 'Next match' }, { path: 'league', de: 'Liga', en: 'League' }] },
-  { id: 'team', path: 'squad', de: 'Mannschaft', en: 'Team', icon: 'shirt',
+  { id: 'team', path: 'squad', de: 'Team', en: 'Team', icon: 'shirt',
     pages: [{ path: 'squad', de: 'Kader', en: 'Squad' }, { path: 'tactics', de: 'Taktik', en: 'Tactics' }, { path: 'training', de: 'Training', en: 'Training' }, { path: 'academy', de: 'Akademie', en: 'Academy' }] },
   { id: 'transfer', path: 'transfer', de: 'Transfers', en: 'Transfers', icon: 'transfer', pages: [] },
   { id: 'club', path: 'office', de: 'Verein', en: 'Club', icon: 'shield',
