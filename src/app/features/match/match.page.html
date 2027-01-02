@@ -213,8 +213,8 @@
             <span role="status">@if (hud.flash) { <strong>{{ i18n.pick(hud.flash.de, hud.flash.en) }}</strong> }</span>
           </div>
         } }
-        @if (matchPhase() === 'goalReplay') { <button class="replay-skip" (click)="skipReplay()">{{ i18n.pick('Replay überspringen', 'Skip replay') }}</button> }
-        @if (substitutionShown()) { <button class="replay-skip" (click)="skipSubstitution()">{{ i18n.pick('Wechsel überspringen', 'Skip substitution') }}</button> }
+        @if (matchPhase() === 'goalReplay') { <button class="replay-skip" (click)="skipReplay()">{{ i18n.pick('Replay überspringen', 'Skip replay') }} @if (lessonDevice() !== 'touch') { <kbd>{{ lessonDevice() === 'gamepad' ? 'A' : '↵' }}</kbd> }</button> }
+        @if (substitutionShown()) { <button class="replay-skip" (click)="skipSubstitution()">{{ i18n.pick('Wechsel überspringen', 'Skip substitution') }} @if (lessonDevice() !== 'touch') { <kbd>{{ lessonDevice() === 'gamepad' ? 'A' : '↵' }}</kbd> }</button> }
         @if (phase() === 'match' && (playing() || pausedForHelp())) {
           <app-match-score [home]="homeTeam()" [away]="awayTeam()" [homeScore]="homeScore()" [awayScore]="awayScore()" [minute]="minuteLabel()" [period]="periodLabel()"
             [homeReds]="redCards('home')" [awayReds]="redCards('away')" [stoppage]="matchView().stoppage" [restartSeconds]="matchPhase() === 'goalReplay' ? 0 : matchView().restartSeconds" [colors]="chartColors()" />

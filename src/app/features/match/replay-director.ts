@@ -3,6 +3,11 @@ import type { MatchSnapshot } from '../../models/match.model';
 /** The camera a goal replay is shown from. */
 export type ReplayShot = 'broadcast' | 'behind-goal' | 'touchline' | 'chase';
 
+/** How far behind each end of the cage its fence stands (m). */
+export const CAGE_FENCE = 2.6;
+/** How far behind the goal line the replay camera stands. In the cage it has to stay in front of the fence, from behind it there is only a dark wall. */
+export const behindGoal = (cage: boolean): number => cage ? CAGE_FENCE - 0.3 : 3.3;
+
 const AERIAL = new Set(['header', 'flying-header', 'bicycle-kick', 'volley', 'side-volley']);
 
 /**

@@ -1,4 +1,4 @@
-import { flashLit, pickReplayShot } from './features/match/replay-director';
+import { CAGE_FENCE, behindGoal, flashLit, pickReplayShot } from './features/match/replay-director';
 import type { MatchSnapshot } from './models/match.model';
 
 const LENGTH = 105, WIDTH = 68;
@@ -23,6 +23,12 @@ describe('Replay director', () => {
   it('watches a long-range strike from behind the goal', () => {
     const frames = replay(120, (index) => index < 60 ? { x: 75, y: 30, owned: true } : { x: 75 + (index - 60) * 0.5, y: 32, owned: false });
     expect(pickReplayShot(frames, 'scorer', LENGTH, WIDTH)).toBe('behind-goal');
+  });
+
+  it('stays in front of the fence of the cage', () => {
+    expect(behindGoal(true)).toBeLessThan(CAGE_FENCE);
+    // Behind the net all the same, which reaches 2.1 m back.
+    expect(behindGoal(true)).toBeGreaterThan(2.1);
   });
 
   it('shows headers and volleys from the low touchline camera', () => {

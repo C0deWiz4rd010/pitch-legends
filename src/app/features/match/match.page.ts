@@ -124,7 +124,13 @@ type PagePhase = 'preview' | 'intro' | 'simulating' | 'match' | 'halftime' | 're
 /** Leading rows of the comparison that the half-time and full-time graphic shows. */
 const BROADCAST_ROWS = 4;
 
-const EMPTY_MATCH_VIEW: MatchViewState = {
+/** A goal stands at least this long (s): whoever still hammers the buttons after his shot does not cut its replay away. */
+const REPLAY_GRACE = 1;
+
+interface PageMatchView extends MatchViewState { half: 1 | 2 }
+
+const EMPTY_MATCH_VIEW: PageMatchView = {
+  half: 1,
   footballMinute: 0,
   homeScore: 0,
   awayScore: 0,
@@ -254,7 +260,7 @@ export class MatchPage implements OnDestroy {
   private zoomNoteTimer = 0;
   private zoomHeld = false;
   protected readonly switchPolicy = signal<SwitchPolicy>('receivers');
-  protected readonly matchView = signal<MatchViewState>(EMPTY_MATCH_VIEW);
+  protected readonly matchView = signal<PageMatchView>(EMPTY_MATCH_VIEW);
   protected readonly committing = signal(false);
   protected readonly commitRejected = signal(false);
   /** Quick tactics over the running match. */
@@ -420,10 +426,10 @@ export class MatchPage implements OnDestroy {
     return !this.result() && view.stoppageMinute > 0 ? `${view.footballMinute}+${view.stoppageMinute}'` : `${this.minute()}'`;
   });
   protected readonly periodLabel = computed(() => {
-    const phase = this.matchPhase();
-    if (this.result() || phase === 'fulltime') return this.i18n.pick('Ende', 'FT');
+    if (this.result() || this.matchPhase() === 'fulltime') return this.i18n.pick('Ende', 'FT');
     if (this.matchView().extraTime) return this.i18n.pick('n. V.', 'ET');
-    return phase === 'secondHalf' ? this.i18n.pick('2. Hz.', '2H') : this.i18n.pick('1. Hz.', '1H');
+    // Not from the phase: that is a replay, a stoppage or a pause in either half.
+    return this.matchView().half === 2 ? this.i18n.pick('2. Hz.', '2H') : this.i18n.pick('1. Hz.', '1H');
   });
   protected readonly homeScore = computed(() => this.result()?.homeScore ?? this.matchView().homeScore);
   protected readonly awayScore = computed(() => this.result()?.awayScore ?? this.matchView().awayScore);
@@ -483,6 +489,13 @@ export class MatchPage implements OnDestroy {
     if (this.substitutionShown() && !event.repeat && this.goesOn(event.code)) {
       event.preventDefault();
       this.skipSubstitution();
+      return;
+    }
+    if (this.phase() === 'match' && this.arcade?.phase === 'goalReplay' && !event.repeat && this.goesOn(event.code)) {
+      // On the button itself the key presses the button.
+      if ((event.target as HTMLElement | null)?.closest('button, a')) return;
+      event.preventDefault();
+      if (this.replayElapsed > REPLAY_GRACE) this.skipReplay();
       return;
     }
     if (this.phase() !== 'match' && this.phase() !== 'intro') return;
@@ -986,6 +999,17 @@ export class MatchPage implements OnDestroy {
     }
     if (this.arcade.phase === 'goalReplay') {
       this.replayElapsed += renderDelta;
+      const pad = connectedGamepad();
+      this.padGate.poll(pad?.buttons);
+      if (pad?.buttons[0]?.pressed && this.padGate.open(0)) {
+        // Neither the button still down from the shot nor the one that cuts the replay short takes the kick-off as well.
+        this.padGate.hold(0);
+        if (this.replayElapsed > REPLAY_GRACE) {
+          this.skipReplay();
+          this.raf = requestAnimationFrame((time) => this.loop(time));
+          return;
+        }
+      }
       const frames = this.arcade.replaySnapshots();
       const reduced = this.arcade.config.camera.reducedMotion;
       // First the scorer celebrates in close-up, then the replay slows down towards the finish.
@@ -1299,7 +1323,7 @@ export class MatchPage implements OnDestroy {
     this.matchView.set(this.projectMatchView());
   }
 
-  private projectMatchView(): MatchViewState {
+  private projectMatchView(): PageMatchView {
     if (!this.arcade) return EMPTY_MATCH_VIEW;
     const selected = this.arcade.actors.find((actor) => actor.player.id === this.arcade!.selectedPlayerId);
     return {
@@ -1307,6 +1331,7 @@ export class MatchPage implements OnDestroy {
       homeScore: this.arcade.homeScore,
       awayScore: this.arcade.awayScore,
       phase: this.arcade.phase,
+      half: this.arcade.half,
       rulePhase: this.arcade.rule.phase,
       momentumHome: Math.round(this.arcade.ball.x / FIELD_LENGTH * 100),
       controlledPlayerId: this.arcade.selectedPlayerId,

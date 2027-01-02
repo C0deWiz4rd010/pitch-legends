@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ArcadeActor, ArcadeMatch, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, GOAL_HEIGHT, PITCH, applyPitch } from '../../core/services/arcade-match';
 import { resolveMatchKits, MatchKitSelection } from '../../core/kit-visuals';
 import { contrastRatio, hash32 } from '../../core/visual-identity';
-import { HeroShot, ReplayShot, celebrationShot } from './replay-director';
+import { CAGE_FENCE, HeroShot, ReplayShot, behindGoal, celebrationShot } from './replay-director';
 import { MatchRenderFrame, MatchRenderState, MatchSnapshot, PlayerRuntimeSnapshot } from '../../models/match.model';
 import { Player } from '../../models/player.model';
 import { MATCH_TICK } from '../../core/football/match-types';
@@ -1106,7 +1106,7 @@ export class ThreePitchRenderer {
         fov = 46;
       } else if (this.replayShot === 'behind-goal') {
         // Behind the goal, looking back up the pitch at the finish.
-        position.set(goalSide * (FIELD_LENGTH / 2 + 3.3), 2.9, bz * 0.3);
+        position.set(goalSide * (FIELD_LENGTH / 2 + behindGoal(match.pitch.id === 'small')), 2.9, bz * 0.3);
         look.set(bx - goalSide * 6, 0.8, bz);
         fov = 50;
       } else {
@@ -1115,8 +1115,8 @@ export class ThreePitchRenderer {
         look.set(pose.x, 0.7, pose.z);
         fov = 34;
       }
-    } else if (!replay && !reduced && this.time < 2.6) {
-      // Opening sweep over the ground before kick-off.
+    } else if (!replay && !reduced && !match.scenarioActive && this.time < 2.6) {
+      // Opening sweep over the ground before kick-off. In a drill the man runs, and the clock with him, from the first picture on.
       const intro = 1 - THREE.MathUtils.smoothstep(this.time, 0.2, 2.6);
       position.lerp(this.camIntro.set(-58 + this.time * 12, 36, 62), intro);
     }
@@ -1390,7 +1390,7 @@ export class ThreePitchRenderer {
         add(side * (halfL + 0.15), 0.5, end * (goalHalf + 0.1 + length / 2), 0.3, 1, length, '#e8eef0');
       }
       // Netting fence behind each end.
-      add(side * (halfL + 2.6), 2.2, 0, 0.05, 4.4, FIELD_WIDTH + 0.6, '#3d4c52');
+      add(side * (halfL + CAGE_FENCE), 2.2, 0, 0.05, 4.4, FIELD_WIDTH + 0.6, '#3d4c52');
     }
     for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
       add(sx * (halfL + 3), 5, sz * (halfW + 3), 0.3, 10, 0.3, '#8da2a6');

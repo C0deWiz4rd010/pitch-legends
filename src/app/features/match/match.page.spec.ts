@@ -29,6 +29,7 @@ interface PageInternals {
   performanceMessage: WritableSignal<string>;
   onBall(): boolean;
   enterHalftime(): void;
+  readInput(): MatchCommand;
   resumeSecondHalf(): void;
   startAnimation(): Promise<void>;
   syncMatch(timestamp: number, forceView?: boolean): void;
@@ -113,6 +114,54 @@ describe('Match page', () => {
     const before = match.tick;
     match.step(MATCH_TICK);
     expect(match.tick).toBe(before + 1);
+  });
+
+  it('names the half also in a pause, in a stoppage and in the replay of a goal', () => {
+    const match = page.arcade, label = () => (page as unknown as { periodLabel(): string }).periodLabel();
+    expect(label()).toBe('1. Hz.');
+    (match as unknown as { enterHalftime(): void }).enterHalftime();
+    page.enterHalftime();
+    page.resumeSecondHalf();
+    for (const phase of ['secondHalf', 'stoppage', 'paused', 'goalReplay'] as const) {
+      match.phase = phase;
+      page.syncMatch(0, true);
+      expect(label(), phase).toBe('2. Hz.');
+    }
+  });
+
+  it('cuts the replay of a goal short with a key and with the controller, but not right after the shot', () => {
+    vi.stubGlobal('requestAnimationFrame', () => 1);
+    vi.stubGlobal('cancelAnimationFrame', () => undefined);
+    page.graphicsLoading.set(false);
+    page.graphicsError.set('');
+    const match = page.arcade, buttons = Array.from({ length: 17 }, () => ({ pressed: false })), press = (code: string) => document.body.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }));
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { getGamepads: () => [{ connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons }] }));
+    let time = 1000;
+    const frames = (count: number) => { for (let i = 0; i < count; i++) page.loop(time += 17); };
+    frames(30);
+    // A recorded picture, or the replay would end by itself.
+    vi.spyOn(match, 'replaySnapshots').mockReturnValue([match.renderState() as never]);
+    match.phase = 'goalReplay';
+    frames(20);
+    press('KeyJ');
+    expect(match.phase).toBe('goalReplay');
+    frames(50);
+    expect(match.phase).toBe('goalReplay');
+    press('Enter');
+    expect(match.phase).not.toBe('goalReplay');
+    // A button that is still down from the shot does not count, only a new press.
+    match.phase = 'goalReplay';
+    buttons[0].pressed = true;
+    frames(70);
+    expect(match.phase).toBe('goalReplay');
+    buttons[0].pressed = false;
+    frames(1);
+    buttons[0].pressed = buttons[7].pressed = true;
+    frames(1);
+    expect(match.phase).not.toBe('goalReplay');
+    // That press does not take the kick-off as well, but sprint held over from the replay goes on.
+    const command = page.readInput();
+    expect([command.pass, command.sprint]).toEqual([false, true]);
   });
 
   it('still pauses the running match when the tab is hidden', () => {

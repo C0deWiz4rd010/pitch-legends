@@ -11,6 +11,11 @@ export class PressGate {
     this.closed = true;
   }
 
+  /** This one button counts as released until it really was; the others stay as they are. */
+  hold(index: number): void {
+    this.blocked.add(index);
+  }
+
   poll(buttons: readonly { pressed: boolean }[] | undefined): void {
     if (this.closed) {
       this.closed = false;
