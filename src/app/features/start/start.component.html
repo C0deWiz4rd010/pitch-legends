@@ -1,7 +1,7 @@
 <div class="start" [class]="layout().kind" [class.career]="view() === 'career'" [class.leaving]="leaving()" [class.keys]="keys()" [class.tight]="layout().row < 52" [class.large]="large()" [style.--club]="shirt()" [style.--on-stripe]="onPaint()" [style.--under]="onPaint() === '#07141b' ? '#fff' : '#000'"
   [style.--ledge.px]="layout().ledge" [style.--row.px]="layout().row" [style.--letters.px]="layout().letters" [style.--lead-letters.px]="layout().leadLetters" [style.--sort.px]="layout().sort" [style.--column.px]="layout().column"
   (pointerdown)="keys.set(false)">
-  <app-title-gate [layout]="layout()" [window]="window()" [shirt]="shirt()" [chosen]="view() === 'career' ? 'career' : active()" [men]="men()" [back]="back()" [calm]="calm()" />
+  <app-title-gate [layout]="layout()" [window]="window()" [shirt]="shirt()" [kit]="kit()" [keeperKit]="keeperKit()" [chosen]="view() === 'career' ? 'career' : active()" [men]="men()" [back]="back()" [calm]="calm()" />
   @if (layout().ledge) { <div class="parapet" aria-hidden="true"><i class="wall"></i><i class="paint" [style.top.px]="layout().hint.y - layout().ledge" [style.height.px]="layout().hint.h"></i><i class="cap" [style]="cap()"></i></div> }
 
   @if (view() === 'menu') {
@@ -46,6 +46,7 @@
       }
     </nav>
     <p class="hint" aria-hidden="true" [style]="px(layout().hint)"><span>{{ hint() }}</span></p>
+    @if (stuck()) { <p class="note damaged stuck" role="alert" [style.left.px]="layout().hint.x" [style.top.px]="layout().hint.y"><span><b>{{ i18n.pick('Die Seite kam nicht an.', 'The page did not arrive.') }}</b> {{ i18n.pick('Prüfe die Verbindung und versuche es noch einmal.', 'Check the connection and try again.') }}</span></p> }
 
     <div class="ticket-place" [style]="px(layout().ticket)">
       @if (gs.loadIssue()) {
@@ -53,9 +54,9 @@
       } @else if (next(); as match) {
         <a appThing class="ticket" routerLink="/match" [attr.aria-label]="match.spoken">
           <span class="cloths" aria-hidden="true">
-            @for (team of [gs.playerTeam()!, match.opponent]; track team.id) { <span class="pennant" [style.--cloth]="team.visuals.kits.home.shirt" [style.--edge]="team.visuals.kits.home.secondary"><app-club-crest [team]="team" [cloth]="true" [size]="layout().kind === 'wide' ? layout().row * .8 : 24" /></span> }
+            @for (team of layout().kind === 'low' && layout().ticket.w < 125 ? [match.opponent] : [gs.playerTeam()!, match.opponent]; track team.id) { <app-pennant [team]="team" /> }
           </span>
-          @if (layout().ticket.w >= 90) { <span class="stub" aria-hidden="true"><b>{{ layout().kind === 'upright' && layout().ticket.w < 300 ? match.short : match.time }}</b>@for (line of layout().ticket.w > 125 && layout().kind === 'wide' ? match.lines : [match.brief]; track $index) { <span>{{ line }}</span> }</span> }
+          @if (layout().ticket.w >= 90) { <span class="stub" aria-hidden="true"><b>{{ layout().ticket.w < { wide: 0, low: 125, upright: 300 }[layout().kind] ? match.short : match.time }}</b>@for (line of layout().ticket.w > 125 && layout().kind === 'wide' ? match.lines : layout().ticket.w < 125 && layout().kind === 'low' ? [] : [match.brief]; track $index) { <span>{{ line }}</span> }</span> }
         </a>
       }
       @if (gs.playerTeam() && layout().kind === 'upright') { <a appThing class="note guide-link" routerLink="/tutorial"><span><b>{{ i18n.pick('Tutorial', 'Tutorial') }}</b></span></a> }
@@ -72,7 +73,7 @@
     <button type="button" appPlate class="back" (click)="closeCareer()"><span>{{ i18n.pick('Hauptmenü', 'Main menu') }}</span></button>
   }
   @defer (when view() === 'career'; prefetch on idle) {
-    @if (view() === 'career') { <app-club-founding #founding [style]="px(layout().rows)" (begin)="found($event)" /> }
+    @if (view() === 'career') { <app-club-founding #founding [style]="px(layout().rows)" (begin)="found($event)" (arrived)="leave('/', false)" /> }
   } @error {
     @if (view() === 'career') { <p class="note damaged" role="alert" [style]="px(layout().rows)"><b>{{ i18n.pick('Das Gründungsblatt fehlt', 'The founding sheet is missing') }}</b> {{ i18n.pick('Bitte prüfe die Verbindung und lade das Spiel neu.', 'Please check the connection and reload the game.') }}</p> }
   }

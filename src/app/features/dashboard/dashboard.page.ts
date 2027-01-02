@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, ElementRef, Injector, afterNextRender, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CUP_ROUND_LABELS } from '../../core/career/cup';
 import { tierOfTeam } from '../../core/career/finance';
@@ -23,7 +23,7 @@ import { KitDialog } from '../../shared/kit/sheet';
 import { MoneyComponent } from '../../shared/kit/small';
 import { ModalDirective } from '../../shared/modal.directive';
 import { objectiveLabel, objectiveProgress } from '../../shared/objective-labels';
-import { PennantComponent } from './pennant.component';
+import { PennantComponent } from '../../shared/components/pennant.component';
 import { ALL_DONE, Line, ODDS, PAPERS, SEASON_DONE, SEATS, WEEK_OFF, moodLines, remark, starLine } from './remarks';
 import { todosOf } from './todos';
 
@@ -42,6 +42,8 @@ export class DashboardPage {
   protected readonly gs = inject(GameStateService);
   protected readonly i18n = inject(I18nService);
   private readonly base = inject(DOCUMENT).baseURI;
+  private readonly injector = inject(Injector);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   protected readonly playerName = playerName;
 
   /** The same club has the same line of thought every season anew. */
@@ -113,7 +115,7 @@ export class DashboardPage {
     const goal = player.personalGoal;
     // The back of a shirt has room for one word, and nobody counts more than three bundles of strokes.
     const back = (player.lastName || playerName(player)).split(' ').at(-1)!;
-    return { player, goal, back, long: back.length > 9, many: goal.target > 15, line: this.pick(starLine(goal, this.seed(), this.gs.currentWeek())), label: `${personalGoalLabel(goal.type, this.i18n.locale())}: ${goal.progress} ${this.text('von', 'of')} ${goal.target}` };
+    return { player, goal, back, many: goal.target > 15, line: this.pick(starLine(goal, this.seed(), this.gs.currentWeek())), label: `${personalGoalLabel(goal.type, this.i18n.locale())}: ${goal.progress} ${this.text('von', 'of')} ${goal.target}` };
   });
   protected readonly paper = computed(() => this.pick(PAPERS[hash32(`${this.gs.game()?.clubId}|paper`) % PAPERS.length]));
   protected readonly stories = computed(() => {
@@ -128,7 +130,11 @@ export class DashboardPage {
   private readonly leaf = signal(0);
   protected readonly page = computed(() => Math.min(this.leaf(), this.stories().length - 1));
   protected readonly story = computed(() => this.stories()[this.page()]);
-  protected show(what: 'star' | 'paper'): void { this.turned.set(what); }
+  /** The button goes with the thing it hung on; the one on the other thing takes over the focus. */
+  protected show(what: 'star' | 'paper'): void {
+    this.turned.set(what);
+    afterNextRender(() => this.host.querySelector<HTMLElement>(what === 'star' ? '.star .turn' : '.leaves .turn')?.focus({ preventScroll: true }), { injector: this.injector });
+  }
   protected turn(by: number): void { this.turned.set('paper'); this.leaf.set((this.page() + by + this.stories().length) % this.stories().length); }
 
   // ---- the cork board ----

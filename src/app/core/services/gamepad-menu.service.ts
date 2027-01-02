@@ -122,8 +122,10 @@ export class GamepadMenuService {
     let next: HTMLElement | undefined;
     if (inside || !active || !scope.contains(active)) next = inside ?? items[0];
     else {
-      const others = items.filter(element => element !== active);
-      next = others[nearestInDirection(active.getBoundingClientRect(), others.map(element => element.getBoundingClientRect()), direction)];
+      const from = active.getBoundingClientRect(), nearest = (list: HTMLElement[]) => list[nearestInDirection(from, list.map(element => element.getBoundingClientRect()), direction)];
+      const others = items.filter(element => element !== active), list = direction === 'up' || direction === 'down' ? scrolling(active) : null;
+      // A list is walked to its end before a button that stands still beside or below it gets its turn.
+      next = (list && nearest(others.filter(element => list.contains(element)))) ?? nearest(others);
     }
     next?.focus();
     next?.scrollIntoView({ block: 'nearest' });
@@ -150,8 +152,17 @@ export class GamepadMenuService {
     // A synthetic key does not close a native dialog, so it gets the event the browser would send.
     if (modal instanceof HTMLDialogElement && modal.open) {
       if (modal.dispatchEvent(new Event('cancel', { cancelable: true }))) modal.close();
-    } else if (!modal) this.document.defaultView?.history.back();
+      // The title is the first page: behind it lies only what was open before the game.
+    } else if (!modal && !this.document.querySelector('app-start')) this.document.defaultView?.history.back();
   }
+}
+
+/** The part of the page that scrolls with this element in it. */
+function scrolling(element: HTMLElement): HTMLElement | null {
+  for (let node = element.parentElement; node && node !== node.ownerDocument.body; node = node.parentElement) {
+    if (node.scrollHeight > node.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(node).overflowY)) return node;
+  }
+  return null;
 }
 
 function stickDirection(x: number, y: number, pressed: readonly boolean[]): MenuDirection | null {

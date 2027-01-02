@@ -34,6 +34,7 @@
 .tongue { min-width: 52px; padding-inline: 12px; }
 :is(.low, .upright) .signs { gap: 3px; padding-right: 6px; .kit-plate { min-height: 44px; padding: 12px 12px 6px; font-size: 16px; } .tongue { min-width: 46px; } }
 // The words of the page are enlarged as a whole there; on a phone the signs would run into the name.
+.large .sort i { font-size: clamp(calc(13px / 1.3), calc(var(--row) * .27), 21px); }
 .large:is(.low, .upright) .signs .kit-plate { min-height: 35px; padding: 9px 9px 4px; font-size: 14px; }
 .back { left: max(10px, 2%); top: 10px; z-index: 2; }
 .low .back { top: 2px; min-height: 44px; }
@@ -41,15 +42,16 @@
 // ---- the list ----
 .entries { inset: 0; pointer-events: none; }
 .entries :is(.entry) { pointer-events: auto; }
-.coat { position: absolute; &::before { content: ''; position: absolute; inset: calc(var(--row) * -.42) calc(var(--letters) * -1.3) calc(var(--row) * -.46) calc(var(--letters) * -2.5); background: url('title/coat.webp') 0 0 / 100% 100%; opacity: .7; } }
-.low .coat::before { bottom: calc(var(--row) * -.3); }
+.coat { position: absolute; &::before { content: ''; position: absolute; inset: calc(var(--row) * -.42) calc(var(--letters) * -1.3) calc(var(--row) * -.46) calc(var(--letters) * -1.6); background: url('title/coat.webp') 0 0 / 100% 100%; opacity: .8; } }
+// On a phone the scarf hangs right beside the list.
+.low .coat::before { inset: calc(var(--row) * -.2) calc(var(--letters) * -.6) 0 calc(var(--letters) * -2); opacity: .94; }
 .upright .coat { display: none; }
 .rows { position: absolute; display: grid; grid-auto-rows: var(--row); }
 .group { display: grid; grid-template-columns: var(--sort) var(--column) max-content; align-items: center; min-width: 0; }
 .sort {
-  position: relative; align-self: stretch; margin: 3px 7px 3px 0; color: color-mix(in srgb, var(--club) 7%, #07181a);
-  i { position: absolute; left: calc(50% - 4px); top: 50%; transform: translate(-50%, -50%) rotate(-90deg); font: 400 min(calc(var(--row) * .3), 22px)/1 var(--font-sign); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
-  &::after { content: ''; position: absolute; inset: 4% 0 4% auto; width: min(6px, 9%); background: currentcolor; border-radius: 60% 40% 50% 50%; transform: rotate(1.4deg); }
+  position: relative; align-self: stretch; margin: 3px 7px 3px 0; color: #07181a; color: oklch(from var(--club) .21 min(c, .06) h);
+  i { position: absolute; left: calc(50% - 4px); top: 50%; transform: translate(-50%, -50%) rotate(-90deg); font: 400 clamp(13px, calc(var(--row) * .27), 21px)/1 var(--font-sign); letter-spacing: .03em; text-transform: uppercase; white-space: nowrap; }
+  &::after { content: ''; position: absolute; inset: 3% -1px 3% auto; width: max(7px, 11%); background: color-mix(in srgb, var(--club) 42%, #07181a); mask: url('title/brush.svg') 0 0 / 100% 100%; transform: rotate(1.4deg); }
 }
 .entry {
   display: flex; justify-content: flex-start; justify-self: start; min-width: 44px; min-height: 0; height: 100%; padding: 0; color: var(--ink); font-size: var(--letters); line-height: 1; letter-spacing: .015em; white-space: nowrap; hyphens: none; --ring-gap: 0 -12px;
@@ -72,23 +74,22 @@
   &::before { content: ''; position: absolute; inset: -12px -10px; border: solid transparent; border-width: 29px 37px 27px; border-image: url('../../../styles/kit/band.webp') 72 92 68 92 fill / 29px 37px 27px / 0 round stretch; background: linear-gradient(var(--next), var(--next)) center / calc(100% - 32px) calc(100% - 44px) no-repeat border-box; }
   &::after { content: ''; position: absolute; inset: -12px -14px -13px; border: 24px solid transparent; border-image: var(--ring) 52 / 24px stretch; opacity: 0; }
 }
+:is(.low, .upright) .mark::after { inset: -9px -7px -10px; }
 .keys .mark::after, .entries:has(.entry:focus-visible) .mark::after { opacity: 1; }
 
 // ---- one place for the explanation: the club's stripe below the list ----
 .hint { display: flex; align-items: center; isolation: isolate; color: var(--on-stripe); font: 500 max(14px, min(20px, calc(var(--letters) * .64)))/1.15 var(--font-read); > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  // The stripe is a little lighter or darker behind the words, without an edge.
-  &::before { content: ''; position: absolute; z-index: -1; inset: 0 -4% 0 -22%; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--under) 34%, transparent) 18% 70%, transparent); }
+  // Fresh paint behind the words, one broad stroke: the old stripe is too dark in the corner and too dull for writing.
+  > span { position: relative; }
+  &::before { content: ''; position: absolute; z-index: -1; inset: 4% auto 4% calc(var(--letters) * -.7); width: min(100%, 24em); background: color-mix(in srgb, var(--club) 72%, var(--under)); mask: url('title/stroke.svg') 0 0 / 100% 100%; }
 }
 
 // ---- the next match: two pennants on a nail and the ticket ----
 .ticket-place { display: flex; align-items: center; justify-content: space-between; gap: 10px; pointer-events: none; > * { pointer-events: auto; } }
 .ticket { gap: 9px; min-width: 0; text-align: left; color: var(--paper-ink); flex: 0 1 auto; }
 .cloths { display: flex; flex: none; }
-.pennant {
-  display: grid; justify-items: center; align-content: start; box-sizing: border-box; width: 34px; height: 46px; padding-top: 6px; background: linear-gradient(100deg, rgb(255 255 255 / 26%), transparent 30% 60%, rgb(0 0 0 / 24%)), var(--cloth); clip-path: polygon(3% 0, 97% 0, 92% 62%, 50% 100%, 8% 62%); transform-origin: 50% 0; animation: sway 5.2s ease-in-out infinite;
-  box-shadow: inset 0 3px #c9974a;
-  + .pennant { margin-left: 3px; animation-delay: -2.1s; animation-duration: 6.1s; }
-}
+.ticket app-pennant { width: 26px; transform-origin: 50% 0; animation: sway 5.2s ease-in-out infinite; + app-pennant { margin-left: 3px; animation-delay: -2.1s; animation-duration: 6.1s; } }
+.low.large .ticket { min-height: 0; height: 100%; app-pennant { width: 21px; } .stub { padding: 4px 9px 2px; font-size: 13px; line-height: 1.15; b { font-size: 15px; line-height: 1; } } }
 @keyframes sway { 0%, 100% { transform: rotate(-1.1deg); } 50% { transform: rotate(1.3deg); } }
 .stub, .note { color: #16262b; background: linear-gradient(115deg, #f4ecd9, #ece2cb 40%, #dccfb2); box-shadow: 1px 3px 5px rgb(60 30 8 / 40%); font: 400 14px/1.25 var(--font-read); letter-spacing: 0; }
 .stub {
@@ -98,8 +99,11 @@
 }
 .wide .ticket-place { align-items: flex-start; justify-content: flex-start; }
 .wide .ticket { display: grid; justify-items: center; width: 100%; gap: 6px; }
-.wide .pennant { width: calc(var(--row) * 1.24); height: calc(var(--row) * 1.72); padding-top: calc(var(--row) * .26); + .pennant { margin-left: calc(var(--row) * .14); } }
-.wide .stub { box-sizing: border-box; max-width: 100%; > span { white-space: normal; } font-size: max(13px, min(18px, calc(var(--letters) * .56))); b { font-size: max(15px, calc(var(--letters) * .7)); } }
+.wide .ticket app-pennant { width: calc(var(--row) * 1.2); + app-pennant { margin-left: calc(var(--row) * .14); } }
+.wide .stub { box-sizing: border-box; max-width: 100%; > span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; } font-size: max(13px, min(18px, calc(var(--letters) * .56))); b { font-size: max(15px, calc(var(--letters) * .7)); } }
+
+// A long name needs two lines; in large letters the matchday would then stand in the cup.
+.wide.large .stub > span ~ span { display: none; }
 
 // ---- notes of the coach, taped up ----
 .note { min-height: 44px; padding: 7px 13px 5px; transform: rotate(1.4deg); text-align: left; clip-path: polygon(0 2%, 30% 0, 99% 1%, 100% 97%, 62% 100%, 1% 98%); b { font: 400 17px/1.1 var(--font-sign); letter-spacing: .01em; } }
@@ -108,6 +112,7 @@
 .wide .lesson { margin-top: calc(var(--row) * .04); }
 .tight .lesson { min-height: calc(var(--row) - .2px); margin-top: 0; padding: 2px 10px 0; font-size: 13.5px; line-height: 1.02; rotate: -.8deg; b { font-size: 15px; line-height: 1; } }
 
+.stuck { position: absolute; z-index: 4; margin: 0; }
 .damaged { background: #f3d9d3; border-left: 6px solid #c93a50; transform: none; max-width: 100%; }
 
 .chalked { display: flex; gap: 30px; color: #fff4e4; font: 400 max(15px, min(23px, calc(var(--letters) * .72)))/1 var(--font-sign); letter-spacing: .03em; text-shadow: 0 1px 3px rgb(40 12 0 / 60%); }
@@ -123,8 +128,8 @@
 .leaving::after { animation: dusk 1050ms ease-in both; }
 @keyframes dusk { 0%, 72% { opacity: 0; } 100% { opacity: 1; } }
 
-:host-context(body.reduce-motion) { .pennant, .leaving::after { animation: none; } .start > * { transition: none !important; } }
-@media (prefers-reduced-motion: reduce) { .pennant, .leaving::after { animation: none; } .start > * { transition: none !important; } }
+:host-context(body.reduce-motion) { .ticket app-pennant, .leaving::after { animation: none; } .start > * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ticket app-pennant, .leaving::after { animation: none; } .start > * { transition: none !important; } }
 
 // ---- high contrast: the coach pins large sheets over the wall and writes the list again ----
 :host-context(body.high-contrast) {

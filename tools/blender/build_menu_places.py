@@ -478,8 +478,9 @@ def lamps(s):
 
 
 def jersey_alone(s):
+    """Plain cloth: pattern, colours, name and number are laid over it by the game, so one picture is every shirt."""
     place = (0, -.085, 1.500)
-    hanging_shirt(s, place, .845, shirt_cloth('home', None, srgb('#ece7da'), place, .845, .050), M['cloth'])
+    hanging_shirt(s, place, .845, shirt_cloth('home', None, srgb('#ece7da'), place, .845), M['cloth'])
     hanger(s, place, .845)
     lamps(s)
     area(s, 'rim', (.9, .25, 1.7), (.3, .8), (.78, .88, 1.0), 9, (-.9, -.35, -.35))

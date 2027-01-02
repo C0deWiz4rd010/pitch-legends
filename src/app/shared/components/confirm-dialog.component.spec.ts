@@ -34,7 +34,7 @@ describe('The question before something final', () => {
   });
 });
 
-@Component({ imports: [ClubCrestComponent], template: `<app-club-crest [team]="team" /><app-club-crest [team]="team" [cloth]="true" />` })
+@Component({ imports: [ClubCrestComponent], template: `<app-club-crest [team]="team" /><app-club-crest [team]="team" [size]="20" />` })
 class TwoCrests { readonly team = createNewGame({ managerName: 'Test', clubName: 'Test FC', seed: 42 }).teams[0]; }
 
 describe('The crest of a club', () => {

@@ -5,22 +5,35 @@
 .layer, .layer > :is(img, i), .pose > :is(img, i, svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
 .layer > img, .pose > img { max-width: none; }
 .layer { transform-origin: 0 0; isolation: isolate; }
-.layer > i, .pose > i { background: var(--shirt); mix-blend-mode: multiply; mask-size: 100% 100%; }
+.layer > i, .pose > i { mix-blend-mode: multiply; mask-size: 100% 100%; mask-mode: luminance; }
+.layer > i { background: var(--shirt); }
 // Another club: the colour runs in, nothing is built again.
 .layer > i, .pose > i { transition: background-color 260ms; }
-.layer > i { mask-mode: luminance; }
+// The masks of shirt, shorts, socks and trim lie below each other in one picture; the pattern is cut out of the shirt.
+.pose > i { mask-image: var(--parts); mask-size: 100% 400%; }
+.pose > .shirt { mask-position: 0 0; }
+.pose > .cut { mask-image: var(--parts), var(--pattern); mask-size: 100% 400%, 100% 100%; mask-position: 0 0, 0 0; mask-composite: subtract; }
+.pose > .second { mask-image: var(--pattern); mask-size: 100% 100%; }
+.pose > .shorts { mask-position: 0 33.333%; }
+.pose > .socks { mask-position: 0 66.667%; }
+.pose > .trim { mask-position: 0 100%; }
 canvas { position: absolute; }
 // On a tall window the picture of the pitch ends below the upper edge; the sky goes on.
 .view { background: linear-gradient(#1f2f72 30%, transparent 30%); }
 
 .man { position: absolute; inset: 0; animation: breathe 3.9s ease-in-out infinite; }
 // A change of posture is one frame of a flip book: he dips, and there he stands.
-.pose { position: absolute; isolation: isolate; opacity: 0; transform-origin: 50% 88%; transform: scale(1.012, .97); transition: opacity 60ms 50ms; }
-.pose.shown { opacity: 1; transform: none; transition: opacity 60ms, transform 190ms cubic-bezier(.3, 1.9, .5, 1); }
+.pose { position: absolute; isolation: isolate; opacity: 0; transform-origin: 50% 88%; transform: scale(1.012, .97); visibility: hidden; transition: opacity 60ms 50ms, visibility 0s 110ms; }
+.pose.shown { opacity: 1; transform: none; visibility: visible; transition: opacity 60ms, transform 190ms cubic-bezier(.3, 1.9, .5, 1); }
+// The joker at the moment the ball leaves his boot: only while he stands at rest, in any other posture the foot is up anyway.
+.pose[data-pose='rest'].shown ~ .now { opacity: 1; transform: none; visibility: visible; transition: none; }
+.pose[data-pose='rest'].shown:has(~ .now) { opacity: 0; transition: none; }
+.ball { position: absolute; transform: translate(-50%, -50%); background: 0 0 / 1600% 100% no-repeat; }
+.shade { position: absolute; transform: translate(-50%, -50%); background: radial-gradient(closest-side, rgb(24 10 2 / 80%), transparent); opacity: .5; }
 @keyframes breathe { 50% { transform: scale(1.0015, 1.0055); } }
 :host(.walking) .man { animation: none; }
-:host(.alive) .pose { visibility: hidden; }
-svg text { fill: var(--on-stripe, #f3f6ec); font-family: var(--font-sign); text-anchor: middle; }
+:host(.alive) :is(.pose, .ball, .shade) { visibility: hidden; }
+svg text { font-family: var(--font-sign); text-anchor: middle; }
 .pose > svg { inset: 16% auto auto 25%; width: 24%; height: 16.5%; opacity: .9; }
 
 :host-context(body.reduce-motion) { .man { animation: none; } .pose, .pose.shown { transition: none; transform: none; } .frame { transition: none; } .tag { animation: none; } }

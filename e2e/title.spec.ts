@@ -77,7 +77,7 @@ test('the founding sheet stays beside or below the gate, and its last button can
       await expect(begin, `${width}x${height}`).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole('button', { name: 'Hauptmenü' })).toBeInViewport({ ratio: 1 });
       await page.getByRole('button', { name: 'Alles würfeln' }).scrollIntoViewIfNeeded();
-      const wide = await page.evaluate(() => [...document.querySelectorAll('.start, .setup')].some((element) => element.scrollWidth > element.clientWidth + 1));
+      const wide = await page.evaluate(() => [...document.querySelectorAll('.start, .setup, .form')].some((element) => element.scrollWidth > element.clientWidth + 1));
       expect(wide, `${width}x${height}`).toBe(false);
     }
   }
@@ -150,6 +150,75 @@ test('controller and fingers find their way, and every entry has a name to be re
   await expect(page.getByRole('heading', { name: 'Deine Karriere' })).toBeVisible();
   await press(1);
   await expect(page.getByRole('link', { name: 'Sofort spielen' })).toBeVisible();
-  await page.getByRole('link', { name: 'Schnellspiel' }).dispatchEvent('click');
-  await expect(page).toHaveURL(/\/quick$/);
+});
+
+test.describe('with a finger', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test('one tap on a word opens its page', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Schnellspiel' }).tap();
+    await expect(page).toHaveURL(/\/quick$/);
+  });
+});
+
+test('whoever founds his first club walks through the gate and arrives inside the office', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('app-title-gate.seen canvas[data-ready="true"]')).toBeAttached();
+  await page.evaluate(() => new MutationObserver((_, watch) => { if (!document.querySelector('app-title-gate.walking')) return; watch.disconnect(); document.body.dataset['walked'] = document.querySelector('.layout') ? 'behind the office' : 'yes'; }).observe(document.body, { attributes: true, childList: true, subtree: true }));
+  await found(page, 'Verne City');
+  await expect(page.locator('body')).toHaveAttribute('data-walked', 'yes');
+  await expect(page.locator('app-start')).toHaveCount(0);
+  await expect(page.getByTestId('next-step')).toBeVisible();
+  await expect(page.locator('main.content')).toBeFocused();
+});
+
+test('a page that does not arrive brings everybody back into the tunnel', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('app-title-gate.seen canvas[data-ready="true"]')).toBeAttached();
+  await page.waitForLoadState('networkidle');
+  await page.route('**/*.js', (route) => route.abort());
+  const play = page.getByRole('link', { name: 'Sofort spielen' });
+  await play.click();
+  await expect(page.getByRole('alert')).toContainText('Die Seite kam nicht an');
+  await expect(play).toBeFocused();
+  await expect(page.locator('app-title-gate')).not.toHaveClass(/walking/);
+  await expect(page.locator('.start')).not.toHaveClass(/leaving/);
+  await expect(page.locator('.man').first()).toHaveCSS('opacity', '1');
+  await page.getByRole('link', { name: 'Schnellspiel' }).focus();
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('whatever has the focus on the founding sheet can be seen', async ({ page }) => {
+  await page.goto('/');
+  for (const [width, height] of [[390, 844], [844, 390], [1366, 768]]) {
+    await page.setViewportSize({ width, height });
+    await page.getByRole('button', { name: 'Verein gründen' }).click();
+    await expect(page.getByRole('heading', { name: 'Deine Karriere' })).toBeFocused();
+    const hidden: string[] = [];
+    let last = '';
+    for (let step = 0; step < 50 && last !== 'Karriere starten'; step++) {
+      await page.keyboard.press('Tab');
+      const [name, seen] = await page.evaluate(() => { const one = document.activeElement!, box = one.getBoundingClientRect(), top = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2); return [(one.getAttribute('aria-label') ?? one.textContent ?? '').trim().slice(0, 30) || one.tagName, !!top && (one.contains(top) || top.contains(one))] as const; });
+      last = name;
+      if (!seen) hidden.push(name);
+    }
+    expect(last).toBe('Karriere starten');
+    expect(hidden, `${width}x${height}`).toEqual([]);
+    await page.keyboard.press('Escape');
+  }
+});
+
+test('the ball stays in the air, and rests on the boot in calm mode', async ({ page }) => {
+  const highest = () => page.evaluate(() => new Promise<number>((done) => {
+    const ball = document.querySelector('.ball')!, floor = ball.getBoundingClientRect().height, tops: number[] = [], end = performance.now() + 2500;
+    const look = () => { tops.push(ball.getBoundingClientRect().top); if (performance.now() < end) requestAnimationFrame(look); else done((Math.max(...tops) - Math.min(...tops)) / floor); };
+    look();
+  }));
+  await page.goto('/');
+  await expect(page.locator('.ball')).toBeVisible();
+  expect(await highest()).toBeGreaterThan(1);
+  await page.evaluate(() => localStorage.setItem('pitch-legends:hud:v1', JSON.stringify({ reducedMotion: true })));
+  await page.goto('/menu');
+  await expect(page.locator('.ball')).toBeVisible();
+  expect(await highest()).toBe(0);
 });

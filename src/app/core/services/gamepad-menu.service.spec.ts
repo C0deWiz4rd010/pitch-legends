@@ -90,4 +90,35 @@ describe('The controller in menus', () => {
     poll();
     expect(document.activeElement?.id).toBe('outside');
   });
+
+  it('walks a list to its end before it goes to a button that stands still below it', () => {
+    document.body.innerHTML = '<div id="list" style="overflow-y: auto"><button id="one">1</button><button id="two">2</button></div><button id="go">go</button>';
+    const at = (id: string, top: number) => vi.spyOn(document.getElementById(id)!, 'getBoundingClientRect').mockReturnValue({ left: 0, right: 100, top, bottom: top + 40 } as DOMRect);
+    at('one', 0);
+    at('two', 300);
+    at('go', 120);
+    const list = document.getElementById('list')!;
+    vi.spyOn(list, 'scrollHeight', 'get').mockReturnValue(400);
+    vi.spyOn(list, 'clientHeight', 'get').mockReturnValue(100);
+    document.getElementById('one')!.focus();
+    for (const expected of ['two', 'go']) {
+      if (expected === 'go') at('go', 420);
+      pad.buttons[13].pressed = true;
+      poll();
+      pad.buttons[13].pressed = false;
+      poll();
+      expect(document.activeElement?.id).toBe(expected);
+    }
+  });
+
+  it('has nothing behind the title to go back to', () => {
+    const back = vi.spyOn(window.history, 'back').mockImplementation(() => undefined);
+    const press = () => { pad.buttons[1].pressed = true; poll(); pad.buttons[1].pressed = false; poll(); };
+    press();
+    expect(back).toHaveBeenCalledTimes(1);
+    document.body.innerHTML = '<app-start><a href="/quick" id="word">word</a></app-start>';
+    document.getElementById('word')!.focus();
+    press();
+    expect(back).toHaveBeenCalledTimes(1);
+  });
 });

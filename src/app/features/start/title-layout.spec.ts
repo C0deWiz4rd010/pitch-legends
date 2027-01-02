@@ -5,7 +5,6 @@ const apart = (a: Box, b: Box) => a.x + a.w <= b.x + 1 || b.x + b.w <= a.x + 1 |
 
 describe('title layout', () => {
   for (const [width, height] of WINDOWS) for (const zoom of [1, 1.3]) for (const career of [false, true]) {
-    if (width < 600 && height < 340 && zoom > 1) continue;
     const w = width / zoom, h = height / zoom, name = `${width}x${height} at ${zoom}${career ? ' with a career' : ''}`;
 
     it(`keeps everything in the window and apart: ${name}`, () => {
@@ -24,6 +23,10 @@ describe('title layout', () => {
         // The cup stands on the ledge and may reach over the picture, but never over writing.
         expect(apart(box, next), `${key} and ${other}`).toBe(true);
       }
+      // Large text may not make a word smaller than it was.
+      const before = titleLayout(width, height, career);
+      expect(layout.letters * zoom, 'letters').toBeGreaterThan(before.letters - .1);
+      expect(layout.leadLetters * zoom, 'first line').toBeGreaterThan(before.leadLetters - .1);
       expect(layout.row * zoom).toBeGreaterThanOrEqual(height < 340 ? 34 : 43.9);
       // The picture fills the window at every edge that is not covered by the parapet.
       const { size: [full, tall] } = PICTURES[picture.name];

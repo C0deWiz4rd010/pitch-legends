@@ -1,6 +1,6 @@
 @if (gs.playerTeam(); as club) {
   <app-room place="office" [club]="false">
-    <div class="office" [style.--jersey]="picture('jersey')" [style.--jersey-club]="picture('jersey-club')">
+    <div class="office">
 
       <section class="tonight" data-testid="career" [attr.aria-label]="match() ? text('Nächstes Spiel', 'Next match') : rest().title">
         @if (match(); as m) {
@@ -115,7 +115,7 @@
       <section class="nail" [attr.data-front]="front()" [attr.aria-label]="text('Star und Zeitung', 'Star and paper')">
         @if (star(); as s) {
           <div class="star">
-            <a appThing class="worn" routerLink="/squad" [queryParams]="{ player: s.player.id }" [attr.aria-label]="text('Spielerakte von ', 'Player file of ') + playerName(s.player)"><i></i><i class="paint"></i><span [class.long]="s.long" aria-hidden="true"><small>{{ s.back }}</small><b>{{ s.player.kitNumber }}</b></span></a>
+            <a appThing class="worn" routerLink="/squad" [queryParams]="{ player: s.player.id }" [attr.aria-label]="text('Spielerakte von ', 'Player file of ') + playerName(s.player)"><app-mini-kit [kit]="club.visuals.kits.home" [size]="0" [name]="s.back" [number]="s.player.kitNumber" /></a>
             <div class="tag">
               <h2 class="kit-sign">{{ playerName(s.player) }}</h2><p>{{ s.line }}</p>
               @if (s.many) { <p class="counted"><span class="kit-num">{{ tallied(s.goal) }} / {{ s.goal.target }}</span><app-stroke [value]="tallied(s.goal)" [max]="s.goal.target" [label]="s.label" /></p> } @else if (s.goal.type !== 'rating') { <app-tally [value]="tallied(s.goal)" [of]="s.goal.target" [label]="s.label" /> }

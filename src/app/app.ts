@@ -1,4 +1,4 @@
-import { Component, Injector, afterNextRender, computed, effect, inject, signal, isDevMode, DOCUMENT } from '@angular/core';
+import { Component, Injector, afterNextRender, computed, effect, inject, signal, isDevMode, untracked, DOCUMENT } from '@angular/core';
 import { Location } from '@angular/common';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -38,6 +38,10 @@ export class App {
   protected readonly standalonePage = signal(/\/(?:play|players|meta|kit)(?:[/?#]|$)/.test(location.pathname));
 
   protected readonly mainMenu = signal(/\/menu(?:[/?#]|$)/.test(location.pathname));
+
+  /** Somebody walks through the gate of the title, which stays until the next page is there. */
+  protected readonly walking = signal(false);
+  protected readonly onTitle = computed(() => this.walking() || this.mainMenu() || !(this.gs.hasGame() || this.standalonePage()));
 
   /** Path below the base href, so the right area is active before the first navigation ends. */
   private readonly url = signal(inject(Location).path());
@@ -85,10 +89,19 @@ export class App {
       if (turned && event.id > 1) afterNextRender(() => this.catchFocus(), { injector });
       this.url.set(event.urlAfterRedirects);
       this.menuOpen.set(false);
+      this.walking.set(false);
       this.mainMenu.set(/^\/menu(?:[/?#]|$)/.test(event.urlAfterRedirects));
     });
     // Resume an existing career automatically so a page reload persists state.
     if (this.gs.hasStoredSave()) this.gs.loadFromStorage();
+    // Founding a club keeps the address, so no navigation tells that the title has gone.
+    let title = untracked(this.onTitle), address = untracked(this.url);
+    effect(() => {
+      const now = this.onTitle(), url = this.url();
+      if (title && !now && url === address) afterNextRender(() => this.catchFocus(), { injector });
+      title = now;
+      address = url;
+    });
     if (!isDevMode()) void fetch(new URL('build-info.json', document.baseURI))
       .then((response) => response.ok ? response.json() : null)
       .then((build: { revision?: string } | null) => {

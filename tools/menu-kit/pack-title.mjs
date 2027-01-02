@@ -1,9 +1,10 @@
 // Packs the rendered tunnel and the men for the title: node tools/menu-kit/pack-title.mjs <tunnel folder> [<men folder>]
 //
-// The tunnel folder holds the PNG layers and the JSON of tools/blender/build_tunnel.py, the men folder `men.json` and one WebP for every man and
-// answer. Writes public/assets/menu/title, the pictures of the style sheet in src/app/features/start/title, and title-data.ts there.
+// The tunnel folder holds the PNG layers and the JSON of tools/blender/build_tunnel.py. The men folder holds for every man and answer the man all in
+// white (`joker-rest.webp`), below each other the masks of shirt, shorts, socks and trim (`-kit`), one mask for every pattern of a shirt (`-sash`)
+// and the numbers that go with them (`.json`), and the ball as sixteen pictures of one turn (`ball.webp`). Writes public/assets/menu/title, the pictures of the style sheet in src/app/features/start/title, and title-data.ts there.
 import { chromium } from '@playwright/test';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { browserArgs } from '../browser-args.mjs';
 
@@ -47,7 +48,31 @@ for (const name of ['wide', 'upright']) {
   await pack(`${name}-prize`, `${name}-prize`, .86);
   await pack(`${name}-prize-club`, `${name}-prize-club`, .7);
 }
-await pack('wide-coat', 'coat', .55, { folder: sheet, wide: 620 });
+/** White wash under the list: broad strokes of a brush that had to be dipped again, one above the other and each of another length. */
+const coat = await page.evaluate(() => {
+  const sheet = document.createElement('canvas'), ink = sheet.getContext('2d'), width = 620;
+  sheet.width = 434;
+  sheet.height = 280;
+  ink.scale(.7, .7);
+  let seed = 11;
+  const any = (low, high) => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return low + (high - low) * (((t ^ (t >>> 14)) >>> 0) / 4294967296); };
+  for (let row = 0; row < 9; row++) for (const again of [0, 1]) {
+    const y = 30 + row * 42 + any(-7, 7), from = any(4, 60) + again * any(0, 260), to = width - any(6, 110) - (again ? any(0, 260) : 0), lean = any(-7, 7), bend = any(-5, 5);
+    for (let hair = 0; hair < 46; hair++) {
+      const across = (hair / 45 - .5) * 62, ragged = any(0, 34) + Math.abs(across) * .5, dry = any(0, 1);
+      ink.beginPath();
+      ink.strokeStyle = `rgb(246 239 220 / ${(again ? .16 : .3) * (dry > .86 ? .35 : 1)})`;
+      ink.lineWidth = any(1.4, 3.4);
+      ink.lineCap = 'round';
+      ink.moveTo(from + ragged, y + across);
+      ink.quadraticCurveTo(width / 2, y + across + bend, to - any(0, 46) - Math.abs(across) * .6, y + across + lean);
+      ink.stroke();
+    }
+  }
+  return sheet.toDataURL('image/webp', .5).split(',')[1];
+});
+writeFileSync(join(sheet, 'coat.webp'), Buffer.from(coat, 'base64'));
+console.log('coat', Buffer.from(coat, 'base64').length);
 // The parapet: its cap with the mug, and the wall below it as one tile between cap and stripe.
 const [, top, width, height] = data.upright.places.front, cap = Math.round(height * .175);
 await pack('upright-front', 'ledge', .86, { box: [0, 0, width, cap], folder: sheet });
@@ -60,15 +85,15 @@ const code = (one) => short(one).replace(/"([A-Za-z]+)":/g, '$1: ').replaceAll('
 const line = (one) => code(Object.fromEntries(['size', 'camera', 'exposure', 'floods', 'lamps', 'masts', 'mouth', 'out', 'mat', 'spots', 'places'].map((key) => [key, one[key]])));
 let figures = '{}';
 if (men) {
-  const list = JSON.parse(readFileSync(join(men, 'men.json'), 'utf8'));
-  for (const [id, poses] of Object.entries(list)) for (const pose of Object.keys(poses)) for (const part of ['', '-club']) {
-    const bytes = readFileSync(join(men, `${id}-${pose}${part}.webp`));
-    // The keeper wears his own colours: an empty mask is no picture.
-    if (part && id === 'keeper') continue;
-    sum += bytes.length;
-    writeFileSync(join(out, `${id}-${pose}${part}.webp`), bytes);
+  const list = {};
+  for (const file of readdirSync(men)) {
+    const [, id, pose] = /^(\w+)-(\w+)\.json$/.exec(file) ?? [];
+    if (id) (list[id] ??= {})[pose] = JSON.parse(readFileSync(join(men, file), 'utf8'));
+    if (!file.endsWith('.webp')) continue;
+    sum += readFileSync(join(men, file)).length;
+    copyFileSync(join(men, file), join(out, file));
   }
-  figures = `{\n${Object.entries(list).map(([id, poses]) => `  ${id}: {\n${Object.entries(poses).map(([pose, one]) => `    ${pose}: ${code(one)},`).join('\n')}\n  },`).join('\n')}\n}`;
+  figures = `{\n${Object.entries(list).map(([id, poses]) => `  ${id}: {\n${Object.entries(poses).sort(([a], [b]) => +(b === 'rest') - +(a === 'rest')).map(([pose, one]) => `    ${pose}: ${code(one)},`).join('\n')}\n  },`).join('\n')}\n}`;
 }
 writeFileSync('src/app/features/start/title-data.ts', `// Written by tools/menu-kit/pack-title.mjs. What the scripts know about their pictures; do not edit by hand.
 import type { TitleData } from './stage/title-picture';
@@ -79,8 +104,9 @@ export const TUNNEL: Record<'wide' | 'upright', TitleData> = {
   upright: ${line(data.upright)},
 };
 
-/** The men as they were taken in the wide picture: left, top, width and height there, the place they stand at in metres, and the middle of the head from 0 to 1. */
-export interface Shot { at: [number, number, number, number]; spot: [number, number, number]; head: [number, number] }
+/** The men as they were taken in the wide picture: left, top, width and height there, the place they stand at in metres, and the middle of the head from 0 to 1.
+ *  Where a ball lies on the boot, the floor below it, and how many pixels a metre has there. */
+export interface Shot { at: [number, number, number, number]; spot: [number, number, number]; head: [number, number]; ball?: { at: [number, number]; floor: [number, number]; metre: number } }
 export const SHOTS: Record<string, Record<string, Shot>> = ${figures};
 `);
 console.log('title pictures', sum);

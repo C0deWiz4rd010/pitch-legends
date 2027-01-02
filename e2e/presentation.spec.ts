@@ -45,12 +45,17 @@ test('the office fits the window, and the star and the paper share one nail', { 
   await expect(star).toBeVisible();
   await paper.click();
   await expect(star).toBeHidden();
-  await page.getByRole('button', { name: 'Trikot', exact: true }).click();
+  const shirt = page.getByRole('button', { name: 'Trikot', exact: true });
+  await expect(shirt).toBeFocused();
+  await shirt.press('Enter');
   await expect(star).toBeVisible();
+  await expect(paper).toBeFocused();
   // A phone has room for both.
   await page.setViewportSize({ width: 390, height: 844 });
   await expect(star).toBeVisible();
   await expect(page.locator('.cutting')).toBeVisible();
+  await expect(paper).toBeHidden();
+  await expect(shirt).toBeHidden();
 });
 
 test('PWA manifest exposes branded regular and maskable install icons', { tag: '@cross' }, async ({ page, request }) => {

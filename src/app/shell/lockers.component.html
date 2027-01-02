@@ -1,6 +1,6 @@
 <div class="column">
   <a appThing class="brand" routerLink="/">
-    @if (gs.playerTeam(); as club) { <app-club-crest class="logo" [cloth]="true" [team]="club" [size]="46" aria-hidden="true" /> }
+    @if (gs.playerTeam(); as club) { <app-club-crest class="logo" [team]="club" [size]="46" aria-hidden="true" /> }
     <span class="brand-text"><strong>{{ gs.playerTeam()?.name }}</strong><small>{{ i18n.pick('Saison', 'Season') }} {{ gs.season() }}</small></span>
   </a>
   <nav [attr.aria-label]="i18n.pick('Bereiche', 'Areas')">
@@ -21,7 +21,7 @@
 @if (open()) {
   <section class="cabinet" role="dialog" appModal (dismiss)="closed.emit()" [attr.aria-label]="i18n.pick('Menü', 'Menu')">
     <header>
-      @if (gs.playerTeam(); as club) { <app-club-crest [cloth]="true" [team]="club" [size]="36" aria-hidden="true" /> }
+      @if (gs.playerTeam(); as club) { <app-club-crest [team]="club" [size]="36" aria-hidden="true" /> }
       <strong>{{ gs.playerTeam()?.name }}</strong>
       <button type="button" appSnip="close" [attr.aria-label]="i18n.pick('Menü schließen', 'Close menu')" (click)="closed.emit()"></button>
     </header>

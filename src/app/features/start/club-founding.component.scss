@@ -10,10 +10,11 @@
   content: ''; position: absolute; z-index: 2; left: 50%; top: -11px; width: 92px; height: 24px; margin-left: -46px; border-radius: 5px 5px 9px 9px; background: linear-gradient(#f4f7f2, #aab6b6 42%, #6d7c7f 46%, #c9d2d0); box-shadow: 0 2px 3px rgb(30 12 2 / 50%); mask: radial-gradient(circle at 50% 30%, transparent 4px, #000 5px);
 }
 .setup {
-  --pad: clamp(16px, 4cqw, 34px); box-sizing: border-box; height: 100%; padding: 22px var(--pad) 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-color: #8b7d5f transparent; color: var(--on-wall); font: 400 15px/1.45 var(--font-read);
+  --pad: clamp(16px, 4cqw, 34px); display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; color: var(--on-wall); font: 400 15px/1.45 var(--font-read);
   background: linear-gradient(112deg, #f4ecd9, #ece2cb 45%, #ddd0b2); border-radius: 4px 6px 0 0;
-  > * { margin: 0 0 22px; }
 }
+// The button has its place below the form: whatever has the focus can never be hidden behind it.
+.form { min-height: 0; padding: 22px var(--pad) 4px; overflow: hidden auto; overscroll-behavior: contain; scroll-padding-block: 14px; scrollbar-color: #8b7d5f transparent; > * { margin: 0 0 22px; } }
 header { h2 { margin: 0 0 6px; font-size: clamp(30px, 5vh, 42px); } h2:focus { outline: none; } p { margin: 0; color: var(--on-wall-dim); } }
 .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
 .names { display: grid; grid-template-columns: minmax(0, 1fr) 116px; gap: 16px 18px; .whole { grid-column: 1 / -1; } }
@@ -29,7 +30,7 @@ header { h2 { margin: 0 0 6px; font-size: clamp(30px, 5vh, 42px); } h2:focus { o
 .hangers {
   position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding-top: 12px;
   &::before { content: ''; position: absolute; left: 0; right: 0; top: 9px; height: 6px; border-radius: 3px; background: linear-gradient(#dbe5e4, #7e9497 45%, #37494e); }
-  button { --ring: url('../../../styles/kit/ring.svg'); flex-direction: column; gap: 2px; padding: 8px 2px 4px; transform-origin: 50% 0; }
+  button { --ring: url('../../../styles/kit/ring.svg'); flex-direction: column; gap: 2px; padding: 0 2px 4px; transform-origin: 50% 0; }
   button > span { color: #f3f6ec; font-size: 16px; }
   button:hover { transform: rotate(calc(-2deg * var(--tilt))); }
   // The one he has on is taken off the rail and held up.
@@ -53,7 +54,14 @@ header { h2 { margin: 0 0 6px; font-size: clamp(30px, 5vh, 42px); } h2:focus { o
 
 .notice, .recovery { padding: 12px 16px; background: #f6dfa4; clip-path: polygon(0 1%, 99% 0, 100% 97%, 1% 100%); color: #2d2208; }
 .recovery { display: grid; gap: 12px; background: #f3d3cd; clip-path: none; border-left: 7px solid #c93a50; color: #33100f; p { margin: 0; } h3 { font-size: 22px; } }
-.setup > footer { position: sticky; z-index: 3; bottom: 0; display: grid; justify-items: start; gap: 12px; margin: 0 calc(var(--pad) * -1); padding: 24px var(--pad) 20px; background: linear-gradient(transparent, #e6dabd 26%); }
+.setup > footer { position: relative; display: grid; justify-items: start; gap: 12px; padding: 22px var(--pad) 18px; &::before { content: ''; position: absolute; inset: 0 var(--pad) auto; height: 2px; background: var(--chalk-faint); } }
+// Sideways there is little height: names beside each other, a small armband, and nobody needs the explanation twice.
+@media (max-height: 480px) {
+  .form { padding-top: 14px; > * { margin-bottom: 16px; } }
+  header { h2 { margin: 0; font-size: 26px; } p { display: none; } }
+  .names { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 84px; gap: 10px 12px; .whole { grid-column: auto; } }
+  .setup > footer { padding-block: 15px 12px; .kit-band { --s: .78; min-height: 47px; padding: 13px 27px 7px 24px; font-size: 19px; &::before { inset: -12px -9.5px; } } }
+}
 
 @container (max-width: 430px) { .selects { grid-template-columns: 1fr 1fr; } .trolley { grid-template-columns: 84px 1fr; } }
 :host-context(body.high-contrast) {
@@ -66,4 +74,10 @@ header { h2 { margin: 0 0 6px; font-size: clamp(30px, 5vh, 42px); } h2:focus { o
   .notice, .recovery { background: #fff; border: 2px solid #000508; clip-path: none; }
   .recovery { border-left: 9px solid #c93a50; }
   footer { background: #fff; border-top: 3px solid #000508; }
+}
+@media (forced-colors: active) {
+  .setup { background: Canvas; border: 2px solid CanvasText; }
+  .setup > footer { border-top: 2px solid CanvasText; }
+  .trolley { border: 2px solid CanvasText; }
+  .paint { forced-color-adjust: none; }
 }

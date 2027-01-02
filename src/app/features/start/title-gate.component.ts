@@ -1,9 +1,11 @@
 import { afterNextRender, ChangeDetectionStrategy, Component, computed, DestroyRef, DOCUMENT, effect, ElementRef, inject, input, NgZone, signal, untracked, viewChild } from '@angular/core';
+import type { KitDesign } from '../../models/visual.model';
 import { GraphicsPrefsService } from '../../core/services/graphics-prefs.service';
 import type { TitleStage } from './stage/title-stage';
 import { carry, cssCarry, ease, rimOf, seenAt, walkAt } from './stage/title-picture';
 import type { ManId } from './stage/title-parts';
 import { Shot, SHOTS, TUNNEL } from './title-data';
+import { airtime, flightAt, Hop, hopAfter } from './title-juggle';
 import { PictureName, TitleLayout } from './title-layout';
 import type { Person } from './title-club';
 import { livingMen } from './title-men';
@@ -24,8 +26,16 @@ const HELD = 3600;
 /** The walk ends before the gate is behind the viewer: there the next page takes over. */
 const CUT = .65, WALK = 1050;
 
-interface Pose { name: string; picture: string; mask: string | null; x: number; y: number; w: number; h: number; head: { x: number; y: number } }
-interface Man { id: ManId; at: [number, number, number]; poses: Pose[] }
+/** Nobody has a club yet: the men wear what the house lends them. */
+export const HOUSE_KIT: KitDesign = { pattern: 'sash', shirt: '#27a48c', secondary: '#f3f6ec', trim: '#f3f6ec', shorts: '#16635b', socks: '#27a48c', number: '#f3f6ec', collar: 'crew', sleeve: 'cuff' };
+
+export const HOUSE_KEEPER: KitDesign = { ...HOUSE_KIT, pattern: 'solid', shirt: '#e5b53c', secondary: '#2c3743', trim: '#2c3743', shorts: '#2c3743', socks: '#e5b53c', number: '#2c3743' };
+
+/** Edge of the picture of the ball in radii, and how many pictures make one turn. */
+const BALL = { edge: .11 * 2.16, turn: 16 };
+
+interface Pose { name: string; picture: string; parts: string; pattern: string | null; x: number; y: number; w: number; h: number; head: { x: number; y: number } }
+interface Man { id: ManId; at: [number, number, number]; kit: KitDesign; poses: Pose[]; ball: { x: number; y: number; floor: number; metre: number } | null }
 
 /** The players' tunnel with everybody in it: two painted pictures, the men between them, and air that moves where the device can do it. */
 @Component({
@@ -42,14 +52,20 @@ interface Man { id: ManId; at: [number, number, number]; poses: Pose[] }
         <div class="man" [attr.data-man]="man.id" [style.animation-delay]="-$index * 1.3 + 's'" [style.transform-origin]="foot(man)">
           @for (pose of man.poses; track pose.name) {
             @if (pose.name === 'rest' || ready()) {
-              <div class="pose" [class.shown]="shown(man) === pose.name" [style.left.px]="pose.x" [style.top.px]="pose.y" [style.width.px]="pose.w" [style.height.px]="pose.h">
+              <div class="pose" [class.shown]="shown(man) === pose.name" [attr.data-pose]="pose.name" [style.--parts]="pose.parts" [style.--pattern]="pose.pattern" [style.left.px]="pose.x" [style.top.px]="pose.y" [style.width.px]="pose.w" [style.height.px]="pose.h">
                 <img [src]="pose.picture" alt="" />
-                @if (pose.mask) { <i [style.mask-image]="pose.mask"></i> }
+                <i class="shirt" [class.cut]="pose.pattern" [style.background]="man.kit.shirt"></i>
+                @if (pose.pattern) { <i class="second" [style.background]="man.kit.secondary"></i> }
+                <i class="shorts" [style.background]="man.kit.shorts"></i><i class="socks" [style.background]="man.kit.socks"></i><i class="trim" [style.background]="man.kit.trim"></i>
                 @if (man.id === 'veteran' && pose.name === 'rest' && back(); as back) {
-                  <svg viewBox="0 0 100 100" preserveAspectRatio="none"><g transform="rotate(-1.5 50 50)"><text x="50" y="26" [attr.textLength]="squeezed(back.name)" lengthAdjust="spacingAndGlyphs" font-size="15">{{ back.name }}</text><text x="50" y="82" font-size="56">{{ back.number }}</text></g></svg>
+                  <svg viewBox="0 0 100 100" preserveAspectRatio="none" [style.fill]="man.kit.number"><g transform="rotate(-1.5 50 50)"><text x="50" y="26" [attr.textLength]="squeezed(back.name)" lengthAdjust="spacingAndGlyphs" font-size="15">{{ back.name }}</text><text x="50" y="82" font-size="56">{{ back.number }}</text></g></svg>
                 }
               </div>
             }
+          }
+          @if (man.ball && ready(); as on) {
+            <i #shadow class="shade" [style.left.px]="man.ball.x" [style.top.px]="man.ball.floor" [style.width.px]="man.ball.metre * .3" [style.height.px]="man.ball.metre * .07"></i>
+            <i #ball class="ball" [style.left.px]="man.ball.x" [style.top.px]="man.ball.y" [style.width.px]="man.ball.metre * edge" [style.height.px]="man.ball.metre * edge" [style.background-image]="mask('ball')"></i>
           }
           @if (tag(man); as tag) { <p class="tag" [style.left.px]="tag.x" [style.top.px]="tag.y"><b>{{ tag.name }}</b> {{ tag.fact }}</p> }
         </div>
@@ -62,8 +78,11 @@ interface Man { id: ManId; at: [number, number, number]; poses: Pose[] }
 export class TitleGateComponent {
   readonly layout = input.required<TitleLayout>();
   readonly window = input.required<{ width: number; height: number }>();
-  /** Colour of the home shirt: gate, banners and men wear it. */
+  /** Colour of the home shirt: gate and banners are painted in it. */
   readonly shirt = input.required<string>();
+  /** What the men have on, and the one of them with gloves. */
+  readonly kit = input<KitDesign>(HOUSE_KIT);
+  readonly keeperKit = input<KitDesign | null>(null);
   /** The chosen entry of the menu. */
   readonly chosen = input<string>('');
   /** Name and number on the one shirt that is seen from behind. */
@@ -79,6 +98,9 @@ export class TitleGateComponent {
   private readonly wall = viewChild.required<ElementRef<HTMLElement>>('wall');
   private readonly view = viewChild.required<ElementRef<HTMLElement>>('view');
   private readonly outside = viewChild<ElementRef<HTMLElement>>('outside');
+  private readonly ball = viewChild<ElementRef<HTMLElement>>('ball');
+  private readonly shadow = viewChild<ElementRef<HTMLElement>>('shadow');
+  protected readonly edge = BALL.edge;
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private stage?: TitleStage;
   private gone = false;
@@ -97,18 +119,22 @@ export class TitleGateComponent {
 
   protected readonly painted = computed<Man[]>(() => {
     const { name, scale } = this.layout().picture, wide = TUNNEL.wide, now = TUNNEL[name], { w, h } = this.size();
+    const own = this.kit(), keeper = this.keeperKit() ?? own;
     return (Object.entries(MEN[name]) as [ManId, [number, number] | null][]).map(([id, place]) => {
-      const shots = SHOTS[id] ?? {}, rest = shots['rest'];
-      const poses = Object.entries(shots).map(([pose, { at: [x, y, pw, ph], spot, head }]: [string, Shot]) => {
-        const picture = this.url(`${id}-${pose}`), mask = id === 'keeper' ? null : this.mask(`${id}-${pose}-club`);
-        if (!place) return { name: pose, picture, mask, x: x * scale, y: y * scale, w: pw * scale, h: ph * scale, head: { x: head[0] * w, y: y * scale } };
+      const shots = SHOTS[id] ?? {}, rest = shots['rest'], kit = id === 'keeper' ? keeper : own;
+      let ball: Man['ball'] = null;
+      const poses = Object.entries(shots).map(([pose, { at: [x, y, pw, ph], spot, head, ball: lying }]: [string, Shot]) => {
+        const look = { name: pose, picture: this.url(`${id}-${pose}`), parts: this.mask(`${id}-${pose}-kit`), pattern: kit.pattern === 'solid' ? null : this.mask(`${id}-${pose}-${kit.pattern}`) };
+        if (pose === 'rest' && lying && !place) ball = { x: lying.at[0] * scale, y: lying.at[1] * scale, floor: lying.floor[1] * scale, metre: lying.metre * scale };
+        if (!place) return { ...look, x: x * scale, y: y * scale, w: pw * scale, h: ph * scale, head: { x: head[0] * w, y: y * scale } };
         // The same man a step further back or to the side: his boots go to the new place, and the distance gives his size.
         const from = seenAt(wide.camera, spot), to = seenAt(now.camera, [place[0] + spot[0] - rest.spot[0], spot[1], place[1] + spot[2] - rest.spot[2]]);
         const metre = (data: typeof wide, far: number) => data.size[0] / (data.camera.frustum.right - data.camera.frustum.left) / far, k = metre(now, to.far) / metre(wide, from.far) * scale;
         const left = (at: number) => to.x * w + (at - from.x * wide.size[0]) * k, top = to.y * h + (y - from.y * wide.size[1]) * k;
-        return { name: pose, picture, mask, x: left(x), y: top, w: pw * k, h: ph * k, head: { x: left(head[0] * wide.size[0]), y: top } };
+        if (pose === 'rest' && lying) ball = { x: left(lying.at[0]), y: to.y * h + (lying.at[1] - from.y * wide.size[1]) * k, floor: to.y * h + (lying.floor[1] - from.y * wide.size[1]) * k, metre: lying.metre * k };
+        return { ...look, x: left(x), y: top, w: pw * k, h: ph * k, head: { x: left(head[0] * wide.size[0]), y: top } };
       });
-      return { id, at: place ? [place[0], 0, place[1]] as [number, number, number] : rest?.spot ?? [0, 0, 0], poses };
+      return { id, kit, at: place ? [place[0], 0, place[1]] as [number, number, number] : rest?.spot ?? [0, 0, 0], poses, ball };
     });
   });
 
@@ -123,6 +149,7 @@ export class TitleGateComponent {
       // Nobody has asked anything yet when the page opens.
       if (first) { first = false; return; }
       this.answered.set(entry);
+      this.cheer = true;
       this.stage?.react(entry);
       if (!calm) timer = setTimeout(() => this.answered.set(''), HELD);
     });
@@ -135,6 +162,39 @@ export class TitleGateComponent {
     let shape = '';
     effect(() => { const name = this.name(); if (shape && shape !== name) untracked(() => void this.wake()); shape = name; });
     afterNextRender(() => void this.wake());
+    effect((done) => {
+      const ball = this.ball()?.nativeElement, shadow = this.shadow()?.nativeElement, metre = this.painted().find((man) => man.ball)?.ball?.metre;
+      if (!ball || !shadow || !metre || this.calm()) return;
+      const stop = this.zone.runOutsideAngular(() => this.juggle(ball, shadow, metre));
+      done(stop);
+    });
+  }
+
+  /** Somebody has just chosen a word: the next touch sends the ball up high. */
+  private cheer = false;
+  /** Keeps the ball in the air. In calm mode nobody calls this, and it lies still on his boot. */
+  private juggle(ball: HTMLElement, shadow: HTMLElement, metre: number): () => void {
+    const kick = ball.parentElement!.querySelector<HTMLElement>('[data-pose="kick"]'), floor = parseFloat(shadow.style.top) - parseFloat(ball.style.top);
+    let count = 0, hop: Hop | undefined, ahead = 0, frame = 0;
+    const step = (now: number) => {
+      frame = requestAnimationFrame(step);
+      const time = now / 1000;
+      if (!hop || time >= ahead) {
+        // After a pause in the background the next hop simply begins now.
+        hop = hopAfter(count++, hop && time - ahead < .1 ? ahead : time, this.cheer);
+        this.cheer = false;
+        ahead = hop.start + airtime(hop.height);
+      }
+      const { up, side, turn, touch } = flightAt(hop, time), squash = Math.max(0, 1 - touch / .05) * .14;
+      ball.style.transform = `translate(-50%, -50%) translate(${(side * metre).toFixed(1)}px, ${(-up * metre).toFixed(1)}px) scale(${1 + squash / 2}, ${1 - squash})`;
+      ball.style.backgroundPositionX = `${Math.floor(turn * BALL.turn) / (BALL.turn - 1) * 100}%`;
+      const far = Math.min(1, (up + floor / metre) / 2.4);
+      shadow.style.transform = `translate(-50%, -50%) translateX(${(side * metre).toFixed(1)}px) scale(${1 + far * .7})`;
+      shadow.style.opacity = `${.62 - far * .42}`;
+      kick?.classList.toggle('now', touch < .07);
+    };
+    frame = requestAnimationFrame(step);
+    return () => { cancelAnimationFrame(frame); kick?.classList.remove('now'); for (const one of [ball, shadow]) for (const name of ['transform', 'opacity', 'background-position-x']) one.style.removeProperty(name); };
   }
 
   protected url(name: string): string { return new URL(`assets/menu/title/${name}.webp`, this.base).href; }
@@ -199,6 +259,15 @@ export class TitleGateComponent {
       };
       requestAnimationFrame(step);
     }));
+  }
+
+  /** Back again: the page behind the gate did not come. */
+  stand(): void {
+    const view = this.view().nativeElement;
+    this.walking.set(false);
+    view.hidden = true;
+    for (const element of [this.wall().nativeElement, view, this.outside()?.nativeElement, ...this.frame().nativeElement.querySelectorAll<HTMLElement>('.man')]) for (const name of ['transform', 'opacity', 'clip-path']) element?.style.removeProperty(name);
+    this.stage?.walk(0);
   }
 
   private step(k: number): void {

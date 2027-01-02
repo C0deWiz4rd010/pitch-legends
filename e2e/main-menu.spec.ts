@@ -30,7 +30,7 @@ test('the menu never scrolls sideways and keeps every entry on screen', async ({
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await expect(page.locator('.entry').last()).toBeInViewport({ ratio: 1 });
-    const wide = () => page.evaluate(() => [...document.querySelectorAll('.start, .setup')].some((element) => element.scrollWidth > element.clientWidth + 1));
+    const wide = () => page.evaluate(() => [...document.querySelectorAll('.start, .setup, .form')].some((element) => element.scrollWidth > element.clientWidth + 1));
     expect(await wide(), `${width}x${height}`).toBe(false);
     await page.getByRole('button', { name: 'Verein gründen' }).click();
     expect(await wide(), `career ${width}x${height}`).toBe(false);

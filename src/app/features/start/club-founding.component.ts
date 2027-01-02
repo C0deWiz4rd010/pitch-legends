@@ -1,6 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, output, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
 import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { SaveService } from '../../core/services/save.service';
@@ -40,12 +39,14 @@ export class ClubFoundingComponent {
   protected readonly levels: Difficulty[] = ['easy', 'normal', 'hard'];
   protected readonly gs = inject(GameStateService);
   private readonly saves = inject(SaveService);
-  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
   protected readonly i18n = inject(I18nService);
   private readonly title = viewChild.required<ElementRef<HTMLElement>>('title');
 
-  /** Everything is right. The title goes through the gate first and then does this: a career that exists would take the title away at once. */
+  /** Everything is right. The title founds the club with this and then walks through the gate into its office. */
   readonly begin = output<() => void>();
+  /** A career has been read from a file or a backup. */
+  readonly arrived = output<void>();
 
   readonly managerName = signal('');
   readonly clubName = signal('');
@@ -80,7 +81,8 @@ export class ClubFoundingComponent {
   protected readonly shortName = computed(() => (this.clubShort().trim() || this.clubName().replace(/\s/g, '').slice(0, 3) || 'HBC').toUpperCase());
   /** The shirt the men in the gate have on. */
   readonly shownKit = signal<'home' | 'away' | 'goalkeeper'>('home');
-  readonly shirt = computed(() => this.visuals().kits[this.shownKit()].shirt);
+  readonly kit = computed(() => this.visuals().kits[this.shownKit()]);
+  readonly shirt = computed(() => this.kit().shirt);
   protected readonly confirmReplace = signal(false);
   readonly hasLegacySave = this.saves.hasLegacySave();
 
@@ -209,12 +211,8 @@ export class ClubFoundingComponent {
     }));
   }
 
-  private home(): void {
-    void this.router.navigateByUrl('/', { onSameUrlNavigation: 'reload' });
-  }
-
   protected restoreBackup(): void {
-    if (this.gs.restoreBackup()) this.home();
+    if (this.gs.restoreBackup()) this.arrived.emit();
     else this.error.set(this.i18n.pick('Die Sicherung ließ sich ebenfalls nicht lesen.', 'The backup could not be read either.'));
   }
 
@@ -222,9 +220,10 @@ export class ClubFoundingComponent {
     this.saves.exportCorrupt();
   }
 
-  /** The pocket has asked already. */
+  /** The pocket has asked already; it goes with the note it lay on. */
   protected discardDamaged(): void {
     this.gs.deleteGame();
+    afterNextRender(() => this.focus(), { injector: this.injector });
   }
 
   protected crestLabel(value: string): string {
@@ -254,7 +253,7 @@ export class ClubFoundingComponent {
       try {
         const state = this.saves.parseImport(String(reader.result));
         this.gs.importState(state);
-        this.home();
+        this.arrived.emit();
       } catch {
         this.error.set(this.i18n.pick('Diese Datei ist kein lesbarer Pitch-Legends-Spielstand.', 'That file could not be read as a Pitch Legends save.'));
       }

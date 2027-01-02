@@ -1,5 +1,5 @@
-@if (mainMenu()) {
-  <app-start />
+@if (onTitle()) {
+  <app-start (walking)="walking.set(true)" />
 } @else if (gs.hasGame()) {
   <div class="layout" [class.menu-open]="menuOpen()" [class.no-tabs]="area().pages.length < 2">
     <aside class="sidebar"><app-lockers [area]="area()" [open]="menuOpen()" [revision]="revision()" (closed)="menuOpen.set(false)" (help)="controlHelp.open()" /></aside>
@@ -31,11 +31,9 @@
     </div>
     <app-control-handbook />
   </div>
-} @else if (standalonePage()) {
+} @else {
   <main class="standalone-play" tabindex="-1"><router-outlet /></main>
   <app-control-handbook />
-} @else {
-  <app-start />
 }
 <app-system-notices />
 <app-meta-toasts />
