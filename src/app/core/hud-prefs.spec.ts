@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { createNewGame } from '../data/generators';
-import { DEFAULT_HUD_PREFS, HUD_PREFS_KEY, sanitizeHudPrefs } from './hud-prefs';
+import { CAMERA_ZOOMS, DEFAULT_HUD_PREFS, HUD_PREFS_KEY, nextZoom, sanitizeHudPrefs, zoomFactor } from './hud-prefs';
 import { HudPrefsService } from './services/hud-prefs.service';
 import { GameStateService } from './services/game-state.service';
 import { HudSettingsComponent } from '../shared/components/hud-settings.component';
@@ -12,6 +12,15 @@ describe('sanitizeHudPrefs', () => {
       .toEqual({ ...DEFAULT_HUD_PREFS, scale: 1.4, safeColors: true });
     expect(sanitizeHudPrefs({ scale: Number.NaN }).scale).toBe(1);
     expect(sanitizeHudPrefs({ scale: 0.1 }).scale).toBe(0.8);
+    expect(sanitizeHudPrefs({ cameraView: 'DROHNE', cameraZoom: 3 })).toMatchObject({ cameraView: 'ARCADE', cameraZoom: 'close' });
+    expect(sanitizeHudPrefs({ cameraView: 'TV', cameraZoom: 'wide' })).toMatchObject({ cameraView: 'TV', cameraZoom: 'wide' });
+  });
+
+  it('walks through the three steps of the camera and comes back', () => {
+    expect(CAMERA_ZOOMS.map((entry) => entry.key)).toEqual(['tight', 'close', 'wide']);
+    expect([nextZoom('tight'), nextZoom('close'), nextZoom('wide')]).toEqual(['close', 'wide', 'tight']);
+    expect(zoomFactor('tight')).toBeGreaterThan(zoomFactor('close'));
+    expect(zoomFactor('close')).toBeGreaterThan(zoomFactor('wide'));
   });
 });
 
@@ -40,8 +49,10 @@ describe('display settings', () => {
     expect(button('Oben links').getAttribute('aria-pressed')).toBe('true');
     expect(button('Automatisch').getAttribute('aria-pressed')).toBe('false');
     expect(JSON.parse(localStorage.getItem(HUD_PREFS_KEY)!)).toEqual(hud.prefs());
+    // The camera has its own places; a reset of the display leaves it alone.
+    hud.update({ cameraZoom: 'wide', cameraView: 'TV' });
     click('Anzeige zurücksetzen');
-    expect(hud.prefs()).toEqual(DEFAULT_HUD_PREFS);
+    expect(hud.prefs()).toEqual({ ...DEFAULT_HUD_PREFS, cameraZoom: 'wide', cameraView: 'TV' });
   });
 
   it('switches the reading aids for passes and shots off and on', () => {

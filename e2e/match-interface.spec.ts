@@ -143,3 +143,22 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 844, height: 390 
     });
   });
 }
+
+test('the camera comes closer in three steps, by key and in the pause menu, and remembers it', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openMatch(page);
+  await page.keyboard.press('c');
+  await expect(page.locator('.zoom-note')).toHaveText('Kamera: Weit');
+  await expect.poll(() => readStore(page, HUD_PREFS).then((prefs) => prefs?.cameraZoom)).toBe('wide');
+  await page.getByRole('button', { name: 'Match pausieren' }).click();
+  await section(page, 'Kamera').click();
+  const steps = pause(page).getByRole('group', { name: 'Wie nah' });
+  await expect(steps.getByRole('button', { name: /^Weit/ })).toHaveAttribute('aria-pressed', 'true');
+  await steps.getByRole('button', { name: /^Hautnah/ }).click();
+  await expect(steps.locator('[aria-pressed="true"]')).toHaveCount(1);
+  await expect.poll(() => readStore(page, HUD_PREFS).then((prefs) => prefs?.cameraZoom)).toBe('tight');
+  await page.reload();
+  await expect(page.locator('.scoreboard')).toBeVisible({ timeout: 30_000 });
+  expect((await readStore(page, HUD_PREFS))?.cameraZoom).toBe('tight');
+  expect(errors).toEqual([]);
+});

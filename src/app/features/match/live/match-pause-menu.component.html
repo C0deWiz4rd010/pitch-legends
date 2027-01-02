@@ -33,12 +33,14 @@
         }
         @case ('subs') { <app-substitution-panel [onPitch]="onPitch()" [bench]="bench()" [remaining]="subsRemaining()" (substitute)="substitute.emit($event)" /> }
         @case ('camera') {
-          <h3 id="pause-camera">{{ i18n.pick('Kamera', 'Camera') }}</h3>
-          <div class="choices" role="group" aria-labelledby="pause-camera">
-            @for (view of cameras; track view.key) {
-              <button type="button" [attr.aria-pressed]="camera() === view.key" (click)="cameraChange.emit(view.key)"><b>{{ i18n.pick(view.de, view.en) }}</b><small>{{ i18n.pick(view.hintDe, view.hintEn) }}</small></button>
-            }
-          </div>
+          @for (group of cameraGroups; track group.id) {
+            <h3 [id]="group.id">{{ i18n.pick(group.de, group.en) }}</h3>
+            <div class="choices" role="group" [attr.aria-labelledby]="group.id">
+              @for (option of group.options; track option.key) {
+                <button type="button" [attr.aria-pressed]="option.key === hud.prefs().cameraView || option.key === hud.prefs().cameraZoom" (click)="hud.update(option.patch)"><b>{{ i18n.pick(option.de, option.en) }}</b><small>{{ i18n.pick(option.hintDe, option.hintEn) }}</small></button>
+              }
+            </div>
+          }
           <h3 id="pause-switching">{{ i18n.pick('Spieler wechseln', 'Switching players') }}</h3>
           <div class="choices" role="group" aria-labelledby="pause-switching">
             @for (policy of policies; track policy.key) {

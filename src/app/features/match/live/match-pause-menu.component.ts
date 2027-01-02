@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, ElementRef, OnInit, afterNextRender, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { RouterLink, type UrlTree } from '@angular/router';
 import { AudioService } from '../../../core/services/audio.service';
+import { CAMERA_ZOOMS, CameraView, HudPrefs } from '../../../core/hud-prefs';
 import { HudPrefsService } from '../../../core/services/hud-prefs.service';
 import { I18nService } from '../../../core/services/i18n.service';
 import { Mentality, PressingIntensity, Width } from '../../../models/enums';
@@ -13,7 +14,6 @@ import { ComparisonRow, MatchComparisonComponent } from './match-comparison.comp
 import { MatchTacticsComponent, TacticPreset } from './match-tactics.component';
 
 export type PauseSection = 'tactics' | 'subs' | 'camera' | 'display' | 'sound' | 'stats';
-export type CameraView = 'ARCADE' | 'TV' | 'TAKTIK' | 'SPIELER';
 export type SwitchPolicy = NonNullable<MatchConfig['autoSwitch']>;
 
 const SECTIONS: readonly { key: PauseSection; de: string; en: string }[] = [
@@ -58,7 +58,6 @@ export class MatchPauseMenuComponent implements OnInit {
   readonly onPitch = input<PitchEntry[]>([]);
   readonly bench = input<Player[]>([]);
   readonly subsRemaining = input(0);
-  readonly camera = input<CameraView>('ARCADE');
   readonly switchPolicy = input<SwitchPolicy>('receivers');
   readonly rows = input<readonly ComparisonRow[]>([]);
   readonly events = input<readonly MatchEvent[]>([]);
@@ -80,18 +79,21 @@ export class MatchPauseMenuComponent implements OnInit {
   readonly widthChange = output<Width>();
   readonly counterToggle = output<void>();
   readonly substitute = output<{ outId: string; inId: string }>();
-  readonly cameraChange = output<CameraView>();
   readonly switchPolicyChange = output<SwitchPolicy>();
 
   protected readonly section = signal<PauseSection>('tactics');
   private readonly resumeButton = viewChild.required<ElementRef<HTMLButtonElement>>('resumeButton');
   protected readonly latest = computed(() => [...this.events()].reverse().slice(0, 12));
   protected readonly sections = computed(() => SECTIONS.filter((entry) => !this.drill() || (entry.key !== 'tactics' && entry.key !== 'subs')));
-  protected readonly cameras: readonly { key: CameraView; de: string; en: string; hintDe: string; hintEn: string }[] = [
-    { key: 'ARCADE', de: 'Arcade', en: 'Arcade', hintDe: 'Nah am Ball, der Standard', hintEn: 'Close to the ball, the default' },
+  private readonly cameras: readonly { key: CameraView; de: string; en: string; hintDe: string; hintEn: string }[] = [
+    { key: 'ARCADE', de: 'Arcade', en: 'Arcade', hintDe: 'Folgt Ball und Spieler, der Standard', hintEn: 'Follows ball and player, the default' },
     { key: 'TV', de: 'TV', en: 'TV', hintDe: 'Mehr Abstand, wie im Fernsehen', hintEn: 'Further away, as on television' },
     { key: 'TAKTIK', de: 'Taktik', en: 'Tactics', hintDe: 'Weit weg, mit Blick auf die Räume', hintEn: 'Far away, with an eye for space' },
     { key: 'SPIELER', de: 'Spieler', en: 'Player', hintDe: 'Folgt dem Spieler, den du steuerst', hintEn: 'Follows the player you control' },
+  ];
+  protected readonly cameraGroups: readonly { id: string; de: string; en: string; options: readonly { key: string; de: string; en: string; hintDe: string; hintEn: string; patch: Partial<HudPrefs> }[] }[] = [
+    { id: 'pause-camera', de: 'Kamera', en: 'Camera', options: this.cameras.map((view) => ({ ...view, patch: { cameraView: view.key } })) },
+    { id: 'pause-zoom', de: 'Wie nah', en: 'How close', options: CAMERA_ZOOMS.map((zoom) => ({ ...zoom, patch: { cameraZoom: zoom.key } })) },
   ];
   protected readonly policies: readonly { key: SwitchPolicy; de: string; en: string; hintDe: string; hintEn: string }[] = [
     { key: 'receivers', de: 'Ruhig', en: 'Calm', hintDe: 'Wechselt, wenn dein Team den Ball bekommt oder dein Mann klar überlaufen ist', hintEn: 'Switches when your team gets the ball or your man is clearly beaten' },

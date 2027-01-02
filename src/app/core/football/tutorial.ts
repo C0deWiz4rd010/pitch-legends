@@ -193,7 +193,7 @@ const ON_LINE = 0.966;
 const PAST: Text = { de: 'Er ist vorbei, gleich noch mal', en: 'He got past, go again' };
 
 const zone = (x: number, y: number, radius: number, done = false): DrillMarker & { radius: number } => ({ kind: 'zone', x, y, radius, done });
-const man = (actor: ArcadeActor | undefined): DrillMarker[] => actor?.active ? [{ kind: 'man', x: actor.x, y: actor.y, radius: 1.3, done: false }] : [];
+const man = (actor: ArcadeActor | undefined): DrillMarker[] => actor?.active ? [{ kind: 'man', x: actor.x, y: actor.y, radius: 1.3, done: false, id: actor.player.id }] : [];
 /** One man with the ball at his foot, looking up the pitch. */
 const carrier = (index: number, x: number, y: number) => ({ home: [{ index, x, y }], ball: { x: x + 0.6, y, owner: { side: 'home' as const, index } } });
 const lost = (watch: LessonWatch) => !watch.live || watch.owner?.side === 'away';

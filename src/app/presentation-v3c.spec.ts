@@ -3,7 +3,8 @@ import { vi } from 'vitest';
 import { AudioService } from './core/services/audio.service';
 import { GameStateService } from './core/services/game-state.service';
 import { isWinterWeek, weatherFor } from './core/football/weather';
-import { CAMERA_PRESETS, gradeFor } from './features/match/three-pitch.renderer';
+import { CAMERA_PRESETS } from './features/match/broadcast-camera';
+import { gradeFor } from './features/match/three-pitch.renderer';
 import { WEAR_HEIGHT, WEAR_WIDTH, meanWear, stampWear, wearTexel } from './features/match/pitch-wear';
 import { TACTIC_LABELS } from './shared/tactic-labels';
 
@@ -99,8 +100,8 @@ describe('Presentation 3c – weather, grade and cameras', () => {
   });
 
   it('has a player camera that is closer than every other angle', () => {
-    expect(CAMERA_PRESETS.player.width).toBeLessThan(CAMERA_PRESETS.arcade.width);
-    expect(CAMERA_PRESETS.player.width).toBeLessThan(CAMERA_PRESETS.tv.width);
+    expect(CAMERA_PRESETS.player.height).toBeLessThan(CAMERA_PRESETS.arcade.height);
+    expect(CAMERA_PRESETS.player.height).toBeLessThan(CAMERA_PRESETS.tv.height);
     expect(CAMERA_PRESETS.player.follow).toBe(1);
   });
 });

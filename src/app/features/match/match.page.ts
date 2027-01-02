@@ -56,14 +56,14 @@ import { resolveMatchKits } from '../../core/kit-visuals';
 import { contrastRatio, mixHex } from '../../core/visual-identity';
 import { ShotMapComponent } from '../../shared/components/shot-map.component';
 import { XgTimelineComponent } from '../../shared/components/xg-timeline.component';
-import type { FootballContact, ShotRecord } from '../../models/match.model';
+import type { FootballContact, MatchCameraPreset, ShotRecord } from '../../models/match.model';
 import { ARCADE_MATCH_TUNING, ArcadeMatch, FIELD_LENGTH, FIELD_WIDTH, MATCH_TICK, ShootoutPrompt } from '../../core/services/arcade-match';
 import { AudioService } from '../../core/services/audio.service';
 import { GraphicsPrefsService } from '../../core/services/graphics-prefs.service';
 import { ControlHelpService } from '../../core/services/control-help.service';
 import { LastDeviceService } from '../../core/services/last-device.service';
 import { PortraitService } from '../../core/services/portrait.service';
-import { BINDABLE_ACTIONS, BUTTON_ACTIONS, ButtonAction, REPEAT_BUTTON, buttonFor, freePickKeys, keysFor, repeatButtonFor } from '../../core/controls/control-prefs';
+import { BINDABLE_ACTIONS, BUTTON_ACTIONS, ButtonAction, REPEAT_BUTTON, ZOOM_BUTTON, buttonFor, freePickKeys, keysFor, repeatButtonFor, zoomButtonFor, zoomKeyFor } from '../../core/controls/control-prefs';
 import { ControlPrefsService } from '../../core/services/control-prefs.service';
 import { HumanInputDevice, TouchAction, TouchRole } from '../../data/control-bindings';
 import { TouchControlsComponent } from '../../shared/components/touch-controls.component';
@@ -98,7 +98,7 @@ import { LESSONS, Lesson, TutorialController, TutorialProgress, answerTutorialOf
 import { TrainingController } from '../../core/football/training';
 import { connectedGamepad } from '../../core/controls/connected-gamepad';
 import type { ThreePitchRenderer } from './three-pitch.renderer';
-import { SAFE_TEAM_COLORS } from '../../core/hud-prefs';
+import { CAMERA_ZOOMS, SAFE_TEAM_COLORS, nextZoom, zoomFactor } from '../../core/hud-prefs';
 import { HudPrefsService } from '../../core/services/hud-prefs.service';
 import { HapticKind, HapticsService } from '../../core/services/haptics.service';
 import { MatchBroadcastComponent } from './broadcast/match-broadcast.component';
@@ -111,7 +111,7 @@ import { LessonResultComponent } from './live/lesson-result.component';
 import { TrainingPanelComponent } from './live/training-panel.component';
 import { TutorialOfferComponent } from './tutorial-offer.component';
 import { MatchHintsComponent } from './live/match-hints.component';
-import { CameraView, MatchPauseMenuComponent, PauseSection, SwitchPolicy } from './live/match-pause-menu.component';
+import { MatchPauseMenuComponent, PauseSection, SwitchPolicy } from './live/match-pause-menu.component';
 import { MatchScoreComponent } from './live/match-score.component';
 import { MatchTacticsComponent, TacticPreset } from './live/match-tactics.component';
 import { PressGate } from './live/press-gate';
@@ -247,7 +247,10 @@ export class MatchPage implements OnDestroy {
   private goesOnPlaying = false;
   protected readonly autoEnabled = signal(false);
   protected readonly fullscreenActive = signal(!!inject(DOCUMENT).fullscreenElement);
-  protected readonly cameraView = signal<CameraView>('ARCADE');
+  /** The step of closeness just chosen by key or controller, for a moment on the screen. */
+  protected readonly zoomNote = signal<string | null>(null);
+  private zoomNoteTimer = 0;
+  private zoomHeld = false;
   protected readonly switchPolicy = signal<SwitchPolicy>('receivers');
   protected readonly matchView = signal<MatchViewState>(EMPTY_MATCH_VIEW);
   protected readonly committing = signal(false);
@@ -487,6 +490,7 @@ export class MatchPage implements OnDestroy {
       if (!event.repeat) this.repeatDrill();
       return;
     }
+    if (this.livePlay() && !event.repeat && !event.ctrlKey && !event.metaKey && event.code === zoomKeyFor(this.controlPrefs.prefs())) this.stepZoom();
     if (event.code === 'KeyQ' && this.livePlay() && !event.repeat && !this.drillHud()?.lesson) this.showTactics.update((value) => !value);
     if (!event.repeat) this.edgeKeys.add(event.code);
     this.keys.add(event.code);
@@ -560,6 +564,10 @@ export class MatchPage implements OnDestroy {
     effect(() => {
       const reducedMotion = this.reducedMotion();
       if (this.arcade) this.arcade.config.camera.reducedMotion = reducedMotion;
+    });
+    effect(() => {
+      this.hud.prefs();
+      this.applyCamera();
     });
     effect(() => {
       const byHand = this.hud.prefs().keeperByHand;
@@ -640,9 +648,12 @@ export class MatchPage implements OnDestroy {
     return !!this.arcade?.inExtraTime;
   }
 
+  /** Free training of a set piece, and the lesson about them: the panel has the word already. */
+  private readonly restartNamed = ['corner', 'freeKick', 'penalty'].includes(this.exhibition?.training?.situation ?? '') || this.exhibition?.lessonId === 'setpiece';
+
   private applyHud(): void {
     const { scale, minimap, safeColors, highContrast, passTarget, shotCone, switchMarks } = this.hud.prefs();
-    this.renderer?.setHud({ scale, minimap, safeColors, highContrast, passTarget, shotCone, switchMarks, quiet: !this.playing() || this.showTactics() });
+    this.renderer?.setHud({ scale, minimap, safeColors, highContrast, passTarget, shotCone, switchMarks, named: this.restartNamed, quiet: !this.playing() || this.showTactics() });
   }
 
   protected askConfirm(action: 'forfeit' | 'simulate'): void {
@@ -797,7 +808,7 @@ export class MatchPage implements OnDestroy {
       playerLockId: lockId,
       weather: this.practice ? this.exhibition?.weather ?? 'clear' : this.expectedWeather(),
       inputDevice: this.selectedMode() === 'coach' ? 'ai' : this.inputDevice(),
-      camera: { zoom: 1, lookAhead: 0.18, shake: settings?.cameraShake ?? true, reducedMotion: this.reducedMotion() },
+      camera: { ...this.cameraChoice(), lookAhead: 0.18, shake: settings?.cameraShake ?? true, reducedMotion: this.reducedMotion() },
       knockout: this.knockout(),
       smallSided: !!this.exhibition?.smallSided,
       auras: settings?.auras ?? 'on',
@@ -840,6 +851,7 @@ export class MatchPage implements OnDestroy {
     if (!checkpoint || !home || !away) return;
     this.arcade = this.engine.createSession(home, away, checkpoint.config, this.gs.manager()?.perks.tactics ?? 0);
     this.arcade.config.camera.reducedMotion = this.reducedMotion();
+    this.applyCamera();
     renameInCheckpoint(checkpoint, [...home.players, ...away.players]);
     if (!this.arcade.restore(checkpoint)) {
       this.checkpoints.clear();
@@ -1409,12 +1421,22 @@ export class MatchPage implements OnDestroy {
     this.pauseSection.set('subs');
   }
 
-  protected setCamera(view: CameraView): void {
-    this.cameraView.set(view);
-    if (this.arcade) {
-      this.arcade.config.camera.preset = view === 'ARCADE' ? 'arcade' : view === 'TV' ? 'tv' : view === 'TAKTIK' ? 'tactic' : 'player';
-      this.arcade.config.camera.zoom = 1;
-    }
+  /** View and closeness belong to the device: every match starts with them, a continued one too. */
+  private cameraChoice(): { preset: MatchCameraPreset; zoom: number } {
+    const { cameraView, cameraZoom } = this.hud.prefs();
+    return { preset: cameraView === 'ARCADE' ? 'arcade' : cameraView === 'TV' ? 'tv' : cameraView === 'TAKTIK' ? 'tactic' : 'player', zoom: zoomFactor(cameraZoom) };
+  }
+
+  private applyCamera(): void {
+    if (this.arcade) Object.assign(this.arcade.config.camera, this.cameraChoice());
+  }
+
+  private stepZoom(): void {
+    const zoom = nextZoom(this.hud.prefs().cameraZoom), step = CAMERA_ZOOMS.find((entry) => entry.key === zoom)!;
+    this.hud.update({ cameraZoom: zoom });
+    this.zoomNote.set(this.i18n.pick(`Kamera: ${step.de}`, `Camera: ${step.en}`));
+    clearTimeout(this.zoomNoteTimer);
+    this.zoomNoteTimer = window.setTimeout(() => this.zoomNote.set(null), 1400);
   }
 
   /** Scorer of the latest goal, or for an own goal the nearest attacker of the scoring side. */
@@ -1666,6 +1688,9 @@ export class MatchPage implements OnDestroy {
     const again = this.repeatButton() !== null && down(REPEAT_BUTTON);
     if (again && !this.repeatHeld) this.repeatDrill();
     this.repeatHeld = again;
+    const closer = zoomButtonFor(this.controlPrefs.prefs()) !== null && down(ZOOM_BUTTON);
+    if (closer && !this.zoomHeld) this.stepZoom();
+    this.zoomHeld = closer;
     const [axisX, axisY] = radialAxes(gamepad?.axes[0] ?? 0, gamepad?.axes[1] ?? 0);
     const [pickX, pickY] = radialAxes(gamepad?.axes[2] ?? 0, gamepad?.axes[3] ?? 0);
     // Keyboard: T/G/V/B pick the team-mate up/down/left/right, the same as a flick of the right stick.

@@ -1,6 +1,8 @@
 /** How the match display and the menus look on this device; kept in the browser's preferences, not in a career save. */
 export type MinimapPlace = 'bottom-right' | 'bottom-left' | 'top-right' | 'top-left' | 'off';
 export type TextScale = 1 | 1.15 | 1.3;
+export type CameraView = 'ARCADE' | 'TV' | 'TAKTIK' | 'SPIELER';
+export type CameraZoom = 'tight' | 'close' | 'wide';
 
 export interface HudPrefs {
   /** Size of score, player card, minimap and key hints, 0.8 to 1.4. */
@@ -27,6 +29,9 @@ export interface HudPrefs {
   vibration: boolean;
   /** One on one and at penalties the player stands in goal himself. */
   keeperByHand: boolean;
+  /** The camera of every match on this device, and how close each view goes. */
+  cameraView: CameraView;
+  cameraZoom: CameraZoom;
   /** A start with a career opens the title; otherwise it goes straight to the office. */
   titleFirst: boolean;
 }
@@ -34,11 +39,21 @@ export interface HudPrefs {
 export const HUD_PREFS_KEY = 'pitch-legends:hud:v1';
 export const MINIMAP_PLACES: readonly MinimapPlace[] = ['bottom-right', 'bottom-left', 'top-right', 'top-left', 'off'];
 export const TEXT_SCALES: readonly TextScale[] = [1, 1.15, 1.3];
+export const CAMERA_VIEWS: readonly CameraView[] = ['ARCADE', 'TV', 'TAKTIK', 'SPIELER'];
+/** From the closest to the widest. `factor` is how much larger the figures are than in the middle step. */
+export const CAMERA_ZOOMS: readonly { key: CameraZoom; factor: number; de: string; en: string; hintDe: string; hintEn: string }[] = [
+  { key: 'tight', factor: 1.2, de: 'Hautnah', en: 'Tight', hintDe: 'Große Figuren; Karte und Pfeile am Rand zeigen den Rest', hintEn: 'Large figures; the map and the arrows at the edge show the rest' },
+  { key: 'close', factor: 1, de: 'Nah', en: 'Close', hintDe: 'Nah am Spiel, der Standard', hintEn: 'Close to the play, the default' },
+  { key: 'wide', factor: 0.75, de: 'Weit', en: 'Wide', hintDe: 'Mehr Feld, kleinere Figuren', hintEn: 'More of the pitch, smaller figures' },
+];
+export const zoomFactor = (zoom: CameraZoom): number => CAMERA_ZOOMS.find((entry) => entry.key === zoom)!.factor;
+/** The key and the controller button walk through the steps and start again at the closest. */
+export const nextZoom = (zoom: CameraZoom): CameraZoom => CAMERA_ZOOMS[(CAMERA_ZOOMS.findIndex((entry) => entry.key === zoom) + 1) % CAMERA_ZOOMS.length].key;
 /** Blue and orange stay apart with every common colour vision deficiency, and in brightness. */
 export const SAFE_TEAM_COLORS = { home: '#5cb8ff', away: '#ff9f2e' } as const;
 
 export const DEFAULT_HUD_PREFS: HudPrefs = {
-  scale: 1, minimap: null, hints: true, passTarget: true, shotCone: true, switchMarks: true, safeColors: false, highContrast: false, textScale: 1, reducedMotion: false, vibration: true, keeperByHand: false, titleFirst: true,
+  scale: 1, minimap: null, hints: true, passTarget: true, shotCone: true, switchMarks: true, safeColors: false, highContrast: false, textScale: 1, reducedMotion: false, vibration: true, keeperByHand: false, titleFirst: true, cameraView: 'ARCADE', cameraZoom: 'close',
 };
 
 /** Anything that is not a valid choice falls back to the default for that field. */
@@ -61,5 +76,7 @@ export function sanitizeHudPrefs(value: unknown): HudPrefs {
     vibration: flag('vibration'),
     keeperByHand: flag('keeperByHand'),
     titleFirst: flag('titleFirst'),
+    cameraView: CAMERA_VIEWS.includes(input['cameraView'] as CameraView) ? (input['cameraView'] as CameraView) : DEFAULT_HUD_PREFS.cameraView,
+    cameraZoom: CAMERA_ZOOMS.some((entry) => entry.key === input['cameraZoom']) ? (input['cameraZoom'] as CameraZoom) : DEFAULT_HUD_PREFS.cameraZoom,
   };
 }

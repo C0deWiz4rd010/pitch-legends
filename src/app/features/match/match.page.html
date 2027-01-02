@@ -197,6 +197,7 @@
           </div>
         }
         <div class="rotate-notice"><strong>{{ i18n.pick('Gerät drehen', 'Rotate device') }}</strong><span>{{ i18n.pick('Touch-Spiele benötigen das Querformat.', 'Touch matches need landscape.') }}</span></div>
+        <div class="zoom-note" role="status">@if (zoomNote(); as note) { <span>{{ note }}</span> }</div>
         @if (flash(); as scorer) { @if (!drillHud()) { <div class="goal-flash" role="status"><strong>{{ i18n.pick('Tor!', 'Goal!') }}</strong><span>{{ scorer }}</span></div> } }
         @if (drillHud(); as hud) { @if (hud.lesson) {
           @if (livePlay()) { <app-lesson-panel [hud]="hud" [device]="lessonDevice()" [repeatButton]="repeatButton()" (repeat)="repeatDrill()" /> }
@@ -250,11 +251,11 @@
           <app-match-pause-menu [homeName]="homeTeam()?.shortName ?? ''" [awayName]="awayTeam()?.shortName ?? ''" [homeScore]="homeScore()" [awayScore]="awayScore()"
             [minute]="minuteLabel() + ' · ' + periodLabel()" [message]="performanceMessage()" [start]="pauseSection()" [auto]="autoEnabled()" [drill]="!!drillHud()" [repeatable]="repeatable()"
             [mentality]="currentMentality()" [pressing]="currentPressing()" [width]="currentWidth()" [counter]="currentCounter()"
-            [onPitch]="onPitchEntries()" [bench]="benchPlayers()" [subsRemaining]="subsRemaining()" [camera]="cameraView()" [switchPolicy]="switchPolicy()"
+            [onPitch]="onPitchEntries()" [bench]="benchPlayers()" [subsRemaining]="subsRemaining()" [switchPolicy]="switchPolicy()"
             [rows]="liveRows()" [events]="revealed()" [colors]="chartColors()" [focus]="matchView().hasUltimate ? matchView().focus : null" [leaveUrl]="leaveUrl" [leaveLabel]="leaveLabel()"
             (resume)="togglePlay()" (repeat)="repeatFromMenu()" (controls)="openControls($event)" (autoToggle)="toggleAuto()" (simulate)="askConfirm('simulate')" (forfeit)="askConfirm('forfeit')"
             (preset)="applyTacticPreset($event)" (mentalityChange)="setMentality($event)" (pressingChange)="setPressing($event)" (widthChange)="setWidth($event)" (counterToggle)="toggleCounter()"
-            (substitute)="doSubstitute($event)" (cameraChange)="setCamera($event)" (switchPolicyChange)="setSwitchPolicy($event)" />
+            (substitute)="doSubstitute($event)" (switchPolicyChange)="setSwitchPolicy($event)" />
         }
       </div>
   </section>

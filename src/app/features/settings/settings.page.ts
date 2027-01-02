@@ -9,15 +9,17 @@ import { I18nService } from '../../core/services/i18n.service';
 import { RpgService } from '../../core/services/rpg.service';
 import { AudioService } from '../../core/services/audio.service';
 import { GraphicsPrefsService } from '../../core/services/graphics-prefs.service';
+import { CAMERA_ZOOMS } from '../../core/hud-prefs';
 import { HudPrefsService } from '../../core/services/hud-prefs.service';
 import { FrameCap, GraphicsQualityPref } from '../../core/graphics-prefs';
 import { APP_VERSION } from '../../core/version';
 import { HudSettingsComponent } from '../../shared/components/hud-settings.component';
+import { KitPick } from '../../shared/kit/thing';
 import { ManagerPortraitComponent } from '../../shared/components/manager-portrait.component';
 
 @Component({
   selector: 'app-settings',
-  imports: [I18nPipe, HudSettingsComponent, ManagerPortraitComponent, RouterLink],
+  imports: [I18nPipe, HudSettingsComponent, KitPick, ManagerPortraitComponent, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './settings.page.html',
   styleUrl: './settings.page.scss',
@@ -38,6 +40,7 @@ export class SettingsPage {
 
   protected readonly locales = ['de', 'en'] as const;
   protected readonly difficulties: GameSettings['difficulty'][] = ['easy', 'normal', 'hard'];
+  protected readonly cameraZooms = CAMERA_ZOOMS;
   protected readonly graphicsLevels: { value: GraphicsQualityPref; de: string; en: string }[] = [
     { value: 'auto', de: 'Auto', en: 'Auto' }, { value: 'high', de: 'Hoch', en: 'High' }, { value: 'balanced', de: 'Mittel', en: 'Medium' }, { value: 'low', de: 'Niedrig', en: 'Low' },
   ];

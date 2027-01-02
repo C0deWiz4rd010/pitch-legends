@@ -2,7 +2,7 @@ import { ArcadeMatch } from './core/services/arcade-match';
 import { createPracticeTeams } from './core/football/practice';
 import { celebrationVariant, createProceduralFootballer, poseFootballer } from './features/match/three-player.factory';
 import { replayPlayback } from './features/match/replay-playback';
-import { CAMERA_PRESETS } from './features/match/three-pitch.renderer';
+import { CAMERA_PRESETS } from './features/match/broadcast-camera';
 
 function figure(seedIndex = 0) {
   const { home, away } = createPracticeTeams();
@@ -31,7 +31,7 @@ describe('Presentation 2', () => {
   it('offers three genuinely different broadcast angles', () => {
     expect(CAMERA_PRESETS.tv.pitch).toBeLessThan(CAMERA_PRESETS.arcade.pitch);
     expect(CAMERA_PRESETS.tactic.pitch).toBeGreaterThan(CAMERA_PRESETS.arcade.pitch + 20);
-    expect(CAMERA_PRESETS.tactic.width).toBeGreaterThan(CAMERA_PRESETS.arcade.width);
+    expect(CAMERA_PRESETS.tactic.height).toBeGreaterThan(CAMERA_PRESETS.arcade.height);
   });
 
   it('cross-fades a new action from the last shown pose and settles on it', () => {

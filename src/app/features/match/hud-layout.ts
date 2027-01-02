@@ -12,6 +12,8 @@ export interface HudViewOptions {
   shotCone: boolean;
   /** Marks of the men the switch button takes next. */
   switchMarks: boolean;
+  /** The panel of a drill already says what restart this is: no second sign over the men in the box. */
+  named?: boolean;
   /** Paused or quick tactics open: nothing of the HUD is drawn. */
   quiet: boolean;
 }

@@ -7,6 +7,8 @@ export interface DrillMarker {
   kind?: 'cone' | 'zone' | 'man' | 'goal';
   /** Of a circle, or half the width of the marked part of the goal (m). */
   radius?: number;
+  /** The player the ring belongs to: it is drawn at his feet, wherever the picture has him. */
+  id?: string;
 }
 
 /** The line a lesson shows; `text` is a template for `instructionParts`. */

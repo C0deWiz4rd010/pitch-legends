@@ -133,6 +133,9 @@ canvas { display: block; width: 100%; height: 100%; image-rendering: auto; touch
 .goal-flash span { font: 600 14px var(--font-body); }
 .pass-guide { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; }
 .pass-guide div p:last-child { margin: 5px 0 0; color: var(--text-dim); font-size: 13px; }
+/* Under the name of a restart and the line of a challenge. */
+.zoom-note { position: absolute; top: calc(112px + 46px * var(--hud-scale, 1)); left: 50%; z-index: 4; transform: translateX(-50%); pointer-events: none; }
+.zoom-note span { display: block; padding: 7px 14px; border: 1px solid var(--hud-line); border-radius: var(--r-xl); background: var(--hud-panel); color: var(--text); font: 600 15px var(--font-body); }
 .rotate-notice { display: none; position: absolute; inset: 0; z-index: 10; place-items: center; align-content: center; background: var(--ink-950); text-align: center; }
 .rotate-notice strong { color: var(--text); font: 600 14px var(--font-body); }
 .rotate-notice span { color: var(--text-dim); font-size: 13px; }

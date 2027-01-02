@@ -16,6 +16,9 @@ const ARROWS = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
 
 /** Up on the directional pad: places a try of a lesson or of free training again. */
 export const REPEAT_BUTTON = 12;
+/** Walk through the three steps of closeness: a key, and down on the directional pad. */
+export const ZOOM_KEY = 'KeyC';
+export const ZOOM_BUTTON = 13;
 
 export interface TouchLayout {
   /** Size of stick and buttons, 0.8–1.5. */
@@ -98,6 +101,14 @@ export function buttonFor(prefs: ControlPrefs, action: ButtonAction): number {
 /** The button that places a try again, or nothing if the player has bound it to something else. */
 export function repeatButtonFor(prefs: ControlPrefs): number | null {
   return BUTTON_ACTIONS.some((action) => buttonFor(prefs, action) === REPEAT_BUTTON) ? null : REPEAT_BUTTON;
+}
+
+/** The key and the button for the closeness of the camera, or nothing where the player has bound them to something else. */
+export function zoomKeyFor(prefs: ControlPrefs): string | null {
+  return BINDABLE_ACTIONS.some((action) => keysFor(prefs, action).includes(ZOOM_KEY)) ? null : ZOOM_KEY;
+}
+export function zoomButtonFor(prefs: ControlPrefs): number | null {
+  return BUTTON_ACTIONS.some((action) => buttonFor(prefs, action) === ZOOM_BUTTON) ? null : ZOOM_BUTTON;
 }
 
 /** The keys that pick a team-mate by direction, without those the player has bound to something else: no key does two things. */

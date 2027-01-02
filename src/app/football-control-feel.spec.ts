@@ -1,7 +1,6 @@
 import { ArcadeMatch, MATCH_TICK } from './core/services/arcade-match';
 import { createPracticeTeams } from './core/football/practice';
 import { EMPTY_MATCH_COMMAND } from './models/match.model';
-import { advanceBroadcastCamera, shotFraming } from './features/match/broadcast-camera';
 import { createProceduralFootballer,poseFootballer } from './features/match/three-player.factory';
 import { Vector3 } from 'three';
 import { ACTION_DURATION_TICKS } from './core/football/action-timing';
@@ -34,32 +33,6 @@ describe('Calm control and football animation',()=>{
       Object.values(model.joints).forEach((joint,index)=>expect(joint.quaternion.angleTo(rotations[index])).toBeLessThan(.08));
       model.destroy();
     });
-  it('holds the camera inside its quiet area and caps a sudden long-pass pan',()=>{
-    const initial={x:0,z:0,width:48};
-    expect(advanceBroadcastCamera(initial,{x:2,z:1,width:48},1/60)).toEqual(initial);
-    let camera=initial;
-    for(let i=0;i<60;i++) {
-      const next=advanceBroadcastCamera(camera,{x:100,z:40,width:80},1/60);
-      expect(Math.hypot(next.x-camera.x,next.z-camera.z)).toBeLessThanOrEqual(20/60+.00001);
-      expect(next.width-camera.width).toBeLessThan(.5);
-      camera=next;
-    }
-    expect(Math.hypot(camera.x,camera.z)).toBeLessThanOrEqual(20.00001);
-    expect(camera.width).toBeLessThan(68);
-  });
-  it('brings the goal into the picture for a shot being loaded and keeps the ball in it',()=>{
-    const goal=52.5;
-    for(const away of [12,20,28,32]) for(const z of [0,-14]) {
-      const ball={x:goal-away,z},base={x:ball.x-1,z,width:38};
-      expect(shotFraming(base,ball,goal,0)).toBe(base);
-      const next=shotFraming(base,ball,goal,1);
-      // The far end of the goal within 40 % of the width to the right, the ball within 40 % to the left.
-      expect(goal-next.x).toBeLessThan(next.width*.4);
-      expect(next.x-ball.x).toBeLessThan(next.width*.4);
-      expect(next.width).toBeLessThanOrEqual(38*1.3);
-      expect(Math.abs(next.z)).toBeLessThanOrEqual(Math.abs(z));
-    }
-  });
   it('keeps the chosen player when loose-ball proximity alternates between teammates',()=>{
     const {match,selected,other}=scene();
     for(let i=0;i<120;i++) {

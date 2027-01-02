@@ -17,7 +17,7 @@ import { GpuTimer } from './gpu-timer';
 import { decideQuality } from './quality-policy';
 import { SAFE_TEAM_COLORS } from '../../core/hud-prefs';
 import { ULTIMATE_COST } from '../../core/rpg/signatures';
-import { DEFAULT_HUD_VIEW, HINTS_AREA, HudLayout, HudRect, HudView, HudViewOptions, LOW_STAMINA, MAP_PADDING, MAP_WIDTH, REPLAY_BAR, fitText, hudLayout, overlaps, reservedAreas } from './hud-layout';
+import { DEFAULT_HUD_VIEW, HINTS_AREA, SCORE_AREA, HudLayout, HudRect, HudView, HudViewOptions, LOW_STAMINA, MAP_PADDING, MAP_WIDTH, REPLAY_BAR, fitText, hudLayout, overlaps, reservedAreas } from './hud-layout';
 import { DEFAULT_GRAPHICS_PREFS, GraphicsPrefs } from '../../core/graphics-prefs';
 import { loadClipSet } from './animation/clip-store';
 import { createPlayerVisualIdentity } from '../../core/visual-identity';
@@ -28,7 +28,8 @@ import { createCoachFigure, createMatchFootballer, createRefereeFigure } from '.
 import { PlayerMarks, breathDue, figurePixels, fitDetail, markPlayer, newMarks } from './player-traces';
 import { interpolateThreeFrame, playerInCameraSpace, RenderInterpolationScratch } from './three-render-state';
 import { graphicsAdapter, wantsModelledFigures } from './graphics-capabilities';
-import { advanceBroadcastCamera, shotFraming } from './broadcast-camera';
+import { BroadcastCamera, CAMERA_PRESETS, cameraPlacement } from './broadcast-camera';
+import { SHOT_RANGE, cameraScene } from './camera-scene';
 import { RenderCadence } from './render-cadence';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -50,18 +51,10 @@ import { KitPattern } from '../../models/visual.model';
 import { BallMesh, createBallMesh, paintBall } from './ball-mesh';
 import { BALL_RADIUS, netBallMotion, netBulge, netHitStrength, netSlack, netStopDepth, NET_REST_POCKET } from './net-physics';
 
-/** Camera angle (degrees above the pitch), lens and framing per broadcast preset. */
-export const CAMERA_PRESETS: Record<MatchCameraPreset, { pitch: number; fov: number; width: number; follow: number }> = {
-  arcade: { pitch: 30, fov: 40, width: 0.8, follow: 1 },
-  tv: { pitch: 25, fov: 32, width: 1.1, follow: 0.3 },
-  tactic: { pitch: 60, fov: 46, width: 1.55, follow: 1 },
-  /** Close behind the player you control: low, tight, and the ball only a little in the picture. */
-  player: { pitch: 36, fov: 44, width: 0.52, follow: 1 },
-};
 /** The HUD speaks the typeface of the menus (the display font of the design tokens). */
 export const HUD_FONT = "'Bahnschrift', 'Roboto Condensed', 'Arial Narrow', system-ui, sans-serif";
 // The canvas cannot read CSS variables cheaply: these are the design tokens ink-950, text, text-dim, accent-2, warn and accent-4.
-const HUD_SOLID = '#07141b', HUD_TEXT = '#f3f6ec', HUD_DIM = '#b9ccc8', HUD_GOOD = '#93d9d0', HUD_WARN = '#ffab5e', HUD_FOCUS = '#cda4ff';
+const HUD_SOLID = '#07141b', HUD_TEXT = '#f3f6ec', HUD_DIM = '#b9ccc8', HUD_GOOD = '#93d9d0', HUD_WARN = '#ffab5e', HUD_FOCUS = '#cda4ff', HUD_NEXT = '#c8fc67';
 const HUD_PANEL = 'rgba(7,20,27,.8)', HUD_OUTLINE = 'rgba(7,20,27,.85)', HUD_TRACK = 'rgba(185,204,200,.28)';
 const RESTART_LABELS: Record<'de' | 'en', Partial<Record<string, string>>> = {
   de: { kickoff: 'Anstoß', freeKick: 'Freistoß', corner: 'Ecke', throwIn: 'Einwurf', goalKick: 'Abstoß', penalty: 'Elfmeter' },
@@ -103,8 +96,6 @@ const SKY: Record<'day' | 'sunset' | 'night', { zenith: string; horizon: string 
 
 type VisualState = MatchRenderState | MatchSnapshot;
 const CONE_GOOD = new THREE.Color('#fff3b0'), CONE_POOR = new THREE.Color('#ff7a1a');
-/** From this distance to the goal line (m) on the shot cone fades. */
-const CONE_FADE_FROM = 33;
 const SELECTION_OWNER = new THREE.Color('#ffe875');
 const SELECTION_FREE = new THREE.Color('#81e6ed');
 
@@ -167,6 +158,7 @@ export class ThreePitchRenderer {
   private layout: HudLayout | null = null;
   /** Where the badges of team-mates at the edge are not drawn. */
   private badgeObstacles: HudRect[] = [];
+  private mapAlpha = 1;
   private tagObstacles: HudRect[] = [];
   private layoutView: HudView = { width: 0, height: 0, pixelRatio: 1, touch: false, mapAspect: 0 };
   private readonly coarsePointer = typeof matchMedia === 'function' ? matchMedia('(pointer: coarse)') : null;
@@ -303,11 +295,10 @@ export class ThreePitchRenderer {
   /** Eased 0 to 1: whether a ball still lies in the net (the pocket it pushes out). */
   private netRest = 0;
   private recentBallSpeed = 0;
-  private cameraX = 0;
-  private cameraZ = 0;
-  private viewWidth = 91;
+  private readonly broadcast = new BroadcastCamera();
+  private readonly placement = { x: 0, y: 0, z: 0, lookZ: 0 };
+  private cameraEpoch = -1;
   private lastDirection = 1;
-  private cameraInitialized=false;
   private contextLost = false;
   private disposed = false;
   private lastHud = -1;
@@ -324,8 +315,6 @@ export class ThreePitchRenderer {
   private readonly receiverEdge: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
   /** Ring and edge in the normal width and, for high contrast, in a heavier one. */
   private readonly receiverShapes: { ring: THREE.BufferGeometry; edge: THREE.BufferGeometry }[];
-  /** 0 to 1: how far the picture has moved towards the goal for a shot being loaded. */
-  private shotView = 0;
   /** Who is marked at the moment, so that the badge at the edge and the map show the same man. */
   private receiver: { id: string; charging: boolean } | null = null;
   private readonly runOn: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
@@ -855,6 +844,7 @@ export class ThreePitchRenderer {
     this.aura.instanceMatrix.needsUpdate = true;
     if (this.aura.instanceColor) this.aura.instanceColor.needsUpdate = true;
     this.shadow.instanceMatrix.needsUpdate = true;
+    this.drillMarkers?.follow((id) => this.models.get(id)?.mesh.position);
     this.selection.visible = !this.intro && !touchline?.showing && !!this.models.get(state.controlledPlayerId)?.mesh.visible;
     this.arrow.visible = this.selection.visible;
     this.updateSwitchMarks(match, !!replay || !!this.celebration || !!this.intro || !!touchline?.showing);
@@ -1045,72 +1035,20 @@ export class ThreePitchRenderer {
 
   private updateCamera(match: ArcadeMatch, state: VisualState, dt: number, replay: boolean): void {
     const mirror = state.attackDirection;
-    const selected = state.players.find(player => player.id === state.controlledPlayerId);
-    const bx = (state.ball.x - FIELD_LENGTH / 2) * mirror;
-    const bz = state.ball.y - FIELD_WIDTH / 2;
-    const sx = selected ? (selected.x - FIELD_LENGTH / 2) * mirror : bx;
-    const sz = selected ? selected.y - FIELD_WIDTH / 2 : bz;
-    const lead = Math.min(0.12, match.config.camera.lookAhead ?? 0.12);
-    const limitX = Math.max(4, FIELD_LENGTH / 2 - 9.5), limitZ = Math.max(3, FIELD_WIDTH / 2 - 10);
-    // The player camera hangs on the controlled player; every other angle follows the ball and the player together.
-    const own = this.presetFor(match) === 'player' && !!selected;
     const reduced = match.config.camera.reducedMotion;
-    const ballShare = own ? 0.18 : 0.55;
-    const ourPossession = !replay && selected && state.ball.ownerId === selected.id;
-    const forwardRoom = ourPossession && !own ? Math.max(0, selected.facingX * mirror) * (reduced ? 2 : 4) : 0;
-    let targetX = THREE.MathUtils.clamp(bx * ballShare + sx * (1 - ballShare) + state.ball.vx * mirror * lead + forwardRoom, -limitX, limitX);
-    let targetZ = THREE.MathUtils.clamp(bz * ballShare + sz * (1 - ballShare) + state.ball.vy * lead * 0.5, -limitZ, limitZ);
-    // The cage is small: frame it tighter.
-    const frame = match.pitch.id === 'small' ? 0.62 : 1;
-    const preset = CAMERA_PRESETS[this.presetFor(match)];
-    const baseWidth = (replay && !reduced ? 34 : 48) * frame;
-    let targetWidth = (own ? Math.max(baseWidth, Math.abs(bx - sx) * 1.1 + 12 * frame) : Math.max(baseWidth, Math.abs(bx - sx) * 1.25 + 25 * frame)) * preset.width / THREE.MathUtils.clamp(match.config.camera.zoom || 1, 0.6, 1.4);
-    if (!replay && !own && !state.ball.ownerId && state.ball.z > 1.2) {
-      const landing = match.flightLanding();
-      if (landing && landing.seconds > 0.18) {
-        const lx = (landing.x - FIELD_LENGTH / 2) * mirror;
-        const lz = landing.y - FIELD_WIDTH / 2;
-        const share = reduced ? 0.22 : 0.35;
-        targetX = THREE.MathUtils.clamp(THREE.MathUtils.lerp(targetX, lx, share), -limitX, limitX);
-        targetZ = THREE.MathUtils.clamp(THREE.MathUtils.lerp(targetZ, lz, share), -limitZ, limitZ);
-        const span = Math.max(Math.abs(lx - bx), Math.abs(lz - bz) * Math.max(1, this.width / this.height));
-        targetWidth = Math.max(targetWidth, Math.min(74 * frame, span + 18 * frame));
-      }
-    }
-    // Set pieces in the attacking third are framed on the goal: the camera moves towards it and closes in.
-    const restart = match.rule.phase;
-    if (!replay && (restart === 'corner' || restart === 'penalty' || restart === 'freeKick') && Math.abs(bx) > FIELD_LENGTH / 2 - 38 * frame) {
-      const goalX = Math.sign(bx) * (FIELD_LENGTH / 2);
-      targetX = THREE.MathUtils.clamp(THREE.MathUtils.lerp(bx, goalX, 0.32), -limitX, limitX);
-      // A penalty is a duel: taker, ball, keeper and goal all belong in the picture, so the usual slack of the camera is added on top.
-      if (restart === 'penalty') targetX = THREE.MathUtils.lerp(bx, goalX, 0.42) + Math.sign(bx) * 3.2;
-      targetWidth = Math.min(targetWidth, (restart === 'penalty' ? 25 : 32) * frame * preset.width);
-    }
-    // Kick-off: the centre circle and both teams lined up; half time and full time: the whole pitch from high up, drifting slowly.
-    const stage = match.phase;
-    if (!replay && match.rule.phase === 'kickoff' && stage !== 'halftime' && stage !== 'fulltime') {
-      targetX = THREE.MathUtils.lerp(targetX, 0, 0.7);
-      targetZ = THREE.MathUtils.lerp(targetZ, 0, 0.7);
-      targetWidth = Math.min(targetWidth, 40 * frame * preset.width);
-    } else if (!replay && (stage === 'halftime' || stage === 'fulltime' || stage === 'report')) {
-      targetX = reduced ? 0 : Math.sin(this.time * 0.25) * 10;
-      targetZ = 0;
-      targetWidth = 78 * frame * Math.max(0.9, preset.width);
-    }
-    if (!this.cameraInitialized || this.lastDirection !== mirror) {
-      this.cameraX = targetX;
-      this.cameraZ = targetZ;
-      this.viewWidth=targetWidth;
-      this.cameraInitialized=true;
-      this.trailPoints.length = 0;
-      this.lastDirection = mirror;
-    }
-    const next=advanceBroadcastCamera({x:this.cameraX,z:this.cameraZ,width:this.viewWidth},{x:targetX,z:targetZ,width:targetWidth},dt,replay);
-    this.cameraX=next.x;this.cameraZ=next.z;this.viewWidth=next.width;
-    // Loading a shot within range: the picture eases towards the goal, so that the end of the cone and both posts are in it.
-    const loading = ourPossession && match.actionHeld.shoot > 0.05 && FIELD_LENGTH / 2 - bx < CONE_FADE_FROM * frame;
-    this.shotView = Math.min(1, Math.max(0, this.shotView + (loading ? dt / 0.4 : -dt / 0.9)));
-    const shotFrame = shotFraming(next, { x: bx, z: bz }, FIELD_LENGTH / 2, THREE.MathUtils.smoothstep(this.shotView, 0, 1) * (reduced ? 0.7 : 1), frame);
+    const view = this.presetFor(match), preset = CAMERA_PRESETS[view], aspect = this.width / Math.max(1, this.height);
+    // The score, the sign of a restart below it, and what a drill says at the lower edge.
+    const touch = this.coarsePointer?.matches ?? false, ui = this.hudView.scale, sign = match.rule.phase !== 'playing' && match.rule.phase !== 'advantage' && !this.hudView.named;
+    const above = SCORE_AREA.top[touch ? 'touch' : 'mouse'] + (SCORE_AREA.h + (sign ? 38 : 0)) * ui, below = match.scenarioActive ? (touch ? 96 : 120) * ui : 30;
+    const clear = { top: Math.max(0.66, 1 - 2 * above / this.height), bottom: Math.max(0.5, 1 - 2 * below / this.height), right: touch ? 0.42 : 0.75 };
+    const options = { preset, aspect, clear, reduced, ahead: Math.min(1, (match.config.camera.lookAhead ?? 0.12) / 0.12), onMan: view === 'player', zoom: THREE.MathUtils.clamp(match.config.camera.zoom || 1, 0.6, 1.4) };
+    const scene = cameraScene(match, state, { replay, time: this.time, showReceiver: this.hudView.passTarget, markers: this.markers });
+    const camera = this.broadcast, bx = scene.ball.x, bz = scene.ball.z, epoch = 'teleportEpoch' in state ? state.teleportEpoch : this.cameraEpoch;
+    // A new try, a new half or a ball put down somewhere else is a new picture; a pan across half the pitch would only smear.
+    if (this.lastDirection !== mirror || (epoch !== this.cameraEpoch && (match.scenarioActive || camera.farFrom(scene, options)))) camera.cut();
+    if (camera.waiting) { this.trailPoints.length = 0; this.lastDirection = mirror; }
+    this.cameraEpoch = epoch;
+    const pose = camera.update(scene, options, dt);
     if (this.intro) {
       const shot = introShot(this.intro.elapsed, reduced);
       this.camera.fov = shot.fov;
@@ -1133,21 +1071,18 @@ export class ThreePitchRenderer {
       return;
     }
     const celebration = this.celebration ? state.players.find(player => player.id === this.celebration!.scorerId) : undefined;
-    let fov = preset.fov, pitch = preset.pitch, width = shotFrame.width, focusX = shotFrame.x, focusZ = shotFrame.z, stand = preset.follow;
+    let fov = preset.fov, pitch = preset.pitch, height = pose.height, focusX = pose.x, focusZ = pose.z, follow = preset.follow;
     if (celebration && !reduced) {
       // Push in on the scorer: low, close and tight.
       const push = THREE.MathUtils.smoothstep(this.celebration!.elapsed, 0, 1.2);
-      focusX = THREE.MathUtils.lerp(this.cameraX, (celebration.x - FIELD_LENGTH / 2) * mirror, push);
-      focusZ = THREE.MathUtils.lerp(this.cameraZ, celebration.y - FIELD_WIDTH / 2, push);
-      width = THREE.MathUtils.lerp(this.viewWidth, 13, push);
+      focusX = THREE.MathUtils.lerp(pose.x, (celebration.x - FIELD_LENGTH / 2) * mirror, push);
+      focusZ = THREE.MathUtils.lerp(pose.z, celebration.y - FIELD_WIDTH / 2, push);
+      height = THREE.MathUtils.lerp(pose.height, 7.3, push);
       pitch = THREE.MathUtils.lerp(pitch, 18, push);
-      stand = 1;
+      follow = 1;
     }
-    const distance = width / Math.max(1.1,this.width/this.height) / (2*Math.tan(THREE.MathUtils.degToRad(fov/2)));
-    const angle = THREE.MathUtils.degToRad(pitch);
-    const standZ = focusZ * stand;
-    const position = this.camPosition.set(focusX, distance * Math.sin(angle), standZ + distance * Math.cos(angle));
-    const look = this.camLook.set(focusX, 0, THREE.MathUtils.lerp(standZ, focusZ, 0.7));
+    const from = cameraPlacement({ x: focusX, z: focusZ, height }, { pitch, fov, follow, aspect }, this.placement);
+    const position = this.camPosition.set(from.x, from.y, from.z), look = this.camLook.set(from.x, 0, from.lookZ);
     if (celebration && !reduced) {
       // The scorer's moment from close up: at chest height in front of him, circling, then back for the group.
       const hero = celebrationShot(this.celebration!.elapsed, (celebration.x - FIELD_LENGTH / 2) * mirror, celebration.y - FIELD_WIDTH / 2,
@@ -1176,8 +1111,8 @@ export class ThreePitchRenderer {
         fov = 50;
       } else {
         // Low touchline camera level with the ball.
-        position.set(this.cameraX * 0.85, 2.6, FIELD_WIDTH / 2 + 7);
-        look.set(this.cameraX, 0.7, this.cameraZ);
+        position.set(pose.x * 0.85, 2.6, FIELD_WIDTH / 2 + 7);
+        look.set(pose.x, 0.7, pose.z);
         fov = 34;
       }
     } else if (!replay && !reduced && this.time < 2.6) {
@@ -1207,9 +1142,7 @@ export class ThreePitchRenderer {
 
   private presetFor(match: ArcadeMatch): MatchCameraPreset {
     const preset = match.config.camera.preset;
-    if (preset && preset in CAMERA_PRESETS) return preset;
-    const zoom = match.config.camera.zoom || 1;
-    return zoom < 0.72 ? 'tactic' : zoom < 0.92 ? 'tv' : 'arcade';
+    return preset && preset in CAMERA_PRESETS ? preset : 'arcade';
   }
 
   private spawnTurf(x: number, z: number, count: number, speed: number): void {
@@ -1268,7 +1201,7 @@ export class ThreePitchRenderer {
     applyPitch(match.pitch);
     if (this.matchId !== match.matchId) {
       this.matchId = match.matchId;
-      this.cameraInitialized=false;
+      this.broadcast.cut();
       const kitOverride = this.cosmetics.kit ? { side: match.controlledSide, pattern: this.cosmetics.kit } : undefined;
       this.kits = resolveMatchKits(match.home, match.away, kitOverride);
       this.updateMapDots();
@@ -1625,7 +1558,7 @@ export class ThreePitchRenderer {
     position.setXYZ(2, x, 0.03, from.z + (left - from.z) * shot.share); position.setXYZ(3, x, 0.03, from.z + (right - from.z) * shot.share);
     position.needsUpdate = true;
     // From far out the cone says little and covers half the pitch: it fades away there.
-    const far = Math.min(1, Math.max(0, (goalX - from.x - CONE_FADE_FROM) / 9)), clear = 1 - 0.8 * far;
+    const far = Math.min(1, Math.max(0, (goalX - from.x - SHOT_RANGE) / 9)), clear = 1 - 0.8 * far;
     this.cone.material.opacity = clear;
     this.coneBar.material.opacity = 0.85 * clear;
     // Pale yellow while nine in ten are on target, orange once it is only every second one.
@@ -1935,6 +1868,40 @@ export class ThreePitchRenderer {
     ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
   }
 
+  /** What a drill asks for next, while it is outside the picture: a lime pointer at the edge and how far it is from the player. */
+  private drawMarkArrow(ctx: CanvasRenderingContext2D, state: VisualState, w: number, h: number, s: number): void {
+    const mark = this.markers.find((marker) => !marker.done), player = mark && state.players.find((entry) => entry.id === state.controlledPlayerId);
+    if (!mark || !player) return;
+    this.tagPoint.set((mark.x - FIELD_LENGTH / 2) * state.attackDirection, 0.3, mark.y - FIELD_WIDTH / 2).project(this.camera);
+    const edge = edgeMarker(this.tagPoint.x, this.tagPoint.y, this.tagPoint.z > 1);
+    if (!edge) return;
+    const margin = 34 * s, { x, y } = this.freeBadge({ x: THREE.MathUtils.clamp((edge.x * 0.5 + 0.5) * w, margin, w - margin), y: THREE.MathUtils.clamp((-edge.y * 0.5 + 0.5) * h, margin, h - margin) }, 17 * s, w, h);
+    const cos = Math.cos(edge.angle), sin = -Math.sin(edge.angle), r = 15 * s;
+    ctx.fillStyle = HUD_SOLID; ctx.strokeStyle = HUD_NEXT; ctx.lineWidth = 2.4 * s;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = HUD_NEXT;
+    ctx.beginPath();
+    ctx.moveTo(x + cos * (r + 11 * s), y + sin * (r + 11 * s));
+    ctx.lineTo(x + cos * (r + 1.5 * s) - sin * 9 * s, y + sin * (r + 1.5 * s) + cos * 9 * s);
+    ctx.lineTo(x + cos * (r + 1.5 * s) + sin * 9 * s, y + sin * (r + 1.5 * s) - cos * 9 * s);
+    ctx.closePath(); ctx.fill();
+    ctx.font = this.fonts.number; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = HUD_TEXT;
+    ctx.fillText(String(Math.round(Math.hypot(mark.x - player.x, mark.y - player.y))), x, y + 0.5 * s);
+    ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  }
+
+  /** A badge that matters slides along the edge until no panel covers it. */
+  private freeBadge(at: { x: number; y: number }, r: number, w: number, h: number): { x: number; y: number } {
+    const covered = (x: number, y: number) => this.badgeObstacles.some((area) => overlaps({ x: x - r, y: y - r, w: 2 * r, h: 2 * r }, area, 6));
+    if (!covered(at.x, at.y)) return at;
+    const upright = Math.min(at.x, w - at.x) < Math.min(at.y, h - at.y);
+    for (let step = r; step < Math.max(w, h); step += r) for (const way of [step, -step]) {
+      const x = upright ? at.x : at.x + way, y = upright ? at.y + way : at.y;
+      if (x > 2 * r && x < w - 2 * r && y > 2 * r && y < h - 2 * r && !covered(x, y)) return { x, y };
+    }
+    return at;
+  }
+
   /** The man a pass would go to, on the edge badge and on the map: a pale ring on a dark one, heavier once the pass is loaded. */
   private receiverRing(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, s: number, charging: boolean): void {
     const width = (charging || this.hudView.highContrast ? 2.6 : 1.6) * s;
@@ -2007,6 +1974,28 @@ export class ThreePitchRenderer {
     ctx.arc(x0 + (forward ? state.ball.x : FIELD_LENGTH - state.ball.x) / FIELD_LENGTH * mapW, y0 + state.ball.y / FIELD_WIDTH * mapH, 2.2 * s, 0, Math.PI * 2);
     ctx.strokeStyle = HUD_SOLID; ctx.lineWidth = 2.2 * s; ctx.stroke();
     ctx.fillStyle = '#ffffff'; ctx.fill();
+  }
+
+  private goalUnder(map: HudRect, state: VisualState, w: number, h: number): boolean {
+    const end = Math.sign(state.ball.x - FIELD_LENGTH / 2) * state.attackDirection * FIELD_LENGTH / 2, half = PITCH.goalWidth / 2;
+    return this.boxUnder(map, [[end, 0, -half], [end, 0, half], [end, PITCH.goalHeight, -half], [end, PITCH.goalHeight, half]], w, h);
+  }
+
+  private manUnder(map: HudRect, state: VisualState, w: number, h: number): boolean {
+    const man = state.players.find((player) => player.id === state.controlledPlayerId && player.active);
+    if (!man) return false;
+    const x = (man.x - FIELD_LENGTH / 2) * state.attackDirection, z = man.y - FIELD_WIDTH / 2;
+    return this.boxUnder(map, [[x - 0.4, 0, z], [x + 0.4, 0, z], [x - 0.4, 1.9, z], [x + 0.4, 1.9, z]], w, h);
+  }
+
+  private boxUnder(map: HudRect, corners: readonly (readonly [number, number, number])[], w: number, h: number): boolean {
+    let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+    for (const [across, height, deep] of corners) {
+      const { x, y, z: depth } = this.tagPoint.set(across, height, deep).project(this.camera);
+      if (depth > 1) return false;
+      left = Math.min(left, x); right = Math.max(right, x); top = Math.min(top, -y); bottom = Math.max(bottom, -y);
+    }
+    return overlaps({ x: (left + 1) / 2 * w, y: (top + 1) / 2 * h, w: (right - left) / 2 * w, h: (bottom - top) / 2 * h }, map);
   }
 
   /** One player on the map: a dot, or with safe colours a circle for the home side and a diamond for the away side. */
@@ -2093,11 +2082,18 @@ export class ThreePitchRenderer {
     // The panels come after the marks on the pitch, so they stay readable.
     if (!replay) {
       if (match.config.controllerMode === 'human') this.drawMateArrows(ctx, match, state, w, h, Math.max(1, s));
+      this.drawMarkArrow(ctx, state, w, h, Math.max(1, s));
       if (selected) this.drawPlayerTag(ctx, selected, w, h, s);
     }
-    if (layout.map) this.drawMinimap(ctx, state, layout.map, s);
+    if (layout.map) {
+      // Where the map lies over the goal that is played at or over the steered man, it lets them through.
+      this.mapAlpha += ((!replay && (this.goalUnder(layout.map, state, w, h) || this.manUnder(layout.map, state, w, h)) ? 0.25 : 1) - this.mapAlpha) * 0.12;
+      ctx.globalAlpha = this.mapAlpha;
+      this.drawMinimap(ctx, state, layout.map, s);
+      ctx.globalAlpha = 1;
+    }
     if (selected) this.drawPlayerCard(ctx, match, state, selected, layout.card, s);
-    const label = replay ? undefined : (english ? RESTART_LABELS.en : RESTART_LABELS.de)[match.rule.phase];
+    const label = replay || this.hudView.named ? undefined : (english ? RESTART_LABELS.en : RESTART_LABELS.de)[match.rule.phase];
     if (label) {
       const { x, y, w: room, h: height } = layout.restart;
       ctx.font = this.fonts.restart;
@@ -2122,9 +2118,11 @@ export class ThreePitchRenderer {
   }
 
   private drillMarkers: DrillMarkers | null = null;
+  private markers: readonly DrillMarker[] = [];
 
   /** What a challenge or a lesson marks on the pitch. */
   setMarkers(markers: readonly DrillMarker[]): void {
+    this.markers = markers;
     if (!markers.length && !this.drillMarkers) return;
     (this.drillMarkers ??= new DrillMarkers(this.scene)).update(markers, this.lastDirection);
   }

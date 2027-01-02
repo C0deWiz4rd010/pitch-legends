@@ -50,6 +50,8 @@ const SHAPES: Record<Kind, () => THREE.BufferGeometry> = {
 /** What a drill marks on the pitch: cones to go round, circles to reach, a man to look for, a corner to hit. */
 export class DrillMarkers {
   private readonly pools: Partial<Record<Kind, THREE.Mesh[]>> = {};
+  /** Rings that go with a player. */
+  private readonly rings: { mesh: THREE.Mesh; id: string }[] = [];
   private readonly shapes: Partial<Record<Kind, THREE.BufferGeometry>> = {};
 
   constructor(private readonly scene: THREE.Scene) {}
@@ -58,12 +60,14 @@ export class DrillMarkers {
   update(markers: readonly DrillMarker[], direction: number): void {
     const used: Partial<Record<Kind, number>> = {};
     let next = true;
+    this.rings.length = 0;
     for (const marker of markers) {
       const kind = marker.kind ?? 'cone', at = used[kind] ?? 0, mesh = this.mesh(kind, at);
       used[kind] = at + 1;
       const radius = marker.radius ?? 1;
       mesh.position.set((marker.x - FIELD_LENGTH / 2) * direction, kind === 'cone' ? 0 : 0.035, marker.y - FIELD_WIDTH / 2);
       if (kind !== 'cone') mesh.scale.set(kind === 'goal' ? 1 : radius, 1, radius);
+      if (marker.id) this.rings.push({ mesh, id: marker.id });
       const material = mesh.material as THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
       material.color.set(marker.done ? DONE : kind === 'cone' ? CONE : NEXT);
       // Of several circles the next one shines and the others wait.
@@ -73,6 +77,14 @@ export class DrillMarkers {
       }
     }
     for (const kind of Object.keys(this.pools) as Kind[]) this.pools[kind]!.forEach((mesh, index) => { mesh.visible = index < (used[kind] ?? 0); });
+  }
+
+  /** Markers are as old as the last step of the match; the figure is drawn somewhere between two steps, and its ring with it. */
+  follow(feet: (id: string) => THREE.Vector3 | undefined): void {
+    for (const { mesh, id } of this.rings) {
+      const at = feet(id);
+      if (at) mesh.position.set(at.x, mesh.position.y, at.z);
+    }
   }
 
   private mesh(kind: Kind, index: number): THREE.Mesh {

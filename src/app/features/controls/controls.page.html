@@ -25,7 +25,7 @@
           </div>
         }
       </div>
-      <p class="hint">{{ text('Pfeiltasten bewegen immer. Esc (Pause) und Q (Taktik) sind fest.', 'Arrow keys always move. Esc (pause) and Q (tactics) are fixed.') }}</p>
+      <p class="hint">{{ text('Pfeiltasten bewegen immer. Esc (Pause) und Q (Taktik) sind fest. C holt die Kamera näher oder weiter weg, solange du die Taste nicht anders belegst.', 'Arrow keys always move. Esc (pause) and Q (tactics) are fixed. C brings the camera closer or further away, unless you bind the key to something else.') }}</p>
       <button type="button" class="btn btn--ghost" (click)="reset('keyboard')">{{ text('Tastatur zurücksetzen', 'Reset keyboard') }}</button>
     }
     @case ('gamepad') {
@@ -38,7 +38,7 @@
           </div>
         }
       </div>
-      <p class="hint">{{ text('Der linke Stick bewegt immer. Trennt sich der Controller im Spiel, pausiert die Partie.', 'The left stick always moves. If the controller disconnects mid-match, the match pauses.') }}</p>
+      <p class="hint">{{ text('Der linke Stick bewegt immer. Steuerkreuz ↓ holt die Kamera näher oder weiter weg. Trennt sich der Controller im Spiel, pausiert die Partie.', 'The left stick always moves. D-pad ↓ brings the camera closer or further away. If the controller disconnects mid-match, the match pauses.') }}</p>
       <button type="button" class="btn btn--ghost" (click)="reset('gamepad')">{{ text('Gamepad zurücksetzen', 'Reset gamepad') }}</button>
     }
     @case ('touch') {
