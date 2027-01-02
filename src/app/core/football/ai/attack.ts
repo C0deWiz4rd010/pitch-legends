@@ -1,10 +1,13 @@
 import { clamp } from '../../util';
-import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, distance } from '../match-types';
+import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, GOAL_WIDTH, distance, len2 } from '../match-types';
 import type { Player, PlayerPersonality } from '../../../models/player.model';
 import type { ArcadeMatch } from '../../services/arcade-match';
 import { shotLaneBlockers } from '../actions/shot';
+import { chargeForPass } from '../actions/pass';
 import { type Trick, trickScore } from '../actions/skill';
 import { MATCH_TUNING as T } from '../tuning';
+import { keeperIsAlone } from './keeper';
+import { keeperAgainst, squareMate } from './keeper-duel';
 import { NO_STRENGTHS, Strengths, strengthsOf } from './strengths';
 
 /** How a player's character colours his attacking decisions. Neutral is 0 everywhere. */
@@ -89,6 +92,40 @@ export function planShot(m: ArcadeMatch, actor: ArcadeActor, goalDistance: numbe
   if (goalDistance > 16 && goalDistance < 28 && shooting > 70) return { aimY, power: m.rng.float(0.58, 0.76), kind: 'finesse' };
   if (goalDistance > 24) return { aimY: aimY * 0.85, power: m.rng.float(0.82, 0.95), kind: 'power' };
   return { aimY, power: m.rng.float(0.55, 0.88), kind: 'normal' };
+}
+
+/**
+ * On the run through on goal with nobody at his heels: whoever is better with the ball than with the strike, or cheeky, does not shoot from afar but runs at
+ * the keeper until he has to show something. The others take the early shot. True as long as he goes on.
+ */
+export function takesKeeperOn(m: ArcadeMatch, actor: ArcadeActor, goalDistance: number): boolean {
+  const k = T.oneOnOne.takeOn, keeper = m.actors.find((other) => other.active && other.side !== actor.side && other.player.positionGroup === 'GK');
+  if (!keeper || len2(actor.vx, actor.vy) < k.running || goalDistance > k.from * FIELD_LENGTH / 105 || distance(keeper, actor) < k.until || !keeperIsAlone(m, keeper, actor, m.attackDirection(keeper.side))) return false;
+  if (m.actors.some((other) => other.active && other.side !== actor.side && other !== keeper && distance(other, actor) < k.heels)) return false;
+  return (m.stat(actor, 'dribbling') - m.stat(actor, 'shooting')) * k.perPoint + styleOfPlayer(m, actor).flair >= k.likes;
+}
+
+/**
+ * The keeper shows what he will do: lift it over him as he goes down, lay it off to a free man, pull it past him or go round. Whether the carrier sees
+ * it in time and finds an answer depends on the level and on him; otherwise he does what he would have done. True when he has done something about it.
+ */
+export function answerKeeper(m: ArcadeMatch, actor: ArcadeActor, goalDistance: number): boolean {
+  const keeper = keeperAgainst(m, actor), duel = keeper?.keeper?.duel;
+  if (!keeper || !duel || duel.kind === 'stay') return false;
+  const mind = T.oneOnOne.answer[m.aiLevel(actor.side)], dribbling = m.stat(actor, 'dribbling'), shooting = m.stat(actor, 'shooting');
+  if (!m.rng.bool(clamp(mind.finds + (Math.max(dribbling, shooting) - 72) * 0.008, 0.05, 0.95))) return false;
+  const direction = m.attackDirection(actor.side), style = styleOfPlayer(m, actor), gap = distance(keeper, actor), mate = squareMate(m, actor);
+  if (mate && m.rng.bool(clamp(0.55 + style.unselfish * -2 + 0.2, 0.2, 0.8))) {
+    m.scheduleKick(actor, { type: 'pass', through: false, lob: false, power: chargeForPass('ground', distance(actor, mate)), aimX: mate.x - actor.x, aimY: mate.y - actor.y, forcedId: mate.player.id }, 'pass');
+    return true;
+  }
+  const middle = Math.sign(FIELD_WIDTH / 2 - actor.y) || 1, side = Math.abs(actor.y - keeper.y) > 0.6 ? Math.sign(actor.y - keeper.y) : middle;
+  const chips = duel.kind === 'smother' && gap > 1.8 && goalDistance > 5 ? shooting / 100 * style.flair : 0, cuts = actor.skillCooldown <= 0 && gap > 1.05 ? dribbling / 100 : 0;
+  const rounds = m.stat(actor, 'pace') / 100 * 0.7, roll = m.rng.next() * (chips + cuts + rounds);
+  if (roll < chips) m.scheduleKick(actor, { type: 'shoot', power: m.rng.float(0.15, 0.35), aimX: direction, aimY: m.rng.float(-0.5, 0.5), finesse: false, low: false, chip: true, driven: false }, 'chip-shot');
+  else if (roll < chips + cuts) m.performSkill(actor, 0, side);
+  else { actor.intentX = keeper.x + direction; actor.intentY = keeper.y + side * 3; }
+  return true;
 }
 
 /**

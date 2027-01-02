@@ -59,7 +59,9 @@ export function shotPlan(m: ArcadeMatch, actor: ArcadeActor, ask: ShotAsk): Shot
   const assistFactor = T.shot.assistError[human ? m.config.assist : 'balanced'];
   const sigma = m.composure(actor.side) * m.penaltyNerves * m.hook(actor, HK.composure, 1)
     * (baseError + Math.max(0, distanceToGoal - 12) * 0.025) * stance * assistFactor * T.shot.dispersion;
-  const speed = m.hook(actor, HK.shotPower, 19 + power * 14 + m.stat(actor,'shooting') * 0.035 + (driven ? 6 : 0) + (volley ? 2 : 0));
+  // A chip is lifted, not struck: slow enough to come down again behind the keeper, flatter and quicker the more force goes into it.
+  const speed = m.hook(actor, HK.shotPower, chip ? T.shot.chip.base + power * T.shot.chip.charge + distanceToGoal * T.shot.chip.perMetre
+    : 19 + power * 14 + m.stat(actor,'shooting') * 0.035 + (driven ? 6 : 0) + (volley ? 2 : 0));
   // Height error at the goal line: power and poor technique lift shots over the bar, and so does a poor stance.
   const heightSigma = chip ? 0 : low ? 0.2
     : (0.55 + power * 0.75 + (100 - m.stat(actor,'shooting')) / 100 * 0.9 + pressure * 0.4) * techniqueFactor * (finesse ? 0.8 : 1) * (1 + (stance - 1) * 0.5);
@@ -71,6 +73,12 @@ export function shotPlan(m: ArcadeMatch, actor: ArcadeActor, ask: ShotAsk): Shot
     topspin: chip ? -3 : driven ? 4 : power > 0.7 && !finesse ? 1.5 : 0, setup };
 }
 
+/** How steep it has to go up to come down just under the middle of the goal's height; the air slows it and its backspin carries it a little. */
+function chipLift(length: number, speed: number): number {
+  const time = length / speed * (1 + 0.06 * length / speed);
+  return clamp((9.81 - 0.036 * speed) / 2 * time + GOAL_HEIGHT * T.shot.chip.under / time, 3, 11);
+}
+
 /** The ball leaving the foot for one spot on the goal line, from where it really lies. */
 export function shotLaunch(m: ArcadeMatch, plan: ShotPlan, ask: ShotAsk, targetY: number, heightError: number): { vx: number; vy: number; vz: number; spin: number } {
   const { goalX, direction, speed, curl, curlGain } = plan;
@@ -78,7 +86,7 @@ export function shotLaunch(m: ArcadeMatch, plan: ShotPlan, ask: ShotAsk, targetY
   const curlDeflection = curl ? 0.024 * 5 * curlGain * square(dx) / Math.max(20, 19 + ask.power * 14) * 0.85 : 0;
   const dy = targetY - curl * direction * curlDeflection - m.ball.y;
   const length = len2(dx, dy) || 1, hang = length / speed * 4.905;
-  const vz = ask.chip ? clamp(hang + 1.6, 4, 8) : ask.low ? 0.7 : ask.driven ? clamp(hang * 0.6 + 0.3, 0.8, 4) : ask.finesse ? clamp(hang + 0.8, 1.8, 6.5) : clamp(hang + (ask.power - 0.5), 1.2, 7);
+  const vz = ask.chip ? chipLift(length, speed) : ask.low ? 0.7 : ask.driven ? clamp(hang * 0.6 + 0.3, 0.8, 4) : ask.finesse ? clamp(hang + 0.8, 1.8, 6.5) : clamp(hang + (ask.power - 0.5), 1.2, 7);
   return { vx: dx / length * speed, vy: dy / length * speed, vz: vz + heightError / Math.max(0.2, length / speed), spin: curl * 5 * curlGain };
 }
 

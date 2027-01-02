@@ -96,6 +96,35 @@ describe('Goalkeeper', () => {
     }
   });
 
+  it('sinks with open arms before he goes down at the feet, and stands wide and low to block', () => {
+    for (const [kind, shows, lasts] of [['smother', 24, 0], ['spread', 18, 34]] as const) {
+      const model = keeper(), joints = Object.values(model.joints), before = joints.map(() => new THREE.Quaternion());
+      const hips: number[] = [], arms: number[] = [], feet: number[] = [], spot = (name: 'leftHand' | 'rightHand' | 'leftFoot' | 'rightFoot') => model.joints[name].getWorldPosition(new THREE.Vector3());
+      let most = 0;
+      for (let t = -40; t < shows + lasts + 40; t++) {
+        const at = START + shows, leaps = kind === 'smother' && t >= shows, duel = t >= 0 && t < shows + lasts ? { kind, carrierId: 'c', since: START, at, until: at + Math.max(1, lasts), x: 50, y: 36 } : undefined;
+        poseFootballer(model, state({ ...(leaps ? { action: 'keeper-dive' as const, actionStartedTick: at, actionTarget: { x: 50, y: 36, z: 0.25 } } : {}), keeper: { phase: leaps ? 'takeoff' : 'set', since: START, until: 0, duel } }),
+          START + t, (START + t) / 60, false, 0, { x: 50, y: Math.max(37, 40 - Math.max(0, t) * 0.07), z: 0.11 });
+        joints.forEach((joint, i) => { if (t > -40) most = Math.max(most, before[i].angleTo(joint.quaternion)); before[i].copy(joint.quaternion); });
+        model.mesh.updateMatrixWorld(true);
+        hips[t + 40] = model.joints.hips.position.y; arms[t + 40] = spot('leftHand').distanceTo(spot('rightHand')); feet[t + 40] = spot('leftFoot').distanceTo(spot('rightFoot'));
+        expect(bodyClearance(model), `${kind} at ${t}`).toBeGreaterThan(-0.05);
+      }
+      // Half of the time he shows it is left when it can be read: lower and with the arms further apart than any keeper who just waits.
+      const ready = { hips: Math.min(...hips.slice(10, 40)), arms: Math.max(...arms.slice(10, 40)) };
+      expect(hips[40 + shows / 2], kind).toBeLessThan(ready.hips - 0.08);
+      expect(arms[40 + shows / 2], kind).toBeGreaterThan(ready.arms + 0.2);
+      if (kind === 'spread') {
+        expect(arms[40 + shows + 10]).toBeGreaterThan(1.1);
+        expect(feet[40 + shows + 10]).toBeGreaterThan(0.75);
+        expect(hips[40 + shows + 10]).toBeLessThan(ready.hips - 0.2);
+        // And up again.
+        expect(hips.at(-1)).toBeGreaterThan(ready.hips - 0.05);
+      }
+      expect(THREE.MathUtils.radToDeg(most), kind).toBeLessThan(MOST);
+    }
+  });
+
   it('throws and kicks the ball away without a jolt and the same way every time', () => {
     for (const action of ['keeper-throw', 'keeper-roll', 'keeper-kick'] as const) {
       const runs = [0, 1].map(() => { const model = keeper('again'), run = play(model, action, 27, 0, { x: 0, y: 1.1, z: 0.35 }, false); return { ...run, last: run.seen.map(({ hips }) => hips.toArray()) }; });

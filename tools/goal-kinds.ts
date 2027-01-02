@@ -64,6 +64,8 @@ export class GoalWatch {
   readonly shots: Note[] = [];
   /** Corners, penalties and free kicks at goal or into the area that were taken. */
   readonly taken: Record<DeadBall, number> = { corner: 0, freeKick: 0, penalty: 0 };
+  /** How the one on ones with a keeper ended: 'smother won', 'spread poked' and so on. */
+  readonly duels: Record<string, number> = {};
   private attack: { from: DeadBall; side: Side; since: number; lost: number } | null = null;
   private pass: (Spot & { cross: boolean; high: boolean; side: Side; by: string }) | null = null;
   /** The shot that is on its way, and the man who last had the ball near the goal. */
@@ -80,6 +82,8 @@ export class GoalWatch {
     // A goal puts everybody back into his own half within the same step.
     const places = m.actors.map(({ x, y }) => ({ x, y }));
     m.step(dt, command);
+    const duel = m.football.lastKeeperDuel;
+    if (duel?.tick === m.tick) this.duels[`${duel.kind} ${duel.outcome}`] = (this.duels[`${duel.kind} ${duel.outcome}`] ?? 0) + 1;
 
     for (const side of ['home', 'away'] as const) if (m.passAttempts[side] !== attempts[side]) {
       this.pass = { ...this.seen(side, ball), cross: crossing, high: false, side, by: m.lastPasser?.id ?? '' };

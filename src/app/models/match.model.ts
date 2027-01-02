@@ -386,6 +386,10 @@ export type KeeperPhase = 'position' | 'set' | 'takeoff' | 'contact' | 'recover'
 /** The ways out of his hands, and the kick from the edge of the goal area. */
 export type KeeperRelease = 'roll' | 'throw' | 'punt';
 
+/** One on one: down at his feet, wide and low in front of him, or on his own feet for now. */
+export type KeeperDuelKind = 'smother' | 'spread' | 'stay';
+export type KeeperDuelOutcome = 'won' | 'poked' | 'missed' | 'foul';
+
 export interface KeeperState {
   phase: KeeperPhase;
   /** Tick it began, and the one it ends (0: open). */
@@ -397,7 +401,12 @@ export interface KeeperState {
   /** The side the player has sent him to while this strike is in the air: he goes when the ball asks for it. */
   called?: 1 | -1;
   /** A dive: ticks of the push, the landing and of standing again. In the air the velocity stays what it was at the push. `z` is the height he goes for. */
-  dive?: { tick: number; land: number; up: number; vx: number; vy: number; z: number };
+  dive?: { tick: number; land: number; up: number; vx: number; vy: number; z: number; /** He goes down at the feet of this man, who still has the ball. */ feet?: string };
+  /**
+   * One on one with this carrier: what he is about to do. From `since` to `at` he shows it, and it is settled already where he will go (`x`, `y`); `until` ends it.
+   * `fooled`: a trick in that time, he no longer corrects himself.
+   */
+  duel?: { kind: KeeperDuelKind; carrierId: string; since: number; at: number; until: number; x: number; y: number; fooled?: boolean };
   /** How he is about to give the ball away, and since when. */
   release?: { kind: KeeperRelease; since: number; at: number };
 }
@@ -591,6 +600,8 @@ export interface MatchCheckpoint {
       /** Tackles whose foot has not arrived yet, and how the latest one ended. */
       pendingTackles?: PendingTackle[];
       lastTackle?: { tick: number; actorId: string; outcome: TackleOutcome };
+      /** How the latest one on one with a keeper ended: ball in his hands, knocked away, past him, or the man instead of the ball. Where the two met and how fast they came together (m/s). */
+      lastKeeperDuel?: { tick: number; keeperId: string; carrierId: string; kind: KeeperDuelKind; outcome: KeeperDuelOutcome; x: number; y: number; speed: number };
       /** Who took the ball off whom or poked it away, until somebody has it. */
       tackled?: { actorId: string; carrierId: string } | null;
       /** The release of a shoot press that only served as the timing tap of a finish is not a shot of its own. */

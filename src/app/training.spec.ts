@@ -174,7 +174,8 @@ describe('Free training', () => {
         longest = Math.max(longest, spell);
         return false;
       });
-      expect(longest / 60, `keeper ${keeper}, seed ${seed}`).toBeLessThan(15);
+      // From his own goal to the other one it is 15 s; with a keeper in it he no longer shoots from 24 m but runs at him, which is 2 s more.
+      expect(longest / 60, `keeper ${keeper}, seed ${seed}`).toBeLessThan(keeper ? 17 : 15);
       expect(match.stats('away').shots, `keeper ${keeper}, seed ${seed}`).toBeGreaterThan(0);
     }
   }, 30_000);

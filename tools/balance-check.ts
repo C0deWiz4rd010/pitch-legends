@@ -108,6 +108,7 @@ function playMatches(from: number, to: number, watching = true): Totals {
   return {
     kinds: {
       ...Object.fromEntries(GOAL_KINDS.flatMap((kind) => [[`${kind} shots`, kinds[kind].shots], [`${kind} goals`, kinds[kind].goals]])),
+      ...watches.reduce<Record<string, number>>((sum, watch) => { for (const [what, times] of Object.entries(watch.duels)) sum[`duel ${what}`] = (sum[`duel ${what}`] ?? 0) + times; return sum; }, {}),
       corners: taken('corner'), freeKicks: taken('freeKick'), penalties: taken('penalty'), aloneShots: watches.reduce((sum, watch) => sum + watch.shots.filter((shot) => shot.alone).length, 0), aloneGoals: all.filter((goal) => goal.alone).length, carried: all.filter((goal) => goal.carried).length, ownGoals: all.filter((goal) => goal.ownGoal).length,
     },
     sums: { goals, shots, passAccuracy, passAttempts, passCompletions, draws, homeWins, onTarget, saves, xG, offsides, shotDistance, recordedShots, fouls, tackles, matchMs: performance.now() - begin },
@@ -314,6 +315,8 @@ async function main(): Promise<void> {
       freeKicksPerMatch: round(kinds['freeKicks'] / count), goalsPerFreeKick: share(kinds['freeKick goals'], kinds['freeKicks']),
       penaltiesPerMatch: round(kinds['penalties'] / count), goalsPerPenalty: share(kinds['penalty goals'], kinds['penalties']),
     },
+    // One on ones with a keeper in all matches, by what he did and how it ended.
+    keeperDuels: Object.fromEntries(Object.entries(kinds).filter(([what]) => what.startsWith('duel ')).map(([what, times]) => [what.slice(5), times])),
     // From every distance, whatever kind of shot it was.
     onlyKeeperLeft: { shots: kinds['aloneShots'], goals: kinds['aloneGoals'] }, carriedIn: kinds['carried'], ownGoals: kinds['ownGoals'],
   }, null, 2));

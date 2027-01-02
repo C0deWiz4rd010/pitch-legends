@@ -17,7 +17,7 @@ import { RoundKeeper } from './round-keeper';
  * `jog` and `jogTight` do the same without sprinting.
  * `round` sprints at goal, goes round the keeper as soon as he comes and walks the ball in; `roundTap` does the same and taps it in once he is past,
  * `roundPass` first passes his way to the goal like `patient` and then goes as `round` does. What counts there is how often he gets at the keeper and scores from it.
- * They are only measured as long as a keeper cannot take the ball off a man's feet: see ROUND_LIMITED.
+ * Since a keeper can take the ball off a man's feet they have the same limits as the other runners: see ROUND_LIMITED.
  * node tmp/solo-check.mjs [matches per cell, more for the runners in the cage] [normal,hard,small,easy] [run,far,patient,round,roundTap,roundPass,circle,wide,jog,jogTight,zigzag,stand,shield,line,lineShield,corner,ownCorner]
  * A cell can name the pressing of the opponents: normal:low, hard:gegenpress. Without a list of styles it only plays the two that stand.
  */
@@ -47,7 +47,7 @@ const CIRCLING = ['circle', 'wide', 'jog', 'jogTight'], STANDING = ['stand', 'sh
 /** Most goals a match the running styles may average before the check fails: a beginner may win clearly, but not by running alone every time. */
 const LIMIT = 5, EASY_LIMIT = 6;
 /** Whether the same limits hold for those who go round the keeper. */
-const ROUND_LIMITED = false;
+const ROUND_LIMITED = true;
 /** Matches for the running styles in the cage at least: they score most there, and a dozen matches swing by more than a goal either way. */
 const CAGE_MATCHES = 100;
 /** Longest average spell on the ball (s) of a man who only wants to keep it. */

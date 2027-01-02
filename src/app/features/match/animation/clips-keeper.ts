@@ -49,6 +49,40 @@ export const SMOTHER = compileClip({ length: 40, keys: [
   { t: 40, ...RELEASED, hips: null, hipsAt: null },
 ] });
 
+/**
+ * One on one. What he shows before he goes, as long as the simulation lets him show it: for a leap at the feet he coils over his boots with
+ * both arms drawn out and back, to make himself wide he steps apart with the hands out low and then drops into the block, one knee in,
+ * the other leg out, arms spread. The boots have clips of their own, they are put down after the gait has had its say.
+ */
+export const SHOW_TICKS = 24, WIDE_TICKS = 18;
+export const COIL = {
+  limbs: compileClip({ length: SHOW_TICKS, keys: [
+    { t: 0, hips: [12, 0, 0], hipsAt: [0, -0.16, 0], spine: 16, chest: 6, leftArm: [-22, 0, 34], leftForearm: -46, rightArm: [-22, 0, -34], rightForearm: -46 },
+    { t: 9, hips: [26, 0, 0], hipsAt: [0, -0.33, -0.02], spine: 24, chest: 8, leftArm: [14, 0, 66], leftForearm: -24, rightArm: [14, 0, -66], rightForearm: -24 },
+    { t: 19, hips: [32, 0, 0], hipsAt: [0, -0.39, -0.02], spine: 28, chest: 8, leftArm: [30, 0, 62], leftForearm: -18, rightArm: [30, 0, -62], rightForearm: -18 },
+    { t: SHOW_TICKS, hips: [38, 0, 0], hipsAt: [0, -0.34, 0.10], spine: 22, chest: 4, leftArm: [-30, 0, 48], leftForearm: -26, rightArm: [-30, 0, -48], rightForearm: -26 },
+  ] }),
+  boots: compileClip({ length: SHOW_TICKS, keys: [
+    { t: 0, leftFootAt: [0.20, 0, 0.02, 0, 8], rightFootAt: [-0.20, 0, 0.02, 0, -8] },
+    { t: 9, leftFootAt: [0.25, 0, 0.08, 0, 12], rightFootAt: [-0.25, 0, -0.06, 8, -12] },
+    { t: SHOW_TICKS, leftFootAt: [0.25, 0, 0.10, 0, 12], rightFootAt: [-0.24, 0.05, -0.16, 40, -12] },
+  ] }),
+};
+export const BLOCK = {
+  limbs: compileClip({ length: 30, keys: [
+    { t: 0, hips: [8, 0, 0], hipsAt: [0, -0.14, 0], spine: 12, chest: 4, leftArm: [-26, 0, 34], leftForearm: -34, rightArm: [-26, 0, -34], rightForearm: -34 },
+    { t: 10, hips: [14, 0, 0], hipsAt: [0, -0.28, 0], spine: 14, chest: 4, leftArm: [-30, 0, 56], leftForearm: -14, rightArm: [-30, 0, -56], rightForearm: -14, leftHand: [-10, 0, 0], rightHand: [-10, 0, 0] },
+    { t: WIDE_TICKS, hips: [12, 0, 0], hipsAt: [0, -0.36, 0], spine: 12, chest: 2, leftArm: [-28, 0, 66], leftForearm: -10, rightArm: [-28, 0, -66], rightForearm: -10, leftHand: [-10, 0, 0], rightHand: [-10, 0, 0] },
+    { t: 25, hips: [6, 0, 4], hipsAt: [-0.05, -0.52, 0.02], spine: 10, chest: 0, leftArm: [-22, 0, 72], leftForearm: -6, rightArm: [-22, 0, -72], rightForearm: -6, leftHand: [-10, 0, 0], rightHand: [-10, 0, 0] },
+  ] }),
+  boots: compileClip({ length: 30, keys: [
+    { t: 0, leftFootAt: [0.20, 0, 0.02, 0, 10], rightFootAt: [-0.20, 0, 0.02, 0, -10] },
+    { t: 10, leftFootAt: [0.32, 0, 0.04, 0, 16], rightFootAt: [-0.30, 0, 0.02, 0, -16] },
+    { t: WIDE_TICKS, leftFootAt: [0.38, 0, 0.05, 0, 20], rightFootAt: [-0.33, 0.01, -0.02, 10, -20] },
+    { t: 25, leftFootAt: [0.60, 0, 0.08, 0, 30], rightFootAt: [-0.34, 0.07, -0.30, 62, -36] },
+  ] }),
+};
+
 /** From the chest over the shoulder: a step with the other foot, the trunk turns through, the arm points after the ball and falls across. */
 export const THROW_OVERARM = compileClip({ length: 27, keys: [
   { t: 0, hips: [0, -16], hipsAt: [0, -0.05, 0], spine: [2, -10], chest: [0, -24], head: [0, 26], leftFootAt: [0.15, 0.03, 0.16], rightFootAt: [-0.15, 0, -0.04, 0, -20], leftArm: [-66, 0, 16], leftForearm: -50, rightArm: [-96, 0, -34], rightForearm: -84 },

@@ -190,6 +190,9 @@ export const MATCH_TUNING = {
     despair: 1.1,
     /** Side steps while a far shot is on its way (m/s). */
     shuffle: 2.0,
+    /** Back towards his line under a ball that was lifted over him, eyes on it (m/s), and what each point of pace adds. */
+    runsBack: 3.6,
+    runsBackPerPace: 0.012,
     /** Ticks of the hands at the ball, of finding his feet after a save standing up, and of getting up after a dive, less with pace and strength. */
     contactTicks: 8,
     steadyTicks: 10,
@@ -223,6 +226,10 @@ export const MATCH_TUNING = {
     parryAngle: 18,
     parrySkill: 36,
     parryStretch: 34,
+    /** With an opponent within so many metres (and one more) he turns it further to the side and pushes harder: degrees and m/s with perfect hands. */
+    parryHunter: 4,
+    parryAside: 34,
+    parryHurry: 2.5,
     /** Fingertips: how much of its way the ball keeps, and the push to the side or over the bar (m/s). */
     tipKeep: 0.6,
     tipPush: 5.5,
@@ -545,6 +552,8 @@ export const MATCH_TUNING = {
     timedFinish: { assisted: false, balanced: true, manual: true } as Record<AssistPreset, boolean>,
     /** Standard deviations of shot dispersion per unit of error (about 50 % on target); the body adds its share, see `strike`. */
     dispersion: 2,
+    /** A chip: its pace (m/s) from nothing in the bar, with a full one, per metre to goal, and how far up in the goal it comes down (share of its height). */
+    chip: { base: 3.4, charge: 7, perMetre: 0.3, under: 0.4 },
     /** From this share of the power bar on a shot gets harder to place; what full power adds to the width of the cone, and what it adds more at a full sprint. */
     fullFrom: 0.6,
     fullForce: 0.3,
@@ -606,6 +615,99 @@ export const MATCH_TUNING = {
     lift: 0.14,
     /** A deflected ball faster than this (m/s) that still goes for the goal stays a shot. */
     liveSpeed: 8,
+  },
+  /**
+   * One on one with the keeper (`ai/keeper-duel.ts`): he goes for a carrier who is through and comes within `range` (m) of him, or for anybody
+   * within `near`, as long as the ball is no higher than `height`.
+   */
+  oneOnOne: {
+    range: 9,
+    near: 6,
+    height: 0.9,
+    /**
+     * Ticks in which he shows it before he goes down at the feet or makes himself wide, how long he stays wide, and how long he waits when he has decided to stay on his feet.
+     * After `settles` ticks he goes through with it even if the ball is struck, now at the ball itself (see `struckTicks`), and above `over` (m) he then has next to nothing.
+     * Wide he covers the share `wide` of his span at once, arms and legs out, up to `wideHeight`.
+     * His arms are out `armsTicks` after the push for a shot and `armsAtFeet` for a ball somebody has; to the sides he then is only as wide as his body (`slim`, m).
+     */
+    windUp: 24,
+    spreadUp: 18,
+    spreadTicks: 34,
+    settles: 10,
+    over: 0.9,
+    wide: 0.8,
+    wideHeight: 1.7,
+    armsTicks: 12,
+    armsAtFeet: 7,
+    slim: 0.38,
+    stayTicks: 18,
+    /** Wide and low he only shuffles (m/s); the player's own keeper makes himself wide within so many metres. */
+    spreadPace: 1.6,
+    spreadRange: 5,
+    /** Where the ball is ahead of a man with it (m), and more for each m/s he runs. */
+    lead: 0.35,
+    leadPerPace: 0.05,
+    /** Share of his reach he counts on, and the shares he really has: at the feet, wide and low, and lying there after a leap (m). */
+    arms: 0.8,
+    grip: 0.96,
+    spreadGrip: 0.95,
+    lying: 0.85,
+    /** How far beside the place he goes for it can be (m, one standard deviation), for a keeper of 75. */
+    misjudges: 0.6,
+    /** With a free man this near (m) he goes down less often: a share of his wish to. */
+    square: 16,
+    squareShare: 0.45,
+    /**
+     * What each level makes of it: the weights of going down, making himself wide and staying, and how far ahead (ticks of the leap) he sees the place
+     * where he can have the ball. The good ones also go when the man is on his way past them and it will never be easier (`lastChance`).
+     */
+    mind: {
+      easy: { smother: 0.5, spread: 0.2, stay: 0.3, sees: 16, lastChance: true },
+      normal: { smother: 0.54, spread: 0.42, stay: 0.17, sees: 17, lastChance: true },
+      hard: { smother: 0.54, spread: 0.5, stay: 0.13, sees: 17, lastChance: true },
+    } as Record<Difficulty, { smother: number; spread: number; stay: number; sees: number; lastChance: boolean }>,
+    /**
+     * Of what the carrier has changed since he began to show it he makes up this share as he goes, for a keeper of 75, and so much more per point;
+     * fooled by a trick only `fooledShare` of that.
+     */
+    corrects: 0.8,
+    correctsPerSkill: 0.008,
+    fooledShare: 0.25,
+    /** Struck while he shows it, he goes down for the ball itself after so many ticks, and makes up only this share of what he would at the feet. */
+    struckTicks: 5,
+    struckShare: 0.5,
+    /** Struck while he shows it, a shot finds him with his weight forward: he leaves so much later (s). */
+    caught: 0.1,
+    /** The man is this far in front of him on his way down and no further beside it (m), and the ball is not: he takes his legs. How hard the referee sees it: a yellow card. */
+    manAhead: 1.1,
+    manBeside: 0.45,
+    foulWeight: 8.5,
+    /**
+     * Whether he holds it: from 0 on. A keeper of 75 against a dribbler of 75 starts at `holds`; a ball more than `openFrom` (m) away from the foot helps
+     * him, one that is far beside the way he went for it (`tightCost`) and a man who shields well do not.
+     */
+    holds: 0.05,
+    holdsPerSkill: 0.012,
+    openFrom: 0.5,
+    openGain: 0.5,
+    tightCost: 0.5,
+    shieldCost: 1.5,
+    /** Knocked away: to the side, with this pace (m/s). The carrier needs so many ticks to stop, and cannot have the ball back for so many. */
+    pokePace: 8,
+    stopped: 24,
+    lostTicks: 40,
+    /** A feinted shot this near (m) draws him down after so many ticks. */
+    biteTicks: 5,
+    bites: 4.5,
+    /**
+     * A computer's carrier who is on the run (m/s) runs at him from so far out (m from goal) until he is this near (m), unless a defender is at his heels (m). Who does: better
+     * dribbling than shooting (each point) and a cheeky character together have to reach `likes`.
+     */
+    takeOn: { running: 2.5, from: 26, until: 3.2, heels: 1.8, perPoint: 0.06, likes: 0.8 },
+    /** How a computer's carrier reads the keeper: ticks until he sees what he shows, and the chance that he then finds an answer, before his own ability. */
+    answer: {
+      easy: { ticks: 15, finds: 0.3 }, normal: { ticks: 10, finds: 0.5 }, hard: { ticks: 7, finds: 0.53 },
+    } as Record<Difficulty, { ticks: number; finds: number }>,
   },
   /**
    * Five a side. Somebody is always near and every place is in range, so a shot at his feet waits for a little more (waits) and a touch

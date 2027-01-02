@@ -9,7 +9,7 @@ import { actionValue, dribbleSuccess, expectedThreat, passCompletion } from '../
 import { MATCH_TUNING as T } from '../tuning';
 import { chargeForPass, passKind } from '../actions/pass';
 import { reboundChasers } from '../actions/shot';
-import { planShot, styleOfPlayer, wantsOneTwo } from './attack';
+import { answerKeeper, planShot, styleOfPlayer, takesKeeperOn, wantsOneTwo } from './attack';
 import { flankLean } from './flank';
 import { sentTo } from './settled';
 import { strengthsOf } from './strengths';
@@ -28,6 +28,8 @@ export function chooseAiIntent(m: ArcadeMatch, actor: ArcadeActor): void {
     const goalDistance = direction > 0 ? FIELD_LENGTH - actor.x : actor.x;
     const pressureDistance = m.closestOpponent(actor);
     const pressured = pressureDistance < 4;
+    if (answerKeeper(m, actor, goalDistance)) return;
+    if (takesKeeperOn(m, actor, goalDistance)) { actor.intentX = direction > 0 ? FIELD_LENGTH : 0; actor.intentY = FIELD_WIDTH / 2; return; }
     // Shooting range and lane were tuned on 105 × 68 m and shrink with the five-a-side cage (factor 1 on the full pitch).
     const shootingLane = Math.abs(actor.y - FIELD_WIDTH / 2) < 18 * FIELD_WIDTH / 68;
     const strengths = strengthsOf(actor.player, team), plan = styleOf(team), breaking = shapeContext(m, actor.side).breaking ?? 0;

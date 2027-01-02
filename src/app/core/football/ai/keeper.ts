@@ -104,7 +104,8 @@ function firmHands(speed: number): number { return T.keeper.fingertips - Math.ma
 function push(m: ArcadeMatch, keeper: ArcadeActor, { speed, tight, height }: HandContact, handling: number): boolean {
   const ball = m.ball, away = m.attackDirection(keeper.side), beside = ball.y - keeper.y, k = T.keeper;
   // Straight at him it goes to the side the ball came from the middle of the goal.
-  const side = Math.sign(Math.abs(beside) > 0.15 ? beside : ball.y - FIELD_WIDTH / 2) || 1;
+  const hunter = nearestHunter(m, keeper), near = hunter ? clamp(1 - (distance(hunter, ball) - 1) / k.parryHunter, 0, 1) : 0;
+  const side = Math.sign(Math.abs(beside) > 0.15 ? beside : near && Math.abs(hunter!.y - ball.y) > 0.3 ? ball.y - hunter!.y : ball.y - FIELD_WIDTH / 2) || 1;
   const { vx, vy, vz } = ball;
   const firm = firmHands(speed);
   if (tight >= firm) {
@@ -120,12 +121,24 @@ function push(m: ArcadeMatch, keeper: ArcadeActor, { speed, tight, height }: Han
     ball.vx = vx * 0.45; ball.vy = vy * 0.4 + side; ball.vz = k.tipLift;
     if (!goesIn(m, keeper.side)) return false;
   }
-  const angle = clamp(k.parryAngle + k.parrySkill * handling / 100 + k.parryStretch * tight, 0, 84) * Math.PI / 180;
-  const pace = k.parryPace + speed * k.parryShare;
+  // Somebody right in front of him who waits for it: then away to the side and with more behind it, as far as his hands allow.
+  const angle = clamp(k.parryAngle + k.parrySkill * handling / 100 + k.parryStretch * tight + near * k.parryAside * handling / 100, 0, 84) * Math.PI / 180;
+  const pace = k.parryPace + speed * k.parryShare + near * k.parryHurry * handling / 100;
   ball.vx = away * Math.cos(angle) * pace;
   ball.vy = side * Math.sin(angle) * pace;
   ball.vz = height > 1 ? 1.2 : 1 + speed * 0.05;
   return false;
+}
+
+/** The opponent who would be first at a ball that drops in front of him. */
+function nearestHunter(m: ArcadeMatch, keeper: ArcadeActor): ArcadeActor | undefined {
+  let best: ArcadeActor | undefined, nearest = T.keeper.parryHunter + 1;
+  for (const other of m.actors) {
+    if (!other.active || other.side === keeper.side) continue;
+    const gap = distance(other, m.ball);
+    if (gap < nearest) { nearest = gap; best = other; }
+  }
+  return best;
 }
 
 function goesIn(m: ArcadeMatch, side: Side): boolean { return shotGoesIn(m, m.opposite(side)); }

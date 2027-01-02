@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import type { ProceduralFootballer } from '../three-player.factory';
 import { isThrowIn } from './ball-pose';
 import { along, clearBoots, curve, layOnTurf, LEFT_ARM, measureBody, moveOverBoots, POINTS, restOnTurf, RIGHT_ARM, swingBody, tipHips, TURNS, CHEST, wrapAngle } from './body-ground';
-import { DIVE, DIVE_FORWARD, DIVE_TICKS, GATHER, LEAP, PUNT, REACH, SMOTHER, THROW_OVERARM, THROW_UNDERARM } from './clips-keeper';
+import { BLOCK, COIL, DIVE, DIVE_FORWARD, DIVE_TICKS, GATHER, LEAP, PUNT, REACH, SHOW_TICKS, SMOTHER, THROW_OVERARM, THROW_UNDERARM, WIDE_TICKS } from './clips-keeper';
 import { aimHand, applyActionClip, applyClip } from './keyed-clip';
 import { smooth } from './kick-phase';
 import type { PoseContext, Side } from './pose-context';
@@ -32,6 +32,10 @@ interface KeeperMemory {
   alert: number;
   grip: number;
   hop: number;
+  /** One on one: 0 to 1, how much of it he shows, whether he makes himself wide, and the clock of that clip. */
+  shows: number;
+  wide: boolean;
+  showTick: number;
   /** Height of the hips at the last tick of a dive. */
   hipsY: number;
   /** The save under way. */
@@ -68,12 +72,12 @@ function remember(ctx: PoseContext): KeeperMemory {
   const { model, state, lookAt, tick } = ctx;
   let memory = MEMORY.get(model);
   if (!memory) MEMORY.set(model, memory = {
-    tick, ballX: 0, ballY: 0, ballZ: 0, wayX: 0, wayY: 0, wayZ: 0, tracked: false, brace: 0, aim: new THREE.Vector3(0, 1.1, 0.5), close: 0, alert: 0, grip: 0, hop: 0, hipsY: 0,
+    tick, ballX: 0, ballY: 0, ballZ: 0, wayX: 0, wayY: 0, wayZ: 0, tracked: false, brace: 0, aim: new THREE.Vector3(0, 1.1, 0.5), close: 0, alert: 0, grip: 0, hop: 0, shows: 0, wide: false, showTick: 0, hipsY: 0,
     action: '', started: NaN, towards: 0, height: 0.6, distance: 1.5, forwards: false, divedTo: -1, diveTick: -1, offset: new THREE.Vector3(),
     limbs: LIMBS.map(() => new THREE.Quaternion()), shown: false,
   });
   const steps = tick - memory.tick, fresh = ctx.fresh || steps < 0;
-  if (fresh) { memory.tracked = false; memory.brace = memory.hop = 0; memory.grip = holding(ctx) ? 1 : 0; memory.alert = alertness(ctx); memory.divedTo = memory.diveTick = -1; memory.shown = false; memory.action = ''; }
+  if (fresh) { memory.tracked = false; memory.brace = memory.hop = memory.shows = 0; memory.grip = holding(ctx) ? 1 : 0; memory.alert = alertness(ctx); memory.divedTo = memory.diveTick = -1; memory.shown = false; memory.action = ''; }
   if (lookAt) {
     const z = (lookAt.z ?? 0);
     if (memory.tracked && steps > 0) {
@@ -148,6 +152,7 @@ export function poseKeeper(ctx: PoseContext): void {
   const memory = remember(ctx), steps = clamp(ctx.elapsed * 60, 0, 6), { action, model, ticks, duration } = ctx;
   if (ctx.lookAt) seen(ctx, ctx.lookAt.x, ctx.lookAt.y, ctx.lookAt.z ?? 0, BALL); else if (ctx.state.actionTarget && action === 'keeper-catch') seen(ctx, ctx.state.actionTarget.x, ctx.state.actionTarget.y, ctx.state.actionTarget.z ?? 1.1, BALL); else BALL.set(0, 1.1, 0.4);
   memory.alert = ease(memory.alert, alertness(ctx), 0.03 * steps);
+  watchDuel(ctx, memory, steps);
   watchForBall(ctx, memory, steps);
   memory.grip = ease(memory.grip, holding(ctx) ? 1 : 0, 0.25 * steps, 0.12 * steps);
 
@@ -181,7 +186,8 @@ export function poseKeeper(ctx: PoseContext): void {
       // The arm goes back, or the ball down towards the boot: where the throw or the kick begins.
       const { kind } = ctx.state.keeper.release, side = kind === 'punt' ? ctx.kickSide : throwingSide(ctx);
       applyClip(model, kind === 'roll' ? THROW_UNDERARM : kind === 'throw' ? THROW_OVERARM : PUNT, 0, readiness(ctx), side === 'left');
-    } else if (memory.brace > 0) poseReach(ctx, Math.atan2(memory.aim.x, memory.aim.z), memory.aim.y, smoothShare(memory.brace));
+    } else if (memory.shows > 0) applyClip(model, memory.wide ? BLOCK.limbs : COIL.limbs, memory.showTick, smoothShare(memory.shows), model.recipe.seed % 2 > 0);
+    else if (memory.brace > 0) poseReach(ctx, Math.atan2(memory.aim.x, memory.aim.z), memory.aim.y, smoothShare(memory.brace));
   }
   if (action !== 'keeper-dive' && memory.divedTo < 0) lookAt(ctx, memory);
 }
@@ -189,16 +195,27 @@ export function poseKeeper(ctx: PoseContext): void {
 /** He plays on as anybody else (a pass, a run): the ball is watched again from scratch when he keeps goal once more. */
 function forget({ model }: PoseContext): void {
   const memory = MEMORY.get(model)!;
-  memory.tracked = false; memory.shown = false; memory.brace = memory.grip = memory.hop = 0; memory.action = ''; memory.diveTick = memory.divedTo = -1;
+  memory.tracked = false; memory.shown = false; memory.brace = memory.grip = memory.hop = memory.shows = 0; memory.action = ''; memory.diveTick = memory.divedTo = -1;
 }
 const smoothShare = (share: number) => share * share * (3 - 2 * share);
 const throwingSide = (ctx: PoseContext): Side => ctx.model.footedness > 0 ? 'right' : 'left';
+
+/** One on one he shows what he will do: the simulation says what, since when and when he goes. */
+function watchDuel({ state, tick, action }: PoseContext, memory: KeeperMemory, steps: number): void {
+  const duel = action === 'keeper-ready' && state.keeper?.duel?.kind !== 'stay' ? state.keeper?.duel : undefined;
+  if (duel) {
+    const lead = duel.kind === 'spread' ? WIDE_TICKS : SHOW_TICKS, age = tick - duel.since, wait = Math.max(1, duel.at - duel.since);
+    memory.wide = duel.kind === 'spread';
+    memory.showTick = age < wait ? age / wait * lead : lead + age - wait;
+  }
+  memory.shows = action === 'keeper-ready' ? ease(memory.shows, duel ? 1 : 0, 0.13 * steps, 0.09 * steps) : 0;
+}
 
 /** Reads the flight of a ball that comes at him and says how far he already goes to meet it. */
 function watchForBall(ctx: PoseContext, memory: KeeperMemory, steps: number): void {
   const { state, action } = ctx;
   let goal = 0;
-  if (memory.tracked && (action === 'keeper-ready' || action === 'keeper-rush') && memory.grip < 0.5) {
+  if (memory.tracked && (action === 'keeper-ready' || action === 'keeper-rush') && memory.grip < 0.5 && !memory.shows) {
     const wayX = memory.wayX - state.vx / 60, wayY = memory.wayY - state.vy / 60, dx = memory.ballX - state.x, dy = memory.ballY - state.y;
     const distance = hypot(dx, dy) || 1, closing = -(dx * wayX + dy * wayY) / distance;
     const wait = closing > 0.02 ? Math.max(0, (distance - TOUCH_RANGE) / closing) : distance < TOUCH_RANGE + 0.1 && closing > -0.05 ? 0 : 99;
@@ -377,6 +394,12 @@ export function settleKeeper(ctx: PoseContext): void {
     const hips = model.joints.hips.position;
     if (!memory.forwards && tick > 30 && tick < 43 && steps > 0 && hips.y > memory.hipsY) hips.y = Math.min(hips.y, memory.hipsY + 0.05 * steps);
     memory.hipsY = hips.y;
+    return;
+  }
+  if (memory.shows > 0) {
+    applyClip(model, memory.wide ? BLOCK.boots : COIL.boots, memory.showTick, smoothShare(memory.shows), model.recipe.seed % 2 > 0);
+    steadyLimbs(ctx, memory);
+    clearBoots(model); restOnTurf(model);
     return;
   }
   steadyLimbs(ctx, memory);

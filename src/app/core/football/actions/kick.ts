@@ -5,6 +5,7 @@ import { ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, PITCH, distance } from '../matc
 import { MATCH_TUNING as T } from '../tuning';
 import { PassButton, choosePass } from './pass';
 import { evadeTackles } from './skill';
+import { biteAtFeint } from '../ai/keeper-duel';
 import { holdsBall, playRelease, scheduleRelease } from './release';
 import type { ArcadeMatch } from '../../services/arcade-match';
 
@@ -117,6 +118,8 @@ export function feint(m: ArcadeMatch, actor: ArcadeActor): void {
     m.ball.vx = actor.vx + sideX; m.ball.vy = actor.vy + sideY;
     m.ball.controlledTouch = 0;
   } else m.startRecovery(actor, 8);
+  const keeper = m.actors.find((other) => other.active && other.side !== actor.side && other.player.positionGroup === 'GK');
+  if (keeper) biteAtFeint(m, keeper, actor);
   for (const defender of m.actors) {
     if (!defender.active || defender.side === actor.side || defender.player.positionGroup === 'GK') continue;
     const gap = distance(defender, actor);

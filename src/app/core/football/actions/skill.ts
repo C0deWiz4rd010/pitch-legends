@@ -4,6 +4,7 @@ import { canUse } from '../../rpg/stat-block';
 import type { ArcadeMatch } from '../../services/arcade-match';
 import { MATCH_TUNING as T } from '../tuning';
 import { aiTakeOn } from '../ai/attack';
+import { foolKeeper, keeperAgainst } from '../ai/keeper-duel';
 
 export type Trick = 'body-feint' | 'ball-roll' | 'drag-back' | 'knock-on' | 'step-over' | 'roulette' | 'nutmeg' | 'flick-up';
 
@@ -81,6 +82,8 @@ export function performSkill(m: ArcadeMatch, actor: ArcadeActor, dx: number, dy:
     .map((opponent) => ({ opponent, gap: distance(opponent, actor), score: trickScore(m, move, actor, opponent) })) : [];
   // Moving the ball inside the wind-up of a tackle beats that tackle; without one, a defender this close simply takes it.
   const evaded = evadeTackles(m, move === 'step-over' || move === 'body-feint');
+  const keeper = keeperAgainst(m, actor);
+  if (keeper) foolKeeper(keeper);
   if (!evaded && opponentGap < 1.05 && move !== 'roulette' && move !== 'nutmeg') { failSkill(m, actor, 4); return; }
 
   const magnitude = len2(dx, dy);

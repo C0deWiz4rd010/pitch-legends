@@ -8,6 +8,8 @@ import { airTicks, diveHighCost, divePace, keeperDive } from '../keeper-ai';
 import { ActiveShot, ArcadeActor, FIELD_LENGTH, FIELD_WIDTH, distance, len2 } from '../match-types';
 import { turnFacing } from '../movement';
 import { MATCH_TUNING as T } from '../tuning';
+import { shotGoesIn } from '../actions/shot';
+import { keeperIsLow, missedAtFeet, smotherByHand, spreadByHand, stepKeeperDuel } from './keeper-duel';
 
 /**
  * The goalkeeper's body goes through five phases: he finds his place, sets himself when a leg swings, pushes off, has his hands at the ball
@@ -39,7 +41,7 @@ export function resetKeepers(m: ArcadeMatch): void {
 export function groundKeepers(m: ArcadeMatch): void {
   for (const { keeper: state } of m.actors) {
     if (!state) continue;
-    state.release = undefined;
+    state.release = state.duel = undefined;
     if (!state.dive && state.phase !== 'position') enter(m, state, 'position');
   }
 }
@@ -106,7 +108,8 @@ function read(m: ArcadeMatch, keeper: ArcadeActor, state: KeeperState, shot: Act
   const side = crossing ? Math.sign(crossing.y - keeper.y) : 0;
   const set = state.phase === 'set' ? clamp((release - state.since) / T.keeper.setTicks, 0, 1) : 0;
   const delay = T.keeper.reactionBase - keeperReaction(m, keeper) * T.keeper.reactionPerSkill + (1 - set) * T.keeper.unset
-    + len2(keeper.vx, keeper.vy) * T.keeper.unsetPace + Math.max(0, -keeper.vy * side) * T.keeper.wrongFoot + (0.5 - sees) * 2 * T.keeper.misread;
+    + len2(keeper.vx, keeper.vy) * T.keeper.unsetPace + Math.max(0, -keeper.vy * side) * T.keeper.wrongFoot + (0.5 - sees) * 2 * T.keeper.misread
+    + (state.duel && state.duel.kind !== 'stay' ? T.oneOnOne.caught : 0);
   state.leaves = release + Math.max(4, Math.round(delay * 60));
 }
 
@@ -148,13 +151,18 @@ export function stepKeeper(m: ArcadeMatch, keeper: ArcadeActor, dt: number, inpu
       return true;
     }
   }
-  if (m.ball.ownerId === keeper.player.id || !m.inOwnPenaltyArea(keeper)) { if (state.phase === 'set') enter(m, state, 'position'); return false; }
+  if (m.ball.ownerId === keeper.player.id || !m.inOwnPenaltyArea(keeper)) { state.duel = undefined; if (state.phase === 'set') enter(m, state, 'position'); return false; }
   const byHand = !!input && keepsByHand(m, keeper);
-  if (byHand && divesByHand(m, keeper, input!)) return fly(m, keeper, state, dt);
+  if (byHand && divesByHand(m, keeper, input!)) return state.dive ? fly(m, keeper, state, dt) : stepKeeperDuel(m, keeper, state, dt, false);
+  if (byHand && input!.jockey) spreadByHand(m, keeper, state);
+  // A player who only selected him and does not steer him leaves it to him.
+  const alone = !input || (!byHand && len2(input.moveX, input.moveY) <= 0.1);
+  if (stepKeeperDuel(m, keeper, state, dt, alone)) return true;
   const shot = m.activeShot;
   if (shot && shot.side !== keeper.side && !shot.checkedKeeper && !m.ball.ownerId) {
     read(m, keeper, state, shot);
     if (state.phase !== 'set') enter(m, state, 'set');
+    if (m.tick >= state.leaves! && runsBack(m, keeper, dt)) return true;
     if (byHand && !state.called) {
       // Without a dive there are only his side steps, as for every other keeper.
       m.setAction(keeper, 'keeper-ready');
@@ -200,6 +208,24 @@ export function stepKeeper(m: ArcadeMatch, keeper: ArcadeActor, dt: number, inpu
   return false;
 }
 
+const DROP_TICKS = Array.from({ length: 30 }, (_, index) => 6 * (index + 1));
+
+/**
+ * Lifted over him: he runs back to the place where he can have it, or onto his line when it only comes down there. Whoever has gone down already
+ * never gets this far, that is what a chip is for; one on his feet in time takes it out of the air.
+ */
+function runsBack(m: ArcadeMatch, keeper: ArcadeActor, dt: number): boolean {
+  const ball = m.ball, over = ballAtX(ball, keeper.x, m.config.weather !== 'clear', 3);
+  if (!over || over.z <= T.keeper.handHeight || over.time < 0.05 || !shotGoesIn(m, m.opposite(keeper.side))) return false;
+  const direction = m.attackDirection(keeper.side), goalX = direction > 0 ? 0 : FIELD_LENGTH;
+  const line = goalX + direction * 0.3, comes = m.predictBall(DROP_TICKS).find((point) => (point.x - keeper.x) * direction < 0 && point.z < T.keeper.handHeight - 0.25);
+  const x = comes ? direction * Math.max(direction * comes.x, direction * line) : line, dx = x - keeper.x, dy = (comes?.y ?? over.y) - keeper.y, way = len2(dx, dy);
+  m.setAction(keeper, 'keeper-ready');
+  m.moveActor(keeper, way > 0.1 ? dx : 0, way > 0.1 ? dy : 0, false, dt, Math.min(T.keeper.runsBack + m.stat(keeper, 'pace') * T.keeper.runsBackPerPace, way * 6) / Math.max(0.1, m.maxSpeed(keeper, false)));
+  faceBall(m, keeper, dt);
+  return true;
+}
+
 /** On his toes: he stops as fast as he can and keeps his eyes on the ball. */
 function standsSet(m: ArcadeMatch, keeper: ArcadeActor, dt: number, still: boolean): boolean {
   if (!still) return false;
@@ -233,7 +259,7 @@ function divesByHand(m: ArcadeMatch, keeper: ArcadeActor, input: MatchCommand): 
   // From his toes he pushes off harder than out of a run.
   const share = state.phase === 'set' && len2(keeper.vx, keeper.vy) < 1 ? 1 : T.keeper.unsetDive;
   if (side) launchDive(m, keeper, { x: keeper.x, y: keeper.y + side * T.keeper.guessWay, z: height }, 0.4, false, share);
-  else launchDive(m, keeper, { x: m.ball.x, y: m.ball.y, z: 0.25 }, 0.4, true, share);
+  else if (!smotherByHand(m, keeper, state)) launchDive(m, keeper, { x: m.ball.x, y: m.ball.y, z: 0.25 }, 0.4, true, share);
   return true;
 }
 
@@ -254,6 +280,7 @@ function fly(m: ArcadeMatch, keeper: ArcadeActor, state: KeeperState, dt: number
     keeper.animationDistance += len2(x - keeper.x, y - keeper.y);
     keeper.x = x; keeper.y = y;
   } else m.moveActor(keeper, 0, 0, false, dt);
+  if (state.phase === 'takeoff' && dive.feet && m.tick === dive.land) missedAtFeet(m, keeper, dive.feet);
   if (state.phase === 'contact' && m.tick >= state.until && m.tick >= dive.land || state.phase === 'takeoff' && m.tick >= dive.land) {
     enter(m, state, 'recover');
     state.until = dive.up;
@@ -276,6 +303,14 @@ export function handsReach(m: ArcadeMatch, keeper: ArcadeActor, z: number, dx: n
   const dive = state?.dive;
   if (dive) {
     const age = m.tick - dive.tick;
+    if (dive.feet && m.tick < dive.land + 5) {
+      // Flat on his way to somebody's feet: in front of him he has everything, beside him little, above him nothing. The arms come out as he goes,
+      // for a ball at the feet sooner than for a shot past him.
+      if (z > T.oneOnOne.over) return 0;
+      const o = T.oneOnOne, along = (dx * dive.vx + dy * dive.vy) / (len2(dive.vx, dive.vy) || 1) / (len2(dx, dy) || 1);
+      return m.ball.ownerId ? k.body + (full - k.body) * clamp(0.1 + along * 0.95, 0, 1) * clamp(age / o.armsAtFeet, 0, 1)
+        : o.slim + (full - o.slim) * clamp(along * 1.2 - 0.2, 0, 1) * clamp(age / o.armsTicks, 0, 1);
+    }
     if (m.tick < dive.land + 5) {
       const way = len2(dive.vx, dive.vy) || 1, along = (dx * dive.vx + dy * dive.vy) / way / (len2(dx, dy) || 1);
       // Stretched out to one side there is nothing left for the other, and little for a ball far above or below him.
@@ -286,6 +321,9 @@ export function handsReach(m: ArcadeMatch, keeper: ArcadeActor, z: number, dx: n
     if (up < 0.6) return z < k.groundHeight ? k.groundReach : z < 1 ? k.body * 0.7 : 0;
     return z < k.groundHeight + up ? k.groundReach + (standing - k.groundReach) * (up - 0.6) : 0;
   }
+  const low = keeperIsLow(m, state);
+  if (low === 'wide') return z < T.oneOnOne.wideHeight ? full * T.oneOnOne.wide : 0;
+  if (low && z > T.oneOnOne.over) return z < k.handHeight ? k.body * 0.6 : 0;
   const release = m.activeShot?.releasedTick;
   if (release === undefined) return standing;
   // A shot from close by meets the body before the arms are out.

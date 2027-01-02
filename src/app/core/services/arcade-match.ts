@@ -74,6 +74,7 @@ import { noteFlank } from '../football/ai/flank';
 import { closeDown, noteSettled, overtake, sentTo, standsStill } from '../football/ai/settled';
 import { handlePostsAndKeeper, holdControlled, keeperActsAlone, keeperPlace, keeperGuessesPenalty } from '../football/ai/keeper';
 import { heldInDive, keepsByHand, stepKeeper } from '../football/ai/keeper-body';
+import { resolveKeeperDuels } from '../football/ai/keeper-duel';
 import { callFoul, jumpWall, applyPendingCards } from '../football/rules/fouls';
 import { updateAdvantage } from '../football/rules/advantage';
 import { handsInput } from '../football/actions/release';
@@ -432,6 +433,7 @@ export class ArcadeMatch {
     if (input.request && !this.previousInput.request) this.requestRun();
     this.processPendingKick();
     this.processTackles();
+    resolveKeeperDuels(this);
     this.handleActions(input, safeDt);
     this.resolvePressureTackles(safeDt);
     this.updateBall(safeDt, input);

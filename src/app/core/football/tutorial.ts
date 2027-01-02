@@ -380,7 +380,7 @@ export const LESSONS: readonly Lesson[] = [
         }),
       },
       {
-        text: { de: 'Lauf näher heran und schieß am Torwart vorbei.', en: 'Get closer and shoot past the keeper.' },
+        text: { de: 'Lauf näher heran und schieß am Torwart vorbei. Schieß, bevor er sich dir vor die Füße wirft.', en: 'Get closer and shoot past the keeper. Shoot before he throws himself at your feet.' },
         goals: 2, late: SHOOT_NOW,
         setup: (round) => ({ ...carrier(STRIKER, L - 22, MID + (round % 2 ? 5 : -5)), away: [{ index: KEEPER, x: L - 1.2, y: MID }] }),
         markers: () => [{ kind: 'goal', x: L, y: MID, radius: HALF_GOAL, done: false }],

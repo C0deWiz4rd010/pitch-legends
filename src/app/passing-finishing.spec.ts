@@ -144,9 +144,9 @@ describe('The receiver stays the same man', () => {
   });
 
   it('in whole matches, where he hardly ever jumps away and back within half a second', () => {
-    // One match alone says little: in some it never happens, in others four times.
+    // One match alone says little: in some it never happens, in others four times. Six of them still swing between 5 and 13 a minute, so it takes eighteen.
     let back = 0, lost = 0, aimed = 0;
-    for (let seed = 77; seed < 83; seed++) {
+    for (let seed = 77; seed < 95; seed++) {
       const { home, away } = createPracticeTeams();
       const match = new ArcadeMatch(home, away, { mode: 'play', controllerMode: 'human', seed, fixtureId: 'steady', controlledTeamId: home.id, halfMinutes: 3, difficulty: 'normal',
         assist: 'balanced', playerLockId: null, weather: 'clear', inputDevice: 'gamepad', camera: { zoom: 1, lookAhead: 0.18, shake: false, reducedMotion: true } });
@@ -167,11 +167,11 @@ describe('The receiver stays the same man', () => {
         previous = shown;
       }
     }
-    expect(aimed).toBeGreaterThan(1800);
-    expect(back).toBeLessThanOrEqual(1);
+    expect(aimed).toBeGreaterThan(1800 * 3);
+    expect(back).toBeLessThanOrEqual(1 * 3);
     // Per minute with a man shown: 12.8 in the same six matches before everybody had the same first touch (8.7 in forty), and it must not get worse.
     expect(lost * 3600 / aimed).toBeLessThanOrEqual(12);
-  }, 60_000);
+  }, 120_000);
 
   it('for a moment more when he slips out of reach by a little, but not when the ball cannot get to him', () => {
     const slip = (change: (mate: ArcadeActor, match: ArcadeMatch) => void) => {

@@ -3,7 +3,7 @@ import { ArcadeActor, ArcadeBall } from './match-types';
 
 /** Two men on the pitch have one: a fresh object each is cheap enough. */
 function copyKeeper(state: KeeperState): KeeperState {
-  return { ...state, ...(state.dive && { dive: { ...state.dive } }), ...(state.release && { release: { ...state.release } }) };
+  return { ...state, ...(state.dive && { dive: { ...state.dive } }), ...(state.duel && { duel: { ...state.duel } }), ...(state.release && { release: { ...state.release } }) };
 }
 
 export function actorSnapshot(actor: ArcadeActor): PlayerRuntimeSnapshot {

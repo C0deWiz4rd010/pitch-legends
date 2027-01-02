@@ -14,7 +14,9 @@ export interface KeeperIntent { action: PlayerActionState; x: number; y: number;
 export function oneOnOneDepth(ballDepth: number, closing: number): number {
   const k = T.keeper, away = ballDepth / (FIELD_LENGTH / 105), full = PITCH.id === 'small' ? clamp(ballDepth * T.cage.meet, T.cage.meetLeast, 9) : clamp(ballDepth * k.oneOnOneDepth, 2.5, 9);
   const near = clamp((k.waitFrom - away) / (k.waitFrom - k.meetFrom), 0, 1), running = clamp((closing - k.strollPace) / (k.runPace - k.strollPace), 0, 1);
-  return full + (Math.min(full, k.waitDepth) - full) * (1 - near) * (1 - running);
+  const depth = full + (Math.min(full, k.waitDepth) - full) * (1 - near) * (1 - running);
+  // A man who comes along the goal line would otherwise walk in behind his back.
+  return Math.min(depth, Math.max(0.6, ballDepth - 0.4));
 }
 
 /** Angle play between the posts, or sweeping a loose ball close to goal. `closing`: the pace towards goal of a carrier he is alone against. */
