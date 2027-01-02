@@ -105,10 +105,11 @@ export class StoryView {
   /** Puts the names into a line. */
   fill(s: StoryState, text: string, cast: readonly string[], school?: string): string {
     const there = school ? this.school(school) : null, cup = s.tournament;
-    return text.replace(/\{(A|B|C|hero|school|captain|cup)\}/g, (_, key: string) => {
+    return text.replace(/\{(A|B|C|hero|school|captain|cup|games)\}/g, (_, key: string) => {
       if (key === 'hero') return s.hero.firstName;
       if (key === 'school') return there ? this.both(there.call) : '';
       if (key === 'captain') return there?.captain.lastName ?? '';
+      if (key === 'games') return String(s.records.filter((r) => r.kind === 'tournament' || r.kind === 'final').length);
       if (key === 'cup') return cup ? this.both(cup.name) : '';
       return this.first(s, cast['ABC'.indexOf(key)] ?? '');
     });
@@ -117,7 +118,7 @@ export class StoryView {
   /** What a choice gives and costs, as far as numbers decide. Everything else shows itself later. */
   hints(s: StoryState, choice: Choice, cast: readonly string[]): { sure: string[]; odds: number; good: string[]; bad: string[] } {
     const list = (effects: readonly Effect[] = []): string[] => effects.map((e) => this.effect(s, e, cast)).filter((t) => t);
-    return { sure: list(choice.then), odds: choice.risk?.odds ?? 0, good: list(choice.risk?.good), bad: list(choice.risk?.bad) };
+    return { sure: [...list(choice.then), ...(choice.warn ? [this.pair(choice.warn)] : [])], odds: choice.risk?.odds ?? 0, good: list(choice.risk?.good), bad: list(choice.risk?.bad) };
   }
 
   effect(s: StoryState, e: Effect, cast: readonly string[]): string {

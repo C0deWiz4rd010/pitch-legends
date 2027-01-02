@@ -5,8 +5,8 @@ import { RIVAL_SCHOOL } from './data/story-mode/written-schools';
 import { PROMISES } from './data/story-mode/promises';
 import type { StopKind } from './data/story-mode/year-words';
 import { schoolOf, schoolWorld } from './core/schoolworld/world';
-import { beatUsFirst, factNames, firstMeeting, holds } from './core/story/cast';
-import { Action, act, barred, cupStrength, detention, harder, lastChance, leaver, lineupFor, playable, startStory, testStrength, waysOf } from './core/story/engine';
+import { beatUsFirst, factNames, firstMeeting, holds, speakersHere } from './core/story/cast';
+import { Action, act, barred, cupStrength, detention, endingOf, harder, lastChance, leaver, lineupFor, playable, startStory, testStrength, waysOf } from './core/story/engine';
 import { bonuses, kickoff, ourTeam } from './core/story/match';
 import { builtFor, findsMax, nextStep, stylesOf } from './core/story/rules';
 import { SCENES } from './data/story-mode/scenes';
@@ -476,4 +476,32 @@ describe('a scene that has to be told', () => {
     expect([...dropped], 'dropped on the way').toEqual([]);
     expect(lines, 'scenes that had to stand in line').toBeGreaterThan(10);
   }, 60000);
+});
+
+describe('an ending', () => {
+  const after = (change: (s: StoryState) => void): string => { const s = start(); s.year = 5; s.part = 'summer'; for (const id of Object.keys(s.trust)) s.trust[id] = 40; s.records = [{ year: 3, part: 'autumn', schoolId: ONE, kind: 'tournament', goals: 1, against: 0, won: true, drawn: false }]; change(s); return endingOf(s); };
+  const last = (tier: 1 | 2 | 3 | 4, place: number) => (s: StoryState): void => { s.trophies = [{ year: 5, part: 'summer', tier, place, cup: ['x', 'x'] }]; };
+  const trusted = (s: StoryState): void => { for (const id of Object.keys(s.trust)) s.trust[id] = 80; };
+  it('never says that a cup was lost which was won, and has one for those who never won', () => {
+    expect(after(last(4, 1))).toBe('line-stays');
+    for (const tier of [1, 2, 3] as const) { expect(after(last(tier, 1))).toBe('size-smaller'); expect(after((s) => { last(tier, 1)(s); trusted(s); })).toBe('size-smaller'); }
+    expect(after((s) => { last(3, 2)(s); trusted(s); })).toBe('lost-and-stayed');
+    expect(after((s) => { last(3, 5)(s); trusted(s); })).toBe('long-way');
+    expect(after(last(3, 5))).toBe('last-tram');
+    expect(after((s) => { last(4, 1)(s); s.flags['sold'] = 1; })).toBe('changed-trains');
+    expect(after((s) => { last(2, 8)(s); trusted(s); s.records[0].won = false; })).toBe('always-there');
+    // A friendly that was won does not turn five years of defeats into something else.
+    expect(after((s) => { last(2, 8)(s); s.records[0].kind = 'friendly'; })).toBe('always-there');
+  });
+});
+
+describe('a name that falls', () => {
+  it('belongs to a man who is still here, in the years when everybody can leave', () => {
+    const s = start(); s.year = 7;
+    const scene = SCENES.find((x) => x.id === 'm-big-win-c')!, soup = SCENES.find((x) => x.id === 'ev-brothers-roof')!;
+    expect(speakersHere(s, scene)).toBe(true);
+    expect(speakersHere(s, soup)).toBe(true);
+    s.players = s.players.filter((p) => storyId(p) !== 'gustl');
+    expect(speakersHere(s, soup)).toBe(false);
+  });
 });

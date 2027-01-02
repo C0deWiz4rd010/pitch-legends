@@ -244,7 +244,7 @@ export const EVENTS: readonly Scene[] = [
     ],
   },
   {
-    id: 'ev-brothers-scaffold', moment: 'event', at: ['towers', 'works', 'church'], title: ['Gerüst ohne Dach', 'Scaffold without a roof'],
+    id: 'ev-brothers-scaffold', moment: 'event', at: ['towers', 'works', 'church'], when: { no: 'brothers-talk' }, title: ['Gerüst ohne Dach', 'Scaffold without a roof'],
     lines: [
       ['tell', 'Ole baut das Gerüst. Arne deckt das Dach. Auf dieser Baustelle ist die oberste Stufe zwölf Zentimeter zu niedrig.', 'Ole puts up the scaffold. Arne does the roof. On this site the top step is five inches too low.'],
       ['arne', 'Sag ihm, zwölf Zentimeter.', 'Tell him, five inches.'],
@@ -327,7 +327,7 @@ export const EVENTS: readonly Scene[] = [
     ],
   },
   {
-    id: 'ev-shirts', moment: 'event', at: ['market', 'towers'], title: ['Zu heiß gewaschen', 'Washed too hot'],
+    id: 'ev-shirts', moment: 'event', at: ['market', 'towers'], when: { no: 'brothers-talk' }, title: ['Zu heiß gewaschen', 'Washed too hot'],
     lines: [
       ['tell', 'Ole hat die Trikots gewaschen. Sie sind jetzt rosa und passen einer Katze.', 'Ole has washed the shirts. They are pink now and would fit a cat.'],
       ['ole', 'Auf der Maschine stand „Kochen“.', 'The machine said “boil”.'],
@@ -336,6 +336,29 @@ export const EVENTS: readonly Scene[] = [
     choices: [
       { text: ['So spielen. Mit erhobenem Kopf.', 'Wear them. Heads held high.'], then: [{ mood: 7 }, { tonic: 'physical', by: 3, group: 'all' }], lines: [['gustl', 'Rosa macht mich jünger. Und breiter.', 'Pink makes me look younger. And wider.']] },
       { text: ['Neue kaufen', 'Buy new ones'], then: [{ bricks: -1 }, { trust: 'ole', by: 6 }], lines: [['ole', 'Ich zahl es zurück. In Gerüst.', 'I’ll pay you back. In scaffolding.']] },
+    ],
+  },
+  {
+    id: 'ev-brothers-roof', moment: 'event', at: ['towers', 'works', 'church'], when: { flag: 'brothers-talk' }, title: ['Zwei auf dem Dach', 'Two on a roof'],
+    lines: [
+      ['tell', 'Ole steht oben auf dem Dach, Arne unten beim Gerüst. Sie haben getauscht.', 'Ole is up on the roof, Arne down by the scaffold. They have swapped.'],
+      ['arne', 'Er wollte wissen, wie das ist, wenn man sich auf mich verlässt.', 'He wanted to know what it’s like to rely on me.'],
+      ['ole', 'Wackelig!', 'Wobbly!'],
+    ],
+    choices: [
+      { text: ['Auch hinaufklettern', 'Climb up as well'], then: [{ grow: 'hero', key: 'physical', by: 1 }, { mood: 4 }], lines: [['tell', 'Von oben sieht man die Schleife, den Platz und einen Punkt, der darauf im Kreis läuft. Der Punkt ist Gustl.', 'From up there you can see the loop, the pitch and a dot running round it in circles. The dot is Gustl.']] },
+      { text: ['Das Gerüst mit Arne nachziehen', 'Tighten the scaffold with Arne'], then: [{ link: ['ole', 'arne'], by: 0.1 }, { grow: 'DEF', key: 'defending', by: 1 }], lines: [['tell', 'Arne zieht jede Schraube zweimal an. Die unter seinem Bruder dreimal.', 'Arne tightens every bolt twice. The ones under his brother three times.']] },
+    ],
+  },
+  {
+    id: 'ev-photo-b', moment: 'event', at: ['park', 'harbour', 'station', 'church'], when: { flag: 'brothers-talk' }, title: ['Noch ein Foto', 'Another photo'],
+    lines: [
+      ['luca', 'Ole und Arne, ihr steht so dicht, man sieht nur einen.', 'Ole, Arne, you’re so close together I can only see one of you.'],
+      ['ole', 'Dann schreib „Petersen“ drunter.', 'Then write “Petersen” underneath.'],
+    ],
+    choices: [
+      { text: ['Das alte Foto daneben hängen', 'Hang the old photo next to it'], then: [{ mood: 6 }, { link: ['ole', 'arne'], by: 0.1 }], lines: [['tell', 'Reimers misst den Abstand zwischen den beiden Bildern dreimal nach und hängt sie dann doch ohne Lücke.', 'Reimers measures the gap between the two pictures three times and in the end hangs them without one.']] },
+      { text: ['Ein Foto für jeden, zum Mitnehmen', 'A copy for everybody to take home'], then: [{ bricks: -1 }, { mood: 9 }], lines: [['tell', 'Monate später siehst du eins am Armaturenbrett der 9, eins im Kran und eins in der Kantine über dem Herd, leicht gekocht.', 'Months later you find one on the dashboard of the 9, one in the crane and one above the canteen stove, slightly cooked.']] },
     ],
   },
   {
@@ -431,7 +454,7 @@ export const EVENTS: readonly Scene[] = [
     ],
   },
   {
-    id: 'ev-photo', moment: 'event', at: ['park', 'harbour', 'station', 'church'], title: ['Mannschaftsfoto', 'Team photo'],
+    id: 'ev-photo', moment: 'event', at: ['park', 'harbour', 'station', 'church'], when: { no: 'brothers-talk' }, title: ['Mannschaftsfoto', 'Team photo'],
     lines: [
       ['luca', 'Alle still. Emil fehlt. Gut, Emil ist da. Jetzt fehlt Ole. Warum steht Ole im Nachbarbild?', 'Hold still. Emil’s missing. Right, Emil’s here. Now Ole’s missing. Why is Ole standing in a different photo?'],
       ['arne', 'Sag ihm, er kann ruhig näher kommen.', 'Tell him he’s allowed to come closer.'],
@@ -477,7 +500,7 @@ export const EVENTS: readonly Scene[] = [
     ],
   },
   {
-    id: 'ev-tram-cable', moment: 'event', at: ['depot', 'station'], title: ['Oberleitung', 'Overhead line'],
+    id: 'ev-tram-cable', moment: 'event', at: ['depot', 'station'], when: { no: 'site' }, title: ['Oberleitung', 'Overhead line'],
     lines: [
       ['tell', 'Der Ball hängt in der Oberleitung. Die 9 steht. Hinter der 9 steht die nächste 9.', 'The ball is caught in the overhead line. The 9 has stopped. Behind the 9 stands the next 9.'],
       ['piet', 'Ich habe das gemeldet. Ich habe gesagt: ein Vogel. Ein runder.', 'I’ve reported it. I said it was a bird. A round one.'],

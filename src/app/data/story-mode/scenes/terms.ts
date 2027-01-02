@@ -82,11 +82,11 @@ export const TERMS: readonly Scene[] = [
     ],
     choices: [
       { text: ['„Dass man auch falsch richtig aussteigen kann.“', '“That a wrong stop can be the right one.”'], then: [{ mood: 7 }, { trust: 'luca', by: 6 }], lines: [['luca', 'Das nehme ich als Überschrift.', 'I’ll use that as the headline.']] },
-      { text: ['„Wo die Leiter steht.“', '“Where the ladder is.”'], then: [{ link: ['ole', 'arne'], by: 0.2 }, { mood: 4 }], lines: [['ole', 'Sag ihm, er soll nicht weinen.', 'Tell him not to cry.'], ['arne', 'Das ist Staub.', 'It’s dust.']] },
+      { text: ['„Wo die Leiter steht.“', '“Where the ladder is.”'], then: [{ link: ['ole', 'arne'], by: 0.2 }, { mood: 4 }], lines: [['tell', 'Ole liest den Satz. Dann liest Arne ihn. Dann putzen sich zwei Männer mit dem Rücken zueinander die Nase.', 'Ole reads the sentence. Then Arne reads it. Then two men blow their noses, back to back.']] },
     ],
   },
   {
-    id: 't-five-summer', moment: 'partStart', must: true, once: true, when: { year: 5, part: 'summer' }, title: ['Der Zug zur Endrunde', 'The train to the finals'],
+    id: 't-five-summer', moment: 'partStart', must: true, once: true, when: { year: 5, part: 'summer', tier: [4, 4] }, title: ['Der Zug zur Endrunde', 'The train to the finals'],
     lines: [
       ['tell', 'Die 9 ist voll. Nicht voll wie im Berufsverkehr. Voll wie ein Fest.', 'The 9 is full. Not rush-hour full. Party full.'],
       ['piet', 'Nach hinten durchgehen! Ich habe das seit zwölf Jahren nicht gesagt!', 'Move down inside! I haven’t said that in twelve years!'],
@@ -94,6 +94,18 @@ export const TERMS: readonly Scene[] = [
     ],
     choices: [
       { text: ['An jeder Haltestelle zurückwinken', 'Wave back at every stop'], then: [{ mood: 9 }], lines: [['tell', 'An der Neuen Mole winkt auch jemand. Ganz kurz.', 'At New Pier somebody waves too. Very briefly.']] },
+      { text: ['Noch einmal die Laufwege durchgehen', 'Go through the runs once more'], then: [{ tonic: 'passing', by: 3, group: 'all' }], lines: [['luca', 'Auf der beschlagenen Scheibe. Der halbe Wagen kennt jetzt unseren Eckball.', 'On the steamed-up window. Half the tram knows our corner routine now.']] },
+    ],
+  },
+  {
+    id: 't-five-summer-b', moment: 'partStart', must: true, once: true, when: { year: 5, part: 'summer', tier: [1, 3] }, title: ['Der letzte Sommer', 'The last summer'],
+    lines: [
+      ['tell', 'Kein Landesfinale. Die 9 ist trotzdem voll. Jemand hat das Schild vorn ausgetauscht: „Zum Spiel“.', 'No national final. The 9 is full all the same. Somebody has changed the sign at the front: “To the match”.'],
+      ['piet', 'Ich war das nicht. Ich lasse es aber so.', 'That wasn’t me. I’ll leave it, though.'],
+      ['quast', 'Ich stehe. Freiwillig.', 'I am standing. Voluntarily.'],
+    ],
+    choices: [
+      { text: ['Jedem Fahrgast die Hand geben', 'Shake every passenger’s hand'], then: [{ mood: 9 }], lines: [['tell', 'Bei der vorletzten Haltestelle bist du durch. Dann fängst du vorn noch einmal an, weil Neue eingestiegen sind.', 'By the last stop but one you are through. Then you start again at the front, because more people have got on.']] },
       { text: ['Noch einmal die Laufwege durchgehen', 'Go through the runs once more'], then: [{ tonic: 'passing', by: 3, group: 'all' }], lines: [['luca', 'Auf der beschlagenen Scheibe. Der halbe Wagen kennt jetzt unseren Eckball.', 'On the steamed-up window. Half the tram knows our corner routine now.']] },
     ],
   },

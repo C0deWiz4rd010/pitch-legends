@@ -224,7 +224,7 @@ export const STORY_EARLY: readonly Scene[] = [
     id: 'brothers-two', moment: 'afterCup', once: true, must: true, when: { year: [2, 5], flag: 'white-lie' }, title: ['Die Leiter', 'The ladder'],
     lines: [
       ['arne', 'Ole. Hast du gesagt, dass ich gut spiele?', 'Ole. Did you say I was playing well?'],
-      ['tell', 'Es sind die ersten Worte seit vier Jahren. Momo lässt ein Blech fallen.', 'They are the first words in four years. Momo drops a baking tray.'],
+      ['tell', 'Es sind die ersten Worte seit vier Jahren. Hinten fällt jemandem ein Blech herunter.', 'They are the first words in four years. Somebody at the back drops a baking tray.'],
       ['ole', 'Nein. Aber du spielst gut.', 'No. But you are.'],
       ['arne', 'Die Leiter steht bei Vater im Keller.', 'The ladder’s in Dad’s cellar.'],
       ['ole', 'Ich weiß. Ich hab sie hingestellt.', 'I know. I put it there.'],

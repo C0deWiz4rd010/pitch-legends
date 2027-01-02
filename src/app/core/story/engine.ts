@@ -282,13 +282,14 @@ function queueFarewell(world: SchoolWorld, s: StoryState): void {
   if (scene) enter(world, s, scene, [id]);
 }
 
-/** Which of the five endings five years have earned. */
+/** Which ending five years have earned. What was won comes before what was felt, so that none of them says anything untrue. */
 export function endingOf(s: StoryState): string {
   const kept = s.promises.filter((p) => p.state === 'kept').length, broken = s.promises.filter((p) => p.state === 'broken').length, last = s.trophies.at(-1);
   const trust = Object.values(s.trust), close = trust.reduce((sum, t) => sum + t, 0) / Math.max(1, trust.length) >= 58 && kept >= broken;
   if (s.flags['sold']) return 'changed-trains';
-  if (last?.tier === 4 && last.place === 1) return 'line-stays';
-  if (last && last.tier >= 3 && last.place <= 2 && close) return 'lost-and-stayed';
+  if (last?.place === 1) return last.tier === 4 ? 'line-stays' : 'size-smaller';
+  if (!s.records.some((r) => r.won && (r.kind === 'tournament' || r.kind === 'final'))) return 'always-there';
+  if (last && last.tier >= 3 && last.place === 2 && close) return 'lost-and-stayed';
   return close ? 'long-way' : 'last-tram';
 }
 

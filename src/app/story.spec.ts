@@ -77,7 +77,7 @@ describe('the words of the story', () => {
   it('are there in both languages, clean and short enough to read', () => {
     const texts: [string, string, string][] = [];
     for (const scene of SCENES) { texts.push([scene.id, ...scene.title]); for (const [, de, en] of linesOf(scene)) texts.push([scene.id, de, en]); for (const c of scene.choices ?? []) texts.push([`${scene.id} choice`, ...c.text]); }
-    for (const ending of ENDINGS) { texts.push([ending.id, ...ending.title], [ending.id, ...ending.hint]); for (const [, de, en] of ending.lines) texts.push([ending.id, de, en]); }
+    for (const ending of ENDINGS) { texts.push([ending.id, ...ending.title], [ending.id, ...ending.hint]); for (const [, de, en] of [...ending.lines, ...(ending.bare ? [ending.bare] : [])]) texts.push([ending.id, de, en]); }
     for (const e of EPILOGUES) texts.push([e.who, ...e.text]);
     for (const h of HEADLINES) texts.push([h.id, ...h.text]);
     for (const find of FINDS) texts.push([find.id, ...find.name], [find.id, ...find.story], [find.id, ...find.does]);
@@ -87,7 +87,7 @@ describe('the words of the story', () => {
         expect(text.length, `${id}: ${text}`).toBeGreaterThan(0);
         expect(text.length, `${id}: ${text}`).toBeLessThan(260);
         expect(text, id).not.toMatch(/ {2}|undefined|[^.]\.\.[^.]|'|"/);
-        expect(text.replace(/\{(A|B|C|hero|school|captain|cup|score|man)\}/g, ''), id).not.toMatch(/[{}]/);
+        expect(text.replace(/\{(A|B|C|hero|school|captain|cup|score|man|games)\}/g, ''), id).not.toMatch(/[{}]/);
       }
       expect(de.split('„').length, `${id}: ${de}`).toBe(de.split('“').length);
       expect(en.split('“').length, `${id}: ${en}`).toBe(en.split('”').length);

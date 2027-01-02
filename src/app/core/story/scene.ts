@@ -70,6 +70,8 @@ export interface Choice {
   /** A gamble, shown with its odds in percent. */
   risk?: { odds: number; good: readonly Effect[]; bad: readonly Effect[]; goodLines: readonly Line[]; badLines: readonly Line[] };
   lines?: readonly Line[];
+  /** A consequence that no number shows, said beforehand. */
+  warn?: Pair;
   /** Only offered when this holds. */
   when?: When;
 }

@@ -62,8 +62,8 @@ export const STORY_LATE: readonly Scene[] = [
       ['piet', 'Ich fahre heute nicht Bahn, ich fahre Bus. Es ist schrecklich. Man kann abbiegen.', 'I’m not driving a tram today, I’m driving a bus. It’s terrible. You can turn.'],
       ['emil', 'Ich bin da!', 'I’m here!'],
       ['luca', 'Es ist Viertel vor. Emil ist … zu früh.', 'It’s a quarter to. Emil is … early.'],
-      ['emil', 'Ich dachte, es geht um zwei los.', 'I thought we left at two.'],
-      ['piet', 'Um zwei ist die Abfahrt. Es ist Viertel vor zwei.', 'We do leave at two. It’s a quarter to two.'],
+      ['emil', 'Ich dachte, es geht um halb zwei los.', 'I thought we left at half past one.'],
+      ['piet', 'Um zwei. Es ist Viertel vor.', 'At two. It’s a quarter to.'],
       ['tell', 'Alle geben Emil die Hand. Er setzt sich und weiß nicht, was man in fünfzehn Minuten macht.', 'Everybody shakes Emil’s hand. He sits down and does not know what people do with fifteen minutes.'],
     ],
     then: [{ trust: 'emil', by: 10 }, { tame: 'emil' }, { mood: 5 }],
@@ -124,12 +124,12 @@ export const STORY_LATE: readonly Scene[] = [
       ['piet', 'Ich sage nur, wo umgestiegen wird. Wer umsteigt, entscheidet selbst.', 'I only announce where to change. Who changes is up to them.'],
     ],
     choices: [
-      { text: ['Unterschreiben. Ein Jahr bleibt dir noch.', 'Sign. You still have a year.'], then: [{ flag: 'sold' }, { bricks: 4 }, { grow: 'hero', key: 'shooting', by: 2 }, { mood: -5 }], lines: [['gustl', 'Schreib sauber. Das hängt später einer an die Wand.', 'Write neatly. Somebody will hang that on a wall one day.']] },
+      { text: ['Unterschreiben. Ein Jahr bleibt dir noch.', 'Sign. You still have a year.'], warn: ['deine Geschichte hier endet dann im nächsten Sommer', 'your story here then ends next summer'], then: [{ flag: 'sold' }, { bricks: 4 }, { grow: 'hero', key: 'shooting', by: 2 }, { mood: -5 }], lines: [['gustl', 'Schreib sauber. Das hängt später einer an die Wand.', 'Write neatly. Somebody will hang that on a wall one day.']] },
       { text: ['Den Stift zurückgeben', 'Hand back the pen'], then: [{ flag: 'pen-back' }, { mood: 8 }, { trust: 'piet', by: 8 }, { trust: 'gustl', by: 5 }], lines: [['tell', 'Der Mann vergisst sein Klemmbrett. Quast heftet den Vertrag ab, unter „Werbung“.', 'The man forgets his clipboard. Quast files the contract under “Advertising”.']] },
     ],
   },
   {
-    id: 'piet-stays', moment: 'afterCup', must: true, once: true, when: { year: [2, 5], trust: { piet: [58, 100] } }, title: ['Eine Bahn fährt ohne ihn', 'A tram leaves without him'],
+    id: 'piet-stays', moment: 'afterCup', must: true, once: true, when: { year: [2, 5], part: ['autumn', 'spring', 'summer'], no: 'site', trust: { piet: [58, 100] } }, title: ['Eine Bahn fährt ohne ihn', 'A tram leaves without him'],
     lines: [
       ['tell', 'Nach dem Abpfiff steht Piet noch im Tor. Hinter ihm klingelt die 9. Dann fährt sie.', 'After the final whistle Piet is still in goal. Behind him the 9 rings its bell. Then it leaves.'],
       ['hero', 'Piet. Deine Bahn.', 'Piet. Your tram.'],
@@ -172,13 +172,28 @@ export const STORY_LATE: readonly Scene[] = [
   },
   // --- Year five: Last Stop ---
   {
-    id: 'last-stop', moment: 'yearStart', must: true, once: true, when: { year: 5 }, title: ['Endstation', 'Last stop'],
+    id: 'last-stop', moment: 'yearStart', must: true, once: true, when: { year: 5, tier: [4, 4] }, title: ['Endstation', 'Last stop'],
     lines: [
       ['quast', 'Das Schulamt macht uns ein Angebot. Wir dürfen bleiben, wenn die Linie bleibt. Die Linie bleibt, wenn jemand mitfährt.', 'The education office has made an offer. We may stay if the line stays. The line stays if people ride it.'],
       ['piet', 'Im Schnitt habe ich nach der Brücke vier Fahrgäste. Einer davon bin ich.', 'After the bridge I have four passengers on average. One of them is me.'],
       ['reimers', 'Wenn wir im Sommer im Landesfinale stehen, fahren sie mit.', 'If we’re in the summer finals, they’ll ride.'],
       ['hero', 'Haben Sie gerade gesagt, wir gewinnen?', 'Did you just say we’ll win?'],
       ['reimers', 'Ich habe „stehen“ gesagt. Aber ja.', 'I said “be in”. But yes.'],
+    ],
+    choices: [
+      { text: ['„Dann holen wir alle zurück, die fehlen.“', '“Then we bring back everyone who’s missing.”'], then: [{ flag: 'call-everyone' }, { mood: 6 }], lines: [['jupp', 'Ich habe die Adressen. Ich bin die Adressen.', 'I’ve got the addresses. I am the addresses.']] },
+      { text: ['„Wir schaffen das mit denen, die da sind.“', '“We do it with the men who are here.”'], then: [{ flag: 'only-us' }, { trust: 'nils', by: 6 }, { trust: 'gustl', by: 6 }, { grow: 'all', key: 'stamina', by: 2 }], lines: [['gustl', 'Da sein kann ich.', 'Being here is what I’m good at.']] },
+    ],
+  },
+  {
+    id: 'last-stop-b', moment: 'yearStart', must: true, once: true, when: { year: 5, tier: [1, 3] }, title: ['Endstation', 'Last stop'],
+    lines: [
+      ['quast', 'Das Schulamt macht uns ein Angebot. Wir dürfen bleiben, wenn die Linie bleibt. Die Linie bleibt, wenn jemand mitfährt.', 'The education office has made an offer. We may stay if the line stays. The line stays if people ride it.'],
+      ['piet', 'Im Schnitt habe ich nach der Brücke vier Fahrgäste. Einer davon bin ich.', 'After the bridge I have four passengers on average. One of them is me.'],
+      ['hero', 'Und wenn wir im Sommer das Landesfinale gewinnen?', 'And if we win the national final in summer?'],
+      ['reimers', 'Da spielen wir nicht mit. Dafür sind wir eine Stufe zu tief.', 'We’re not in it. We’re a step too low.'],
+      ['tell', 'Er hängt den Spielplan auf, den es gibt. Mit vier Nägeln, als könnte er weglaufen.', 'He puts up the fixture list there is. With four nails, as if it might run away.'],
+      ['reimers', 'Wegen einer Tabelle fährt keiner mit der Bahn. Aber wenn man wissen will, wie es ausgeht, schon.', 'Nobody rides a tram to look at a table. They do if they want to know how it ends.'],
     ],
     choices: [
       { text: ['„Dann holen wir alle zurück, die fehlen.“', '“Then we bring back everyone who’s missing.”'], then: [{ flag: 'call-everyone' }, { mood: 6 }], lines: [['jupp', 'Ich habe die Adressen. Ich bin die Adressen.', 'I’ve got the addresses. I am the addresses.']] },

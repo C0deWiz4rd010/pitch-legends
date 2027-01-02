@@ -1,8 +1,9 @@
 import { Player } from '../../models/player.model';
 import type { MatchFacts, MatchRecord, StoryMatch, StoryState } from '../../models/story-mode.model';
+import { PEOPLE } from '../../data/story-mode/people';
 import { RIVAL_SCHOOL } from '../../data/story-mode/written-schools';
 import { Rng } from '../util';
-import type { CastRule, FactName, Scene, When } from './scene';
+import type { CastRule, FactName, Line, Scene, When } from './scene';
 import { byId, isWritten, storyId } from './squad';
 
 const within = (value: number, range: readonly [number, number] | undefined): boolean => !range || (value >= range[0] && value <= range[1]);
@@ -69,8 +70,20 @@ function suits(state: StoryState, player: Player, rule: CastRule): boolean {
   return (!rule.group || player.positionGroup === rule.group) && (!rule.of || (rule.of as readonly string[]).includes(id)) && (!rule.newcomer || !isWritten(id)) && (!rule.written || isWritten(id)) && within(state.trust[id] ?? 50, rule.trust);
 }
 
-/** Men who speak in a scene must be there, unless the scene says that they have left. */
+/** Men whose names fall in a scene, without having to speak. */
+const named = new WeakMap<Scene, string[]>();
+function namedIn(scene: Scene): string[] {
+  let ids = named.get(scene);
+  if (!ids) {
+    const text = [...scene.lines, ...(scene.choices ?? []).flatMap((c) => [['hero', ...c.text] as Line, ...(c.lines ?? []), ...(c.risk?.goodLines ?? []), ...(c.risk?.badLines ?? [])])].map((line) => `${line[1]} ${line[2]}`).join(' ');
+    named.set(scene, (ids = PEOPLE.filter((p) => p.id !== 'hero' && new RegExp(`\\b${p.firstName}s?\\b`).test(text)).map((p) => p.id)));
+  }
+  return ids;
+}
+
+/** Men who speak in a scene must be there, unless the scene says that they have left; and nobody talks about Gustl's soup when Gustl has gone. */
 export function speakersHere(state: StoryState, scene: Scene): boolean {
-  const gone = scene.when?.gone ?? [];
-  return scene.lines.every(([who]) => !isWritten(who) || gone.includes(who) || !!byId(state.players, who));
+  const gone = scene.when?.gone ?? [], here = (id: string): boolean => gone.includes(id) || !!byId(state.players, id);
+  // What the written years have to say is said all the same; up to then only those leave of whom it knows.
+  return scene.lines.every(([who]) => !isWritten(who) || here(who)) && ((scene.must && state.year <= 5) || namedIn(scene).every(here));
 }

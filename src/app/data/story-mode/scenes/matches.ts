@@ -81,7 +81,7 @@ export const MATCHES: readonly Scene[] = [
     then: [{ respect: 3 }, { mood: 4 }],
   },
   {
-    id: 'm-late', moment: 'after', weight: 5, when: { facts: ['lateWinner'] }, title: ['Kurz vor Schluss', 'At the death'],
+    id: 'm-late', moment: 'after', weight: 5, when: { facts: ['lateWinner'], no: 'site' }, title: ['Kurz vor Schluss', 'At the death'],
     lines: [
       ['piet', 'Meine Bahn war schon da. Ich habe sie gehört. Ich bin stehen geblieben.', 'My tram was already in. I heard it. I stayed where I was.'],
       ['hero', 'Wie fühlt sich das an?', 'How does that feel?'],
@@ -92,13 +92,13 @@ export const MATCHES: readonly Scene[] = [
   {
     id: 'm-missed', moment: 'after', weight: 7, when: { facts: ['missedPenalty'] }, title: ['Elf Meter', 'Twelve yards'],
     lines: [
-      ['tell', 'Der Platz ist leer. Der Elfmeterpunkt nicht. Da stehst du.', 'The pitch is empty. The penalty spot is not. You are standing on it.'],
+      ['tell', 'Der Platz ist leer. Der Elfmeterpunkt nicht. Da steht einer. Du stellst dich dazu.', 'The pitch is empty. The penalty spot is not. Somebody is standing on it. You join him.'],
       ['reimers', 'Wer verschießt, hat wenigstens geschossen.', 'The man who misses did at least take it.'],
       ['hero', 'Steht das in einem Buch?', 'Is that from a book?'],
       ['reimers', 'Nein. Das wäre in dem Buch wichtig gewesen.', 'No. It would have been important in that book.'],
     ],
     choices: [
-      { text: ['Den nächsten schießt du auch', 'You’ll take the next one too'], then: [{ grow: 'hero', key: 'shooting', by: 2 }, { mood: 2 }], lines: [['reimers', 'Gut. Dann lege ich ihn dir hin.', 'Good. Then I’ll put the ball down for you.']] },
+      { text: ['„Den nächsten schieße ich.“', '“I’ll take the next one.”'], then: [{ grow: 'hero', key: 'shooting', by: 2 }, { mood: 2 }], lines: [['reimers', 'Gut. Dann lege ich ihn dir hin.', 'Good. Then I’ll put the ball down for you.']] },
       { text: ['Mit Piet üben, bis er die Lust verliert', 'Practise with Piet until he has had enough'], then: [{ trust: 'piet', by: 5 }, { grow: 'piet', key: 'goalkeeping', by: 1 }, { strength: -4 }], lines: [['piet', 'Ich verliere nie die Lust. Ich verliere nur die Fahrgäste.', 'I never get enough. I only lose passengers.']] },
     ],
   },
@@ -115,7 +115,7 @@ export const MATCHES: readonly Scene[] = [
     ],
   },
   {
-    id: 'm-heavy', moment: 'after', weight: 7, when: { facts: ['bigLoss'] }, title: ['Die Tüte', 'The bag'],
+    id: 'm-heavy', moment: 'after', weight: 7, when: { facts: ['bigLoss'], no: ['brothers-talk', 'site'] }, title: ['Die Tüte', 'The bag'],
     lines: [
       ['tell', 'Die Bahn fährt. Keiner sagt etwas. Irgendwann raschelt eine Tüte.', 'The tram is moving. Nobody says anything. At some point a paper bag rustles.'],
       ['tammo', 'Das war viel.', 'That was a lot.'],
@@ -127,10 +127,10 @@ export const MATCHES: readonly Scene[] = [
     ],
   },
   {
-    id: 'm-close-loss', moment: 'after', weight: 2, rest: 60, when: { facts: ['lost'], notFacts: ['bigLoss', 'shootoutLost'] }, title: ['Ein Tor zu wenig', 'One goal short'],
+    id: 'm-close-loss', moment: 'after', weight: 2, rest: 60, when: { facts: ['lost'], notFacts: ['bigLoss', 'shootoutLost'] }, title: ['Der Wasserhahn', 'The tap'],
     lines: [
       ['tell', 'Kabine. Der Wasserhahn tropft. Man kann mitzählen.', 'The changing room. The tap is dripping. You could count along.'],
-      ['luca', 'Ich schreibe: „knapp“.', 'I’ll write: “narrowly”.'],
+      ['luca', 'Ich schreibe: „bemüht“.', 'I’ll write: “tried hard”.'],
       ['onno', 'Schreib: „Wasserhahn repariert.“ Dann steht auch was Gutes drin.', 'Write: “tap repaired”. Then there’s something good in it too.'],
     ],
     choices: [
@@ -139,14 +139,14 @@ export const MATCHES: readonly Scene[] = [
     ],
   },
   {
-    id: 'm-three-lost', moment: 'after', must: true, rest: 90, when: { facts: ['threeLost'] }, title: ['Drei am Stück', 'Three in a row'],
+    id: 'm-three-lost', moment: 'after', weight: 7, rest: 140, when: { facts: ['threeLost'] }, title: ['Drei am Stück', 'Three in a row'],
     lines: [
-      ['tell', 'Nach der dritten Niederlage steht Reimers mit Farbe und Pinsel vor dem leeren Pokalschrank.', 'After the third defeat Reimers stands in front of the empty trophy cabinet with paint and a brush.'],
+      ['tell', 'Nach der dritten Niederlage steht Reimers mit Farbe und Pinsel vor dem Pokalschrank.', 'After the third defeat Reimers stands in front of the trophy cabinet with paint and a brush.'],
       ['hero', 'Was machen Sie da?', 'What are you doing?'],
-      ['reimers', 'Ich streiche ihn. Falls mal was reinkommt, soll es schön aussehen.', 'Painting it. If anything ever goes in there, it should look nice.'],
+      ['reimers', 'Ich streiche ihn. Falls noch was reinkommt.', 'Painting it. In case anything else goes in.'],
     ],
     choices: [
-      { text: ['Mitstreichen', 'Help him paint'], then: [{ mood: 10 }], lines: [['tell', 'Am Ende sind alle da. Der Schrank ist grün. Momos Hose auch.', 'In the end everybody is there. The cabinet is green. So is most of Tammo.']] },
+      { text: ['Mitstreichen', 'Help him paint'], then: [{ mood: 10 }], lines: [['tell', 'Am Ende sind alle da. Der Schrank ist grün. Die halbe Mannschaft auch.', 'In the end everybody is there. The cabinet is green. So is half the team.']] },
       { text: ['Etwas ganz anderes probieren', 'Try something completely different'], then: [{ tonic: 'pace', by: 4, group: 'all' }, { plan: 'gegenpress' }], lines: [['ole', 'Wir rennen einfach alle los. Das haben die noch nie gesehen.', 'We all just run at them. They’ve never seen that before.']] },
     ],
   },
@@ -154,7 +154,7 @@ export const MATCHES: readonly Scene[] = [
     id: 'm-clean', moment: 'after', weight: 2.5, when: { facts: ['cleanSheet'], notFacts: ['lost'], no: 'voigt-comes' }, title: ['Hinten nichts', 'Nothing at the back'],
     lines: [
       ['piet', 'Null. Ich habe zweimal nachgesehen. Auch im Netz.', 'Nil. I checked twice. In the net as well.'],
-      ['arne', 'Wir haben kein Netz.', 'We haven’t got a net.'],
+      ['arne', 'Da war nichts.', 'There was nothing in it.'],
       ['piet', 'Deswegen zweimal.', 'Hence twice.'],
     ],
     then: [{ trust: 'piet', by: 4 }, { grow: 'GK', key: 'goalkeeping', by: 1 }],
@@ -169,7 +169,7 @@ export const MATCHES: readonly Scene[] = [
     then: [{ strength: 4 }, { mood: 3 }],
   },
   {
-    id: 'm-blank', moment: 'after', weight: 1.6, rest: 70, when: { facts: ['heroBlank', 'lost'] }, title: ['Kein Tor, kein Schlaf', 'No goal, no sleep'],
+    id: 'm-blank', moment: 'after', weight: 1.6, rest: 70, when: { facts: ['heroBlank', 'lost'], no: 'site' }, title: ['Kein Tor, kein Schlaf', 'No goal, no sleep'],
     lines: [
       ['tell', 'Zum ersten Mal seit Wochen schläfst du nicht in der Bahn.', 'For the first time in weeks you do not fall asleep on the tram.'],
       ['piet', 'Soll ich eine Runde extra fahren?', 'Shall I do an extra loop?'],
@@ -194,12 +194,12 @@ export const MATCHES: readonly Scene[] = [
       ['tell', 'Er sagt es vier Mal. Dann gibt er dir seinen Schirm und geht ohne.', 'He says it four times. Then he gives you his umbrella and leaves without one.'],
     ],
     choices: [
-      { text: ['Ihm mit dem Schirm nachlaufen', 'Run after him with the umbrella'], then: [{ mood: 4 }, { strength: 2 }], lines: [['reimers', 'Ihr habt alle fünf geschossen. Alle. Mehr wollte ich nie.', 'You all took yours. All of you. That’s all I ever wanted.']] },
+      { text: ['Ihm mit dem Schirm nachlaufen', 'Run after him with the umbrella'], then: [{ mood: 4 }, { strength: 2 }], lines: [['reimers', 'Ihr seid hingegangen. Jeder, der dran war. Mehr wollte ich nie.', 'You walked up there. Every one of you whose turn it was. That’s all I ever wanted.']] },
       { text: ['Am nächsten Tag Elfmeter üben', 'Practise penalties the next day'], then: [{ grow: 'ATT', key: 'shooting', by: 1 }, { grow: 'MID', key: 'shooting', by: 1 }], lines: [['tammo', 'Der Punkt ist aus Kreide. Kreide ist nur Kalk. Man muss keine Angst haben vor Kalk.', 'The spot is chalk. Chalk is only lime. No need to be afraid of lime.']] },
     ],
   },
   {
-    id: 'm-big-win', moment: 'after', weight: 4, when: { facts: ['bigWin'] }, title: ['Mehr als genug', 'More than enough'],
+    id: 'm-big-win', moment: 'after', weight: 4, when: { facts: ['bigWin'], no: 'brothers-talk' }, title: ['Mehr als genug', 'More than enough'],
     lines: [
       ['tell', 'Der Mann an der Anzeigetafel hat keine Zahl mehr dafür. Er hält die Finger hoch.', 'The man at the scoreboard has run out of numbers. He is holding up his fingers.'],
       ['ole', 'Sag Arne, sein Pass war gut.', 'Tell Arne his pass was good.'],
@@ -222,7 +222,7 @@ export const MATCHES: readonly Scene[] = [
     ],
   },
   {
-    id: 'm-brothers', moment: 'after', weight: 1.5, when: { facts: ['brothers', 'won'] }, title: ['Ein Doppelpass', 'A one-two'],
+    id: 'm-brothers', moment: 'after', weight: 1.5, when: { facts: ['brothers', 'won'], no: 'brothers-talk' }, title: ['Ein Doppelpass', 'A one-two'],
     lines: [
       ['luca', 'Habt ihr das gesehen? Ole auf Arne, Arne auf Ole.', 'Did you see that? Ole to Arne, Arne to Ole.'],
       ['ole', 'Zufall.', 'Coincidence.'],
@@ -283,7 +283,7 @@ export const MATCHES: readonly Scene[] = [
     then: [{ marks: 5 }, { mood: 3 }],
   },
   {
-    id: 'm-keeper', moment: 'after', weight: 6, when: { facts: ['keeperBest'] }, title: ['Mann des Tages, Linie 9', 'Man of the match, number 9'],
+    id: 'm-keeper', moment: 'after', weight: 6, when: { facts: ['keeperBest'], no: 'site' }, title: ['Mann des Tages, Linie 9', 'Man of the match, number 9'],
     lines: [
       ['tell', 'Am nächsten Morgen klatscht der ganze Wagen, als Piet einsteigt. Er schaut, wer hinter ihm steht.', 'The next morning the whole tram applauds when Piet gets on. He looks to see who is behind him.'],
       ['piet', 'Nächster Halt … Entschuldigung. Ich habe etwas im Mikrofon.', 'Next stop … Sorry. I’ve got something in the microphone.'],

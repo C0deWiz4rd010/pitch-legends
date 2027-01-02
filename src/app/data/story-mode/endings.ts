@@ -2,7 +2,7 @@ import type { When, Line } from '../../core/story/scene';
 import type { PersonId } from './people';
 import type { Pair } from './school-words';
 
-export interface Ending { id: string; title: Pair; /** What it takes, for the list of endings. */ hint: Pair; lines: readonly Line[] }
+export interface Ending { id: string; title: Pair; /** What it takes, for the list of endings. */ hint: Pair; lines: readonly Line[]; /** First line when there is not a single cup. */ bare?: Line }
 
 export const ENDINGS: readonly Ending[] = [
   {
@@ -21,13 +21,32 @@ export const ENDINGS: readonly Ending[] = [
       ['tell', 'Der letzte Pokal steht woanders. Die 9 war trotzdem voll, auf der Rückfahrt sogar voller.', 'The last cup stands somewhere else. The 9 was full all the same, and fuller still on the way back.'],
       ['quast', 'Das Schulamt schreibt, man könne eine Linie nicht schließen, auf der keiner aussteigen will.', 'The education office writes that one cannot close a line nobody wants to get off.'],
       ['reimers', '1974 haben wir auch verloren. Danach ist jeder allein nach Hause gegangen. Das war der Fehler, nicht der Ball.', 'We lost in 1974 too. Afterwards everyone went home on his own. That was the mistake, not the ball.'],
-      ['tell', 'Keiner geht nach Hause. Irgendwann macht Quast das Licht aus. Irgendwer hat ein zweites.', 'Nobody goes home. At some point Quast turns off the lights. Somebody has a second set.'],
+      ['tell', 'Keiner geht nach Hause. Irgendwann macht Quast das Licht aus. Dann setzt er sich dazu.', 'Nobody goes home. At some point Quast turns off the lights. Then he sits down with them.'],
+    ],
+  },
+  {
+    id: 'size-smaller', title: ['Eine Nummer kleiner', 'One size smaller'], hint: ['Den letzten Sommerpokal gewinnen, aber nicht den des ganzen Landes', 'Win the last summer cup, but not the one for the whole country'],
+    lines: [
+      ['tell', 'Es ist nicht der große Pokal. Man sieht es daran, dass er in einen Rucksack passt.', 'It is not the big cup. You can tell because it fits into a rucksack.'],
+      ['quast', 'Das Schulamt fragt, ob mit uns weiterhin zu rechnen sei. Ich habe geschrieben: ja. Ohne Anlage.', 'The education office asks whether they should continue to reckon with us. I have written: yes. No enclosures.'],
+      ['reimers', 'Der große passt gar nicht in den Schrank. Ich habe nachgemessen. Vor fünf Jahren.', 'The big one wouldn’t fit the cabinet anyway. I measured it. Five years ago.'],
+      ['tell', 'Onno schraubt den Pokal in der 9 auf einen Sitz, erste Reihe, Fenster. Eine Schraube bleibt übrig. Keiner sagt etwas.', 'Onno screws the cup to a seat on the 9, front row, window. There is one screw left over. Nobody says anything.'],
+    ],
+  },
+  {
+    id: 'always-there', title: ['Immer da gewesen', 'Always turned up'], hint: ['Fünf Jahre lang kein einziges Turnierspiel gewinnen und trotzdem zu jedem hingehen', 'Not win a single tournament match in five years, and still turn up for all of them'],
+    lines: [
+      ['tell', '{games} Spiele im Turnier, kein Sieg. Quast hat jedes in ein Heft eingetragen, in die Spalte „teilgenommen“. Das Heft ist voll.', '{games} tournament matches, not one win. Quast has entered every one of them in a book, in the column “took part”. The book is full.'],
+      ['quast', 'Der Herr vom Schulamt kam, um uns zu schließen. Er blieb zum Training. Er fragte, ob links noch etwas frei sei.', 'The gentleman from the education office came to close us. He stayed for training. He asked whether there was anything free on the left.'],
+      ['gustl', 'Gewinnen macht man einmal. Hingehen muss man jedes Mal.', 'Winning you do once. Turning up you have to do every time.'],
+      ['tell', 'Im Schrank hängt eine Liste mit allen Namen. Dahinter steht bei jedem dasselbe: „da gewesen“.', 'In the cabinet hangs a list with everybody’s name. Beside every one of them it says the same: “was there”.'],
     ],
   },
   {
     id: 'long-way', title: ['Der lange Weg', 'The long way'], hint: ['Nicht ganz oben, aber mit Leuten, die einander trauen', 'Not at the top, but with men who trust each other'],
+    bare: ['tell', 'Kein großes Finale. Ein Schrank, frisch gestrichen. Auf dem unteren Brett steht Gustls Suppentopf, damit er bewohnt aussieht.', 'No great final. A cabinet, freshly painted. Gustl’s soup pot stands on the bottom shelf to make it look lived in.'],
     lines: [
-      ['tell', 'Kein großes Finale. Ein Schrank, halb voll, frisch gestrichen.', 'No great final. A cabinet, half full, freshly painted.'],
+      ['tell', 'Kein großes Finale. Aber ein Schrank mit etwas drin, frisch gestrichen.', 'No great final. But a cabinet with something in it, freshly painted.'],
       ['quast', 'Das Schulamt gibt uns noch ein Jahr. Und danach, steht da, noch eins. Man hat sich offenbar an uns gewöhnt.', 'The education office is giving us another year. And after that, it says, another. They appear to have got used to us.'],
       ['gustl', 'So habe ich das mit der Abendklasse auch gemacht.', 'That’s how I did it with evening class.'],
       ['bashir', 'Weiter.', 'Onwards.'],
