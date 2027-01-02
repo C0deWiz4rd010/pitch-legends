@@ -1209,3 +1209,39 @@ Plan mit Begründung: `docs/PITCH_LEGENDS_4_0_GESCHICHTE_PLAN.md`. Eigener Modus
 - Vor einer Flanke in der Kopfball-Übung ist am PC der nahe Pfosten noch angeschnitten (28,9 % der Zeit).
 - Seitwärts und beim Drehen rutschen die Füße immer noch mehr als 3 cm.
 - Ob die Kamera beim Spielen ruhig wirkt, hat noch niemand mit eigenen Augen an einer echten Grafikkarte beurteilt. Echte Telefone und Controller sind nicht geprüft.
+
+## C2. Wucht und Ton
+
+### Was es jetzt gibt
+
+- **Treffer werden gewertet**: harter Zweikampf, Grätsche, Block, Schulter und Sturz, in drei Stufen nach dem Tempo des Aufpralls. Gelesen wird nur aus dem Spiel, vor und nach jedem Schritt. Zurück ins Spiel fließt nichts.
+- **Kurzer Halt**: 0,03 bis 0,06 s bei harten Treffern, höchstens einer in 1,5 s und nur im Umkreis von 12 m um den Ball. Tasten, die in dieser Zeit gedrückt werden, zählen. Kein Halt bei schnellem Vorlauf, in der Taktik-Zeitlupe und bei wenig Bewegung.
+- **Rasen und Staub** fliegen bei Treffern, Grätschen und harten Schüssen. Bei Regen ist es Schlamm und Gischt, bei Schnee Schnee. Feste Vorräte, höchstens zwei Zeichenaufrufe, in der niedrigen Grafikstufe aus.
+- **Kamera** bekommt einen Stoß von 3 bis 16 cm in Richtung des Treffers, nur mit eingeschaltetem Wackeln.
+- **Eigener Schlag** je Art, im Spiel erzeugt, dazu leichtes oder starkes Vibrieren für den gesteuerten Mann.
+- **Publikum**: Ein Raunen gibt es nur, wenn ein Schuss höchstens 1,1 m am Tor vorbeigeht, gemessen dort, wo der Ball die Linie kreuzt. Der Lärm steigt nach Chancen, hält und fällt langsam.
+
+### Gemessen
+
+Je 40 Spiele von rund 6,5 Minuten. Vorher gab es für diese Treffer keinen Halt.
+
+| | Halte je Spiel | meiste | angehalten je Spiel | meiste |
+|---|---|---|---|---|
+| Computer gegen Computer | 2,5 | 5 | 0,10 s | 0,21 s |
+| geduldig gepasst | 6,4 | 12 | 0,25 s | 0,47 s |
+| geduldig, mit Grätschen | 8,7 | 13 | 0,37 s | 0,54 s |
+| immer allein gelaufen | 13,9 | 26 | 0,48 s | 0,85 s |
+| Käfig, geduldig | 9,8 | 15 | 0,35 s | 0,54 s |
+
+- Kürzester Abstand zwischen zwei Halten 1,55 s.
+- Raunen 1,2- bis 2,1-mal je Spiel bei 17 bis 30 Schüssen.
+- Lautstärke in den ersten 0,3 s: stärkste Schläge 18 bis 32, ein Schuss 22 (gleiche Einheit). Raunen 0,6 bis 1,2 s lang.
+- Das Publikum steigt beim Anschwellen auf etwa das Vierfache, hält gut 2 s und ist nach 5 s wieder ruhig.
+- Zeichnen in den gefilmten Szenen: höchstens 98 Aufrufe. Alle 15 Referenzspiele unverändert.
+
+### Offen
+
+- Gehört hat den Ton noch niemand, er ist nur gemessen. Vibration an echten Telefonen und Controllern ist nicht geprüft.
+- Nach einem Foul fällt der Gefoulte nicht. Deshalb endet eine Grätsche selten mit einem Sturz.
+- Der Computer grätscht im Spiel gegen sich selbst fast nie.
+- Das Publikum gehört zum Heimteam: Schießt der Gast knapp vorbei, ist das Raunen kürzer und leiser.
