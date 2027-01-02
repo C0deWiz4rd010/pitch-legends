@@ -81,19 +81,19 @@ export const STYLE_LINES: Record<SchoolStyle, readonly Pair[]> = {
 };
 
 export const GROUND_LINES: Record<'cinder' | 'grass' | 'turf' | 'asphalt' | 'sand' | 'mud', readonly Pair[]> = {
-  cinder: [['Asche. Die Knie erinnern sich.', 'Cinder. Your knees will remember.'], ['Ascheplatz. Der Platzwart harkt ein Muster hinein und ist dann beleidigt.', 'A cinder pitch. The groundsman rakes a pattern into it, then takes offence.'], ['Schwarze Asche. Man sieht jedem an, wer gegrätscht hat.', 'Black cinder. You can tell exactly who has been sliding.']],
+  cinder: [['Asche. Die Knie erinnern sich.', 'Cinder. Your knees will remember.'], ['Ascheplatz. Der Platzwart harkt ein Muster hinein und ist dann beleidigt.', 'A cinder pitch. The groundsman rakes a pattern into it, then takes offence.'], ['Schwarze Asche. Man sieht jedem an, wer gegrätscht hat.', 'Black cinder. You can tell exactly who has been sliding.'], ['Asche. Nach dem Regen ist sie rot, und ihr auch.', 'Cinder. After rain it is red, and so are you.']],
   grass: [['Rasen, von jemandem geliebt.', 'Grass, loved by somebody.'], ['Rasen mit Gefälle. Seitenwahl zählt.', 'Grass on a slope. The toss matters.'], ['Kurzer Rasen, lange Halme an der Eckfahne. Absicht.', 'Short grass, long by the corner flag. On purpose.'], ['Rasen mit Maulwürfen. Sie kennen jeden Hügel.', 'Grass with moles. They know every hill.']],
-  turf: [['Kunstrasen, warm wie eine Herdplatte.', 'Artificial turf, warm as a hob.'], ['Kunstrasen. Das Granulat findest du noch im Winter.', 'Artificial turf. You will be finding the pellets until winter.']],
-  asphalt: [['Roter Schotter über Teer. Man grätscht einmal.', 'Red grit over tar. You slide once.'], ['Asphalt mit Parkbuchten. Der Strafraum ist Platz 11 bis 16.', 'Tarmac with parking bays. The penalty area is spaces 11 to 16.']],
-  sand: [['Sand. Der Ball entscheidet selbst.', 'Sand. The ball decides for itself.'], ['Sand. Bei Flut wird das Feld kürzer.', 'Sand. The pitch gets shorter at high tide.']],
-  mud: [['Nach zehn Minuten haben alle dieselbe Trikotfarbe.', 'After ten minutes everyone wears the same colour.'], ['Im Mittelkreis steht Wasser. Darin wohnt jemand.', 'There is water in the centre circle. Something lives in it.']],
+  turf: [['Kunstrasen, warm wie eine Herdplatte.', 'Artificial turf, warm as a hob.'], ['Kunstrasen. Das Granulat findest du noch im Winter.', 'Artificial turf. You will be finding the pellets until winter.'], ['Kunstrasen mit Linien für sieben Sportarten. Welche ihr spielt, sagt euch keiner.', 'Artificial turf with lines for seven sports. Nobody tells you which one you are playing.'], ['Das Grün stimmt. Alles andere ist Plastik, auch die Gänseblümchen.', 'The green is right. Everything else is plastic, including the daisies.']],
+  asphalt: [['Roter Schotter über Teer. Man grätscht einmal.', 'Red grit over tar. You slide once.'], ['Asphalt mit Parkbuchten. Der Strafraum ist Platz 11 bis 16.', 'Tarmac with parking bays. The penalty area is spaces 11 to 16.'], ['Ein Schulhof. Die Mülltonnen stehen im Abseits.', 'A playground. The bins are standing offside.'], ['Teer, frisch. Wer stehen bleibt, bleibt stehen.', 'Tar, fresh. If you stop, you stay.']],
+  sand: [['Sand. Der Ball entscheidet selbst.', 'Sand. The ball decides for itself.'], ['Sand. Bei Flut wird das Feld kürzer.', 'Sand. The pitch gets shorter at high tide.'], ['Sand. Die Eckfahne wandert, sagen sie, und zwar immer für uns ungünstig.', 'Sand. The corner flag wanders, they say, and never in our favour.'], ['Sand. Jeder schlägt hier Flanken, keiner weiß, wohin.', 'Sand. Everybody hits crosses here. Nobody knows where to.']],
+  mud: [['Nach zehn Minuten haben alle dieselbe Trikotfarbe.', 'After ten minutes everyone wears the same colour.'], ['Im Mittelkreis steht Wasser. Darin wohnt jemand.', 'There is water in the centre circle. Something lives in it.'], ['Der Platzwart verleiht Bretter. Gegen Pfand.', 'The groundsman lends out planks. He takes a deposit.'], ['Letztes Jahr ist hier ein Schuh geblieben. Er spielt noch mit.', 'A boot stayed here last year. It is still in the game.']],
 };
 
 /** Shirt colours that stay apart on the pitch: [main, second]. */
 export const SCHOOL_COLOURS: readonly (readonly [string, string])[] = [
   ['#1f4e8c', '#f4f1e6'], ['#14524a', '#e8c45a'], ['#6b2d5c', '#f1e7d8'], ['#e0a526', '#23272b'], ['#2f7d4f', '#f6f3ea'], ['#7a1f2b', '#d9c38a'], ['#2b2f38', '#e9e4d4'], ['#3b8ea5', '#16323d'], ['#d9722e', '#26303a'], ['#f2efe4', '#1f3f6b'],
   ['#5a4a9c', '#f0c94a'], ['#8aa83a', '#22301f'], ['#0f6f78', '#f5d9a8'], ['#c9b178', '#3a2c20'], ['#94344a', '#f3efe6'], ['#35618e', '#e36b3a'], ['#4a5a3a', '#e7dcb6'], ['#1d2b4f', '#8fc1d4'], ['#b65a86', '#2a2233'], ['#ece8da', '#2f6b46'],
-  ['#6d7f8c', '#f2e9d2'], ['#a5502c', '#f0e6cf'], ['#24595e', '#e9893c'], ['#efd34f', '#2b4a7a'], ['#54303a', '#e6b9a0'], ['#3f8f6b', '#1d2a2b'],
+  ['#6d7f8c', '#f2e9d2'], ['#4b6a8a', '#f0e6cf'], ['#24595e', '#e9893c'], ['#efd34f', '#2b4a7a'], ['#54303a', '#e6b9a0'], ['#3f8f6b', '#1d2a2b'],
 ];
 
 /** Where the districts of the city come from; the theme decides which quarters they are made of. */

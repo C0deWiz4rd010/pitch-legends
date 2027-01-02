@@ -6,7 +6,7 @@ export const TERMS: readonly Scene[] = [
     id: 't-two-autumn', moment: 'partStart', must: true, once: true, when: { year: 2, part: 'autumn' }, title: ['Plan gegen Liste', 'Plan against list'],
     lines: [
       ['reimers', 'Gegen eine Liste hilft nur eine Tabelle. Und zwar oben drauf.', 'The only cure for a list is a league table. With us on top of it.'],
-      ['emil', 'Wie viele Punkte hätten wir letztes Jahr gebraucht?', 'How many points would we have needed last year?'],
+      ['luca', 'Wie viele Punkte hätten wir letztes Jahr gebraucht?', 'How many points would we have needed last year?'],
       ['reimers', 'Einundzwanzig im Jahr. Dann ist man eine Stufe weiter. Dann kennt man uns.', 'Twenty-one in a year. Then you’re one step up. Then they know who we are.'],
     ],
     choices: [
@@ -28,13 +28,13 @@ export const TERMS: readonly Scene[] = [
   {
     id: 't-four-autumn', moment: 'partStart', must: true, once: true, when: { year: 4, part: 'autumn' }, title: ['Die erste Woche Gras', 'The first week of grass'],
     lines: [
-      ['tadek', 'Siehst du das?', 'Can you see that?'],
+      ['tammo', 'Siehst du das?', 'Can you see that?'],
       ['hero', 'Nein.', 'No.'],
-      ['tadek', 'Näher.', 'Closer.'],
-      ['tell', 'Ein Halm. Einer. Tadek hat ihm einen Zaun gebaut.', 'A blade. One. Tadek has built a fence round it.'],
+      ['tammo', 'Näher.', 'Closer.'],
+      ['tell', 'Ein Halm. Einer. Tammo hat ihm einen Zaun gebaut.', 'A blade. One. Tammo has built a fence round it.'],
     ],
     choices: [
-      { text: ['Dem Halm einen Namen geben', 'Give the blade a name'], then: [{ trust: 'tadek', by: 10 }, { mood: 4 }], lines: [['tadek', '„Anfang.“ Gut. Das merke ich mir.', '“Start.” Good. I’ll remember that.']] },
+      { text: ['Dem Halm einen Namen geben', 'Give the blade a name'], then: [{ trust: 'tammo', by: 10 }, { mood: 4 }], lines: [['tammo', '„Anfang.“ Gut. Das merke ich mir.', '“Start.” Good. I’ll remember that.']] },
       { text: ['Auf dem Nachbarplatz trainieren', 'Train on the pitch next door'], then: [{ grow: 'all', key: 'passing', by: 1 }, { strength: -5 }], lines: [['tell', 'Es ist ein Parkplatz. Eure Pässe werden sehr genau.', 'It is a car park. Your passing gets very accurate.']] },
     ],
   },
@@ -42,7 +42,7 @@ export const TERMS: readonly Scene[] = [
     id: 't-four-summer', moment: 'partStart', must: true, once: true, when: { year: 4, part: 'summer' }, title: ['Man kennt uns', 'They know who we are'],
     lines: [
       ['tell', 'In der 9 sitzt ein fremder Mann in einem rot-weißen Schal. Er hat ihn selbst gemacht. Schlecht.', 'On the 9 sits a stranger in a red and cream scarf. He made it himself. Badly.'],
-      ['luca', 'Entschuldigung, gehören Sie zu uns?', 'Excuse me, are you with us?'],
+      ['emil', 'Entschuldigung, gehören Sie zu uns?', 'Excuse me, are you with us?'],
       ['tell', '„Seit dem Winter“, sagt er. „Ich wohne gar nicht hier.“', '“Since winter,” he says. “I don’t even live here.”'],
     ],
     choices: [
@@ -54,8 +54,8 @@ export const TERMS: readonly Scene[] = [
     id: 't-five-winter', moment: 'partStart', must: true, once: true, when: { year: 5, part: 'winter' }, title: ['Vier Fahrgäste nach der Brücke', 'Four passengers after the bridge'],
     lines: [
       ['piet', 'Gestern waren es neun. Nach der Brücke. Neun!', 'Nine yesterday. After the bridge. Nine!'],
-      ['emil', 'Ich habe die Türen gezählt. Der Zähler klemmt nicht mehr. Wanja war da.', 'I checked the doors. The counter isn’t sticking any more. Wanja’s been.'],
-      ['wanja', 'Zählt jetzt auch rückwärts.', 'Counts backwards as well now.'],
+      ['luca', 'Ich habe die Türen gezählt. Der Zähler klemmt nicht mehr. Onno war da.', 'I checked the doors. The counter isn’t sticking any more. Onno’s been.'],
+      ['onno', 'Zählt jetzt auch rückwärts.', 'Counts backwards as well now.'],
     ],
     choices: [
       { text: ['Alle fahren zum Spaß mit', 'Everybody rides along for fun'], then: [{ mood: 7 }, { marks: -3 }, { trust: 'piet', by: 6 }], lines: [['tell', 'Ihr fahrt die Linie viermal ab. Gustl hat Stullen dabei.', 'You ride the line four times. Gustl has brought sandwiches.']] },
@@ -76,12 +76,12 @@ export const TERMS: readonly Scene[] = [
   {
     id: 't-five-spring-b', moment: 'partStart', must: true, once: true, when: { year: 5, part: 'spring', no: 'sold' }, title: ['Seite vier der Abschlusszeitung', 'Page four of the leavers’ paper'],
     lines: [
-      ['emil', 'Jeder schreibt einen Satz darüber, was er hier gelernt hat. Gustl hat den Speiseplan abgegeben.', 'Everybody writes one sentence about what he has learnt here. Gustl handed in the menu.'],
+      ['luca', 'Jeder schreibt einen Satz darüber, was er hier gelernt hat. Gustl hat den Speiseplan abgegeben.', 'Everybody writes one sentence about what he has learnt here. Gustl handed in the menu.'],
       ['hero', 'Und Bashir?', 'And Bashir?'],
-      ['emil', 'Eine leere Seite. Sie ist sehr gut.', 'A blank page. It’s very good.'],
+      ['luca', 'Eine leere Seite. Sie ist sehr gut.', 'A blank page. It’s very good.'],
     ],
     choices: [
-      { text: ['„Dass man auch falsch richtig aussteigen kann.“', '“That a wrong stop can be the right one.”'], then: [{ mood: 7 }, { trust: 'emil', by: 6 }], lines: [['emil', 'Das nehme ich als Überschrift.', 'I’ll use that as the headline.']] },
+      { text: ['„Dass man auch falsch richtig aussteigen kann.“', '“That a wrong stop can be the right one.”'], then: [{ mood: 7 }, { trust: 'luca', by: 6 }], lines: [['luca', 'Das nehme ich als Überschrift.', 'I’ll use that as the headline.']] },
       { text: ['„Wo die Leiter steht.“', '“Where the ladder is.”'], then: [{ link: ['ole', 'arne'], by: 0.2 }, { mood: 4 }], lines: [['ole', 'Sag ihm, er soll nicht weinen.', 'Tell him not to cry.'], ['arne', 'Das ist Staub.', 'It’s dust.']] },
     ],
   },
@@ -94,7 +94,7 @@ export const TERMS: readonly Scene[] = [
     ],
     choices: [
       { text: ['An jeder Haltestelle zurückwinken', 'Wave back at every stop'], then: [{ mood: 9 }], lines: [['tell', 'An der Neuen Mole winkt auch jemand. Ganz kurz.', 'At New Pier somebody waves too. Very briefly.']] },
-      { text: ['Noch einmal die Laufwege durchgehen', 'Go through the runs once more'], then: [{ tonic: 'passing', by: 3, group: 'all' }], lines: [['emil', 'Auf der beschlagenen Scheibe. Der halbe Wagen kennt jetzt unseren Eckball.', 'On the steamed-up window. Half the tram knows our corner routine now.']] },
+      { text: ['Noch einmal die Laufwege durchgehen', 'Go through the runs once more'], then: [{ tonic: 'passing', by: 3, group: 'all' }], lines: [['luca', 'Auf der beschlagenen Scheibe. Der halbe Wagen kennt jetzt unseren Eckball.', 'On the steamed-up window. Half the tram knows our corner routine now.']] },
     ],
   },
   {
@@ -117,7 +117,7 @@ export const TERMS: readonly Scene[] = [
     ],
     choices: [
       { text: ['Erst die Beine', 'Legs first'], then: [{ strength: 8 }], lines: [['reimers', 'Vernünftig. Ich erkenne euch nicht wieder.', 'Sensible. I hardly recognise you.']] },
-      { text: ['Erst der Ball', 'Ball first'], then: [{ grow: 'MID', key: 'passing', by: 1 }], lines: [['tadek', 'Aber nicht auf der linken Seite. Da schläft der Rasen.', 'But not on the left. The grass is asleep there.']] },
+      { text: ['Erst der Ball', 'Ball first'], then: [{ grow: 'MID', key: 'passing', by: 1 }], lines: [['tammo', 'Aber nicht auf der linken Seite. Da schläft der Rasen.', 'But not on the left. The grass is asleep there.']] },
     ],
   },
   // --- Scenes that remember ---
@@ -130,7 +130,7 @@ export const TERMS: readonly Scene[] = [
     ],
     choices: [
       { text: ['Ihn zerreißen', 'Tear it up'], then: [{ mood: 7 }], lines: [['reimers', 'Blaue Tonne.', 'Blue bin.']] },
-      { text: ['Ihn rahmen lassen', 'Have it framed'], then: [{ marks: 5 }, { trust: 'wanja', by: 4 }], lines: [['wanja', 'Der Rahmen ist aus einem Fenster. Das Fenster ist jetzt offen.', 'The frame’s from a window. The window’s open now.']] },
+      { text: ['Ihn rahmen lassen', 'Have it framed'], then: [{ marks: 5 }, { trust: 'onno', by: 4 }], lines: [['onno', 'Der Rahmen ist aus einem Fenster. Das Fenster ist jetzt offen.', 'The frame’s from a window. The window’s open now.']] },
     ],
   },
   {
@@ -141,19 +141,33 @@ export const TERMS: readonly Scene[] = [
     ],
     choices: [
       { text: ['Aufpumpen und spielen', 'Pump it up and play'], then: [{ grow: 'hero', key: 'dribbling', by: 2 }], lines: [['tell', 'Er eiert. Wer den beherrscht, beherrscht alles.', 'It wobbles. Master that one and you can master anything.']] },
-      { text: ['Liegen lassen', 'Leave it on the shelf'], then: [{ mood: 6 }], lines: [['reimers', 'Montag staube ich ihn ab.', 'I’ll dust it on Monday.']] },
+      { text: ['Liegen lassen', 'Leave it on the shelf'], then: [{ mood: 6 }], lines: [['tell', 'Am Abend ist das Regal leer. Hinter dem Schuppen hört man jemanden einen Ball gegen die Wand schießen, immer gleich fest.', 'In the evening the shelf is empty. Behind the shed somebody is kicking a ball against the wall, always equally hard.']] },
     ],
   },
   {
-    id: 'r-dug', moment: 'event', once: true, weight: 6, when: { year: [1, 2], flag: 'dug' }, title: ['Emil hat etwas', 'Emil has got something'],
+    id: 'r-hooks', moment: 'event', once: true, weight: 6, when: { year: [1, 2], seen: 'the-gate' }, title: ['Vier Haken', 'Four hooks'],
     lines: [
-      ['emil', 'Der Brief an Quast. Es ging um uns. „Auslastung prüfen“, steht da. Und ein Stempel, der nach Ernst aussieht.', 'The letter to Quast. It was about us. “Review enrolment,” it says. And a stamp that looks serious.'],
-      ['hero', 'Weiß es noch jemand?', 'Does anybody else know?'],
-      ['emil', 'Jupp. Jupp weiß alles, was wiegt.', 'Jupp. Jupp knows everything that weighs something.'],
+      ['tell', 'Am Tor in der Schleife sitzen vier leere Haken. Reimers hat eine Ölkanne dabei.', 'On the goal in the loop there are four empty hooks. Reimers has brought an oil can.'],
+      ['hero', 'Wofür sind die?', 'What are they for?'],
+      ['reimers', 'Für ein Netz.', 'For a net.'],
+      ['hero', 'Wir haben keins.', 'We haven’t got one.'],
+      ['reimers', 'Eben. Darum rosten sie.', 'Quite. That’s why they rust.'],
     ],
     choices: [
-      { text: ['Es der Mannschaft sagen', 'Tell the team'], then: [{ mood: -4 }, { grow: 'all', key: 'stamina', by: 1 }, { trust: 'emil', by: 5 }], lines: [['tadek', 'Dann müssen wir wohl gut werden.', 'Then I suppose we’ll have to get good.']] },
-      { text: ['Erst mal für sich behalten', 'Keep it quiet for now'], then: [{ trust: 'emil', by: 2 }, { marks: 5 }], lines: [['emil', 'Ein Journalist, der schweigt. Ich bekomme Ausschlag.', 'A journalist keeping quiet. I’m coming out in a rash.']] },
+      { text: ['Ihm die Kanne halten', 'Hold the can for him'], then: [{ mood: 5 }, { grow: 'GK', key: 'goalkeeping', by: 1 }], lines: [['tell', 'Beim vierten Haken sagt er: „Der Junge war pünktlich.“ Mehr kommt nicht.', 'At the fourth hook he says: “That lad was punctual.” Nothing more follows.']] },
+      { text: ['Ein neues Netz vorschlagen', 'Suggest buying a new net'], then: [{ bricks: 1 }, { mood: -2 }], lines: [['reimers', 'Nein. Aber das Geld nehme ich für die Wand.', 'No. But I’ll take the money for the wall.']] },
+    ],
+  },
+  {
+    id: 'r-dug', moment: 'event', once: true, weight: 6, when: { year: [1, 2], flag: 'dug' }, title: ['Luca hat etwas', 'Luca has got something'],
+    lines: [
+      ['luca', 'Der Brief an Quast. Es ging um uns. „Auslastung prüfen“, steht da. Und ein Stempel, der nach Ernst aussieht.', 'The letter to Quast. It was about us. “Review enrolment,” it says. And a stamp that looks serious.'],
+      ['hero', 'Weiß es noch jemand?', 'Does anybody else know?'],
+      ['luca', 'Jupp. Jupp weiß alles, was wiegt.', 'Jupp. Jupp knows everything that weighs something.'],
+    ],
+    choices: [
+      { text: ['Es der Mannschaft sagen', 'Tell the team'], then: [{ mood: -4 }, { grow: 'all', key: 'stamina', by: 1 }, { trust: 'luca', by: 5 }], lines: [['tammo', 'Dann müssen wir wohl gut werden.', 'Then I suppose we’ll have to get good.']] },
+      { text: ['Erst mal für sich behalten', 'Keep it quiet for now'], then: [{ trust: 'luca', by: 2 }, { marks: 5 }], lines: [['luca', 'Ein Journalist, der schweigt. Ich bekomme Ausschlag.', 'A journalist keeping quiet. I’m coming out in a rash.']] },
     ],
   },
   {
@@ -184,29 +198,29 @@ export const TERMS: readonly Scene[] = [
     ],
     choices: [
       { text: ['Ja', 'Yes'], then: [{ tonic: 'shooting', by: 4, group: 'ATT' }, { mood: 3 }], lines: [['reimers', 'Da siehst du, wie man anläuft. Dass ich dann stehen blieb, sieht man nicht.', 'It shows you how to run up. What it doesn’t show is that I stopped.']] },
-      { text: ['„Wenn Sie so weit sind.“', '“When you’re ready.”'], then: [{ strength: 8 }, { mood: 4 }], lines: [['reimers', 'Montag vielleicht.', 'Monday, maybe.']] },
+      { text: ['„Wenn Sie so weit sind.“', '“When you’re ready.”'], then: [{ strength: 8 }, { mood: 4 }], lines: [['reimers', 'Fragt mich nicht, wann.', 'Don’t ask me when.']] },
     ],
   },
   {
     id: 'r-alarm', moment: 'event', once: true, weight: 5, when: { year: [1, 3], flag: 'alarm' }, title: ['Eine Stunde vor', 'An hour fast'],
     lines: [
-      ['luca', 'Der Wecker ist genial. Ich bin jetzt immer pünktlich. Ich stelle ihn nur jeden Abend eine Stunde zurück, weil er vorgeht.', 'The alarm clock’s brilliant. I’m always on time now. I just put it back an hour every evening because it’s fast.'],
-      ['emil', 'Sag nichts.', 'Don’t say anything.'],
+      ['emil', 'Der Wecker ist genial. Ich bin jetzt immer pünktlich. Ich stelle ihn nur jeden Abend eine Stunde zurück, weil er vorgeht.', 'The alarm clock’s brilliant. I’m always on time now. I just put it back an hour every evening because it’s fast.'],
+      ['luca', 'Sag nichts.', 'Don’t say anything.'],
     ],
     choices: [
-      { text: ['Es ihm erklären', 'Explain it to him'], then: [{ trust: 'luca', by: 3 }, { marks: 3 }], lines: [['luca', 'Dann bin ich ja gar nicht pünktlich. Ich bin nur früher zu spät.', 'So I’m not on time at all. I’m just late early.']] },
-      { text: ['Den Wecker heimlich verstellen', 'Secretly reset the clock'], then: [{ trust: 'luca', by: 7 }, { mood: 4 }], lines: [['tell', 'Luca ist zwei Stunden zu früh da. Er hat in der Zeit das Netz geflickt.', 'Luca turns up two hours early. He has used the time to mend the net.']] },
+      { text: ['Es ihm erklären', 'Explain it to him'], then: [{ trust: 'emil', by: 3 }, { marks: 3 }], lines: [['emil', 'Dann bin ich ja gar nicht pünktlich. Ich bin nur früher zu spät.', 'So I’m not on time at all. I’m just late early.']] },
+      { text: ['Den Wecker heimlich verstellen', 'Secretly reset the clock'], then: [{ trust: 'emil', by: 7 }, { mood: 4 }], lines: [['tell', 'Emil ist zwei Stunden zu früh da. Er hat in der Zeit den Platz gekehrt.', 'Emil turns up two hours early. He has used the time to sweep the pitch.']] },
     ],
   },
   {
     id: 'r-stayed', moment: 'event', once: true, weight: 4, when: { year: [2, 3], flag: 'stayed' }, title: ['Aus der blauen Tonne', 'From the blue bin'],
     lines: [
-      ['wanja', 'Ich habe einen Brief gefunden. Von der Mole an dich. Ich lese keine fremde Post. Jupp schon.', 'I’ve found a letter. From New Pier, to you. I don’t read other people’s post. Jupp does.'],
+      ['onno', 'Ich habe einen Brief gefunden. Von der Mole an dich. Ich lese keine fremde Post. Jupp schon.', 'I’ve found a letter. From New Pier, to you. I don’t read other people’s post. Jupp does.'],
       ['jupp', 'Man hat dir einen Platz angeboten, und du hast nichts gesagt.', 'They offered you a place, and you never said.'],
     ],
     choices: [
       { text: ['„War nicht wichtig.“', '“It wasn’t important.”'], then: [{ mood: 8 }, { trust: 'jupp', by: 5 }], lines: [['jupp', 'Ich hätte ihn sonst verloren. Zum ersten Mal in zwanzig Jahren.', 'Otherwise I’d have lost it. For the first time in twenty years.']] },
-      { text: ['Einen Flieger daraus falten', 'Fold it into a paper plane'], then: [{ mood: 6 }, { trust: 'wanja', by: 4 }], lines: [['tell', 'Er fliegt über die Gleise und landet im Fundbüro.', 'It sails across the tracks and lands in lost property.']] },
+      { text: ['Einen Flieger daraus falten', 'Fold it into a paper plane'], then: [{ mood: 6 }, { trust: 'onno', by: 4 }], lines: [['tell', 'Er fliegt über die Gleise und landet im Fundbüro.', 'It sails across the tracks and lands in lost property.']] },
     ],
   },
   {
@@ -236,17 +250,17 @@ export const TERMS: readonly Scene[] = [
     ],
     choices: [
       { text: ['Überall aufhängen', 'Put it up everywhere'], then: [{ bricks: 1 }, { mood: 6 }, { marks: -3 }], lines: [['tell', 'Zum nächsten Training kommen vier Leute. Einer wollte nur wissen, wer der mit den Haaren ist.', 'Four people turn up at the next session. One only wanted to know who the man with the hair was.']] },
-      { text: ['Eins an die Neue Mole schicken', 'Send one to New Pier'], then: [{ friction: 5 }, { respect: 5 }, { trust: 'kaan', by: 6 }], lines: [['voigt', 'Es hängt. Ich habe gesagt, es ist zur Abschreckung.', 'It’s up. I said it was a warning.']] },
+      { text: ['Eins an die Neue Mole schicken', 'Send one to New Pier'], then: [{ friction: 5 }, { respect: 5 }, { trust: 'kaan', by: 6 }], lines: [['voigt', 'Es hängt. Ich habe gesagt, das ist zur Abschreckung.', 'It’s up. I said it was a warning.']] },
     ],
   },
   {
     id: 'r-printed', moment: 'event', once: true, weight: 6, when: { year: [2, 4], flag: 'printed' }, title: ['Leserbriefe', 'Letters to the editor'],
     lines: [
       ['jupp', 'Ein ganzer Sack. Alle an die Zeitung. Ich habe ihn getragen, als wäre er aus Glas.', 'A whole sack. All for the paper. I carried it as if it were glass.'],
-      ['emil', '„Ich fahre seit vierzig Jahren mit der 9 und wurde nie gezählt.“ Davon habe ich sechzig Stück.', '“I have ridden the 9 for forty years and have never once been counted.” I’ve got sixty of those.'],
+      ['luca', '„Ich fahre seit vierzig Jahren mit der 9 und wurde nie gezählt.“ Davon habe ich sechzig Stück.', '“I have ridden the 9 for forty years and have never once been counted.” I’ve got sixty of those.'],
     ],
     choices: [
-      { text: ['Alle beantworten', 'Answer every one'], then: [{ trust: 'emil', by: 8 }, { marks: 5 }, { strength: -4 }], lines: [['paper', 'DIE REDAKTION DANKT. DIE REDAKTION IST MÜDE.', 'THE EDITOR SAYS THANK YOU. THE EDITOR IS TIRED.']] },
+      { text: ['Alle beantworten', 'Answer every one'], then: [{ trust: 'luca', by: 8 }, { marks: 5 }, { strength: -4 }], lines: [['paper', 'DIE REDAKTION DANKT. DIE REDAKTION IST MÜDE.', 'THE EDITOR SAYS THANK YOU. THE EDITOR IS TIRED.']] },
       { text: ['Sie Quast auf den Tisch legen', 'Put them on Quast’s desk'], then: [{ marks: 8 }, { mood: 4 }], lines: [['quast', 'Ich habe sie alle dreimal gelesen. Ich bin seit Dienstag hier.', 'I have read every one of them three times. I have been here since Tuesday.']] },
     ],
   },
@@ -344,7 +358,7 @@ export const TERMS: readonly Scene[] = [
       ['gustl', 'Kantine ist links.', 'Canteen’s on the left.'],
     ],
     choices: [
-      { text: ['Ihm ein Brötchen geben', 'Give him a roll'], then: [{ mood: 5 }, { bricks: 2 }], lines: [['tell', 'Er schreibt etwas auf und reißt es wieder ab. „Das kann man nicht kaufen“, sagt er. Dann kauft er zwölf Brötchen.', 'He writes something down and tears it off again. “You can’t buy this,” he says. Then he buys twelve rolls.']] },
+      { text: ['Ihm einen Teller Linsen hinstellen', 'Put a plate of lentils in front of him'], then: [{ mood: 5 }, { bricks: 2 }], lines: [['tell', 'Er schreibt etwas auf und reißt es wieder ab. Dann isst er auf. Beim Abschied fehlt ihm das Klemmbrett schon wieder.', 'He writes something down and tears it off again. Then he finishes his plate. When he leaves, the clipboard is missing again.']] },
       { text: ['Ihn nach Tipps fragen', 'Ask him for advice'], then: [{ grow: 'ATT', key: 'shooting', by: 1 }, { grow: 'MID', key: 'passing', by: 1 }], lines: [['tell', 'Er hat viele. Drei davon stimmen.', 'He has a lot of it. Three pieces are right.']] },
     ],
   },
@@ -384,15 +398,15 @@ export const TERMS: readonly Scene[] = [
       ['jupp', 'Da fragst du den Falschen. Ich bringe nur hin.', 'You’re asking the wrong man. I only do delivery.'],
     ],
     choices: [
-      { text: ['Zweihundert Stühle suchen', 'Look for two hundred chairs'], then: [{ bricks: 2 }, { strength: -5 }], lines: [['wanja', 'Ich habe hundertsechzig. Frag nicht, wo gerade keiner sitzen kann.', 'I’ve got a hundred and sixty. Don’t ask where nobody can sit down right now.']] },
-      { text: ['Ein Ehemaligentraining machen', 'Hold an old boys’ session'], then: [{ grow: 'all', key: 'passing', by: 1 }, { mood: 4 }], lines: [['tell', 'Ein Siebzigjähriger tunnelt Emil. Emil verbeugt sich.', 'A seventy-year-old nutmegs Emil. Emil bows.']] },
+      { text: ['Zweihundert Stühle suchen', 'Look for two hundred chairs'], then: [{ bricks: 2 }, { strength: -5 }], lines: [['onno', 'Ich habe hundertsechzig. Frag nicht, wo gerade keiner sitzen kann.', 'I’ve got a hundred and sixty. Don’t ask where nobody can sit down right now.']] },
+      { text: ['Ein Ehemaligentraining machen', 'Hold an old boys’ session'], then: [{ grow: 'all', key: 'passing', by: 1 }, { mood: 4 }], lines: [['tell', 'Ein Siebzigjähriger tunnelt Luca. Luca verbeugt sich.', 'A seventy-year-old nutmegs Luca. Luca bows.']] },
     ],
   },
   {
     id: 'r-only-us', moment: 'event', once: true, weight: 6, when: { year: 5, flag: 'only-us' }, title: ['Die, die da sind', 'The ones who are here'],
     lines: [
       ['tell', 'Gustl hat ein Schild gemacht. „Anwesend“ steht darauf. Er hat es sich umgehängt.', 'Gustl has made a sign. It says “Present”. He is wearing it round his neck.'],
-      ['gustl', 'Elf Jahre Abendklasse. Ich kann nicht viel. Aber das kann ich.', 'Eleven years of evening class. I can’t do much. But this I can do.'],
+      ['gustl', 'Fünfzehn Jahre Abendklasse. Ich kann nicht viel. Aber das kann ich.', 'Fifteen years of evening class. I can’t do much. But this I can do.'],
     ],
     then: [{ trust: 'gustl', by: 8 }, { mood: 7 }],
   },
@@ -400,7 +414,7 @@ export const TERMS: readonly Scene[] = [
     id: 'r-studied', moment: 'event', once: true, weight: 5, when: { year: [1, 3], flag: 'studied-voigt' }, title: ['Standfuß', 'Standing foot'],
     lines: [
       ['hero', 'Voigt schaut auf den Standfuß. Ich stelle ihn nach rechts und schieße nach links.', 'Voigt watches the standing foot. I’ll point it right and shoot left.'],
-      ['emil', 'Das geht anatomisch nur einmal.', 'Anatomically, that only works once.'],
+      ['luca', 'Das geht anatomisch nur einmal.', 'Anatomically, that only works once.'],
     ],
     choices: [
       { text: ['Üben, bis es zweimal geht', 'Practise until it works twice'], then: [{ grow: 'hero', key: 'shooting', by: 2 }, { strength: -5 }], lines: [['tell', 'Es geht jetzt viermal. Treppen gehen gerade nicht.', 'It now works four times. Stairs do not, for the moment.']] },
@@ -410,12 +424,12 @@ export const TERMS: readonly Scene[] = [
   {
     id: 'r-roll', moment: 'event', once: true, weight: 5, when: { year: [1, 5], flag: 'roll-shared' }, title: ['Ein Besteller in Blau', 'A customer in blue'],
     lines: [
-      ['tell', 'Vor der Bäckerei steht Voigt. Er tut so, als läse er den Fahrplan. Er hält ihn falsch herum.', 'Voigt is standing outside the bakery. He is pretending to read a timetable. It is upside down.'],
-      ['voigt', 'Ich bin zufällig elf Haltestellen gefahren.', 'I happened to ride eleven stops.'],
+      ['tell', 'Vor der Bäckerei steht Voigt und liest den Aushang. Es ist die Liste der Allergene.', 'Voigt is standing outside the bakery, reading the notice. It is the list of allergens.'],
+      ['voigt', 'Ich bin zufällig zu weit gefahren.', 'I happened to miss my stop.'],
     ],
     choices: [
       { text: ['Ihm eine Tüte mitgeben', 'Give him a bag to take home'], then: [{ respect: 8 }], lines: [['voigt', 'Für die Mannschaft. Die Abwehr hat ein Recht darauf.', 'For the team. The defence has a right to them.']] },
-      { text: ['Den Fahrplan umdrehen', 'Turn the timetable the right way up'], then: [{ respect: 4 }, { mood: 5 }], lines: [['voigt', 'Ach. Dann habe ich ja noch sieben Minuten.', 'Ah. Then I’ve got another seven minutes.']] },
+      { text: ['„Kommst du mit rein?“', '“Coming in?”'], then: [{ respect: 4 }, { mood: 5 }], lines: [['tell', 'Er schaut durch die Scheibe. Drinnen sitzt Reimers. Voigt nimmt die nächste Bahn.', 'He looks through the window. Reimers is sitting inside. Voigt takes the next tram.']] },
     ],
   },
   {
@@ -430,7 +444,7 @@ export const TERMS: readonly Scene[] = [
     id: 'r-sorry', moment: 'event', once: true, weight: 6, when: { flag: 'sorry-voigt' }, title: ['Ein Handschuh in der Post', 'A glove in the post'],
     lines: [
       ['jupp', 'Kein Absender. Ein Torwarthandschuh. Der linke.', 'No sender. One goalkeeper’s glove. The left one.'],
-      ['emil', 'Mit Zettel: „Den rechten gibt es, wenn ihr mich schlagt.“', 'With a note: “You’ll get the right one when you beat me.”'],
+      ['luca', 'Mit Zettel: „Den rechten gibt es, wenn ihr mich schlagt.“', 'With a note: “You’ll get the right one when you beat me.”'],
     ],
     then: [{ respect: 6 }, { grow: 'GK', key: 'goalkeeping', by: 1 }, { mood: 4 }],
   },

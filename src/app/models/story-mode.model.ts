@@ -4,7 +4,7 @@ import type { Term } from '../core/schoolworld/term-path';
 import type { AttributeKey, PositionGroup } from './enums';
 import type { Player } from './player.model';
 
-export const STORY_VERSION = 1;
+export const STORY_VERSION = 2;
 
 /** What really happened in a match, told from our side. Scenes, promises and the paper only ever read this. */
 export interface MatchFacts {
@@ -24,8 +24,6 @@ export interface MatchFacts {
   missedPenalties: number;
   ownGoals: number;
   cleanSheet: boolean;
-  /** The opponents' captain: what he did to us. */
-  theirCaptain: { goals: number; saves: number };
   /** Shots of the hero that their keeper held. */
   heroSaved: number;
   best: string | null;

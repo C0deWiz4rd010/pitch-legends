@@ -3,7 +3,7 @@ import type { PlayerArchetype, PlayerPersonality } from '../../models/player.mod
 import type { PlayerLook } from '../../models/visual.model';
 import type { Pair } from './school-words';
 
-export type PersonId = 'hero' | 'piet' | 'hinnerk' | 'momo' | 'kaan' | 'ole' | 'arne' | 'tadek' | 'emil' | 'bashir' | 'luca' | 'gustl' | 'jupp' | 'wanja' | 'nils';
+export type PersonId = 'hero' | 'piet' | 'hinnerk' | 'momo' | 'kaan' | 'ole' | 'arne' | 'tammo' | 'luca' | 'bashir' | 'emil' | 'gustl' | 'jupp' | 'onno' | 'nils';
 /** People who speak but do not play for us. */
 export type VoiceId = 'reimers' | 'quast' | 'voigt' | 'klaasen' | 'tiedemann' | 'reuth' | 'paper' | 'tell';
 
@@ -58,42 +58,42 @@ export const PEOPLE: readonly PersonSpec[] = [
     look: { skin: 1, shape: 6, nose: 3, eyes: 0, brows: 3, hair: 'buzz', colour: 6, beard: 5, frame: 'powerful', tall: 190, gear: { longSleeves: true, tape: 'both' } },
   },
   {
-    id: 'arne', firstName: 'Arne', lastName: 'Petersen', age: 24, from: 'Germany', shirt: 5, position: 'RCB', alts: ['LCB', 'CDM'], archetype: 'stopper', start: 51, best: 74, signature: 'rock-in-surf', quirks: ['box-guardian'], personality: 'professional',
+    id: 'arne', firstName: 'Arne', lastName: 'Petersen', age: 27, from: 'Germany', shirt: 5, position: 'RCB', alts: ['LCB', 'CDM'], archetype: 'stopper', start: 51, best: 74, signature: 'rock-in-surf', quirks: ['box-guardian'], personality: 'professional',
     job: ['Berufsklasse Dachdecker', 'Roofer, trade class'], about: ['Hat einen Bruder. Erwähnt ihn nicht.', 'Has a brother. Does not mention him.'], wants: ['Dass Ole sich zuerst entschuldigt.', 'For Ole to say sorry first.'],
     look: { skin: 0, shape: 1, nose: 0, eyes: 3, brows: 2, hair: 'crop', colour: 4, beard: 1, frame: 'powerful', tall: 187 },
   },
   {
     id: 'ole', firstName: 'Ole', lastName: 'Petersen', age: 24, from: 'Germany', shirt: 8, position: 'CM', alts: ['CDM', 'CAM'], archetype: 'box-to-box', start: 51, best: 75, signature: 'total-mid', quirks: ['pressing-machine'], personality: 'volatile',
     job: ['Berufsklasse Gerüstbau', 'Scaffolder, trade class'], about: ['Hat einen Bruder. Den gibt es aber nicht.', 'Has a brother. Who does not exist.'], wants: ['Dass Arne sich zuerst entschuldigt.', 'For Arne to say sorry first.'],
-    look: { skin: 0, shape: 1, nose: 0, eyes: 3, brows: 2, hair: 'quiff', colour: 4, beard: 0, frame: 'balanced', tall: 184, gear: { headwear: 'headband' } },
+    look: { skin: 1, shape: 3, nose: 2, eyes: 1, brows: 1, hair: 'quiff', colour: 3, beard: 0, frame: 'lean', tall: 176, gear: { headwear: 'headband' } },
   },
   {
-    id: 'momo', firstName: 'Momo', lastName: 'Diallo', age: 27, from: 'France', shirt: 2, position: 'RB', alts: ['RWB', 'RM'], archetype: 'runner', start: 51, best: 74, signature: 'endless-runner', quirks: ['iron-lungs'], personality: 'team-player',
+    id: 'momo', firstName: 'Momo', lastName: 'Diallo', age: 27, from: 'Germany', shirt: 2, position: 'RB', alts: ['RWB', 'RM'], archetype: 'runner', start: 51, best: 74, signature: 'endless-runner', quirks: ['iron-lungs'], personality: 'team-player',
     job: ['Bäcker, seit drei Uhr wach', 'Baker, up since three'], about: ['Schläft im Stehen und läuft im Schlaf.', 'Sleeps standing up and runs in his sleep.'], wants: ['Eine eigene Backstube, Ofen vorn, Fenster zur Linie 9.', 'A bakery of his own, oven in front, window on the 9.'],
     look: { skin: 6, shape: 3, nose: 2, eyes: 1, brows: 1, hair: 'curl-fade', colour: 0, beard: 3, frame: 'balanced', tall: 180, gear: { socks: 'high' } },
   },
   {
-    id: 'bashir', firstName: 'Bashir', lastName: 'Rahmani', age: 31, from: 'England', shirt: 3, position: 'LB', alts: ['LWB', 'LCB'], archetype: 'ball-player', start: 52, best: 74, signature: 'tempo-setter', quirks: ['ice-heart'], personality: 'professional',
-    job: ['Nachtwächter im Gaswerk', 'Night watchman at the gasworks'], about: ['Sagt ein Wort am Tag. Meistens reicht es.', 'Says one word a day. It usually does.'], wants: ['Ruhe.', 'Quiet.'],
+    id: 'bashir', firstName: 'Bashir', lastName: 'Rahmani', age: 31, from: 'Germany', shirt: 3, position: 'LB', alts: ['LWB', 'LCB'], archetype: 'ball-player', start: 52, best: 74, signature: 'tempo-setter', quirks: ['ice-heart'], personality: 'professional',
+    job: ['Liest nachts im Radio die Wasserstände vor', 'Reads the water levels on night radio'], about: ['Nachts sagt er Zahlen. Tags ein Wort. Meistens reicht es.', 'At night he says numbers. By day, one word. It usually does.'], wants: ['Ruhe.', 'Quiet.'],
     look: { skin: 4, shape: 5, nose: 3, eyes: 0, brows: 3, hair: 'slick-back', colour: 0, beard: 4, frame: 'lean', tall: 186, gear: { longSleeves: true } },
   },
   {
-    id: 'tadek', firstName: 'Tadek', lastName: 'Nowak', age: 29, from: 'Poland', shirt: 6, position: 'CDM', alts: ['CM', 'RCB'], archetype: 'ball-winner', start: 52, best: 76, signature: 'hoover', quirks: ['wet-grip'], personality: 'volatile',
+    id: 'tammo', firstName: 'Tammo', lastName: 'Riedel', age: 29, from: 'Germany', shirt: 6, position: 'CDM', alts: ['CM', 'RCB'], archetype: 'ball-winner', start: 52, best: 76, signature: 'hoover', quirks: ['wet-grip'], personality: 'volatile',
     job: ['Gärtner. Parzelle 14, mit Zaun.', 'Gardener. Plot 14, with a fence.'], about: ['Holt jeden Ball zurück. Aus Beeten zuerst.', 'Wins every ball back. From flower beds first.'], wants: ['Dass hier Gras wächst. Richtiges.', 'For grass to grow here. Real grass.'],
     look: { skin: 1, shape: 7, nose: 2, eyes: 2, brows: 3, hair: 'flat-top', colour: 2, beard: 3, frame: 'compact', tall: 176, gear: { tape: 'left' } },
   },
   {
-    id: 'emil', firstName: 'Emil', lastName: 'Sörensen', age: 23, from: 'Germany', shirt: 10, position: 'CAM', alts: ['CM', 'CF'], archetype: 'playmaker', start: 53, best: 79, signature: 'thread-pass', quirks: ['perfectionist'], personality: 'flair',
+    id: 'luca', firstName: 'Luca', lastName: 'Ferrante', age: 23, from: 'Germany', shirt: 10, position: 'CAM', alts: ['CM', 'CF'], archetype: 'playmaker', start: 53, best: 79, signature: 'thread-pass', quirks: ['perfectionist'], personality: 'flair',
     job: ['Oberstufe, Schülerzeitung „Der Anschluss“', 'Upper year, editor of “The Connection”'], about: ['Sieht jeden Pass. Auch die, die er dann nicht spielt.', 'Sees every pass. Including the ones he then does not play.'], wants: ['Eine Geschichte, die sich zu drucken lohnt.', 'A story worth the ink.'],
     look: { skin: 2, shape: 0, nose: 1, eyes: 1, brows: 0, hair: 'curtains', colour: 1, beard: 0, frame: 'lean', tall: 178, gear: { facewear: 'goggles' } },
   },
   {
     id: 'kaan', firstName: 'Kaan', lastName: 'Yıldız', age: 22, from: 'Germany', shirt: 11, position: 'LW', alts: ['LM', 'ST'], archetype: 'creator', start: 56, best: 81, signature: 'magic-foot', quirks: ['showboat'], personality: 'flair',
-    job: ['Friseur. Schneidet auch in der Halbzeit.', 'Barber. Cuts hair at half-time too.'], about: ['Dribbelt erst den Gegner aus, dann noch mal für die Kurve.', 'Beats his man, then beats him again for the crowd.'], wants: ['Gesehen werden. Von allen, und zwar von links.', 'To be seen. By everybody, from his left side.'],
+    job: ['Schaufensterdekorateur. Steht gern mit drin.', 'Window dresser. Likes to stand in it.'], about: ['Dribbelt erst den Gegner aus, dann noch mal für die Kurve.', 'Beats his man, then beats him again for the crowd.'], wants: ['Gesehen werden. Von allen, und zwar von links.', 'To be seen. By everybody, from his left side.'],
     look: { skin: 3, shape: 2, nose: 1, eyes: 2, brows: 2, hair: 'undercut', colour: 0, beard: 1, frame: 'lean', tall: 177, gear: { bootColor: '#c8452f', boot: 'neon-sole' } },
   },
   {
-    id: 'luca', firstName: 'Luca', lastName: 'Ferrante', age: 20, from: 'Italy', shirt: 7, position: 'RW', alts: ['RM', 'LW'], archetype: 'speedster', start: 52, best: 78, signature: 'burst-lane', quirks: ['second-half-engine'], personality: 'driven',
+    id: 'emil', firstName: 'Emil', lastName: 'Sörensen', age: 20, from: 'Germany', shirt: 7, position: 'RW', alts: ['RM', 'LW'], archetype: 'speedster', start: 52, best: 78, signature: 'burst-lane', quirks: ['second-half-engine'], personality: 'driven',
     job: ['Liefert Pizza, mit dem Rad', 'Delivers pizza, by bike'], about: ['Der schnellste Mann im Bezirk. Kommt trotzdem zu spät.', 'The fastest man in the district. Late all the same.'], wants: ['Ein einziges Mal vor dem Anpfiff da sein.', 'To get there before kick-off, just once.'],
     look: { skin: 2, shape: 3, nose: 3, eyes: 1, brows: 2, hair: 'curls', colour: 1, beard: 1, frame: 'lean', tall: 174, gear: { headwear: 'headband', socks: 'low' } },
   },
@@ -108,13 +108,13 @@ export const PEOPLE: readonly PersonSpec[] = [
     look: { skin: 1, shape: 4, nose: 1, eyes: 1, brows: 1, hair: 'side-part', colour: 5, beard: 3, frame: 'balanced', tall: 179 },
   },
   {
-    id: 'wanja', firstName: 'Wanja', lastName: 'Petrov', age: 41, from: 'Poland', shirt: 12, position: 'GK', alts: ['LCB', 'RCB'], archetype: 'sweeper', start: 46, best: 60, signature: 'clearance-king', quirks: ['rubber-band'], personality: 'flair',
+    id: 'onno', firstName: 'Onno', lastName: 'Petri', age: 41, from: 'Germany', shirt: 12, position: 'GK', alts: ['LCB', 'RCB'], archetype: 'sweeper', start: 46, best: 60, signature: 'clearance-king', quirks: ['rubber-band'], personality: 'flair',
     job: ['Schrotthändler', 'Scrap dealer'], about: ['Kann alles reparieren. Danach fehlt immer eine Schraube.', 'Can fix anything. There is always one screw missing afterwards.'], wants: ['Die alte Flutlichtanlage. Er hat Pläne.', 'The old floodlights. He has plans.'],
     look: { skin: 0, shape: 6, nose: 2, eyes: 0, brows: 3, hair: 'buzz', colour: 5, beard: 4, frame: 'powerful', tall: 188, gear: { gloves: 4, tape: 'both' } },
   },
   {
-    id: 'nils', firstName: 'Nils', lastName: 'Okafor', age: 19, from: 'England', shirt: 15, position: 'RCB', alts: ['LCB', 'RB', 'CDM'], archetype: 'ball-player', start: 57, best: 80, signature: 'build-up', quirks: ['loner'], personality: 'professional', joins: 2,
-    job: ['Oberstufe. Achte Schule in sechs Jahren.', 'Upper year. Eighth school in six years.'], about: ['Sein Koffer steht gepackt neben dem Bett.', 'His suitcase stands packed beside the bed.'], wants: ['Einmal irgendwo bleiben, bis er die Busnummern kennt.', 'To stay anywhere long enough to learn the bus numbers.'],
+    id: 'nils', firstName: 'Nils', lastName: 'Okafor', age: 19, from: 'Germany', shirt: 15, position: 'RCB', alts: ['LCB', 'RB', 'CDM'], archetype: 'ball-player', start: 57, best: 80, signature: 'build-up', quirks: ['loner'], personality: 'professional', joins: 2,
+    job: ['Oberstufe. Sein Vater baut Brücken, das ist die achte Schule.', 'Upper year. His father builds bridges; this is school number eight.'], about: ['Sein Koffer steht gepackt neben dem Bett.', 'His suitcase stands packed beside the bed.'], wants: ['Einmal irgendwo bleiben, bis er die Busnummern kennt.', 'To stay anywhere long enough to learn the bus numbers.'],
     look: { skin: 7, shape: 0, nose: 1, eyes: 2, brows: 2, hair: 'flat-top', colour: 0, beard: 0, frame: 'powerful', tall: 191, gear: { underShorts: true } },
   },
 ];
@@ -125,7 +125,7 @@ export const personSpec = (id: string): PersonSpec | undefined => PEOPLE.find((p
 export const VOICES: Record<VoiceId, { name: Pair; role: Pair }> = {
   reimers: { name: ['Herr Reimers', 'Mr Reimers'], role: ['Hausmeister, Trainer wider Willen', 'Caretaker, coach against his will'] },
   quast: { name: ['Direktor Quast', 'Principal Quast'], role: ['Schulleiter', 'Principal'] },
-  voigt: { name: ['Leander Voigt', 'Leander Voigt'], role: ['Torwart und Kapitän, Neue Mole', 'Keeper and captain, New Pier'] },
+  voigt: { name: ['Leander Voigt', 'Leander Voigt'], role: ['Torwart, Neue Mole', 'Keeper, New Pier'] },
   klaasen: { name: ['Boje Klaasen', 'Boje Klaasen'], role: ['Kapitän, Werft Drei', 'Captain, Dock Three'] },
   tiedemann: { name: ['Enno Tiedemann', 'Enno Tiedemann'], role: ['Kapitän, Fischmarkt', 'Captain, Fish Market'] },
   reuth: { name: ['Konstantin von Reuth', 'Konstantin von Reuth'], role: ['Kapitän, Oberstadt', 'Captain, Uptown'] },
@@ -141,6 +141,6 @@ export const NEWCOMER_JOBS: readonly Pair[] = [
 ];
 export const NEWCOMER_REASONS: readonly Pair[] = [
   ['will nur das Zeugnis und bleibt dann doch zum Training', 'only wants the certificate, then stays for training'], ['hat die Anmeldung mit einer Wette verloren', 'enrolled because he lost a bet'], ['dachte, hier sei die Fahrschule', 'thought this was the driving school'], ['ist die neunte Schule durch und zählt nicht mehr', 'is on his ninth school and has stopped counting'],
-  ['suchte einen Ort, an dem ihn keiner kennt', 'was looking for a place where nobody knows him'], ['hat früher gespielt und redet nicht darüber', 'used to play and does not talk about it'], ['kommt wegen der Brötchen', 'comes for the rolls'], ['wollte seinem Sohn zeigen, dass man das schaffen kann', 'wanted to show his son it can be done'],
+  ['suchte einen Ort, an dem ihn keiner kennt', 'was looking for a place where nobody knows him'], ['hat früher gespielt und redet nicht darüber', 'used to play and does not talk about it'], ['hat eine Wette verloren und danach gemerkt, dass es ihm gefällt', 'lost a bet, then noticed that he liked it'], ['wollte seinem Sohn zeigen, dass man das schaffen kann', 'wanted to show his son it can be done'],
   ['hat den Ball über den Zaun zurückgeschossen und blieb stehen', 'kicked the ball back over the fence and stayed'], ['wohnt an der Linie 9 und hatte Zeit', 'lives on the 9 and had time'], ['wurde an der Mole abgelehnt', 'was turned down by New Pier'], ['möchte einmal etwas zu Ende machen', 'wants to finish something for once'],
 ];

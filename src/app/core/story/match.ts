@@ -1,9 +1,10 @@
-import { HOME_SCHOOL } from '../../data/story-mode/written-schools';
+import { HOME_SCHOOL, RIVAL_KEEPERS, RIVAL_SCHOOL } from '../../data/story-mode/written-schools';
 import type { SchoolStyle } from '../../data/story-mode/school-words';
 import { createFormation } from '../../data/formations';
 import { generateTeam } from '../../data/generators';
 import { PHILOSOPHY_TACTICS } from '../../data/philosophies';
 import type { MatchResult } from '../../models/match.model';
+import type { PositionGroup } from '../../models/enums';
 import type { Player } from '../../models/player.model';
 import type { MatchFacts, StoryMatch, StoryState } from '../../models/story-mode.model';
 import { Tactics, defaultTactics } from '../../models/tactics.model';
@@ -26,10 +27,10 @@ export const STYLE_PLAN: Record<SchoolStyle, { formation: string; tactics: Parti
 };
 export const STYLES: readonly SchoolStyle[] = ['balanced', 'possession', 'gegenpress', 'counter', 'low-block', 'wing'];
 
-const captainSpot: Record<SchoolStyle, string> = { balanced: 'MID', possession: 'MID', gegenpress: 'MID', counter: 'ATT', 'low-block': 'DEF', wing: 'ATT' };
+const captainSpot: Record<SchoolStyle, PositionGroup> = { balanced: 'MID', possession: 'MID', gegenpress: 'MID', counter: 'ATT', 'low-block': 'DEF', wing: 'ATT' };
 
 /** The same men every year, as strong as their school is then. */
-export function theirTeam(school: School, strength: number, small: boolean): Team {
+export function theirTeam(school: School, strength: number, small: boolean, year = 1): Team {
   const plan = STYLE_PLAN[school.style], rng = new Rng(hash32(`squad|${school.id}|${school.captain.lastName}`));
   const team = generateTeam(rng, { name: school.call.de, short: school.short, primary: school.primary, secondary: school.secondary }, strength, false, undefined, { id: `story-${school.id}`, cityId: 'story', managerId: `story-${school.id}`, worldSeed: hash32(`${school.id}|${school.captain.lastName}|names`) });
   dress(team);
@@ -44,14 +45,21 @@ export function theirTeam(school: School, strength: number, small: boolean): Tea
     if (player.positionGroup !== 'GK') for (const [key, by] of Object.entries(school.bias)) player.attributes[key as keyof typeof player.attributes] = clamp(player.attributes[key as keyof typeof player.attributes] + by, 20, 99);
     player.overall = computeOverall(player.attributes, player.positionGroup);
   }
-  const group = school.id === 'mole' ? 'GK' : captainSpot[school.style], captain = team.players.filter((p) => p.positionGroup === group).sort((a, b) => b.overall - a.overall)[0];
-  Object.assign(captain, { firstName: school.captain.firstName, lastName: school.captain.lastName });
-  const keys = { GK: ['goalkeeping', 'physical'], DEF: ['defending', 'physical'], MID: ['passing', 'stamina'], ATT: ['shooting', 'pace'] } as const;
-  for (const key of keys[captain.positionGroup]) captain.attributes[key] = clamp(captain.attributes[key] + (school.id === 'mole' ? 10 : 6), 20, 99);
-  captain.overall = computeOverall(captain.attributes, captain.positionGroup);
+  const captain = stand(team, captainSpot[school.style], school.captain, 6);
+  if (school.id === RIVAL_SCHOOL) stand(team, 'GK', year > 5 ? RIVAL_KEEPERS.after : RIVAL_KEEPERS.voigt, 10);
   place(team, team.players);
   team.tactics.captainId = captain.id;
   return small ? smallSidedTeam(team) : team;
+}
+
+/** Puts a known man on the best place of his line, and makes him a little better than the rest. */
+function stand(team: Team, group: PositionGroup, name: { firstName: string; lastName: string }, better: number): Player {
+  const keys = { GK: ['goalkeeping', 'physical'], DEF: ['defending', 'physical'], MID: ['passing', 'stamina'], ATT: ['shooting', 'pace'] } as const;
+  const man = team.players.filter((p) => p.positionGroup === group).sort((a, b) => b.overall - a.overall)[0];
+  Object.assign(man, { firstName: name.firstName, lastName: name.lastName });
+  for (const key of keys[group]) man.attributes[key] = clamp(man.attributes[key] + better, 20, 99);
+  man.overall = computeOverall(man.attributes, man.positionGroup);
+  return man;
 }
 
 function place(team: Team, players: readonly Player[]): void {
@@ -65,9 +73,6 @@ function place(team: Team, players: readonly Player[]): void {
 }
 const SIDE: Record<string, string> = { GK: 'GK', RB: 'DEF', RCB: 'DEF', CB: 'DEF', LCB: 'DEF', LB: 'DEF', RWB: 'DEF', LWB: 'DEF', CDM: 'MID', CM: 'MID', CAM: 'MID', RM: 'MID', LM: 'MID' };
 const groupFar = (p: Player, position: string): boolean => p.positionGroup !== (SIDE[position] ?? 'ATT');
-
-/** The man of a side whom the story watches. */
-export const captainOf = (team: Team): string | null => team.tactics.captainId;
 
 /** Our side for one match: the line-up of the day, with everything the year has put into their pockets. */
 export function ourTeam(state: StoryState, match: StoryMatch, lineup: readonly string[]): Team {
@@ -116,24 +121,23 @@ export interface StoryKickoff {
   /** Ids of all our men in this match. */
   ours: readonly string[];
   side: 'home' | 'away';
-  theirCaptain: string | null;
   seed: number;
 }
 
 export function kickoff(world: SchoolWorld, state: StoryState, match: StoryMatch, lineup: readonly string[]): StoryKickoff {
-  const school = schoolOf(world, match.schoolId), us = ourTeam(state, match, lineup), them = theirTeam(school, match.strength, match.small), home = match.home ? us : them;
+  const school = schoolOf(world, match.schoolId), us = ourTeam(state, match, lineup), them = theirTeam(school, match.strength, match.small, state.year), home = match.home ? us : them;
   home.visuals.stadium.atmosphere = match.night ? 'night' : 'day';
   home.facilities.stadium = Math.min(5, state.tier + (match.kind === 'final' ? 1 : 0));
   if (match.derby) { us.rivalTeamIds = [them.id]; them.rivalTeamIds = [us.id]; }
-  return { home, away: match.home ? them : us, ourId: us.id, ours: us.players.map((p) => p.id), side: match.home ? 'home' : 'away', theirCaptain: captainOf(them) ?? null, seed: hash32(`${state.word}|${state.run}|${match.id}`) };
+  return { home, away: match.home ? them : us, ourId: us.id, ours: us.players.map((p) => p.id), side: match.home ? 'home' : 'away', seed: hash32(`${state.word}|${state.run}|${match.id}`) };
 }
 
 /** Reads from the result of a match what the story wants to know. */
-export function factsOf(result: MatchResult, kick: Pick<StoryKickoff, 'side' | 'theirCaptain' | 'ours'>, simulated = false): MatchFacts {
+export function factsOf(result: MatchResult, kick: Pick<StoryKickoff, 'side' | 'ours'>, simulated = false): MatchFacts {
   const ours = kick.side, mine = ours === 'home' ? result.homeScore : result.awayScore, theirs = ours === 'home' ? result.awayScore : result.homeScore;
   const ids = new Set(kick.ours), id = (player: string | null | undefined): string => (player ?? '').replace(/^story-/, ''), goals = result.events.filter((e) => e.type === 'goal');
   const own = goals.filter((e) => e.side === ours && !e.ownGoal), part = Object.entries(result.participation ?? {}).filter(([player]) => ids.has(player));
-  const captain = kick.theirCaptain, hero = 'story-hero', theirSaves = result.events.filter((e) => e.type === 'save' && e.side !== ours);
+  const hero = 'story-hero', theirSaves = result.events.filter((e) => e.type === 'save' && e.side !== ours);
   const awarded = result.events.filter((e) => e.messageKey === 'match.penalty' && e.side !== ours), missed = awarded.filter((e) => !own.some((g) => g.minute >= e.minute && g.minute <= e.minute + 2)).length;
   const scorerId = (e: (typeof goals)[number]): string => id(e.playerId);
   return {
@@ -142,7 +146,6 @@ export function factsOf(result: MatchResult, kick: Pick<StoryKickoff, 'side' | '
     started: part.filter(([, p]) => p.started).map(([player]) => id(player)), played: part.filter(([, p]) => p.minutes > 0 || p.started).map(([player]) => id(player)),
     reds: result.events.filter((e) => e.type === 'red' && e.side === ours).map((e) => id(e.playerId)), theirReds: result.events.filter((e) => e.type === 'red' && e.side !== ours).length,
     missedPenalties: missed, ownGoals: goals.filter((e) => e.ownGoal && e.side !== ours).length, cleanSheet: theirs === 0,
-    theirCaptain: { goals: goals.filter((e) => e.side !== ours && !e.ownGoal && e.playerId === captain).length, saves: theirSaves.filter((e) => e.playerId === captain).length },
     heroSaved: (result.shots ?? []).filter((shot) => shot.playerId === hero && !shot.goal && theirSaves.some((e) => Math.abs(e.minute - shot.minute) <= 1)).length,
     best: result.manOfTheMatchId && ids.has(result.manOfTheMatchId) ? id(result.manOfTheMatchId) : null, injured: result.events.filter((e) => e.type === 'injury' && e.side === ours).map((e) => ({ id: id(e.playerId), rounds: 2 })),
     ending: Object.fromEntries(Object.entries(result.endingFitness ?? {}).filter(([player]) => ids.has(player)).map(([player, value]) => [id(player), value])), ...(simulated ? { simulated } : {}),

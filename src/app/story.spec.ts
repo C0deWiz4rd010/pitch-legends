@@ -10,12 +10,12 @@ import { getTrait } from './data/traits';
 import { signaturesFor } from './data/signatures';
 import { PLAYER_HAIR_STYLES } from './models/visual.model';
 import { wordFor } from './core/schoolworld/seed-word';
-import { schoolWorld } from './core/schoolworld/world';
+import { schoolOf, schoolWorld } from './core/schoolworld/world';
 import { castOf, holds, speakersHere } from './core/story/cast';
 import { act, run, startStory } from './core/story/engine';
 import type { Effect, Line, Scene, When } from './core/story/scene';
 import { Bot, playUntil } from './core/story/story-bot';
-import { kickoff } from './core/story/match';
+import { kickoff, theirTeam } from './core/story/match';
 import { migrateStory, readSave } from './core/story/save';
 import { byId, playerOf } from './core/story/squad';
 import type { Change, StoryState } from './models/story-mode.model';
@@ -42,6 +42,7 @@ function stateFor(when: When | undefined, base = fresh()): StoryState {
   for (const id of when.gone ?? []) { const player = byId(s.players, id)!; s.gone.push({ id, player, year: 1, why: 'moved' }); s.players = s.players.filter((p) => p !== player); }
   for (const flag of typeof when.flag === 'string' ? [when.flag] : (when.flag ?? [])) s.flags[flag] = 1;
   for (const [id, range] of Object.entries(when.trust ?? {})) s.trust[id] = Math.round((range![0] + range![1]) / 2);
+  if (when.seen) s.seen[when.seen] = 0;
   if (when.respect) s.rival.respect = when.respect[0];
   if (when.friction) s.rival.friction = when.friction[0];
   if (when.mood) for (const p of s.players) p.morale = when.mood[0] + 20;
@@ -68,6 +69,7 @@ describe('the words of the story', () => {
       expect(scene.choices === undefined || scene.choices.length >= 2, scene.id).toBe(true);
       if (scene.choices) expect(scene.choices.length, scene.id).toBeLessThanOrEqual(4);
     }
+    for (const when of SCENES.map((s) => s.when)) if (when?.seen) expect(ids).toContain(when.seen);
     for (const lesson of LESSONS) for (const e of lesson.gives) if ('trait' in e) expect(getTrait(e.id), lesson.id).toBeTruthy();
     for (const person of PEOPLE) { expect(signaturesFor(person.archetype).some((s) => s.id === person.signature), person.id).toBe(true); expect(PLAYER_HAIR_STYLES).toContain(person.look.hair); expect(person.age).toBeGreaterThanOrEqual(18); }
   });
@@ -190,8 +192,9 @@ describe('a match of the story', () => {
     const match = { id: 'x', kind: 'friendly' as const, schoolId: 'mole', small: false, home: false, weather: 'rain' as const, night: true, derby: true, knockout: false, strength: 55 };
     const lineup = s.players.filter((p) => p.positionGroup !== 'GK').slice(0, 10).map((p) => p.id.replace('story-', '')), kick = kickoff(world, s, match, ['piet', ...lineup]);
     expect(kick.side).toBe('away');
-    expect(kick.home.players.find((p) => p.id === kick.theirCaptain)?.lastName).toBe('Voigt');
-    expect(kick.home.players.find((p) => p.id === kick.theirCaptain)?.position).toBe('GK');
+    const keeper = kick.home.players.find((p) => p.id === kick.home.formation.slots.find((slot) => slot.position === 'GK')!.playerId)!, captain = kick.home.players.find((p) => p.id === kick.home.tactics.captainId)!;
+    expect([keeper.lastName, captain.lastName]).toEqual(['Voigt', 'Ahrendt']);
+    expect(theirTeam(schoolOf(world, 'mole'), 60, false, 6).players.some((p) => p.lastName === 'Voigt')).toBe(false);
     expect(kick.home.players.every((p) => p.age >= 18)).toBe(true);
     const hero = kick.away.players.find((p) => p.id === 'story-hero')!, effects = hero.training!.buffs![0].effects;
     expect(effects.some((e) => e.hook === 'shotPower')).toBe(true);
@@ -205,7 +208,7 @@ describe('a match of the story', () => {
 describe('the save', () => {
   it('comes back as it was, fills what is missing, and is never overwritten when it cannot be read', () => {
     const s = playUntil(world, fresh(), bot(2), 2);
-    expect(readSave(JSON.stringify({ version: 1, story: s, past: [] }))!.story).toEqual(s);
+    expect(readSave(JSON.stringify({ version: 2, story: s, past: [] }))!.story).toEqual(s);
     const old = structuredClone(s) as Partial<StoryState> & Pick<StoryState, 'word' | 'players'>;
     delete old.promises; delete old.cupStarts; delete old.rules; old.finds = ['gone-from-the-game', 'boots'];
     const back = migrateStory(old);
@@ -214,6 +217,22 @@ describe('the save', () => {
     expect(playUntil(world, back, bot(3), 3).year).toBe(3);
     expect(readSave(null)!.story).toBeNull();
     for (const broken of ['{', '[]x', '{"version":99}', '{"version":1,"story":{"word":"A"}}', 'null']) expect(readSave(broken), broken).toBeNull();
+  });
+
+  it('knows the men who had another name in the first version', () => {
+    const now = { 'story-luca': 'story-emil', 'story-emil': 'story-luca', 'story-onno': 'story-wanja', 'story-tammo': 'story-tadek' } as Record<string, string>, s = fresh();
+    s.hero.firstName = s.players.find((p) => p.id === 'story-hero')!.firstName = 'Emil';
+    for (const p of s.players) { p.id = now[p.id] ?? p.id; if (p.id === 'story-emil') p.firstName = 'Emil'; }
+    const { onno, tammo, ...rest } = s.trust;
+    Object.assign(s, { trust: { ...rest, wanja: onno, tadek: 71 }, links: { 'emil|wanja': 0.5 }, flags: { 'kept:luca-starts': 1 }, promises: [{ id: 'emil-assist', to: 'emil', year: 1, part: 'autumn', need: 1, have: 0, until: { year: 1, part: 'autumn' }, state: 'open' }] });
+    const back = readSave(JSON.stringify({ version: 1, story: s, past: [] }))!.story!;
+    expect(tammo).toBe(50);
+    expect(back.trust['tammo']).toBe(71);
+    expect(back.links).toEqual({ 'luca|onno': 0.5 });
+    expect(back.flags['kept:emil-starts']).toBe(1);
+    expect(back.promises[0]).toMatchObject({ id: 'luca-assist', to: 'luca' });
+    expect(byId(back.players, 'luca')).toMatchObject({ firstName: 'Luca', lastName: 'Ferrante' });
+    expect(byId(back.players, 'hero')!.firstName).toBe('Emil');
   });
 
   it('stays small', () => {

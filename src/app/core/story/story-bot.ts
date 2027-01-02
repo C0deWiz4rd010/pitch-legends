@@ -43,7 +43,7 @@ export function guess(bot: Bot, s: StoryState, match: StoryMatch, lineup: readon
   const bench = s.players.map((p) => p.id.replace(/^story-/, '')).filter((id) => !lineup.includes(id) && !(s.out[id] > 0)).slice(0, match.small ? 2 : 3);
   return {
     goals: mine, against: theirs, ...(drawn ? { shootout: rng.bool(0.5) ? ('won' as const) : ('lost' as const) } : {}), extraTime: drawn, scorers, assists: scorers.filter(() => rng.bool(0.6)).map(() => rng.pick(lineup)), started: [...lineup], played: [...lineup, ...bench], reds: rng.bool(0.02) ? [rng.pick(lineup)] : [], theirReds: 0, missedPenalties: rng.bool(0.04) ? 1 : 0, ownGoals: 0,
-    cleanSheet: theirs === 0, theirCaptain: { goals: 0, saves: rng.int(0, 5) }, heroSaved: lineup.includes('hero') ? rng.int(0, 3) : 0, best: rng.bool(0.55) ? rng.pick(lineup) : null, injured: rng.bool(0.05) ? [{ id: rng.pick(lineup), rounds: 2 }] : [], ending: Object.fromEntries(men.map((p, i) => [lineup[i], clamp(p.fitness - rng.int(18, 34), 10, 100)])), simulated: true,
+    cleanSheet: theirs === 0, heroSaved: lineup.includes('hero') ? rng.int(0, 3) : 0, best: rng.bool(0.55) ? rng.pick(lineup) : null, injured: rng.bool(0.05) ? [{ id: rng.pick(lineup), rounds: 2 }] : [], ending: Object.fromEntries(men.map((p, i) => [lineup[i], clamp(p.fitness - rng.int(18, 34), 10, 100)])), simulated: true,
   };
 }
 

@@ -9,8 +9,8 @@ export const ENDLESS_TITLE: Pair = ['Langzeitstudium', 'Permanent Student'];
 /** First halves of cup names by season. Joined with -pokal and Cup they make a proper name. */
 export const CUP_WORDS: Record<'autumn' | 'winter' | 'spring' | 'summer', readonly Pair[]> = {
   autumn: [['Laub', 'Leaf'], ['Sturm', 'Gale'], ['Kastanien', 'Conker'], ['Drachen', 'Kite'], ['Kürbis', 'Pumpkin'], ['Nebel', 'Fog']],
-  winter: [['Hallen', 'Hall'], ['Laternen', 'Lantern'], ['Wollsocken', 'Woolly Sock'], ['Grog', 'Grog'], ['Eiszapfen', 'Icicle'], ['Fäustling', 'Mitten']],
-  spring: [['Pfützen', 'Puddle'], ['Gummistiefel', 'Wellington'], ['Matsch', 'Mud'], ['Regentonnen', 'Rain Barrel'], ['Maulwurf', 'Mole'], ['Krokus', 'Crocus']],
+  winter: [['Hallen', 'Hall'], ['Laternen', 'Lantern'], ['Wollsocken', 'Woolly Sock'], ['Grog', 'Grog'], ['Eiszapfen', 'Icicle'], ['Fäustlings', 'Mitten']],
+  spring: [['Pfützen', 'Puddle'], ['Gummistiefel', 'Wellington'], ['Matsch', 'Mud'], ['Regentonnen', 'Rain Barrel'], ['Maulwurfs', 'Mole'], ['Krokus', 'Crocus']],
   summer: [['Kreide', 'Chalk'], ['Zeugnis', 'Report Card'], ['Abschluss', 'Leavers’'], ['Glocken', 'Bell'], ['Sonnenbrand', 'Sunburn'], ['Kirsch', 'Cherry']],
 };
 export const PRIZE_WORDS = {
@@ -38,7 +38,7 @@ export const STOP_WORDS: Record<StopKind, { name: Pair; gain: Pair; cost: Pair }
   rest: { name: ['Freistunde', 'Free period'], gain: ['22 Kraft, 3 Stimmung', '22 strength, 3 mood'], cost: ['Zeit', 'time'] },
   newcomer: { name: ['Neuzugang', 'Newcomer'], gain: ['ein Mann mehr', 'one more man'], cost: ['4 Noten für Papierkram', '4 marks for paperwork'] },
   study: { name: ['Lernen', 'Study'], gain: ['14 Noten', '14 marks'], cost: ['2 Stimmung', '2 mood'] },
-  feud: { name: ['Neue Mole', 'New Pier'], gain: ['Voigt, aus der Nähe', 'Voigt, up close'], cost: ['Achtung oder Reibung', 'respect or friction'] },
+  feud: { name: ['Neue Mole', 'New Pier'], gain: ['Voigt, der früher hier war', 'Voigt, who used to be here'], cost: ['Achtung oder Reibung', 'respect or friction'] },
   lost: { name: ['Fundbüro', 'Lost property'], gain: ['eine von drei Fundsachen', 'one of three finds'], cost: ['8 Noten, du schwänzt', '8 marks, you skip class'] },
   workshop: { name: ['Werkraum', 'Workshop'], gain: ['2 Ziegel für die Schule', '2 bricks for the school'], cost: ['10 Kraft', '10 strength'] },
 };

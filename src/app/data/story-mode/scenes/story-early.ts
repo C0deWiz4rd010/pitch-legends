@@ -32,15 +32,17 @@ export const STORY_EARLY: readonly Scene[] = [
     ],
   },
   {
-    id: 'first-training', moment: 'partStart', must: true, once: true, when: { year: 1, part: 'autumn', here: ['hinnerk', 'kaan'] }, title: ['Fünfzehn Mann und eine Uhr', 'Fifteen men and a clock'],
+    id: 'first-training', moment: 'partStart', must: true, once: true, when: { year: 1, part: 'autumn', here: ['hinnerk', 'kaan'] }, title: ['Ein Haufen Männer und eine Uhr', 'A bunch of men and a clock'],
     lines: [
       ['tell', 'Der Platz liegt in der Schleife. Alle sieben Minuten fährt eine Bahn um ihn herum.', 'The pitch lies inside the loop. Every seven minutes a tram drives round it.'],
       ['hinnerk', 'Ich bin der Kapitän. Hat keiner gewählt. Ich war zuerst da.', 'I’m the captain. Nobody voted. I was here first.'],
       ['kaan', 'Ich spiele links. Ich mache das allein, ihr könnt zuschauen.', 'I play on the left. I do it on my own, you’re free to watch.'],
       ['ole', 'Sag dem Langen da, er steht im Weg.', 'Tell the tall one he’s in the way.'],
       ['arne', 'Sag dem Kurzen, ich stehe hier seit dem Frühjahr.', 'Tell the short one I’ve been standing here since spring.'],
-      ['hero', 'Ihr seht gleich aus.', 'You two look the same.'],
-      ['bashir', 'Falsch.', 'Wrong.'],
+      ['hero', 'Seid ihr verwandt?', 'Are you two related?'],
+      ['ole', 'Nein.', 'No.'],
+      ['arne', 'Nein.', 'No.'],
+      ['bashir', 'Brüder.', 'Brothers.'],
       ['hinnerk', 'Wir haben noch nie ein Turnier gewonnen. Ich will eins. Ein kleines reicht.', 'We have never won a tournament. I want one. A small one will do.'],
     ],
     choices: [
@@ -51,29 +53,29 @@ export const STORY_EARLY: readonly Scene[] = [
   {
     id: 'the-gate', moment: 'beforeCup', must: true, once: true, when: { year: 1, part: 'autumn' }, title: ['Am falschen Tor', 'At the wrong gate'],
     lines: [
-      ['tell', 'Das Turnier wird an der Neuen Mole ausgelost. Glas, Beton, ein Springbrunnen mit Vereinslogo.', 'The draw takes place at New Pier. Glass, concrete, a fountain with the college crest in it.'],
-      ['voigt', 'Du bist Brandt. Oder wie auch immer du dich schreibst. Auf deinem Spind stand ein Name, und dann kam keiner.', 'You’re the one with the locker. It had a name on it, and then nobody came.'],
-      ['hero', 'Ich bin in der Bahn eingeschlafen.', 'I fell asleep on the tram.'],
-      ['voigt', 'Ich halte seit vier Jahren jeden Ball, der hier ankommt. Man muss nur wach sein.', 'For four years I’ve saved every ball that came my way. You only have to be awake.'],
-      ['piet', 'Meiner fährt in sechs Minuten. Ich will nicht drängen.', 'Mine leaves in six minutes. No pressure.'],
+      ['tell', 'Das Turnier wird an der Neuen Mole ausgelost. Glas, Beton, ein Springbrunnen mit Schulwappen. In der Ecke steht ein Mann mit Handschuhen und wartet, bis er gebraucht wird.', 'The draw takes place at New Pier. Glass, concrete, a fountain with the college crest in it. In the corner stands a man in gloves, waiting until he is needed.'],
+      ['voigt', 'Piet. Fährst du immer noch weg, bevor es vorbei ist?', 'Piet. Still leaving before it’s over?'],
+      ['piet', 'Ich habe einen Fahrplan, Leander.', 'I’ve got a timetable, Leander.'],
+      ['hero', 'Ihr kennt euch?', 'You know each other?'],
+      ['voigt', 'Ich stand zwei Jahre in eurem Tor. Dienstags meistens allein. Irgendwann habe ich das Netz abgenommen und bin gegangen. Es war mein Netz.', 'I stood in your goal for two years. On Tuesdays, mostly alone. One day I took the net down and left. It was my net.'],
     ],
     choices: [
-      { text: ['Hand geben. „Dann sehen wir uns am Ball.“', 'Shake hands. “See you at the ball, then.”'], then: [{ respect: 8 }], lines: [['voigt', 'Kalte Hände. Gut. Warme hat man, wenn man nicht gehalten hat.', 'Cold hands. Good. Warm hands mean you haven’t saved anything.']] },
-      { text: ['„Jeden Ball. Bis jetzt.“', '“Every ball. So far.”'], then: [{ friction: 10 }, { mood: 4 }], lines: [['voigt', 'Bis jetzt. Das schreibe ich mir auf.', 'So far. I’ll write that down.'], ['emil', 'Ich auch.', 'So will I.']] },
+      { text: ['Hand geben. „Dann sehen wir uns am Ball.“', 'Shake hands. “See you at the ball, then.”'], then: [{ respect: 8 }], lines: [['voigt', 'Wenn elf von euch kommen.', 'If eleven of you turn up.']] },
+      { text: ['„Inzwischen kommen alle.“', '“These days everybody turns up.”'], then: [{ friction: 10 }, { mood: 4 }], lines: [['voigt', 'Im ersten Monat kamen bei mir auch alle.', 'In the first month they all came for me too.'], ['tell', 'Auf der Rückfahrt schaut jeder nach, welcher Wochentag ist.', 'On the way back everybody checks what day of the week it is.']] },
     ],
   },
   {
     id: 'hall-winter', moment: 'partStart', must: true, once: true, when: { year: 1, part: 'winter' }, title: ['Fünf reichen', 'Five will do'],
     lines: [
       ['reimers', 'Im Winter wird in der Halle gespielt. Fünf gegen fünf. Das ist gut, denn fünf haben wir meistens.', 'In winter we play indoors. Five a side. That’s good, because five is what we usually have.'],
-      ['luca', 'Bin ich zu spät?', 'Am I late?'],
+      ['emil', 'Bin ich zu spät?', 'Am I late?'],
       ['reimers', 'Das Training war gestern.', 'Training was yesterday.'],
-      ['luca', 'Ah. Dann bin ich einen Tag zu früh für das nächste.', 'Ah. Then I’m a day early for the next one.'],
+      ['emil', 'Ah. Dann bin ich einen Tag zu früh für das nächste.', 'Ah. Then I’m a day early for the next one.'],
       ['gustl', 'In der Halle habe ich 2008 beinahe getroffen. Der Pfosten war neu gestrichen.', 'I nearly scored indoors in 2008. The post had just been painted.'],
     ],
     choices: [
       { text: ['Gustl für dieses Jahr vier Einsätze versprechen', 'Promise Gustl four games this year'], then: [{ promise: 'gustl-goal', to: 'gustl' }], lines: [['gustl', 'Vier? Da muss ich meine Ausreden ja strecken.', 'Four? I’ll have to ration my excuses.']] },
-      { text: ['Luca einen Wecker schenken', 'Give Luca an alarm clock'], then: [{ trust: 'luca', by: 8 }, { flag: 'alarm' }], lines: [['luca', 'Der geht ja eine Stunde vor!', 'This is an hour fast!'], ['hero', 'Ja.', 'Yes.']] },
+      { text: ['Emil einen Wecker schenken', 'Give Emil an alarm clock'], then: [{ trust: 'emil', by: 8 }, { flag: 'alarm' }], lines: [['emil', 'Der geht ja eine Stunde vor!', 'This is an hour fast!'], ['hero', 'Ja.', 'Yes.']] },
     ],
   },
   {
@@ -82,18 +84,18 @@ export const STORY_EARLY: readonly Scene[] = [
       ['jupp', 'Post für den Direktor. Vom Schulamt. Die schreiben sonst nur, wenn einer stirbt oder baut.', 'Letter for the principal. From the education office. They only write when somebody dies or builds.'],
       ['quast', 'Danke, Herr Kolbe. Das ist nichts.', 'Thank you, Mr Kolbe. It’s nothing.'],
       ['tell', 'Quast liest. Quast liest noch einmal. Dann setzt er die Brille auf und liest richtig.', 'Quast reads. Quast reads again. Then he puts on his glasses and reads properly.'],
-      ['emil', 'Dreimal. Bei nichts.', 'Three times. For nothing.'],
+      ['luca', 'Dreimal. Bei nichts.', 'Three times. For nothing.'],
       ['quast', 'Nach Paragraf 12 der Hausordnung bitte ich Sie, jetzt Fußball zu spielen.', 'Under section 12 of the house rules, I must ask you all to go and play football now.'],
     ],
     choices: [
-      { text: ['Emil nachforschen lassen', 'Let Emil look into it'], then: [{ flag: 'dug' }, { trust: 'emil', by: 6 }, { marks: -4 }], lines: [['emil', 'Ich brauche drei Tage, eine Lupe und jemanden, der Quast ablenkt.', 'I’ll need three days, a magnifying glass and somebody to distract Quast.']] },
+      { text: ['Luca nachforschen lassen', 'Let Luca look into it'], then: [{ flag: 'dug' }, { trust: 'luca', by: 6 }, { marks: -4 }], lines: [['luca', 'Ich brauche drei Tage, eine Lupe und jemanden, der Quast ablenkt.', 'I’ll need three days, a magnifying glass and somebody to distract Quast.']] },
       { text: ['Quast in Ruhe lassen', 'Leave Quast alone'], then: [{ flag: 'left-quast' }, { marks: 6 }], lines: [['quast', 'Sie sind ein angenehmer Mensch. Fallen Sie hier nicht unangenehm auf.', 'You are a pleasant person. Do try not to stand out for it.']] },
     ],
   },
   {
     id: 'chalk-summer', moment: 'partStart', must: true, once: true, when: { year: 1, part: 'summer' }, title: ['Acht Schulen, ein Baum', 'Eight schools, one bracket'],
     lines: [
-      ['reimers', 'Das Sommerturnier. Acht Schulen. Wer verliert, spielt weiter um die Plätze. Nach Hause fährt keiner früher, die Brötchen sind bezahlt.', 'The summer tournament. Eight schools. Losers play on for the places. Nobody goes home early, the rolls are paid for.'],
+      ['reimers', 'Das Sommerturnier. Acht Schulen. Wer verliert, spielt weiter um die Plätze. Nach Hause fährt keiner früher. Es gibt nur einen Bus.', 'The summer tournament. Eight schools. Losers play on for the places. Nobody goes home early. There is only one bus.'],
       ['hero', 'Haben Sie da mal gespielt?', 'Did you ever play in it?'],
       ['reimers', 'Montag.', 'Monday.'],
       ['hero', 'Es ist Dienstag.', 'It’s Tuesday.'],
@@ -122,7 +124,7 @@ export const STORY_EARLY: readonly Scene[] = [
     id: 'the-list', moment: 'yearStart', must: true, once: true, when: { year: 2 }, title: ['Die Liste', 'The list'],
     lines: [
       ['quast', 'Ich habe die Herren zusammengerufen, weil es ohnehin in der Zeitung steht. Das Schulamt führt eine Liste.', 'I have called you together, gentlemen, because it will be in the paper anyway. The education office keeps a list.'],
-      ['wanja', 'Gute Liste?', 'Good list?'],
+      ['onno', 'Ist das eine gute Liste?', 'Is that a good list?'],
       ['quast', 'Schulen mit geringer Auslastung am Ende langer Linien.', 'Schools with low enrolment at the end of long lines.'],
       ['piet', 'Davon gibt es genau eine.', 'There is exactly one of those.'],
       ['quast', 'Es ist eine kurze Liste.', 'It is a short list.'],
@@ -148,14 +150,14 @@ export const STORY_EARLY: readonly Scene[] = [
   {
     id: 'kaan-courted', moment: 'partStart', must: true, once: true, when: { year: 2, part: 'winter', here: ['kaan'] }, title: ['Ein Angebot mit Parkplatz', 'An offer with a parking space'],
     lines: [
-      ['kaan', 'Die Neue Mole hat angerufen. Die haben einen eigenen Friseur. Ich wäre quasi Kunde.', 'New Pier rang. They’ve got their own barber. I’d be, like, a customer.'],
-      ['emil', 'Und was hast du gesagt?', 'And what did you say?'],
+      ['kaan', 'Die Neue Mole hat angerufen. Die haben achtzig Meter Glasfront. Ich wäre quasi ausgestellt.', 'New Pier rang. They’ve got eighty yards of glass front. I’d be, like, on display.'],
+      ['luca', 'Und was hast du gesagt?', 'And what did you say?'],
       ['kaan', 'Dass ich überlege. Das sagt man so. Sie haben übrigens auch eine Tribüne. Mit Leuten drauf.', 'That I’d think about it. That’s what you say. They also have a stand, by the way. With people on it.'],
     ],
     choices: [
       { text: ['„Dann spielst du. Von Anfang an.“', '“Then you’ll play. From the start.”'], then: [{ promise: 'kaan-starts', to: 'kaan' }, { flag: 'kaan-asked' }, { trust: 'kaan', by: 6 }], lines: [['kaan', 'Zweimal. Ich zähle mit.', 'Twice. I’ll be counting.']] },
       { text: ['„Reisende soll man nicht aufhalten.“', '“Never hold up a passenger.”'], then: [{ flag: 'kaan-asked' }, { trust: 'kaan', by: -14 }, { marks: 4 }], lines: [['kaan', 'Das war jetzt der Satz vom Piet.', 'That’s Piet’s line.'], ['piet', 'Ich meine das aber anders.', 'I mean it differently, though.']] },
-      { text: ['Dir von ihm die Haare schneiden lassen', 'Let him cut your hair'], then: [{ flag: 'kaan-asked' }, { trust: 'kaan', by: 12 }, { strength: -5 }], lines: [['kaan', 'Siehst du? Die Mole hat einen Friseur. Ihr habt mich.', 'See? New Pier’s got a barber. You’ve got me.']] },
+      { text: ['Ihn das Kabinenfenster dekorieren lassen', 'Let him dress the changing-room window'], then: [{ flag: 'kaan-asked' }, { trust: 'kaan', by: 12 }, { strength: -5 }], lines: [['tell', 'Drei Nächte Arbeit, ein Tor aus Draht, zwölf Lampen. Die 9 fährt jetzt langsamer daran vorbei. Kaan zählt die Gesichter.', 'Three nights’ work, a wire goal, twelve lamps. The 9 slows down as it goes by. Kaan counts the faces.']] },
     ],
   },
   {
@@ -181,14 +183,14 @@ export const STORY_EARLY: readonly Scene[] = [
   {
     id: 'the-front-page', moment: 'partStart', must: true, once: true, when: { year: 2, part: 'summer' }, title: ['Seite eins', 'Page one'],
     lines: [
-      ['emil', 'Ich hab den ganzen Brief vom Schulamt. Sie zählen die Fahrgäste. Sie zählen falsch.', 'I’ve got the whole letter from the education office. They’re counting passengers. They’re counting wrong.'],
+      ['luca', 'Ich hab den ganzen Brief vom Schulamt. Sie zählen die Fahrgäste. Sie zählen falsch.', 'I’ve got the whole letter from the education office. They’re counting passengers. They’re counting wrong.'],
       ['piet', 'Natürlich zählen sie falsch. Der Zähler sitzt an der Tür, die klemmt.', 'Of course they are. The counter’s on the door that sticks.'],
-      ['emil', 'Wenn ich das drucke, kriegt Quast Ärger. Wenn nicht, kriegen wir keinen. Nur keine Schule mehr.', 'If I print it, Quast is in trouble. If I don’t, nobody is. We just won’t have a school.'],
+      ['luca', 'Wenn ich das drucke, kriegt Quast Ärger. Wenn nicht, kriegen wir keinen. Nur keine Schule mehr.', 'If I print it, Quast is in trouble. If I don’t, nobody is. We just won’t have a school.'],
       ['quast', 'Ich stehe übrigens in der Tür.', 'I am standing in the doorway, by the way.'],
     ],
     choices: [
-      { text: ['Drucken. Seite eins.', 'Print it. Page one.'], then: [{ flag: 'printed' }, { trust: 'emil', by: 8 }, { marks: -8 }, { mood: 6 }], lines: [['quast', 'Auf Seite eins ist ein Komma falsch. Ich habe es angestrichen. Sonst stimmt es.', 'There is a comma wrong on page one. I have marked it. Otherwise it is correct.']] },
-      { text: ['Quast die Zahlen geben und ihn machen lassen', 'Give Quast the figures and let him handle it'], then: [{ flag: 'quast-trusted' }, { marks: 10 }, { trust: 'emil', by: -4 }], lines: [['quast', 'Ich werde einen Brief schreiben. Einen sehr langen.', 'I shall write a letter. A very long one.']] },
+      { text: ['Drucken. Seite eins.', 'Print it. Page one.'], then: [{ flag: 'printed' }, { trust: 'luca', by: 8 }, { marks: -8 }, { mood: 6 }], lines: [['quast', 'Auf Seite eins ist ein Komma falsch. Ich habe es angestrichen. Sonst stimmt es.', 'There is a comma wrong on page one. I have marked it. Otherwise it is correct.']] },
+      { text: ['Quast die Zahlen geben und ihn machen lassen', 'Give Quast the figures and let him handle it'], then: [{ flag: 'quast-trusted' }, { marks: 10 }, { trust: 'luca', by: -4 }], lines: [['quast', 'Ich werde einen Brief schreiben. Einen sehr langen.', 'I shall write a letter. A very long one.']] },
     ],
   },
   {

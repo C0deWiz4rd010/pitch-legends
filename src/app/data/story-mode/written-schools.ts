@@ -10,11 +10,14 @@ export const HOME_SCHOOL = {
 /** The school of the great rival. It pays every entry fee and therefore plays in every tournament. */
 export const RIVAL_SCHOOL = 'mole';
 
+/** Who keeps goal for them: Voigt for five years, then the man he wrote a name on a locker for. */
+export const RIVAL_KEEPERS = { voigt: { firstName: 'Leander', lastName: 'Voigt' }, after: { firstName: 'Malte', lastName: 'Ohlsen' } } as const;
+
 export const WRITTEN_SCHOOLS: readonly School[] = [
   {
     id: 'mole', name: { de: 'Kolleg Neue Mole', en: 'New Pier College' }, call: { de: 'Neue Mole', en: 'New Pier' }, short: 'MOL', tier: 1, place: 'Neue Mole', lay: 'rich', km: 2.9, primary: '#12355b', secondary: '#e9eef2', style: 'low-block', ground: 'turf', bias: { defending: 2, pace: 1 }, edge: 3, written: true,
-    captain: { firstName: 'Leander', lastName: 'Voigt', line: { de: 'hat in diesem Schuljahr noch keinen Ball zweimal angefasst', en: 'has not needed two touches to hold a ball all year' } },
-    said: [{ de: 'Sie stehen zu elft hinten, weil hinten Voigt steht.', en: 'Eleven men at the back, because Voigt is at the back.' }, { de: 'Die Kabinen sind beheizt. Auch die der Gäste, das tut am meisten weh.', en: 'The changing rooms are heated. The away one too, which hurts most.' }, { de: 'Kunstrasen, jeden Morgen gekämmt.', en: 'Artificial turf, combed every morning.' }],
+    captain: { firstName: 'Justus', lastName: 'Ahrendt', line: { de: 'schüttelt dem Schiedsrichter zweimal die Hand, einmal davon für das Foto', en: 'shakes the referee’s hand twice, once for the photograph' } },
+    said: [{ de: 'Sie stehen zu elft hinten. Der Torwart hat darum gebeten.', en: 'Eleven men at the back. The keeper asked for it.' }, { de: 'Die Kabinen sind beheizt. Auch die der Gäste, das tut am meisten weh.', en: 'The changing rooms are heated. The away one too, which hurts most.' }, { de: 'Kunstrasen, jeden Morgen gekämmt.', en: 'Artificial turf, combed every morning.' }],
   },
   {
     id: 'werft', name: { de: 'Berufskolleg Werft Drei', en: 'Dock Three Trade College' }, call: { de: 'Werft Drei', en: 'Dock Three' }, short: 'WER', tier: 1, place: 'Werft Drei', lay: 'works', km: 1.8, primary: '#d9722e', secondary: '#26303a', style: 'gegenpress', ground: 'asphalt', bias: { physical: 5, stamina: 3, dribbling: -4 }, edge: 1, written: true,

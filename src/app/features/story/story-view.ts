@@ -5,7 +5,7 @@ import { VOICES, VoiceId, personSpec } from '../../data/story-mode/people';
 import { promiseOf } from '../../data/story-mode/promises';
 import type { Pair, SchoolStyle } from '../../data/story-mode/school-words';
 import { STAFF } from '../../data/story-mode/staff';
-import { HOME_SCHOOL, RIVAL_SCHOOL } from '../../data/story-mode/written-schools';
+import { HOME_SCHOOL, RIVAL_KEEPERS, RIVAL_SCHOOL } from '../../data/story-mode/written-schools';
 import { PART_WORDS, TIER_WORDS, YEAR_TITLES, ENDLESS_TITLE } from '../../data/story-mode/year-words';
 import { getQuirk } from '../../data/quirks';
 import { getTrait } from '../../data/traits';
@@ -67,6 +67,8 @@ export class StoryView {
   /** The side of a school with its captain, for faces and kits. */
   side(school: School): Team { return this.team(`${school.id}|${school.captain.lastName}`, () => theirTeam(school, 60, false)); }
   captain(school: School): Face { const team = this.side(school), player = team.players.find((p) => p.id === team.tactics.captainId) ?? null; return { name: `${school.captain.firstName} ${school.captain.lastName}`, role: this.text(`Kapitän, ${school.call.de}`, `Captain, ${school.call.en}`), player, team }; }
+  /** Voigt is no captain. He is only there. */
+  private voigt(school: School): Pick<Face, 'player' | 'team'> { const team = this.side(school); return { player: team.players.find((p) => p.lastName === RIVAL_KEEPERS.voigt.lastName) ?? null, team }; }
 
   man(s: StoryState, id: string): Player | undefined { return byId(s.players, id) ?? s.gone.find((g) => g.id === id)?.player; }
   first(s: StoryState, id: string): string { return this.man(s, id)?.firstName ?? personSpec(id)?.firstName ?? id; }
@@ -80,7 +82,8 @@ export class StoryView {
     const man = this.man(s, id);
     if (man) return { name: `${man.firstName} ${man.lastName}`, role: this.job(s, id), player: man, team: this.ourKit() };
     if (id === 'reimers' || id === 'quast') return { name: this.pair(VOICES[id].name), role: this.pair(VOICES[id].role), ...this.staff(id) };
-    const world = this.service.world(), theirs = { voigt: 'mole', klaasen: 'werft', tiedemann: 'fisch', reuth: 'ober' }[id as string];
+    const world = this.service.world(), theirs = { klaasen: 'werft', tiedemann: 'fisch', reuth: 'ober' }[id as string];
+    if (world && id === 'voigt') return { name: this.pair(VOICES.voigt.name), role: this.pair(VOICES.voigt.role), ...this.voigt(schoolOf(world, RIVAL_SCHOOL)) };
     if (world && theirs) return { ...this.captain(schoolOf(world, theirs)), role: this.pair(VOICES[id as VoiceId].role) };
     void school;
     const voice = VOICES[id as VoiceId];

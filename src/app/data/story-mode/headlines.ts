@@ -2,7 +2,7 @@ import type { FactName } from '../../core/story/scene';
 import type { Pair } from './school-words';
 
 /**
- * The college paper after a match. Emil writes it, so it takes sides. {school} is the opponents' short name, {captain} their captain's
+ * The college paper after a match. Luca writes it, so it takes sides. {school} is the opponents' short name, {captain} their captain's
  * surname, {hero} the hero's first name, {man} the man of the day, {score} the result from our side.
  */
 export interface Headline { id: string; when?: readonly FactName[]; not?: readonly FactName[]; man?: boolean; weight?: number; text: Pair }
@@ -20,7 +20,7 @@ export const HEADLINES: readonly Headline[] = [
   { id: 'pens-won', when: ['shootoutWon'], weight: 20, text: ['Elf Meter, elf graue Haare, ein Sieger', 'Twelve yards, twelve grey hairs, one winner'] },
   { id: 'pens-lost', when: ['shootoutLost'], weight: 20, text: ['Der Punkt ist elf Meter vom Glück entfernt', 'The spot is twelve yards from happiness'] },
   { id: 'rival-won', when: ['vsRival', 'won'], weight: 25, text: ['Neue Mole nass geworden', 'New Pier gets its feet wet'] },
-  { id: 'rival-lost', when: ['vsRival', 'lost'], weight: 12, text: ['Voigt hält. Und hält. Und hält', 'Voigt saves. And saves. And saves'] },
+  { id: 'rival-lost', when: ['vsRival', 'lost'], weight: 12, text: ['Die Mole hält dicht', 'New Pier does not leak'] },
   { id: 'rival-draw', when: ['vsRival', 'drawn'], weight: 14, text: ['Die Mole wackelt', 'The Pier is wobbling'] },
   { id: 'gustl', when: ['gustlScored'], weight: 200, text: ['GUSTL', 'GUSTL'] },
   { id: 'missed', when: ['missedPenalty', 'lost'], weight: 9, text: ['Elfmeter verschossen. Name der Redaktion bekannt', 'Penalty missed. Name known to the editor'] },
@@ -29,13 +29,13 @@ export const HEADLINES: readonly Headline[] = [
   { id: 'man-2', man: true, not: ['bigLoss'], weight: 2, text: ['{man} war überall, sogar da, wo der Ball war', '{man} was everywhere, even where the ball was'] },
   { id: 'loss', when: ['lost'], not: ['bigLoss'], weight: 3, text: ['{score}. Wir waren nah dran, sagt der Trainer, und meint die Haltestelle', '{score}. Close, says the coach, meaning the tram stop'] },
   { id: 'loss-2', when: ['lost'], not: ['bigLoss'], weight: 3, text: ['Verloren, aber mit allen elf Mann zurück', 'Lost, but came home with all eleven'] },
-  { id: 'loss-3', when: ['lost'], not: ['bigLoss'], weight: 3, text: ['{captain} freut sich. Wir gönnen es ihm bis Montag', '{captain} is happy. He may be, until Monday'] },
+  { id: 'loss-3', when: ['lost'], not: ['bigLoss'], weight: 3, text: ['{captain} freut sich. Wir haben ihn ausreden lassen', '{captain} is happy. We let him finish his sentence'] },
   { id: 'bad', when: ['bigLoss'], weight: 7, text: ['{score}. Die Redaktion war kurz Luft holen', '{score}. The editor stepped out for air'] },
-  { id: 'bad-2', when: ['bigLoss'], weight: 7, text: ['Es gab Brötchen', 'There were rolls'] },
+  { id: 'bad-2', when: ['bigLoss'], weight: 7, text: ['Das Ergebnis steht auf Seite sieben', 'For the score, see page seven'] },
   { id: 'draw', when: ['drawn'], weight: 3, text: ['{score}. Beide Seiten behaupten, gewonnen zu haben', '{score}. Both sides claim the win'] },
   { id: 'draw-2', when: ['drawn'], weight: 3, text: ['Ein Punkt. Man kann ihn einrahmen', 'One point. It would look good framed'] },
   { id: 'win', when: ['won'], weight: 2.5, text: ['{score} gegen {school}. Bitte ausschneiden', '{score} against {school}. Please cut out and keep'] },
-  { id: 'win-2', when: ['won'], weight: 2.5, text: ['{school} fährt ohne Punkte nach Hause, aber mit Brötchen', '{school} go home with no points, but with rolls'] },
+  { id: 'win-2', when: ['won'], weight: 2.5, text: ['{school} hat sich verabschiedet. Sehr höflich, sehr leise', '{school} said goodbye. Very politely, very quietly'] },
   { id: 'win-3', when: ['won'], weight: 2.5, text: ['Endstation? Für {school} schon', 'Last stop? For {school}, yes'] },
   { id: 'comeback', when: ['comeback'], weight: 4, text: ['Hinten offen, vorn auch', 'Open at the back, open at the front'] },
   { id: 'three', when: ['threeWon'], weight: 5, text: ['Dritter Sieg in Folge. Quast prüft, ob das erlaubt ist', 'Three wins in a row. Quast is checking whether that is allowed'] },
