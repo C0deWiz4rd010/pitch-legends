@@ -117,6 +117,7 @@ describe('Match page', () => {
   });
 
   it('names the half also in a pause, in a stoppage and in the replay of a goal', () => {
+    TestBed.inject(I18nService).setLocale('de');
     const match = page.arcade, label = () => (page as unknown as { periodLabel(): string }).periodLabel();
     expect(label()).toBe('1. Hz.');
     (match as unknown as { enterHalftime(): void }).enterHalftime();
