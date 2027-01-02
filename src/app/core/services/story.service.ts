@@ -99,7 +99,7 @@ export class StoryService {
     if (!resume) { this.keep(null); this.do({ do: 'kickoff' }); }
     this.exhibitions.start({
       autoStart: true, walkOn: true, reportAtWhistle: true, onCheckpoint: (at) => this.keep(at), ...(resume ? { resume: structuredClone(resume) } : {}),
-      id: fixtureOf(match), home: kick.home, away: kick.away, controlledTeamId: kick.ourId, seed: kick.seed, title, returnUrl: STORY_URL, returnLabel: { de: 'Zurück zur Schule', en: 'Back to school' },
+      id: fixtureOf(match), home: kick.home, away: kick.away, controlledTeamId: kick.ourId, seed: kick.seed, title, strangers: !this.story()!.known.includes(match.schoolId), returnUrl: STORY_URL, returnLabel: { de: 'Zurück zur Schule', en: 'Back to school' },
       knockout: match.knockout, weather: match.weather, smallSided: match.small, halfMinutes: 3, onResult: (result) => this.report(match.id, kick, result, false),
     });
     void this.router.navigateByUrl('/play', { state: exhibitionState(STORY_URL) });

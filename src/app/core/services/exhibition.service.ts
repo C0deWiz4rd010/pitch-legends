@@ -35,6 +35,8 @@ export interface ExhibitionRequest {
   onResult?: (result: MatchResult) => void;
   /** Report at the final whistle instead of with the "continue" button, so that nobody loses a result by leaving the table of goals. */
   reportAtWhistle?: boolean;
+  /** Nobody on our side has seen these opponents play: the preview keeps quiet about them. */
+  strangers?: boolean;
   /** Show the teams walking on although the preview is skipped. */
   walkOn?: boolean;
   /** Takes the state of the running match whenever the page would save it. */

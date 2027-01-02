@@ -443,6 +443,7 @@ export class MatchPage implements OnDestroy {
   protected readonly leaveLabel = computed(() => this.exhibition ? this.i18n.pick(this.exhibition.returnLabel.de, this.exhibition.returnLabel.en)
     : this.practice ? this.i18n.pick('Zum Menü', 'Main menu') : this.i18n.pick('Zur Karriere', 'Career'));
   protected readonly expectedWeather = computed<MatchWeather>(() => {
+    if (this.practice) return this.exhibition?.weather ?? 'clear';
     const fixture = this.gs.nextFixture();
     if (!fixture) return 'clear';
     const roll = this.stableSeed(fixture.id) % 10;
@@ -540,7 +541,7 @@ export class MatchPage implements OnDestroy {
     });
     effect(() => {
       const fixture = this.gs.nextFixture();
-      this.resumeOffer.set(!this.practice && fixture ? this.checkpoints.load(fixture.id) : null);
+      if (!this.practice) this.resumeOffer.set(fixture ? this.checkpoints.load(fixture.id) : null);
     });
     effect(() => {
       const canvas = this.canvasRef();
@@ -582,7 +583,11 @@ export class MatchPage implements OnDestroy {
       if (this.arcade) this.arcade.config.keeperControl = byHand ? 'manual' : 'auto';
     });
     const practiceAutoStart = this.practice && (!this.exhibition || this.exhibition.autoStart);
-    if (this.autoStartRequested || this.instantStartRequested || practiceAutoStart) queueMicrotask(() => { this.kickOff(); if (this.practice) this.skipIntro(); });
+    if (this.autoStartRequested || this.instantStartRequested || practiceAutoStart) queueMicrotask(() => {
+      if (this.exhibition?.resume) { this.resumeOffer.set(this.exhibition.resume); this.resumeMatch(); if (this.phase() !== 'preview') return; }
+      this.kickOff();
+      if (this.practice && !this.exhibition?.walkOn) this.skipIntro();
+    });
   }
 
   /** Cuts a scene short: the keys that confirm, and whichever one plays a pass. */
@@ -857,13 +862,14 @@ export class MatchPage implements OnDestroy {
     const home = this.homeTeam();
     const away = this.awayTeam();
     if (!checkpoint || !home || !away) return;
-    this.arcade = this.engine.createSession(home, away, checkpoint.config, this.gs.manager()?.perks.tactics ?? 0);
+    this.arcade = this.engine.createSession(home, away, checkpoint.config, this.practice ? 0 : this.gs.manager()?.perks.tactics ?? 0);
     this.arcade.config.camera.reducedMotion = this.reducedMotion();
     this.arcade.config.camera.shake = this.gs.game()?.settings.cameraShake ?? true;
     this.applyCamera();
     renameInCheckpoint(checkpoint, [...home.players, ...away.players]);
     if (!this.arcade.restore(checkpoint)) {
-      this.checkpoints.clear();
+      // The checkpoint of the career is not ours to drop.
+      if (!this.practice) this.checkpoints.clear();
       this.resumeOffer.set(null);
       return;
     }
@@ -1552,7 +1558,13 @@ export class MatchPage implements OnDestroy {
     this.result.set(this.arcade.forfeitControlled());
     this.revealed.set([...this.result()!.events]);
     this.phase.set('result');
+    this.reportAtWhistle();
     this.destroyRenderer();
+  }
+
+  private reportAtWhistle(): void {
+    const result = this.result();
+    if (result && this.exhibition?.reportAtWhistle) this.exhibitions.report(result);
   }
 
   private finish(): void {
@@ -1564,6 +1576,7 @@ export class MatchPage implements OnDestroy {
     this.result.set(result);
     this.revealed.set([...result.events]);
     this.phase.set('result');
+    this.reportAtWhistle();
     this.destroyRenderer();
     this.audio.whistle();
   }
@@ -1830,7 +1843,9 @@ export class MatchPage implements OnDestroy {
 
   /** The state is captured now; serialisation and storage wait for idle time outside the frame. */
   private saveCheckpoint(): void {
-    if (!this.practice && this.arcade) this.checkpoints.saveWhenIdle(this.arcade.checkpoint());
+    if (!this.arcade) return;
+    if (!this.practice) this.checkpoints.saveWhenIdle(this.arcade.checkpoint());
+    else if (this.phase() !== 'result') this.exhibition?.onCheckpoint?.(this.arcade.checkpoint());
   }
 
   /** A new try: a press from the one before no longer counts, but whoever is running runs on. Keys, sticks and thumbs stay where they are. */

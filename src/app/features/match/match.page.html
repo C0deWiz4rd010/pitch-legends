@@ -35,7 +35,7 @@
           <app-club-crest [team]="$any(homeTeam())" [size]="72" />
           @if (homeTeam()?.visuals?.kits?.home; as homeKit) { <app-mini-kit [kit]="homeKit" [size]="42" /> }
           <strong>{{ homeTeam()?.name }}</strong>
-          <span class="chip">{{ homeTeam()?.formation?.name }}</span>
+          @if (!exhibition?.strangers || isHome()) { <span class="chip">{{ homeTeam()?.formation?.name }}</span> }
         </div>
         <div class="pv-vs">
           <span>VS</span>
@@ -46,7 +46,7 @@
           <app-club-crest [team]="$any(awayTeam())" [size]="72" />
           @if (awayTeam()?.visuals?.kits?.away; as awayKit) { <app-mini-kit [kit]="awayKit" [size]="42" /> }
           <strong>{{ awayTeam()?.name }}</strong>
-          <span class="chip">{{ awayTeam()?.formation?.name }}</span>
+          @if (!exhibition?.strangers || !isHome()) { <span class="chip">{{ awayTeam()?.formation?.name }}</span> }
         </div>
       </div>
 
@@ -126,6 +126,8 @@
     <section class="scout-layout fade-up">
       <article class="card scout-card">
         <p class="eyebrow">{{ i18n.pick('Gegnerbericht', 'Scouting report') }}</p>
+        @if (exhibition?.strangers) { <p data-testid="no-report">{{ i18n.pick('Wie sie spielen, weiß hier noch keiner. Nach dem Spiel schon.', 'Nobody here knows yet how they play. After the match somebody will.') }}</p> }
+        @else {
         <div class="report-grid">
           <div><span>{{ i18n.pick('Formation', 'Formation') }}</span><strong>{{ opponent()?.formation?.name }}</strong></div>
           <div><span>{{ i18n.pick('Form', 'Form') }}</span><strong class="form-inline">@for (entry of form(opponent()?.id); track $index) { <i [class.w]="entry === 'W'" [class.d]="entry === 'D'" [class.l]="entry === 'L'">{{ formLetter(entry) }}</i> } @empty { — }</strong></div>
@@ -134,6 +136,7 @@
           <div><span>{{ i18n.pick('Spielweise', 'Style') }}</span><strong>{{ tacticLabel(opponentStyle()) }}</strong><p>{{ opponentHint() }}</p></div>
           <div><span>{{ i18n.pick('Wetter', 'Weather') }}</span><strong>{{ tacticLabel(expectedWeather()) }} · {{ i18n.pick('Ballkontrolle angepasst', 'ball control adjusted') }}</strong></div>
         </div>
+        }
       </article>
       <article class="card odds-card">
         <p class="eyebrow">{{ i18n.pick('Faire Prognose', 'Fair prediction') }}</p>
