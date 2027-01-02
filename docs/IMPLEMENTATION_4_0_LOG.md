@@ -1251,6 +1251,69 @@ Je 40 Spiele von rund 6,5 Minuten. Vorher gab es für diese Treffer keinen Halt.
 - Der Computer grätscht im Spiel gegen sich selbst fast nie.
 - Das Publikum gehört zum Heimteam: Schießt der Gast knapp vorbei, ist das Raunen kürzer und leiser.
 
+## C2. Käfig und Abnahme
+
+### Was es jetzt gibt
+
+- **Käfig dichter**: In der eigenen Hälfte steht der zweite Mann zwischen Ball und Tor, statt auch auf den Ball zu gehen. Einen Pass, der schon vorbei ist, fängt niemand mehr ab. Beides gilt für beide Seiten, das erste nicht auf „Leicht“.
+- **Wiederholung im Käfig**: Die Kamera hinter dem Tor stand hinter dem Zaun, das Bild war schwarz. Sie steht jetzt davor.
+- **Wiederholung überspringen**: auch mit Eingabe, Leertaste, der Pass-Taste oder A am Controller, frühestens nach 1 s und nur mit einem neuen Druck. Derselbe Druck führt den Anstoß nicht aus. Auf dem Knopf steht, welche Taste es ist. Vorher ging am Controller nichts.
+- **Halbzeit**: Spielstand und Pausenmenü sagen auch in Pause, Unterbrechung und Wiederholung „2. Hz.“. Vorher stand dort „1. Hz.“.
+- **Übungen** beginnen am Mann. Vorher flog die Kamera 2,6 s über das Feld, während er schon lief und die Uhr zählte.
+- **Test für verlassene Spiele** (`left-match`) liest, was die Seite selbst zeigt. Vorher konnte er mit dem fertigen Spiel nie bestehen, auch nicht in der CI.
+
+### Abgenommen
+
+Ohne Bildschirm im Browser gespielt, mit echten Tasten, Berührungen und einem nachgebildeten Controller, auf Deutsch und Englisch, am PC (1280 × 720), am Telefon quer (844 × 390) und hochkant begonnen (390 × 844).
+
+| | Läufe | Ergebnis |
+|---|---|---|
+| Ganze Spiele (Schnellspiel, Käfig, Karriere, Pokal) in der letzten Runde | 7 | 0 Fehler |
+| Ganze Spiele in den Runden davor, mit Reparaturen dazwischen | 46 | alle gefundenen Fehler am Spiel behoben |
+| Alle sechs Lektionen | 7 | 42 von 42 geschafft, je 10 bis 37 s |
+| Herausforderungen (alle fünf) und freies Training (alle sieben) | 10 | 0 Fehler |
+| Pause, nochmal von vorn, Neuladen, Zurück und Vor | 6 | 0 Fehler |
+
+- Jedes Spiel: drei Kamerastufen, Pause, Halbzeit und Bericht, dazu eine Wiederholung, wenn ein Tor fiel, und Neuladen in der Karriere und im Pokal. Zwölf Spiele mit wenig Bewegung.
+- Hochkant steht „Gerät drehen“, und die Uhr steht still.
+- **Größe der Figur** im Spiel elf gegen elf, letzte Runde: Nah 9,3 bis 10,5 %, Weit 6,9 bis 8,0 %, Hautnah 7,3 bis 11,4 %. Der gesteuerte Mann war in „Nah“ höchstens 1,8 % der Zeit draußen, in „Hautnah“ einmal 6,5 %.
+
+### Gemessen
+
+Käfig, Tore eigene : fremde. Allein laufen 100 Spiele wie in `solo:check`, sonst 300 und mehr.
+
+| | vorher | jetzt |
+|---|---|---|
+| immer allein laufen | 4,85 | 3,90 ± 0,23 |
+| allein laufen und von weit schießen | 5,31 | 4,38 ± 0,23 |
+| geduldig passen | 2,93 : 1,65 | 2,73 : 1,49 |
+| Computer gegen Computer, Tore je Seite | 2,56 | 2,34 |
+| Computer gegen Computer, angekommene Pässe | 65 % | 69,5 % |
+
+Nur das Referenzspiel `auto-small` wurde dafür erneuert. Mit den Torwart-Duellen aus C3 sind es im Käfig inzwischen 2,44 und 3,17 Tore für den, der allein läuft.
+
+Prüfungen auf festen Commits (`5070dfe`, danach `a9d13ac`), ohne offene Dateien anderer:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Unit-Tests | grün, 1.932 |
+| Version, Texte, Stile, Format, Typen, Produktionsbau | grün |
+| Browser-Tests, 33 Dateien | 32 grün, `player-builder` rot |
+| solo, movement, ball, motion, lesson, challenge, red-card | grün |
+| balance | rot, nur `averageMatchMs` (763 statt höchstens 600 ms, der Rechner war ausgelastet) |
+| kit | rot, `tactics.page.ts` ist noch nicht im neuen Baukasten |
+
+`player-builder` sucht noch die Gesichtsform und ein PNG, die neuen Gesichter liefern WebP. Die Bildtakt-Prüfung lief, misst ohne Grafikkarte aber nichts.
+
+### Offen
+
+- `averageMatchMs` muss auf einem ruhigen Rechner wiederholt werden.
+- Das Elfmeterschießen wurde von Hand herbeigeführt: kurz vor den Abpfiffen auf 1:1 gestellt. Gespielt wurde es mit beiden Rollen.
+- Eigene Ecken im laufenden Spiel kamen selten vor. In Übung und Spiel stand der Schütze auf den Bildern frei.
+- In „Hautnah“ ist der Ball in einzelnen Szenen länger draußen (bis 13 % von 5 s), dafür gibt es die Pfeile.
+- In der Lektion „Standard“, Schritt 2, stehen die Füße des Mannes zum Teil hinter dem Hinweisfeld.
+- Niemand hat bisher mit eigenen Augen an einer echten Grafikkarte gespielt, den Ton gehört oder echte Telefone, Controller, Firefox, Safari und Vorleseprogramme geprüft.
+
 ## M3. Räume der Karriereseiten: die ersten vier
 
 ### Was es jetzt gibt

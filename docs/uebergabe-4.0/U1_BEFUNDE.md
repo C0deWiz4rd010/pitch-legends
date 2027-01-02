@@ -2,6 +2,7 @@
 
 Befunde vom 26.12.2026, Stand der Reparatur vom 2.1.2027 (C1 und C2, Abschnitte „C1“ und „C2. Kamera“ in `docs/IMPLEMENTATION_4_0_LOG.md`).
 **Alle 15 behoben, 3, 6, 11, 12 und 14 mit der neuen Kamera in C2.**
+**Abgenommen am 2.1.2027 im laufenden Spiel**, siehe „C2. Käfig und Abnahme“ im selben Dokument.
 Ein Prüfer (Technik) wurde fertig. Zwei (Spiel und Balance; Blick eines neuen Spielers) wurden mittendrin gestoppt, ihre Befunde sind unvollständig.
 Ihre Skripte und Rohdaten liegen auf dem Zweig `sicherung/2026-12-27` unter `tmp-sicherung/review-play/u1`, `review-tech/u1` und `review-newcomer`.
 
@@ -38,9 +39,20 @@ Ihre Skripte und Rohdaten liegen auf dem Zweig `sicherung/2026-12-27` unter `tmp
 - 60 Wiederholungen ohne Leck in der Grafik, 100 ohne Rest im Spielstand. Der Startumfang wächst um knapp 5 kB.
 - Seiten in drei Größen, Deutsch und Englisch: nichts abgeschnitten, keine Schrift unter 13 px außer dem Zeichen der Rücktaste (12,35 px).
 
+## Bei der Abnahme gefunden
+
+16. **[behoben, mit Test]** **Wiederholung im Käfig war schwarz**, wenn die Kamera hinter dem Tor stand: Sie stand hinter dem undurchsichtigen Zaun.
+17. **[behoben, mit Test]** **„1. Hz.“ in der zweiten Halbzeit** während Pause, Unterbrechung und Torwiederholung.
+18. **[behoben, mit Test]** **Torwiederholung ließ sich mit dem Controller nicht überspringen**, mit der Tastatur nur über den Knopf.
+19. **[behoben]** **Übungen begannen mit einem Kameraflug**, während die Uhr schon lief.
+20. **[behoben]** **Browser-Test `left-match`** konnte mit dem fertigen Spiel nie bestehen.
+
+## Mit C1 und C2 geprüft
+
+Im Browser mit Tasten, Berührungen und nachgebildetem Controller, Deutsch und Englisch: Neuladen, Zurück, umbelegte Tasten und Pause in einer Lektion; das Angebot vor dem ersten Karrierespiel;
+alle Lektionen, Herausforderungen und Übungen; ganze Spiele als Schnellspiel, im Käfig, in der Karriere und im Pokal mit Elfmeterschießen; alle Prüfungen von `node tools/full-test.mjs --gameplay --animation`.
+Was davon rot ist und warum, steht im Abschnitt der Abnahme.
+
 ## Noch nicht geprüft
 
-Firefox und WebKit; der volle Testlauf (`node tools/full-test.mjs --gameplay`) nach der Reparatur; echte Menschen, Gamepads, Telefone und Vorleseprogramme.
-
-Mit C1 geprüft (im Browser mit Tasten, Berührungen und nachgebildetem Controller): Neuladen, Zurück, umbelegte Tasten und Pause in einer Lektion; das Angebot vor dem ersten Karrierespiel; das
-freie Training; Lektionen in Englisch mit Tastatur und Touch.
+Firefox und WebKit; echte Menschen, Gamepads, Telefone und Vorleseprogramme; Ton und Bild an einer echten Grafikkarte; `averageMatchMs` auf einem ruhigen Rechner.
