@@ -13,7 +13,6 @@ import { applyAttributeGrowth, refreshBaseRating } from '../rpg/attribute-growth
 import { OVERALL_WEIGHTS, computeOverall, groupForPosition, marketValueFor, playerName, weeklySalaryFor } from '../ratings';
 import { MAX_SQUAD_SIZE, MIN_SQUAD_SIZE } from '../transfer-engine';
 import { Rng, clamp } from '../util';
-import { dealNewcomer } from '../player-casting';
 import { createPlayerVisualIdentity, hash32 } from '../visual-identity';
 
 const YOUTH_POSITIONS: Position[] = ['GK', 'CB', 'RB', 'LB', 'CDM', 'CM', 'CAM', 'RW', 'LW', 'ST'];
@@ -193,7 +192,6 @@ export function prospectFor(game: GameState, team: Team, rng: Rng, index: number
   prospect.marketValue = marketValueFor(prospect.overall, prospect.age, prospect.potential);
   prospect.salary = weeklySalaryFor(prospect);
   prospect.contractWeeks = 156;
-  dealNewcomer(prospect, team.players);
   return prospect;
 }
 
