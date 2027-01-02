@@ -24,6 +24,7 @@ import { MoneyComponent } from '../../shared/kit/small';
 import { ModalDirective } from '../../shared/modal.directive';
 import { objectiveLabel, objectiveProgress } from '../../shared/objective-labels';
 import { PennantComponent } from '../../shared/components/pennant.component';
+import { PeopleComponent } from './people.component';
 import { ALL_DONE, Line, ODDS, PAPERS, SEASON_DONE, SEATS, WEEK_OFF, moodLines, remark, starLine } from './remarks';
 import { todosOf } from './todos';
 
@@ -33,7 +34,7 @@ const WEATHER = { clear: ['trocken', 'dry'], rain: ['Regen', 'rain'], storm: ['S
 /** The coach's office: tonight's ticket is the one big thing, everything else is told quietly around it. */
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink, KIT, RoomComponent, StrokeComponent, TallyComponent, MoneyComponent, KitDialog, ModalDirective, IconComponent, ClubCrestComponent, MiniKitComponent, PennantComponent],
+  imports: [RouterLink, KIT, RoomComponent, StrokeComponent, TallyComponent, MoneyComponent, KitDialog, ModalDirective, IconComponent, ClubCrestComponent, MiniKitComponent, PennantComponent, PeopleComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './dashboard.page.html',
   styleUrl: './dashboard.page.scss',

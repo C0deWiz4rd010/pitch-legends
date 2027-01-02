@@ -57,6 +57,7 @@
       <div class="cork">
         <section class="slip before">
           <h2 class="kit-sign">{{ gs.seasonOver() ? text('Liegen geblieben', 'Left on the desk') : text('Vor dem Anpfiff', 'Before kick-off') }}</h2>
+          <app-people />
           @if (todos().length) {
             <ul class="todos" id="todos">
               @for (todo of shownTodos(); track todo.id) {
