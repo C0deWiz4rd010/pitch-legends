@@ -14,7 +14,7 @@ const game = (seed = 77, startTier: 1 | 2 = 1): GameState => { const state = cre
 const LAST_TIME = /etztes Mal|etzten Mal|ast time/;
 
 function setting() {
-  const state = game(), own = state.teams.find((t) => t.id === state.clubId)!, them = state.teams.find((t) => t.id !== own.id)!, [striker, second] = them.players.filter((p) => p.positionGroup === 'ATT' || p.positionGroup === 'MID'), keeper = them.players.find((p) => p.positionGroup === 'GK')!;
+  const state = game(), own = state.teams.find((t) => t.id === state.clubId)!, them = state.teams.find((t) => t.id !== own.id)!, [striker, second] = them.players.filter((p) => (p.positionGroup === 'ATT' || p.positionGroup === 'MID') && them.formation.slots.some((slot) => slot.playerId === p.id)), keeper = them.players.find((p) => p.positionGroup === 'GK')!;
   let count = 0;
   const result = (over: Partial<MatchResult>): MatchResult => ({ id: `m${++count}`, week: 1, homeTeamId: own.id, awayTeamId: them.id, homeScore: 0, awayScore: 0, events: [], ratings: Object.fromEntries([...own.players, ...them.players].map((p) => [p.id, 6])), manOfTheMatchId: null, contributions: {}, ...over }) as unknown as MatchResult;
   const goal = (minute: number, playerId = striker.id) => ({ minute, type: 'goal', side: 'away', playerId }) as never;
@@ -146,6 +146,32 @@ describe('personal rivals', () => {
       }
       expect(heard.size).toBe(4);
     }
+  });
+
+  it('say nothing of a last time once he has moved to another club', () => {
+    const { state, own, them, striker, hattrick } = setting(), first = rivalsAfter([], hattrick(), own, them, { season: 1, week: 1 }), third = state.teams.find((t) => t !== own && t !== them)!;
+    expect(before(first.rivals[0], them, own)[0]).toMatch(LAST_TIME);
+    expect(rivalsNextWeek(first.rivals, state.teams, own.id, 1).rivals[0]).toMatchObject({ fresh: true, next: first.rivals[0].next });
+    them.players = them.players.filter((p) => p !== striker);
+    third.players.push(striker);
+    third.formation.slots.find((slot) => slot.position !== 'GK')!.playerId = striker.id;
+    const moved = rivalsNextWeek(first.rivals, state.teams, own.id, 1).rivals[0];
+    expect(moved).toMatchObject({ clubId: third.id, fresh: false });
+    expect(moved.next).toBeUndefined();
+    for (const line of before(moved, third, own)) expect(line).not.toMatch(LAST_TIME);
+  });
+
+  it('are announced only when they are in the eleven of the opponent', () => {
+    const { own, them, striker, hattrick } = setting(), { rivals } = rivalsAfter([], hattrick(), own, them, { season: 1, week: 1 }), slot = them.formation.slots.find((one) => one.playerId === striker.id)!;
+    expect(rivalBefore(rivals, them, own)?.rival.playerId).toBe(striker.id);
+    slot.playerId = them.players.find((p) => !them.formation.slots.some((one) => one.playerId === p.id))!.id;
+    expect(rivalBefore(rivals, them, own)).toBeNull();
+  });
+
+  it('never put a keeper under the lines of a spell', () => {
+    const { own, them, keeper, second, result } = setting(), when = { season: 1, week: 4 }, best = (id: string) => result({ awayScore: 1, manOfTheMatchId: id, ratings: { [id]: 9 }, events: [{ minute: 5, type: 'goal', side: 'away', playerId: 'nobody' }] as never });
+    expect(rivalsAfter([], best(keeper.id), own, them, when, undefined, { derby: true })).toMatchObject({ rivals: [], news: [] });
+    expect(rivalsAfter([], best(second.id), own, them, when, undefined, { derby: true }).rivals[0]).toMatchObject({ playerId: second.id, cause: 'spell' });
   });
 
   it('never say that it happened to somebody else once our man has gone', () => {

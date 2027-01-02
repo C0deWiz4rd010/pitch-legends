@@ -105,16 +105,23 @@ export function rivalsNextWeek(before: readonly PersonalRival[], teams: readonly
   const rivals: PersonalRival[] = [], news: RivalNews[] = [], log = logFor(past, season), own = teams.find((team) => team.id === ownId);
   for (const old of before) {
     const club = teams.find((team) => team.players.some((p) => p.id === old.playerId)), rival = { ...old, heat: clamp(old.heat - RIVAL_COOL, 0, 100) }, end = club ? club.id === ownId ? 'joined' as const : null : 'left' as const;
-    if (!end) { rival.clubId = club!.id; rivals.push(rival); continue; }
+    if (!end) {
+      // "Last time" was when he still played for the others, and the line chosen since says it.
+      if (rival.clubId !== club!.id) { rival.fresh = false; delete rival.next; }
+      rival.clubId = club!.id;
+      rivals.push(rival);
+      continue;
+    }
     const line = old.rival && own && sayOnce(log, end, RIVAL_ENDS[end], old.playerId, sayable(rival, own));
     if (line) news.push(newsOf(rival, RIVAL_TITLES[end], line));
   }
   return { rivals: kept(rivals), news, log };
 }
 
-/** Whom to look out for in the next match. It says "last time" only about the last meeting, and names a man of ours only while he is ours. */
+/** Whom to look out for in the next match, somebody of the opponent's eleven. It says "last time" only about the last meeting, and names a man of ours only while he is ours. */
 export function rivalBefore(rivals: readonly PersonalRival[], opponent: Team, own: Team): { rival: PersonalRival; text: [de: string, en: string] } | null {
-  const rival = rivals.filter((one) => one.rival && one.clubId === opponent.id && opponent.players.some((p) => p.id === one.playerId && p.injuryWeeks <= 0)).sort((a, b) => b.heat - a.heat || a.playerId.localeCompare(b.playerId))[0];
+  const eleven = new Set(opponent.formation.slots.map((slot) => slot.playerId));
+  const rival = rivals.filter((one) => one.rival && one.clubId === opponent.id && eleven.has(one.playerId) && opponent.players.some((p) => p.id === one.playerId && p.injuryWeeks <= 0)).sort((a, b) => b.heat - a.heat || a.playerId.localeCompare(b.playerId))[0];
   if (!rival) return null;
   const fits = sayable(rival, own), line = rival.next && fits(rival.next.text) ? rival.next.text : [...(habitOf(rival)?.later ?? []), ...RIVAL_TEXT[rival.cause].since].find(fits);
   return line ? { rival, text: fillPair(line, wordsOf(rival)) } : null;
@@ -145,7 +152,8 @@ function deedsOf(result: MatchResult, side: Side, opponent: Team, stakes: Stakes
   const keeper = opponent.players.find((p) => p.positionGroup === 'GK' && result.events.some((event) => event.type === 'save' && event.playerId === p.id)), saves = keeper ? result.events.filter((event) => event.type === 'save' && event.playerId === keeper.id).length : 0;
   if (keeper && saves >= 6 && mine <= 1) deeds.push({ playerId: keeper.id, cause: 'wall', n: saves, marks: saves >= 9 ? 2 : 1 });
   const best = result.manOfTheMatchId;
-  if (best && opponent.players.some((p) => p.id === best) && (result.ratings[best] ?? 0) >= 8.5) deeds.push({ playerId: best, cause: 'spell', n: 1, marks: 1 });
+  // The lines of a spell are about a man one has to shadow, not about a keeper.
+  if (best && opponent.players.some((p) => p.id === best && p.positionGroup !== 'GK') && (result.ratings[best] ?? 0) >= 8.5) deeds.push({ playerId: best, cause: 'spell', n: 1, marks: 1 });
   return deeds.sort((a, b) => b.marks - a.marks).filter((deed, i) => deeds.findIndex((other) => other.playerId === deed.playerId) === i).map((deed) => ({ ...deed, marks: deed.marks + more }));
 }
 
