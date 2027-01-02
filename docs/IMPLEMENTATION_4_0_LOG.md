@@ -1301,7 +1301,7 @@ Prüfungen auf festen Commits (`5070dfe`, danach `a9d13ac`), ohne offene Dateien
 | Browser-Tests, 33 Dateien | 32 grün, `player-builder` rot |
 | solo, movement, ball, motion, lesson, challenge, red-card | grün |
 | balance | rot, nur `averageMatchMs` (763 statt höchstens 600 ms, der Rechner war ausgelastet) |
-| kit | rot, `tactics.page.ts` ist noch nicht im neuen Baukasten |
+| kit | grün auf `5837e8a`, vorher rot wegen der Taktikseite |
 
 `player-builder` sucht noch die Gesichtsform und ein PNG, die neuen Gesichter liefern WebP. Die Bildtakt-Prüfung lief, misst ohne Grafikkarte aber nichts.
 
