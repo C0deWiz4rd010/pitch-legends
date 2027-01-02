@@ -1,4 +1,4 @@
-import { lowerThirdFor, LowerThirdContext } from './features/match/lower-third';
+import { lowerThirdFor, LowerThirdContext, rivalBanner } from './features/match/lower-third';
 import type { MatchEvent, ShotRecord } from './models/match.model';
 
 const context = (shots: ShotRecord[] = [], lang: 'de' | 'en' = 'de'): LowerThirdContext => ({
@@ -133,6 +133,17 @@ describe('Lower third queue', () => {
     queue.push({ ...banner('Defender'), kind: 'red' });
     expect(queue.advance(8_500, false)).toBe(true);
     expect(queue.current?.kind).toBe('red');
+  });
+
+  it('introduces an old acquaintance long enough to read the sentence', () => {
+    const queue = new LowerThirdQueue(), rival = rivalBanner('Raul Souza', ['Das Käsebrot hat er wieder dabei.', 'He has brought the cheese sandwich again.'], 'away', (_de, en) => en);
+    expect(rival).toEqual({ kind: 'rival', side: 'away', kicker: 'An old acquaintance', title: 'Raul Souza', detail: 'He has brought the cheese sandwich again.' });
+    queue.push(rival); queue.push(banner('Goal'));
+    queue.advance(0, false);
+    queue.advance(up + 1, false);
+    expect(queue.current).toBe(rival);
+    queue.advance(6_000, false); queue.advance(6_000 + gap, false);
+    expect(queue.current?.title).toBe('Goal');
   });
 
   it('starts empty again after clear', () => {

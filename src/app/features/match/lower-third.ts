@@ -2,7 +2,7 @@ import type { MatchEvent, ShotRecord, Side } from '../../models/match.model';
 
 /** A broadcast caption at the bottom of the picture: what just happened and to whom. */
 export interface LowerThird {
-  kind: 'goal' | 'own-goal' | 'yellow' | 'red' | 'sub' | 'injury' | 'signature' | 'notice';
+  kind: 'goal' | 'own-goal' | 'yellow' | 'red' | 'sub' | 'injury' | 'signature' | 'notice' | 'rival';
   side: Side | null;
   /** Small line on top: what it is and the minute. */
   kicker: string;
@@ -24,9 +24,16 @@ export interface LowerThirdContext {
 export const LOWER_THIRD_SECONDS = 4.2;
 export const LOWER_THIRD_GAP = 0.35;
 const SIGNATURE_SECONDS = 2.6;
+/** A whole sentence takes longer to read than a name. */
+const RIVAL_SECONDS = 6;
 const SIGNATURE_INTERVAL = 15_000;
 
 const param = (event: MatchEvent, key: string): string => String(event.params?.[key] ?? '');
+
+/** The man of the other side everybody is talking about, introduced once at kick-off. */
+export function rivalBanner(name: string, line: readonly [de: string, en: string], side: Side, pick: LowerThirdContext['pick']): LowerThird {
+  return { kind: 'rival', side, kicker: pick('Ein alter Bekannter', 'An old acquaintance'), title: name, detail: pick(line[0], line[1]) };
+}
 
 /** The caption an event gets, or null for events that are not shown as one (shots, fouls, kick-off …). */
 export function lowerThirdFor(event: MatchEvent, c: LowerThirdContext): LowerThird | null {
@@ -126,7 +133,7 @@ export class LowerThirdQueue {
     if (!next) return false;
     this.current = next;
     const isSignature = next.kind === 'signature';
-    this.until = now + (isSignature ? SIGNATURE_SECONDS : LOWER_THIRD_SECONDS) * 1000;
+    this.until = now + (isSignature ? SIGNATURE_SECONDS : next.kind === 'rival' ? RIVAL_SECONDS : LOWER_THIRD_SECONDS) * 1000;
     if (isSignature) this.nextSignatureAt = now + SIGNATURE_INTERVAL;
     return true;
   }
