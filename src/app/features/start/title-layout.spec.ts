@@ -4,12 +4,12 @@ const WINDOWS = [[320, 568], [360, 640], [375, 667], [390, 844], [412, 915], [60
 const apart = (a: Box, b: Box) => a.x + a.w <= b.x + 1 || b.x + b.w <= a.x + 1 || a.y + a.h <= b.y + 1 || b.y + b.h <= a.y + 1;
 
 describe('title layout', () => {
-  for (const [width, height] of WINDOWS) for (const zoom of [1, 1.3]) for (const career of [false, true]) {
-    const w = width / zoom, h = height / zoom, name = `${width}x${height} at ${zoom}${career ? ' with a career' : ''}`;
+  for (const [width, height] of WINDOWS) for (const zoom of [1, 1.3]) {
+    const w = width / zoom, h = height / zoom, name = `${width}x${height} at ${zoom}`;
 
     it(`keeps everything in the window and apart: ${name}`, () => {
-      const layout = titleLayout(w, h, career, zoom), { logo, signs, ticket, lead, rows, hint, prize, picture } = layout;
-      const boxes = { logo, signs, lead, rows, hint, prize, ...(career || layout.kind !== 'upright' ? { ticket } : {}) };
+      const layout = titleLayout(w, h, zoom), { logo, signs, ticket, lead, rows, hint, prize, picture } = layout;
+      const boxes = { logo, signs, lead, rows, hint, prize, ticket };
       for (const [key, box] of Object.entries(boxes)) {
         expect(box.w, key).toBeGreaterThan(20);
         expect(box.h, key).toBeGreaterThan(key === 'hint' ? 14 : 20);
@@ -24,7 +24,7 @@ describe('title layout', () => {
         expect(apart(box, next), `${key} and ${other}`).toBe(true);
       }
       // Large text may not make a word smaller than it was.
-      const before = titleLayout(width, height, career);
+      const before = titleLayout(width, height);
       expect(layout.letters * zoom, 'letters').toBeGreaterThan(before.letters - .1);
       expect(layout.leadLetters * zoom, 'first line').toBeGreaterThan(before.leadLetters - .1);
       expect(layout.row * zoom).toBeGreaterThanOrEqual(height < 340 ? 34 : 43.9);

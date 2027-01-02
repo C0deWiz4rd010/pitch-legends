@@ -60,10 +60,8 @@
         </a>
       }
       @if (gs.playerTeam() && layout().kind === 'upright') { <a appThing class="note guide-link" [href]="href('/tutorial')" (click)="go('/tutorial', $event)"><span><b>{{ i18n.pick('Tutorial', 'Tutorial') }}</b></span></a> }
+      @if (!gs.playerTeam() && !gs.loadIssue()) { <a appThing class="note lesson guide-link" [href]="href('/tutorial')" (click)="go('/tutorial', $event)"><span><b>{{ i18n.pick('Neu hier?', 'New here?') }}</b> {{ i18n.pick('Sechs kurze Übungen', 'Six short drills') }}</span></a> }
     </div>
-    @if (!gs.playerTeam() && !gs.loadIssue()) {
-      <a appThing class="note lesson guide-link" [href]="href('/tutorial')" (click)="go('/tutorial', $event)" [style.left.px]="layout().kind === 'wide' ? layout().rows.x + layout().sort + layout().column : null" [style.right.px]="layout().kind === 'wide' ? null : window().width - layout().rows.x - layout().rows.w" [style.top.px]="layout().rows.y"><span><b>{{ i18n.pick('Neu hier?', 'New here?') }}</b> {{ i18n.pick('Sechs kurze Übungen', 'Six short drills') }}</span></a>
-    }
     @if (lineUp()) { <p class="kit-sr">{{ i18n.pick('Im Tunnel stehen:', 'In the tunnel:') }} {{ lineUp() }}</p> }
     @if (layout().kind === 'wide') {
       <p class="chalked" aria-hidden="true" [style.left.px]="layout().hint.x" [style.top.px]="layout().hint.y + layout().hint.h * 1.75"><span>↑ ↓ {{ i18n.pick('wählen', 'choose') }}</span><span>{{ i18n.pick('Enter öffnet', 'Enter opens') }}</span></p>

@@ -38,8 +38,8 @@ const clamp = (value: number, low: number, high: number) => Math.max(low, Math.m
 export const CAP = { top: 972, height: 125 };
 
 /** `zoom` is the text size: at 1.3 the page has 1.3 times fewer pixels, and whatever has to keep its size on the glass needs fewer of them. */
-export function titleLayout(width: number, height: number, career: boolean, zoom = 1): TitleLayout {
-  if (width / height < 1.18) return upright(width, height, career, zoom);
+export function titleLayout(width: number, height: number, zoom = 1): TitleLayout {
+  if (width / height < 1.18) return upright(width, height, zoom);
   const { size: [full, tall], wall, stripe, list, sign } = PICTURES.wide, scale = Math.max(height / tall, width / full), seen = width / scale;
   // What is too high is cut at the pipe rather than at the boots.
   const y = Math.max(0, tall - height / scale) * .8, low = height * zoom < 610, glass = (size: number) => size / zoom;
@@ -74,11 +74,11 @@ export function titleLayout(width: number, height: number, career: boolean, zoom
   };
 }
 
-function upright(width: number, height: number, career: boolean, zoom: number): TitleLayout {
+function upright(width: number, height: number, zoom: number): TitleLayout {
   const { size: [full], gate, keystone, ledge: line } = PICTURES.upright, glass = (size: number) => size / zoom, pad = clamp(width * .045, glass(12), 40);
   const finger = 44 / zoom, tight = height * zoom < 700;
   let row = clamp(height * .054, Math.max(finger, 35), 58);
-  const ledgeHeight = clamp(height * .03, 18, 34), stripe = clamp(row * .78, 29, 44), foot = career ? row + (tight ? 12 : 20) : tight ? 10 : 18;
+  const ledgeHeight = clamp(height * .03, 18, 34), stripe = clamp(row * .78, 29, 44), foot = row + (tight ? 12 : 20);
   const block = () => ledgeHeight + row * 1.16 + 6 + 3 * row + 8 + stripe + foot;
   // A very slender window gives the list more air instead of stretching the gate.
   const highest = line * width / (gate[1] - gate[0]);

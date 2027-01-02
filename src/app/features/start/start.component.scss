@@ -4,7 +4,7 @@
   display: block; width: 100%; height: 100dvh; overflow: hidden; image-rendering: auto;
 }
 .start { position: relative; isolation: isolate; height: 100%; overflow: hidden; color: var(--ink); background: linear-gradient(#8f7347, #cdb488 30%, #c9ad7d 70%, #7c4a31 70.1%, #5a3322); font: 400 15px/1.4 var(--font-read); }
-.start > :is(.logo, .signs, .hint, .ticket-place, .lesson, .chalked, .version, .back, .entries, .parapet, app-club-founding) { position: absolute; margin: 0; }
+.start > :is(.logo, .signs, .hint, .ticket-place, .chalked, .version, .back, .entries, .parapet, app-club-founding) { position: absolute; margin: 0; }
 .logo img { display: block; width: 100%; height: 100%; }
 
 // ---- the wall with the list, in front of the gate on a phone that is held upright ----
@@ -108,9 +108,9 @@
 // ---- notes of the coach, taped up ----
 .note { min-height: 44px; padding: 7px 13px 5px; transform: rotate(1.4deg); text-align: left; clip-path: polygon(0 2%, 30% 0, 99% 1%, 100% 97%, 62% 100%, 1% 98%); b { font: 400 17px/1.1 var(--font-sign); letter-spacing: .01em; } }
 .note:hover { transform: none; }
-.lesson { flex-direction: column; max-width: 190px; > span { display: grid; justify-items: start; } }
-.wide .lesson { margin-top: calc(var(--row) * .04); }
-.tight .lesson { min-height: calc(var(--row) - .2px); margin-top: 0; padding: 2px 10px 0; font-size: 13.5px; line-height: 1.02; rotate: -.8deg; b { font-size: 15px; line-height: 1; } }
+/* Nobody has a next match before his first club: the lesson hangs in its place. */
+.wide .lesson { flex-direction: column; max-width: 190px; > span { display: grid; justify-items: start; } }
+.tight .lesson { min-height: calc(var(--row) - .2px); padding-block: 2px 0; line-height: 1.02; white-space: nowrap; }
 
 .stuck { position: absolute; z-index: 4; margin: 0; }
 .damaged { background: #f3d9d3; border-left: 6px solid #c93a50; transform: none; max-width: 100%; }
@@ -120,9 +120,9 @@
 @media (pointer: coarse) { .chalked { display: none; } }
 
 // ---- out through the gate: the words stay behind first, the evening comes last ----
-.start > :is(.logo, .signs, .hint, .ticket-place, .lesson, .chalked, .version, .back, .entries, .parapet, app-club-founding) { transition: opacity 200ms, transform 500ms ease-in; }
+.start > :is(.logo, .signs, .hint, .ticket-place, .chalked, .version, .back, .entries, .parapet, app-club-founding) { transition: opacity 200ms, transform 500ms ease-in; }
 .leaving { pointer-events: none; }
-.leaving > :is(.logo, .signs, .hint, .ticket-place, .lesson, .chalked, .version, .back, .entries, app-club-founding) { opacity: 0; }
+.leaving > :is(.logo, .signs, .hint, .ticket-place, .chalked, .version, .back, .entries, app-club-founding) { opacity: 0; }
 .leaving > .parapet { transform: translateY(130%); }
 .start::after { content: ''; position: absolute; z-index: 9; inset: 0; pointer-events: none; opacity: 0; background: linear-gradient(#27357a, #6b4f8a 58%, #cc6c78); }
 .leaving::after { animation: dusk 1050ms ease-in both; }

@@ -16,6 +16,8 @@ test('the main menu is driven by arrow keys, and the career form opens and close
   await page.keyboard.press('ArrowUp');
   await expect(menu.getByRole('link', { name: 'Erfolge' })).toBeFocused();
   for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowDown');
+  await expect(menu.getByRole('link', { name: 'Endstation' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
   await expect(menu.getByRole('button', { name: 'Verein gründen' })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.getByRole('heading', { name: 'Deine Karriere' })).toBeFocused();

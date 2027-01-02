@@ -5,6 +5,7 @@ import { ClubColourService, writingOnPaint } from '../../core/services/club-colo
 import { GameStateService } from '../../core/services/game-state.service';
 import { HudPrefsService } from '../../core/services/hud-prefs.service';
 import { I18nService } from '../../core/services/i18n.service';
+import { PersistentStore } from '../../core/storage/persistent-store';
 import { APP_VERSION } from '../../core/version';
 import { PennantComponent } from '../../shared/components/pennant.component';
 import { KitPlate } from '../../shared/kit/rail';
@@ -13,9 +14,10 @@ import { ClubFoundingComponent } from './club-founding.component';
 import { menInTunnel, nextMatch } from './title-club';
 import { HOUSE_KEEPER, HOUSE_KIT, TitleGateComponent } from './title-gate.component';
 import { Box, CAP, foundingLayout, PICTURES, titleLayout } from './title-layout';
+import { storyHint } from './title-story';
 
 /** One word of the main menu; `walk` leads through the gate instead of straight to the page. */
-interface MenuEntry { id: 'continue' | 'play' | 'quick' | 'career' | 'legends' | 'challenges' | 'players' | 'meta'; label: string; hint: string; /** The hint begins with this name; where room is short, it gives way. */ club?: string; path?: string; walk?: boolean }
+interface MenuEntry { id: 'continue' | 'play' | 'quick' | 'story' | 'career' | 'legends' | 'challenges' | 'players' | 'meta'; label: string; hint: string; /** The hint begins with this name; where room is short, it gives way. */ club?: string; path?: string; walk?: boolean }
 
 /** The title: the menu is lettered on the wall of the players' tunnel, and the captain's armband lies around the chosen word. */
 @Component({
@@ -34,6 +36,7 @@ export class StartComponent {
   private readonly injector = inject(Injector);
   private readonly hud = inject(HudPrefsService);
   private readonly colours = inject(ClubColourService);
+  private readonly story = storyHint(inject(PersistentStore).get('pitch-legends:legends-story:v1'));
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly gate = viewChild.required(TitleGateComponent);
   private readonly founding = viewChild<ClubFoundingComponent>('founding');
@@ -56,7 +59,7 @@ export class StartComponent {
   protected readonly window = signal({ width: 1280, height: 720 });
   protected readonly layout = computed(() => {
     const { width, height } = this.window(), zoom = this.hud.prefs().textScale;
-    return this.view() === 'career' ? foundingLayout(width, height) : titleLayout(width, height, !!this.gs.playerTeam(), zoom);
+    return this.view() === 'career' ? foundingLayout(width, height) : titleLayout(width, height, zoom);
   });
   protected readonly other = computed(() => this.i18n.locale() === 'de' ? 'en' as const : 'de' as const);
   protected readonly large = computed(() => this.hud.prefs().textScale > 1);
@@ -87,7 +90,9 @@ export class StartComponent {
   protected readonly groups = computed<{ name: string; entries: MenuEntry[] }[]>(() => {
     const team = this.gs.playerTeam(), { pick } = this;
     return [
-      { name: pick('Spiel', 'Match'), entries: [...(team ? [this.play()] : []), { id: 'quick', label: pick('Schnellspiel', 'Quick match'), hint: pick('Teams wählen: 11 oder 5 gegen 5', 'Pick the teams: 11 or 5 a side'), path: '/quick' }] },
+      { name: pick('Spiel', 'Match'), entries: [...(team ? [this.play()] : []), { id: 'quick', label: pick('Schnellspiel', 'Quick match'), hint: pick('Teams wählen: 11 oder 5 gegen 5', 'Pick the teams: 11 or 5 a side'), path: '/quick' },
+        // With a career the row is full and the story has its door among the game modes; without one this is the only way to it.
+        ...(team ? [] : [{ id: 'story' as const, label: pick('Endstation', 'Last Stop'), hint: pick(...this.story), path: '/modes/story' }])] },
       { name: pick('Verein', 'Club'), entries: [
         { id: 'career', label: team ? pick('Neue Karriere', 'New career') : pick('Verein gründen', 'Create a club'), hint: pick('Mit eigenem Wappen und Trikot', 'With your own crest and kits') },
         { id: 'legends', label: 'Legends Team', hint: pick('Karten sammeln, Traumteam bauen', 'Collect cards, build a dream team'), path: '/legends' }] },

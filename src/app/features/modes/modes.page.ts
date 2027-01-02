@@ -1,45 +1,65 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { loadChallengeRecords } from '../../core/football/challenges';
+import { loadTutorialProgress } from '../../core/football/tutorial';
+import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { LegendsService } from '../../core/services/legends.service';
+import { StoryService } from '../../core/services/story.service';
+import { PersistentStore } from '../../core/storage/persistent-store';
+import { IconComponent } from '../../shared/components/icon.component';
+import { PageSignComponent } from '../../shared/kit/page-sign';
+import { RoomComponent } from '../../shared/kit/room';
 import { KitThing } from '../../shared/kit/thing';
+import { Words, doorsOf } from './doors';
 
-/** Game modes outside the career. */
+/** The corridor of the game modes: every mode is a door, and light falls out from under those where something waits. */
 @Component({
   selector: 'app-modes',
-  imports: [RouterLink, KitThing],
+  imports: [RouterLink, RoomComponent, PageSignComponent, KitThing, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <section class="modes fade-up">
-      <header><span class="eyebrow">{{ text('Alles ohne Einfluss auf deine Karriere', 'None of this affects your career') }}</span><h1>{{ text('Spielmodi', 'Game modes') }}</h1></header>
-      <div class="grid">
-        <a routerLink="/legends" class="tile legends"><b>{{ text('Legends Team', 'Legends Team') }}</b><span>{{ text('Karten sammeln, Packs öffnen, Chemie bauen, Division Rivals und Draft.', 'Collect cards, open packs, build chemistry, Division Rivals and Draft.') }}</span><small>{{ legends.hasClub() ? text('Weiterspielen', 'Continue') : text('Verein gründen', 'Found a club') }} ›</small></a>
-        <a routerLink="/modes/story" appThing class="tile story"><b>{{ text('Endstation', 'Last Stop') }}</b><span>{{ text('Die Geschichte eines Kollegs, das keiner ernst nimmt: vier Turniere im Schuljahr, dazwischen suchst du den Weg.', 'The story of a college nobody takes seriously: four tournaments a year, and in between you choose the way.') }}</span><small>{{ text('Schulmannschaften, vom Bezirk bis ins Land', 'College teams, from the district to the country') }} ›</small></a>
-        <a routerLink="/quick" class="tile"><b>{{ text('Schnellspiel', 'Quick match') }}</b><span>{{ text('Zwei Vereine, Stadion, Wetter, Tageszeit, Spieldauer: ein Klick bis zum Anstoß.', 'Two clubs, stadium, weather, time of day, length: one click to kick-off.') }}</span><small>11 v 11 · 5 v 5 ›</small></a>
-        <a routerLink="/tutorial" class="tile"><b>{{ text('Tutorial', 'Tutorial') }}</b><span>{{ text('Laufen, Passen, Schießen, Dribbeln und Verteidigen auf dem Platz lernen.', 'Learn to run, pass, shoot, dribble and defend on the pitch.') }}</span><small>{{ text('Sechs kurze Lektionen', 'Six short lessons') }} ›</small></a>
-        <a routerLink="/free-training" class="tile"><b>{{ text('Freies Training', 'Free training') }}</b><span>{{ text('Eine Situation mit so vielen Mitspielern und Gegnern, wie du willst, und sofort noch mal.', 'One situation with as many team-mates and opponents as you like, and straight away again.') }}</span><small>{{ text('Sieben Situationen', 'Seven situations') }} ›</small></a>
-        <a routerLink="/challenges" class="tile"><b>{{ text('Herausforderungen', 'Challenges') }}</b><span>{{ text('Parcours, Passen, Abschluss, Freistöße und Elfmeter mit Medaillen und Bestleistungen.', 'Course, passing, finishing, free kicks and penalties with medals and personal bests.') }}</span><small>🥉 🥈 🥇 ›</small></a>
-        <a routerLink="/controls" class="tile"><b>{{ text('Steuerung', 'Controls') }}</b><span>{{ text('Tasten und Gamepad neu belegen, Touch-Steuerung in Größe und Position anpassen.', 'Rebind keys and gamepad, adjust touch controls in size and position.') }}</span><small>⌨ 🎮 ✋ ›</small></a>
-        <a routerLink="/play" class="tile"><b>{{ text('Trainingsspiel', 'Practice match') }}</b><span>{{ text('Sofort losspielen: Harbour Athletic gegen Sunset Rovers.', 'Play right away: Harbour Athletic against Sunset Rovers.') }}</span><small>{{ text('Anstoß', 'Kick off') }} ›</small></a>
-      </div>
-    </section>
+    <app-room>
+      <section class="corridor">
+        @if (gs.hasGame()) { <h1 class="kit-sr">{{ title() }}</h1> } @else { <app-page-sign [title]="title()" back="/menu" [backLabel]="i18n.pick('Hauptmenü', 'Main menu')" /> }
+        <p class="aside">{{ i18n.pick('Alles ohne Einfluss auf deine Karriere', 'None of this affects your career') }}</p>
+        <div class="doors">
+          @for (door of doors(); track door.id) {
+            <a appThing class="tile" [routerLink]="door.path" [attr.data-door]="door.id" [attr.data-waits]="door.waits || null">
+              <span class="bay" aria-hidden="true">
+                <img [src]="url(door.id)" alt="" decoding="async" />
+                @if (door.waits) { <img class="lit" [src]="url(door.id + '-lit')" alt="" decoding="async" /> }
+                <i class="paint" [style.mask-image]="mask(door.id)"></i>
+                <i class="pillar" [style.background-image]="mask('pillar', '')"><i [style.mask-image]="mask('pillar')"></i></i>
+              </span>
+              <span class="words">
+                <b class="kit-sign">{{ say(door.name) }}</b>
+                <span class="kit-read">{{ say(door.about) }}</span>
+                <span class="state kit-read">
+                  @if (door.medals; as medals) { <span class="medals" aria-hidden="true">@for (medal of medals; track $index) { <app-icon name="medal" [class]="medal ?? 'none'" /> }</span> }
+                  <span>{{ say(door.state) }}</span><app-icon class="go" name="next" />
+                </span>
+              </span>
+            </a>
+          }
+        </div>
+      </section>
+    </app-room>
   `,
-  styles: [`
-    :host { display: block; }
-    .modes { display: flex; flex-direction: column; gap: 14px;  }
-    .eyebrow { color: var(--text-dim); font: 600 15px var(--font-body); }
-    h1 { margin: 6px 0 0; font: 700 36px/1.05 var(--font-display); }
-    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
-    .tile { display: flex; flex-direction: column; gap: 10px; min-height: 170px; padding: 16px; border: 1px solid transparent; border-radius: var(--r-xl); background: var(--surface); color: var(--text); text-decoration: none; }
-    .tile:hover, .tile:focus-visible { border-color: var(--accent); }
-    .tile.legends { background: linear-gradient(160deg, #3b2f55, var(--surface)); }
-    b { font: 700 23px/1.1 var(--font-display); }
-    span { color: var(--text-mute); font-size: 14px; }
-    small { margin-top: auto; color: var(--accent); font: 600 13px var(--font-body); }
-  `],
+  styleUrl: './modes.page.scss',
 })
 export class ModesPage {
-  private readonly i18n = inject(I18nService);
-  protected readonly legends = inject(LegendsService);
-  protected text(de: string, en: string): string { return this.i18n.pick(de, en); }
+  protected readonly gs = inject(GameStateService);
+  protected readonly i18n = inject(I18nService);
+  private readonly base = inject(DOCUMENT).baseURI;
+  private readonly legends = inject(LegendsService);
+  private readonly story = inject(StoryService);
+  private readonly lessons = loadTutorialProgress(inject(PersistentStore));
+  private readonly records = loadChallengeRecords(inject(PersistentStore));
+  protected readonly title = computed(() => this.i18n.pick('Spielmodi', 'Game modes'));
+  protected readonly doors = computed(() => doorsOf({ legends: this.legends.state(), story: this.story.story(), lessons: this.lessons, records: this.records }));
+
+  protected say([de, en]: Words): string { return this.i18n.pick(de, en); }
+  protected url(name: string): string { return new URL(`assets/menu/rooms/corridor/${name}.webp`, this.base).href; }
+  protected mask(name: string, part = '-club'): string { return `url("${this.url(name + part)}")`; }
 }

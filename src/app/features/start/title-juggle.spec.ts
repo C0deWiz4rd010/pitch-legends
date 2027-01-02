@@ -25,8 +25,8 @@ describe('the ball of the joker', () => {
   it('stays clear of every word, shelf and ticket, and never flies in front of the face', () => {
     // Measured in the picture: his ear is .123 to the left of the ball on the boot, at .8 to .9 above it; the ball is .11 wide to each side.
     const { at: [bx, by], metre } = SHOTS['joker']['rest'].ball!;
-    for (const [width, height] of [[667, 375], [844, 390], [932, 430], [1024, 768], [1280, 720], [1366, 768], [1920, 1080], [2560, 1080]]) for (const career of [false, true]) for (const zoom of [1, 1.3]) {
-      const layout = titleLayout(width / zoom, height / zoom, career, zoom), { scale, x, y } = layout.picture, ball = { x: (bx - x) * scale, y: (by - y) * scale, metre: metre * scale };
+    for (const [width, height] of [[667, 375], [844, 390], [932, 430], [1024, 768], [1280, 720], [1366, 768], [1920, 1080], [2560, 1080]]) for (const zoom of [1, 1.3]) {
+      const layout = titleLayout(width / zoom, height / zoom, zoom), { scale, x, y } = layout.picture, ball = { x: (bx - x) * scale, y: (by - y) * scale, metre: metre * scale };
       const boxes = written(layout), walls = wallsBeside(ball, boxes), name = `${width}x${height}, ${zoom * 100} %`;
       for (const cheer of [false, true]) for (let count = 0; count < 7; count++) {
         const hop = hopAfter(count, 0, cheer, walls), whole = airtime(hop.height);
