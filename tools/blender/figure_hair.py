@@ -275,15 +275,6 @@ def on_top(p, d, line, slope=.80, k=.005):
     return smax(smax(d, skull(p, 0) - .0006 - slope * np.maximum(p[1] - line, 0), k), line - p[1], .0025)
 
 
-def h_buzz(p):
-    """A shadow with a clean edge: the barber has drawn corners at the temples."""
-    x, y, z = p
-    a = np.abs(x)
-    line = np.where(z > .030, 1.752 + .010 * smooth(.040, .052, a), np.maximum(1.762 - (.030 - z) * 2.6, 1.690))
-    line = np.where(z < -.030, 1.690 - np.clip((-.030 - z) / .035, 0, 1) * .052, line)
-    return smax(skull(p, .0030), line - y, .0015)
-
-
 def h_crop(p):
     """Short all round, combed forward in broad lanes and cut off in one straight line, a little aslant because he did it himself."""
     x, y, z = p
@@ -293,8 +284,8 @@ def h_crop(p):
         d = smin(d, strand(p, [over(turn * .35, .25, .007), over(turn * .8, .62, .0125), over(turn, 1.00, .0120), over(turn, 1.38, .0100)], [wide * .6, wide, wide, wide * .92], [.007, .0105, .0105, .0090], .010), FINE)
     for turn, wide in ((1.52, .026), (-1.52, .026), (2.25, .030), (-2.25, .030), (math.pi, .030)):
         d = smin(d, strand(p, [over(turn * .9, .40, .005), over(turn, .86, .0100), over(turn, 1.26, .0090), over(turn, 1.58, .0040)], [wide * .6, wide, wide, wide * .5], [.005, .0070, .0066, .0030], .010), .006)
-    # The crown: here all lanes begin.
-    d = smin(d, ell(p, on_skull(math.pi / 2, .10, -.020), (.052, .029, .052)), .016)
+    # The crown: here all lanes begin, in one even dome.
+    d = smin(d, smax(skull(p, .0135), 1.782 - y, .030), .012)
     # Scissors leave short teeth, one for each lane and a half.
     teeth = .0062 * np.abs(((x + .009) / .024) % 1 - .5) * 2
     return smax(d, np.where(z > .040, 1.7370 + .07 * x + teeth, line) - y, .003)
@@ -347,22 +338,24 @@ def h_quiff(p):
 
 
 def h_mohawk(p):
-    """Seven blades in a row, like a fish that is angry; the sides are shaved."""
+    """Seven blades in a row, like a fish that is angry. In front the crest grows out of the forehead from nothing."""
     x, y, z = p
     c = (1.742, -.014)
     around = np.arctan2(y - c[0], z - c[1]) / math.pi
     far = np.sqrt((y - c[0]) ** 2 + (z - c[1]) ** 2)
     teeth = 5 if LEVEL == 'far' else 7
-    t = np.clip((around + .10) / 1.02, 0, 1)
+    t = np.clip((around + .02) / .94, 0, 1)
     saw = t * teeth
     saw = saw - np.floor(saw)
     # Each blade rises steeply in front and falls away behind: they all lean back.
     tooth = np.where(saw < .72, saw / .72, (1 - saw) / .28)
-    reach = .078 + (.014 + .034 * np.sin(np.clip(t * 1.15 + .10, 0, .999) * math.pi)) * smooth(1, .86, t) + (.020 if LEVEL == 'far' else .026) * tooth * smooth(0, .12, t) * smooth(1, .90, t)
-    rise = np.clip((far - .078) / np.maximum(reach - .078, .01), 0, 1)
-    d = smax((far - reach) * .80, (np.abs(x) - .0235 * (1 - .78 * rise)) * .95, .004)
+    start = smooth(0, .17, t)
+    bare = np.interp(t, [0, .5, 1], [.092, .096, .088]).astype(np.float32)
+    reach = bare + (.014 + .034 * np.sin(np.clip(t * 1.15 + .10, 0, .999) * math.pi)) * smooth(1, .86, t) * start + (.020 if LEVEL == 'far' else .026) * tooth * start * smooth(1, .90, t)
+    rise = np.clip((far - bare) / np.maximum(reach - bare, .01), 0, 1)
+    d = smax((far - reach) * .80, (np.abs(x) - (.0060 + .0185 * start) * (1 - .74 * rise)) * .95, .005)
     d = smax(d, -(skull(p, 0) + .006), .002)
-    line = np.where(z > 0, 1.752, 1.748)
+    line = np.where(z > 0, 1.750, 1.748)
     return smax(d, line - y, .004)
 
 
@@ -406,12 +399,20 @@ def h_ponytail(p):
 
 
 def h_low_bun(p):
-    """Combed flat to the nape, where it ends in a small firm knot."""
-    c = (0, 1.668, -.122)
-    d = combed(p, c, 13, .0050, hair_line(p, front=1.750, side=1.698, nape=1.640))
-    wind = np.arctan2(p[1] - c[1], p[0] - c[0])
-    knot = ell(p, c, (.040, .033, .034)) + .0070 * (1 - np.abs(np.sin(wind * 1.5 + (p[2] - c[2]) * 62)))
-    return smin(smin(d, cone(p, (0, 1.690, -.096), c, .030, .020), .008), knot, .0035)
+    """The man bun: clipped sides, the top drawn back tight in broad lanes, a knot like a fist high on the back of the head."""
+    x, y, z = p
+    c = (.004, 1.812, -.112)
+    line = CLIPPED(p, 1.744, 1.752, 1.738)
+    lane = np.abs(np.sin(np.arctan2(x, z + .112) * 5 + .5))
+    away = np.sqrt(x ** 2 + (z + .112) ** 2)
+    # Flat at the hairline and fuller towards the knot: no edge like that of a cap.
+    full = smooth(.0, .046, y - line)
+    d = skull(p, .0035 + .0150 * full) + .0075 * (1 - lane) ** 2 * smooth(.020, .060, away) * (.35 + .65 * full)
+    d = smax(d, line - y, .003)
+    wind = np.arctan2(y - c[1], x - c[0])
+    knot = ell(p, c, (.038, .034, .033)) + .0085 * (1 - np.abs(np.sin(wind * 1.5 + (z - c[2]) * 55)))
+    d = smin(smin(d, cone(p, (0, 1.794, -.080), c, .030, .022), .010), knot, .0025)
+    return smin(d, strand(p, [(.016, 1.832, -.126), (.036, 1.842, -.138), (.054, 1.830, -.146)], [.0110, .0100, .0018], [.0080, .0075, .0018], .005), .004)
 
 
 def h_double_buns(p):
@@ -517,8 +518,8 @@ def h_swept_fringe(p):
 
 
 def falling(p, rows, line):
-    """Long hair: a cap and long strands that fall behind the ears."""
-    d = cap(p, .0130, line)
+    """Long hair brushed back: a thin cap that the strands cover, and the strands themselves, which fall behind the ears."""
+    d = cap(p, .0090, line)
     for mirror, points, wide, high in rows:
         for s in ((1, -1) if mirror else (1,)):
             d = smin(d, lock((p[0] * s, p[1], p[2]), points, wide, high), FINE)
@@ -526,41 +527,39 @@ def falling(p, rows, line):
 
 
 def h_long(p):
-    """Straight and heavy, parted in the middle, down to the collar; the ears hold it back."""
-    line = hair_line(p, front=1.754, side=1.696, nape=1.560)
+    """Straight and heavy, brushed back off the forehead with both hands; it falls behind the ears onto the collar."""
+    x, y, z = p
+    line = hair_line(p, front=1.754, side=1.706, nape=1.640)
     d = falling(p, (
-        (True, [(.006, 1.820, .040), (.036, 1.820, .056), (.070, 1.784, .050), (.090, 1.736, .024), (.100, 1.680, -.010), (.100, 1.616, -.030), (.090, 1.556, -.034)], .029, .019),
-        (True, [(.006, 1.832, -.010), (.048, 1.824, -.006), (.084, 1.780, -.016), (.100, 1.720, -.036), (.102, 1.650, -.056), (.092, 1.590, -.066), (.086, 1.540, -.068)], .032, .020),
-        (True, [(.006, 1.826, -.050), (.040, 1.808, -.076), (.066, 1.756, -.100), (.076, 1.690, -.110), (.074, 1.620, -.108), (.064, 1.566, -.104), (.060, 1.524, -.104)], .033, .020),
-        (False, [(0, 1.808, -.086), (0, 1.768, -.118), (0, 1.704, -.130), (0, 1.630, -.126), (0, 1.566, -.118), (0, 1.518, -.116)], .034, .020)), line)
-    d = smax(d, .0055 - np.sqrt(p[0] ** 2 + (skull(p, .0170) * .7) ** 2) - .05 * smooth(-.040, -.070, p[2]), .004)
-    return smax(d, np.where(p[2] > .030, 1.726, np.where(p[2] > .0, 1.668, 1.48)) - p[1], .005)
+        (False, [(0, 1.752, .070), (0, 1.806, .072), (.002, 1.842, .022), (.002, 1.838, -.056), (0, 1.776, -.122), (0, 1.668, -.140), (.002, 1.556, -.128)], .034, .024),
+        (True, [(.036, 1.752, .060), (.042, 1.800, .058), (.048, 1.830, .010), (.050, 1.812, -.060), (.046, 1.744, -.118), (.044, 1.640, -.132), (.042, 1.546, -.122)], .032, .022),
+        (True, [(.062, 1.748, .038), (.074, 1.784, .026), (.084, 1.792, -.020), (.084, 1.756, -.074), (.078, 1.690, -.108), (.074, 1.610, -.110), (.070, 1.540, -.106)], .030, .020),
+        (True, [(.078, 1.738, .014), (.090, 1.752, -.012), (.098, 1.728, -.048), (.096, 1.676, -.074), (.090, 1.612, -.082), (.088, 1.556, -.082)], .026, .017)), line)
+    return smax(d, np.where(z > -.020, line - .002, np.where(z > -.045, 1.655, 1.50)) - y, .006)
 
 
 def h_waves(p):
-    """Like the sea: three long swells on each side, and the ends curl outwards."""
-    line = hair_line(p, front=1.754, side=1.696, nape=1.560)
+    """Brushed back once, and then it did as it liked: three swells on each side, one lock over the temple, ends that curl outwards."""
+    x, y, z = p
+    line = hair_line(p, front=1.752, side=1.704, nape=1.640)
     d = falling(p, (
-        (True, [(.004, 1.826, .034), (.040, 1.836, .060), (.082, 1.802, .056), (.094, 1.746, .034), (.116, 1.690, .004), (.100, 1.630, -.022), (.122, 1.576, -.034)], .033, .024),
-        (True, [(.004, 1.838, -.016), (.054, 1.836, -.008), (.098, 1.786, -.014), (.100, 1.718, -.044), (.120, 1.656, -.058), (.100, 1.594, -.068), (.116, 1.544, -.078)], .035, .025),
-        (True, [(.004, 1.830, -.056), (.046, 1.812, -.086), (.070, 1.752, -.116), (.072, 1.690, -.110), (.086, 1.630, -.124), (.066, 1.572, -.108), (.074, 1.526, -.126)], .035, .024),
-        (False, [(.004, 1.812, -.092), (.010, 1.768, -.134), (-.008, 1.706, -.126), (.008, 1.640, -.144), (-.006, 1.576, -.120), (.006, 1.522, -.138)], .035, .024)), line)
-    d = smax(d, .0055 - np.sqrt((p[0] - .004) ** 2 + (skull(p, .0190) * .7) ** 2) - .05 * smooth(-.050, -.080, p[2]), .004)
-    return smax(d, np.where(p[2] > .030, 1.726, np.where(p[2] > .0, 1.660, 1.48)) - p[1], .005)
+        (False, [(-.010, 1.750, .070), (-.004, 1.814, .082), (.016, 1.856, .030), (-.008, 1.846, -.050), (.014, 1.782, -.130), (-.010, 1.690, -.134), (.014, 1.604, -.152)], .037, .029),
+        (False, [(.030, 1.750, .062), (.052, 1.806, .070), (.050, 1.846, .016), (.066, 1.818, -.050), (.052, 1.756, -.112), (.066, 1.676, -.122), (.056, 1.598, -.142)], .035, .027),
+        (False, [(-.042, 1.750, .058), (-.060, 1.800, .060), (-.066, 1.832, .010), (-.056, 1.812, -.060), (-.066, 1.740, -.108), (-.050, 1.666, -.126), (-.062, 1.596, -.138)], .034, .026),
+        (True, [(.066, 1.746, .034), (.088, 1.780, .026), (.094, 1.790, -.024), (.100, 1.744, -.066), (.086, 1.690, -.094), (.096, 1.630, -.098), (.110, 1.598, -.116)], .030, .022),
+        (False, [(.064, 1.772, .040), (.094, 1.772, .044), (.104, 1.736, .026), (.092, 1.704, .014)], .019, .014)), line)
+    return smax(d, np.where(z > .0, 1.700, np.where(z > -.035, 1.690, 1.56)) - y, .006)
 
 
 def h_band(p):
     """A band keeps it off the forehead; behind it everything does as it likes."""
     line = hair_line(p, front=1.754, side=1.698, nape=1.580)
     d = falling(p, (
-        (True, [(.020, 1.756, .068), (.026, 1.800, .058), (.034, 1.838, .008), (.046, 1.832, -.060), (.060, 1.780, -.116), (.070, 1.720, -.136), (.084, 1.680, -.152)], .030, .019),
+        (True, [(.020, 1.756, .068), (.026, 1.800, .058), (.034, 1.826, .008), (.046, 1.822, -.060), (.060, 1.780, -.116), (.070, 1.720, -.136), (.084, 1.680, -.152)], .030, .019),
         (True, [(.056, 1.752, .042), (.070, 1.784, .022), (.086, 1.790, -.030), (.096, 1.746, -.080), (.100, 1.690, -.098), (.090, 1.640, -.100), (.104, 1.600, -.108)], .029, .018),
         (True, [(.080, 1.736, .004), (.090, 1.742, -.022), (.100, 1.716, -.056), (.098, 1.668, -.072), (.086, 1.616, -.074), (.096, 1.574, -.080)], .025, .017),
-        (False, [(0, 1.838, -.020), (-.006, 1.830, -.082), (.006, 1.776, -.136), (-.006, 1.706, -.142), (.006, 1.640, -.140), (-.010, 1.590, -.148)], .033, .021),
+        (False, [(0, 1.828, -.020), (-.006, 1.822, -.082), (.006, 1.776, -.136), (-.006, 1.706, -.142), (.006, 1.640, -.140), (-.010, 1.590, -.148)], .033, .021),
         (True, [(.030, 1.770, -.118), (.040, 1.716, -.130), (.044, 1.652, -.128), (.036, 1.596, -.120), (.046, 1.552, -.130)], .030, .019)), line)
-    # Under the band it is pressed flat.
-    plane = (p[1] - 1.778) + (p[2] + .016) * -.20
-    d = d + .0060 * np.exp(-(plane / .0085) ** 2) * smooth(-.100, -.040, p[2])
     return smax(d, np.where(p[2] > -.010, line - .002, 1.50) - p[1], .005)
 
 
@@ -646,22 +645,21 @@ def round_mouth(x, y, lip):
 
 
 def b_drop(p):
-    """The beard of the goalkeeper: carved like the bow of a ship, three planes that run together in one point. At the mouth it starts from nothing."""
+    """The full beard, carved on the goalkeeper: one mass from the sideburn over the jaw into a point like the bow of a ship. It grows out of the skin everywhere, also under the jaw."""
     q = mirrored(p)
     x, y, z = q
     lip = FACES['keeper']['mouth']['y']
-    d = cone(q, (.0735, 1.690, .002), (.0670, 1.622, .016), .0085, .0150)
-    d = smin(d, cone(q, (.0670, 1.622, .016), (.030, 1.578, .062), .0160, .0260), .014)
-    d = smin(d, ell(q, (0, 1.572, .060), (.054, .046, .040)), .014)
-    d = smin(d, strand(q, [(0, 1.588, .070), (0, 1.560, .084), (0, 1.524, .097)], [.0420, .0320, .0040], [.0230, .0200, .0035], .010, (0, .3, 1)), .008)
-    d = smin(d, strand(q, [(.030, 1.592, .060), (.034, 1.566, .072), (.027, 1.540, .084)], [.0260, .0210, .0030], [.0180, .0150, .0030], .008, (.6, .2, .8)), .004)
-    # It lies thin on the skin round the lips, and the throat stays free.
-    away = round_mouth(x, y, lip)
-    d = np.maximum(d, np.where(z > .03, keeper_face(p) - .0046 - .0290 * smooth(.0, .020, away), -1))
-    d = smax(d, np.where(z > .03, -away, -1), .0022)
-    # The throat stays free: below the chin the beard leaves the neck.
-    d = smax(d, np.where(y < 1.580, .050 + (1.580 - y) * .55 - z, -1), .006)
-    return smax(d, -.010 - z, .008)
+    area = chain(q, [(.0760, 1.712, -.006), (.0720, 1.664, .006), (.0630, 1.616, .026), (.0420, 1.578, .054), (0, 1.560, .070)], [.0070, .0130, .0230, .0310, .0370], .014)
+    away = np.where(z > .03, round_mouth(x, y, lip), .03)
+    thick = .0032 + smooth(.0, .022, away) * (.0052 * smooth(1.700, 1.630, y) + .0100 * smooth(1.624, 1.566, y) * smooth(.0, .060, z))
+    d = on_skin(keeper_face(p), area, thick, .007)
+    # The bow: a soft ridge that runs out of the chin and hangs a little in front of the throat.
+    d = smin(d, strand(q, [(0, 1.592, .060), (0, 1.560, .066), (0, 1.522, .066)], [.0440, .0340, .0060], [.0250, .0220, .0050], .012, (0, .3, 1)), .026)
+    d = smin(d, strand(q, [(.032, 1.594, .050), (.034, 1.566, .056), (.024, 1.540, .060)], [.0270, .0230, .0050], [.0190, .0170, .0045], .010, (.6, .2, .8)), .022)
+    d = np.maximum(d, np.where(z > .03, keeper_face(p) - .0032 - .0290 * smooth(.0, .022, away), -1))
+    d = smax(d, np.where(z > .03, -round_mouth(x, y, lip), -1), .0022)
+    # Under the jaw it ends where the throat begins.
+    return smax(d, np.where(y < 1.580, .026 + (1.580 - y) * .70 - z, -1), .010)
 
 
 def b_tache_keeper(p):
@@ -685,10 +683,10 @@ def b_short(p):
     q = mirrored(p)
     x, y, z = q
     lip = FACES['veteran']['mouth']['y']
-    area = chain(q, [(.0800, 1.706, -.004), (.0720, 1.660, .010), (.0590, 1.618, .030), (.0360, 1.590, .062), (0, 1.584, .080)], [.0080, .0145, .0220, .0265, .0320], .012)
+    area = chain(q, [(.0830, 1.716, -.008), (.0770, 1.672, .004), (.0620, 1.622, .026), (.0380, 1.592, .058), (0, 1.582, .076)], [.0070, .0125, .0215, .0280, .0340], .012)
     away = np.where(z > .03, round_mouth(x, y, lip), 1)
-    thick = .0042 + (.0058 + .0085 * smooth(1.670, 1.600, y)) * smooth(.0, .020, away)
-    d = smax(on_skin(veteran_face(p), area, thick, .007), -away, .0022)
+    thick = .0030 + (.0034 * smooth(1.716, 1.660, y) + .0080 * smooth(1.650, 1.590, y) * smooth(-.010, .050, z)) * smooth(.0, .020, away)
+    d = smax(on_skin(veteran_face(p), area, thick, .006), -away, .0022)
     # Beside the mouth it stays below the moustache, or it would look out behind it when he laughs.
     aside = np.maximum(x - .040, 0)
     d = smax(d, y - (lip - .0010 + 1.2 * aside + 30 * aside ** 2) - .08 * smooth(.050, .030, z), .005)
@@ -710,17 +708,19 @@ def b_tache_veteran(p):
 
 
 def b_goatee(p):
-    """Chin and nothing else: a carved wedge that begins under the lip and runs out in front of the chin."""
+    """Chin and nothing else: a small mass that grows out of the skin, thickest at the tip of the chin, with a soul patch up to the lip."""
     q = mirrored(p)
     x, y, z = q
     lip, low = FACES['model']['mouth']['y'], FACES['model']['rows'][0][0]
-    flat_q = (x, y, np.zeros_like(z))
-    area = chain(flat_q, [(0, lip - .020, 0), (0, lip - .034, 0), (0, low - .004, 0)], [.0085, .0200, .0260], .008)
-    d = smax(on_skin(model_face(p), area, .0100, .005), .034 - z, .006)
-    d = smin(d, strand(q, [(0, low + .016, .076), (0, low - .004, .086), (0, low - .026, .094)], [.0250, .0200, .0030], [.0160, .0150, .0030], .008, (0, .3, 1)), .006)
-    d = smax(d, -round_mouth(x, y, lip), .0022)
-    # Nothing hangs behind the chin.
-    return smax(d, .060 + (low + .006 - y) * .5 - z - .05 * smooth(low + .004, low + .016, y), .004)
+    flat_q, away = (x, y, np.zeros_like(z)), round_mouth(x, y, lip)
+    area = chain(flat_q, [(0, lip - .012, 0), (0, lip - .024, 0), (0, low + .014, 0), (0, low - .006, 0)], [.0060, .0078, .0230, .0225], .010)
+    thick = .0018 + .0030 * smooth(.0, .012, away) + .0044 * np.exp(-((y - low - .006) / .016) ** 2)
+    d = on_skin(model_face(p), area, thick, .005)
+    # The crease between lip and chin is filled up; left open it would read as a second mouth.
+    d = smin(d, strand(q, [(0, lip - .015, .083), (0, low + .020, .084), (0, low + .002, .076)], [.0060, .0175, .0150], [.0070, .0125, .0110], .004), .010)
+    d = smax(d, -away, .0018)
+    # Under the chin it runs back a finger's breadth and ends in the skin.
+    return smax(d, .050 + 1.2 * np.maximum(low - y, 0) - z, .008)
 
 
 def b_tache_curl(p):
@@ -735,34 +735,35 @@ def b_tache_curl(p):
 
 
 # ---------------------------------------------------------------- what is worn on the head
-# The game presses the hair flat under every band (pressWarp in head-fit.ts), so they all lie on the same height over the skull.
 def headband(p):
     """A fat band of towel with a knot at the back."""
     x, y, z = p
     plane = (y - 1.752) + (z + .016) * -.08
-    d = smax(np.abs(skull(p, .0112)) - .0050, np.abs(plane) - .0118, .0040)
-    return d
+    # The game lays it on skin and hair (bandWarp in head-fit.ts); here it only has its section: 12 mm thick, 24 mm high.
+    return smax(np.abs(skull(p, .0045)) - .0060, np.abs(plane) - .0118, .0045)
 
 
 def hair_band(p):
-    plane = (p[1] - 1.780) + (p[2] + .016) * -.20
-    return smax(np.abs(skull(p, .0116)) - .0044, np.abs(plane) - .0085, .0030)
+    plane = (p[1] - 1.768) + (p[2] + .016) * -.11
+    return smax(np.abs(skull(p, .0045)) - .0056, np.abs(plane) - .0090, .0035)
 
 
 def scrum_cap(p):
-    """A padded cap: fat cushions in clear rows, a cup over each ear."""
+    """A padded cap: fat cushions in clear rows that run on over the sides down to the jaw, with an opening for each ear."""
     x, y, z = q = mirrored(p)
     around = np.arctan2(y - SKULL[1], z - SKULL[2])
     lanes, rows = np.abs(np.sin(np.arctan2(x, .100) * 5.2 + math.pi / 2)), np.abs(np.sin(around * 3.5 + .5))
-    seam = np.minimum(lanes, rows)
-    d = skull(p, .0170) + .0070 * (1 - smooth(0, .34, seam))
-    edge = np.where(z > .020, 1.752, np.where(z > -.045, 1.634, 1.650))
-    d = smax(d, edge - y, .006)
-    cup = ell(q, (.0900, 1.672, -.006), (.0210, .0400, .0340))
-    cup = smax(cup, -ell(q, (.1120, 1.672, -.006), (.0120, .0190, .0150)), .004)
-    d = smin(d, cup, .010)
+    seam = np.where(y > 1.716, np.minimum(lanes, rows), np.abs(np.sin((z + .006) * 62 + math.pi / 2)))
+    # Below its widest place the cap hangs straight down instead of following the skull inwards.
+    shell = np.where(y > SKULL[1], skull(p, .0170), (np.sqrt((x / (SKULL_R[0] + .0170)) ** 2 + ((z - SKULL[2]) / (SKULL_R[2] + .0170)) ** 2) - 1) * (SKULL_R[0] + .0170))
+    d = shell + .0068 * (1 - smooth(0, .34, seam))
+    edge = np.where(z > .030, 1.750, np.where(z > -.050, np.maximum(1.642, 1.642 + (z - .006) * 4.4), 1.648))
+    d = smax(d, edge - y, .007)
+    # The ear looks out of a clean oval.
+    hole = (np.sqrt(((y - 1.680) / .0215) ** 2 + ((z + .012) / .0165) ** 2) - 1) * .0165
+    d = smax(d, -np.maximum(hole, .060 - x), .0045)
     # Hollow, so that it lies on the head like a shell.
-    return smax(d, -skull(p, .0015), .002)
+    return smax(d, -np.where(y > SKULL[1], skull(p, .0015), shell + .0135), .002)
 
 
 def cap_strap(p):
@@ -781,7 +782,8 @@ def goggles(p):
     rim = ((u ** 3.2 + w ** 3.2) ** (1 / 3.2) - 1) * .0178
     sheet = z - (.0925 - 5.2 * np.maximum(x - .018, 0) ** 2)
     d = smax(np.abs(rim) - .0032, np.abs(sheet) - .0050, .0030)
-    d = smin(d, cone(q, (0, 1.6865, .0985), (.0140, 1.6850, .0920), .0036, .0040, 1, 1), .004)
+    # The bridge: as strong as the rims, so that both lenses are one pair of glasses.
+    d = smin(d, cone(q, (0, 1.6900, .1030), (.0165, 1.6880, .0940), .0048, .0046, 1, 1), .005)
     d = smin(d, cone(q, (.0600, 1.6830, .0830), (.0840, 1.6900, .0300), .0052, .0044, .55, 1), .004)
     strap = smax(np.abs(skull(p, .0085)) - .0026, np.abs(y - 1.694) - .0078, .0025)
     return smin(d, smax(strap, z - .034, .004), .003)
@@ -789,9 +791,8 @@ def goggles(p):
 
 SHORT, MIDDLE, LONG = (.118, 1.600, 1.900, -.150, .135), (.150, 1.590, 1.930, -.180, .150), (.165, 1.470, 1.930, -.230, .135)
 WIDE = (.200, 1.590, 1.960, -.225, .165)
-# The order is that of the catalogue in the game (PLAYER_HAIR_STYLES without the bald head); `mane` is an extra one.
+# The order is that of the catalogue in the game (PLAYER_HAIR_STYLES without the bald head and `buzz`, which the game paints on the skin); `mane` is an extra one.
 HAIR = {
-    'buzz': (h_buzz, SHORT, 900, 300, one('fade')),
     'crop': (h_crop, SHORT, 1600, 560, one('hair')),
     'afro': (h_afro, (.155, 1.590, 1.920, -.190, .135), 2500, 800, one('hair')),
     'quiff': (h_quiff, MIDDLE, 1900, 640, one('hair')),

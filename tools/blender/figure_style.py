@@ -406,6 +406,75 @@ def boot_stripe(p):
 BOOT_HIGH = 1.30
 
 
+def boot_collar(p):
+    """The boot knitted on into the sock: it lies close on the ankle and ends in one clean hem, higher behind than in front."""
+    x, y, z = p
+    hem = .222 - .16 * z
+    # Down at the shoe it is as wide as the shoe, so both are one thing.
+    d = shin_sleeve(p) - .0030 - .0012 * smooth(.016, .010, np.abs(y - hem + .010)) - .0100 * smooth(.206, .177, y) * smooth(.157, .170, y)
+    return smax(d, np.maximum(y - hem, .140 - y), .0045)
+
+
+def trainers(p):
+    """A flat sole as thick as a thumb over the studs: with it the boot is a shoe for the touchline."""
+    return smax(outline(mirrored(p)) - .0045, np.abs(p[1] - .0135) - .0140, .006)
+
+
+def trousers(p):
+    """Tracksuit trousers: one fall from the hip to the heel, two folds behind the knee, cloth that gathers a little on the shoe."""
+    x, y, z = p
+    q = mirrored(p)
+    d = smin(cone(q, (.092, .92, -.004), (.116, .560, .000), .0900, .0800, 1, 1.06), cone(q, (.116, .560, .000), (.114, .130, -.006), .0800, .0640, 1, 1.12), .040)
+    d = smin(d, ell(q, (0, .940, -.004), (.152, .086, .110)), .030)
+    d = smin(d, ell(q, (.070, .870, -.058), (.070, .075, .054)), .03)
+    angle = np.arctan2(z, q[0] - .114)
+    d = d - .0026 * np.exp(-((y - .520) / .060) ** 2) * np.sin(y * 70 + angle * 2.5) * smooth(.06, -.03, z) - .0040 * smooth(.270, .170, y) * np.sin(y * 92 + angle * 1.2)
+    d = d - .0030 * smooth(.90, .80, y) * smooth(.58, .70, y) * np.sin(angle * 4 + y * 16)
+    # A crease down the front.
+    d = d - .0028 * np.exp(-((q[0] - .116) / .010) ** 2) * smooth(.02, .06, z) * smooth(.12, .2, y)
+    d = smax(d, .112 - .35 * np.clip(z, -.05, .05) - y, .006)
+    d = smax(d, y - .975, .01)
+    return np.where(y > .850, smax(d, trunk(p) + .0130 - .03 * smooth(.885, .850, y), .006), d)
+
+
+def weigh_trousers(p):
+    out, upper, share = {}, weigh_shorts(p), smooth(.66, .78, p[1])
+    for weights, part in ((weigh_legs(p), 1 - share), (upper, share)):
+        for bone, value in weights.items():
+            out[bone] = out.get(bone, 0) + value * part
+    return out
+
+
+def under_shorts(p):
+    """Tights under the shorts: thick enough to be cloth, with a flat hem above the knee. Further away thicker, or the thigh would come through."""
+    y, thick = p[1], {'near': .0062, 'game': .0085, 'far': .0105}[LEVEL]
+    # Inside the shorts it ends at once; there it could only look out.
+    thick = thick * smooth(.664, .640, y) - .004 * smooth(.650, .668, y)
+    return smax(legs(p) - thick - .0016 * smooth(.014, .009, np.abs(y - .588)), np.maximum(.575 - y, y - .672), .005)
+
+
+def snood(p):
+    """A soft tube of fleece: it comes out of the collar, stands up under the chin in two folds and is higher at the nape."""
+    x, y, z = p
+    wide = np.interp(y, (1.43, 1.49, 1.525, 1.555, 1.60), (.0640, .0650, .0745, .0790, .0720)).astype(np.float32)
+    d = (np.sqrt((x / wide) ** 2 + ((z + .008) / (wide * 1.05)) ** 2) - 1) * wide
+    d = np.abs(d + .0030 * np.sin(y * 150 + 1.1 * np.sin(np.arctan2(x, z) * 2 + .7)) + .0040) - .0062
+    d = smax(d, np.maximum(y - (1.556 - .28 * z), 1.440 - y), .009)
+    # Below it lies on the chest as far as the collar: no strip of bare throat between the two.
+    return smin(d, smax(np.abs(trunk(p) - .0024) - .0046, np.maximum(neckline(p) - .0010, y - 1.505), .003), .018)
+
+
+def polo_collar(p):
+    """Two folded points, as on a polo shirt."""
+    x, y, z = p
+    a, n = np.abs(x), neckline(p)
+    wide = .0200 + .0200 * smooth(.0, .065, z)
+    flap = smax(np.abs(trunk(p) - .0085) - .0042, np.abs(n - wide * .5 + .001) - wide * .5, .003)
+    flap = smax(flap, np.where(z > 0, .0075 + .30 * np.maximum(1.49 - y, 0) - a, -1), .002)
+    stand = smax(np.abs(n + .0010) - .0040, np.maximum(np.abs(y - 1.500 - .35 * np.minimum(z, 0) * -1 * .6) - .022, np.where(z > 0, .006 - a, -1)), .003)
+    return smax(smin(flap, stand, .006), 1.40 - y, .002)
+
+
 def shod(volume):
     """Boots are higher and wider than life, widest at the toes; their length stays, because the ground contact of the poses depends on it."""
     def bigger(p):
@@ -586,8 +655,17 @@ REPLACED = {
 rows = []
 for name, volume, bounds, voxel, near, game, weigh, slot in GEAR_ROWS:
     fresh = globals().get(getattr(volume, '__name__', ''), volume)
-    if name.startswith('boot-'):
+    if name == 'boot-two-tone':
+        # The game paints the toe cap on the boot itself: two skins in one place would flicker.
+        continue
+    if name == 'boot-collar':
+        bounds = (.190, .130, .250, -.085, .075)
+    elif name.startswith('boot-'):
         fresh, bounds = shod(fresh), roomy(bounds)
+    elif name == 'snood':
+        bounds = (.100, 1.420, 1.600, -.110, .100)
+    elif name == 'under-shorts':
+        bounds = (.225, .560, .705, -.130, .130)
     elif name.startswith('glove-') and name.endswith('hand'):
         slim = name.startswith('glove-slim')
         fresh, near, game = glove(1.06 if slim else 1.12, .956, 1.08 if slim else 1.19), 2200, 600
@@ -612,10 +690,14 @@ for name, volume, bounds, voxel, near, game, weigh, slot in GEAR_ROWS:
         # Far away the seam at the shoulder needs its corners, or the sleeve tears when he cheers.
         game = game * 13 // 10 if LEVEL == 'far' else game
     # Small things need fewer corners than the plain figure gave them.
-    near, game = {'snood': (480, 200), 'ankle-tape': (360, 130), 'boot-two-tone': (700, 200), 'boot-collar': (640, 220), 'socks-low/legs': (1000, 520)}.get(name, (near, game))
+    near, game = {'snood': (620, 240), 'ankle-tape': (360, 130), 'boot-collar': (560, 200), 'under-shorts': (760, 340), 'socks-low/legs': (1000, 520)}.get(name, (near, game))
     fresh_weigh = globals().get(getattr(weigh, '__name__', ''), weigh)
     rows.append((name, fresh, bounds, voxel, near, game, fresh_weigh, slot))
 rows.append(('armband', armband, (.330, 1.180, 1.330, -.090, .090), .0022, 420, 150, weigh_cuffs, one('strap')))
+# Coach and referee: trousers instead of shorts and socks, a flat sole over the studs, a folded collar.
+rows.append(('trousers', trousers, (.262, .080, 1.000, -.165, .165), .0034, 2600, 1100, weigh_trousers, one('shorts')))
+rows.append(('trainers', shod(trainers), roomy((.172, -.006, .034, -.088, .212)), .0022, 700, 200, weigh_feet, one('white')))
+rows.append(('collar-polo', polo_collar, (.140, 1.400, 1.560, -.125, .130), .0017, 760, 260, weigh_shirt, one('trim')))
 GEAR_ROWS = rows
 GEAR_PARTS = list(dict.fromkeys(row[0].split('/')[0] for row in GEAR_ROWS))
 FACE_ROWS = [(f'face-{name}', whole_face(name), grown(.125, 1.560 - .125, 1.835, -.130, .135), .0021, 6000, 1900, weigh_face(name), one('skin')) for name in FACES]
