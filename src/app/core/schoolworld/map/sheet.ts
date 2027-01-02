@@ -83,6 +83,8 @@ export interface Place {
   /** Ground of a school's pitch. */
   ground?: PitchGround;
   ring?: Pt[];
+  /** How one travels there from home, along roads and tracks. */
+  way?: Pt[];
 }
 
 export type PitchGround = 'cinder' | 'grass' | 'turf' | 'asphalt' | 'sand' | 'mud';
