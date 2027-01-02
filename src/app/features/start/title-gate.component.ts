@@ -5,8 +5,8 @@ import type { TitleStage } from './stage/title-stage';
 import { carry, cssCarry, ease, rimOf, seenAt, walkAt } from './stage/title-picture';
 import type { ManId } from './stage/title-parts';
 import { Shot, SHOTS, TUNNEL } from './title-data';
-import { airtime, flightAt, Hop, hopAfter } from './title-juggle';
-import { PictureName, TitleLayout } from './title-layout';
+import { airtime, flightAt, Hop, hopAfter, Wall, wallsBeside } from './title-juggle';
+import { PictureName, TitleLayout, written } from './title-layout';
 import type { Person } from './title-club';
 import { livingMen } from './title-men';
 
@@ -163,9 +163,10 @@ export class TitleGateComponent {
     effect(() => { const name = this.name(); if (shape && shape !== name) untracked(() => void this.wake()); shape = name; });
     afterNextRender(() => void this.wake());
     effect((done) => {
-      const ball = this.ball()?.nativeElement, shadow = this.shadow()?.nativeElement, metre = this.painted().find((man) => man.ball)?.ball?.metre;
-      if (!ball || !shadow || !metre || this.calm()) return;
-      const stop = this.zone.runOutsideAngular(() => this.juggle(ball, shadow, metre));
+      const ball = this.ball()?.nativeElement, shadow = this.shadow()?.nativeElement, on = this.painted().find((man) => man.ball)?.ball;
+      if (!ball || !shadow || !on || this.calm()) return;
+      const { picture: { x, y, scale } } = this.layout(), walls = wallsBeside({ x: on.x - x * scale, y: on.y - y * scale, metre: on.metre }, written(this.layout()));
+      const stop = this.zone.runOutsideAngular(() => this.juggle(ball, shadow, on.metre, walls));
       done(stop);
     });
   }
@@ -173,7 +174,7 @@ export class TitleGateComponent {
   /** Somebody has just chosen a word: the next touch sends the ball up high. */
   private cheer = false;
   /** Keeps the ball in the air. In calm mode nobody calls this, and it lies still on his boot. */
-  private juggle(ball: HTMLElement, shadow: HTMLElement, metre: number): () => void {
+  private juggle(ball: HTMLElement, shadow: HTMLElement, metre: number, walls: Wall[]): () => void {
     const kick = ball.parentElement!.querySelector<HTMLElement>('[data-pose="kick"]'), floor = parseFloat(shadow.style.top) - parseFloat(ball.style.top);
     let count = 0, hop: Hop | undefined, ahead = 0, frame = 0;
     const step = (now: number) => {
@@ -181,7 +182,7 @@ export class TitleGateComponent {
       const time = now / 1000;
       if (!hop || time >= ahead) {
         // After a pause in the background the next hop simply begins now.
-        hop = hopAfter(count++, hop && time - ahead < .1 ? ahead : time, this.cheer);
+        hop = hopAfter(count++, hop && time - ahead < .1 ? ahead : time, this.cheer, walls);
         this.cheer = false;
         ahead = hop.start + airtime(hop.height);
       }

@@ -96,6 +96,12 @@ function upright(width: number, height: number, career: boolean, zoom: number): 
   };
 }
 
+/** What stands on the wall and must not be flown over, the armband around the longest word included. */
+export function written({ rows, prize, ticket, logo, lead, hint, sort, column, letters }: TitleLayout): Box[] {
+  const words = sort ? { ...rows, w: Math.min(rows.w, sort + column + letters * (WORDS - FIRST + .9)) } : rows;
+  return [words, prize, ticket, logo, lead, hint];
+}
+
 /** Founding a club: the sheet with the form beside the gate, or below it on a phone. `rows` is where the sheet lies. */
 export function foundingLayout(width: number, height: number): TitleLayout {
   const none: Box = { x: 0, y: 0, w: 0, h: 0 }, rest = { logo: none, signs: none, ticket: none, lead: none, prize: none, hint: none, row: 44, letters: 16, leadLetters: 22, sort: 0, column: 0 };
