@@ -115,7 +115,7 @@ export class Lettering {
     }
   }
 
-  /** Spots for the small remarks. The first two kinds are large enough for the room, all have one more for the near print. Nothing is built on them or right below. */
+  /** Spots for the small remarks. The first `large` kinds are big enough for the room, all have one more for the near print. Nothing is built on them or right below. */
   remarks(kinds: readonly { about: RemarkTag; on: 'land' | 'water'; fits: (x: number, y: number) => boolean }[], rng: Rng, large = 2): WallMargin[] {
     const { room, ground } = this, out: WallMargin[] = [];
     kinds.forEach(({ about, on, fits }, i) => {

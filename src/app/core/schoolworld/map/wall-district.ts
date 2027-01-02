@@ -389,7 +389,7 @@ function spotsForRemarks(letters: Lettering, land: Land, net: Streets, grains: r
   return letters.remarks([
     { about: salt, on: 'water', fits: () => true }, { about: salt, on: 'water', fits: () => true }, { about: 'field', on: 'land', fits: among('field', 'meadow', 'orchard', 'vine', 'marsh') }, { about: 'wood', on: 'land', fits: among('wood') },
     { about: 'town', on: 'land', fits: among('rows', 'villa', 'garden', 'tower', 'park') }, { about: 'works', on: 'land', fits: among('ware', 'works', 'miner') }, { about: 'height', on: 'land', fits: (x, y) => land.steep(x, y) > 0.6 }, { about: 'shore', on: 'land', fits: (x, y) => land.ground.at(x, y) < 90 },
-  ], rng);
+  ], rng, 5);
 }
 
 /** What stands on the places themselves. */
