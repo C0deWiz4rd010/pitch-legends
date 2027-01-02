@@ -146,7 +146,8 @@ h2 small { margin-left: 8px; font: 400 14px/1.3 var(--font-read); letter-spacing
   .inspector-tabs { margin-inline: -6px; padding-bottom: 12px; }
   .command-head { flex-wrap: nowrap; gap: 8px; padding-bottom: 0; }
   .command-head .kit-list { min-width: 0; flex: 0 1 112px; }
-  .deeds { gap: 14px; }
+  .deeds { gap: 10px; white-space: nowrap; }
+  .deeds button { padding-inline: 12px; }
   .tactic-pitch { min-height: 360px; }
   .pitch-panel { position: relative; }
   .legend.still { position: absolute; left: 5cqw; bottom: 4px; }
