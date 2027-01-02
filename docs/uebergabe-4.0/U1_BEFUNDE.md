@@ -53,6 +53,42 @@ Im Browser mit Tasten, Berührungen und nachgebildetem Controller, Deutsch und E
 alle Lektionen, Herausforderungen und Übungen; ganze Spiele als Schnellspiel, im Käfig, in der Karriere und im Pokal mit Elfmeterschießen; alle Prüfungen von `node tools/full-test.mjs --gameplay --animation`.
 Was davon rot ist und warum, steht im Abschnitt der Abnahme.
 
+## Drei Prüfungen von C2 (2.1.2027)
+
+Technik (T), Spiel (S) und neuer Spieler (N). Commits in Klammern, Zahlen im Protokoll unter „C2. Nacharbeit nach drei Prüfungen“.
+
+| | Befund | Stand |
+|---|---|---|
+| T1 | Käfigspiel nach einem Wechsel des Gegners nicht ladbar, dann still ein neues Spiel | behoben (`dbb3539`, `cc12d5c`) |
+| T2 | Ruhender Ball auf der Seitenlinie wurde nie geholt | behoben (`dbb3539`) |
+| T3 | Schüsse aus der Nähe flogen mit bis zu 68 m/s nach oben | behoben (`dbb3539`), Abpraller von der Latte bleiben hoch |
+| T4 | Test zum zweiten Mann im Käfig war auch ohne die Regel grün | behoben (`dbb3539`), die Regel selbst nicht neu gemessen |
+| T5 | Grenze von 4 Toren stand nur im Protokoll | behoben (`dbb3539`) |
+| T6 | Gut 2 Tore Vorsprung für den Alleinläufer im Käfig | begrenzt (`dbb3539`), Ursache offen für C4 |
+| T7 | Alterung der Eingabe im Halt ohne Test | behoben (`cc12d5c`) |
+| S1 | Wiederholung hinter dem falschen Tor, Sprünge | behoben (`246c17d`, `cc12d5c`) |
+| S2 | „Nah“ verliert Passempfänger aus dem Bild | behoben (`246c17d`), hinter dem Ball bleibt ein Preis |
+| S3 | Ball unter Stick, Tasten, Karte und Spielerkarte | behoben (`246c17d`) |
+| S4, N6 | Kopfball-Lektion am Telefon: Mann hinter dem Feld, Ziel hinter „Geschafft!“ | behoben (`246c17d`) |
+| S5 | Hinweise über dem Schützen | behoben (`cc12d5c`) |
+| S6 | Kameraflug, während die Uhr läuft | behoben (`246c17d`) |
+| S7 | Dreieck hinter dem Namen, Name auf fremder Figur | Dreieck behoben (`246c17d`), Name offen |
+| S8 | Ring und Dreieck in der Wiederholung | behoben (`246c17d`) |
+| S9 | Wiederholung im Käfig: Bande davor, Ball verloren | behoben (`246c17d`, `cc12d5c`) |
+| S10 | „Kamera im Spiel“ meinte die Stufe | behoben (`6702743`) |
+| N1 | B nach dem Pfiff verlässt das Spiel (Blocker) | behoben (`af66c92`, `cc12d5c`, `c6e2cc1`) |
+| N2 | Steuerkreuz bleibt an zugeklappten Abschnitten hängen | behoben (`af66c92`) |
+| N3 | Kein Fokus in Halbzeit und Bericht | behoben (`cc12d5c`) |
+| N4 | Trikots schwer zu unterscheiden | behoben (`92e957e`), 2 % bleiben |
+| N5 | Schütze an der hinteren Ecke hinter dem Spielstand | behoben (`246c17d`) |
+| N7 | Anderes Wetter im Spiel als in der Übersicht | behoben (`cc12d5c`), die Übersicht rechnet noch mit eigener Kopie |
+| N8 | Steuerkreuz springt zwischen sich berührenden Zeilen | behoben (`af66c92`) |
+| N9 | Beim Einlaufen steht „↵“ auch am Controller und am Telefon | behoben (`cc12d5c`); „Enter öffnet“ im Titel offen, Menü |
+| N10 | Vorleseprogramme hören Spruchbänder nicht, Name des Spielfelds nur englisch | behoben (`cc12d5c`), mit keinem Programm gehört |
+| N11 | Pass ins Tor wird in der Lektion gerügt | behoben (`cc12d5c`) |
+| N12 | Knöpfe der Herausforderungen ohne eigenen Namen | behoben (`cc12d5c`) |
+| N13 | Vereinsgründung: Beispielnamen sehen aus wie Eingaben, nach „Karriere starten“ springt der Fokus nicht ins leere Feld | offen, Menü |
+
 ## Noch nicht geprüft
 
 Firefox und WebKit; echte Menschen, Gamepads, Telefone und Vorleseprogramme; Ton und Bild an einer echten Grafikkarte; `averageMatchMs` auf einem ruhigen Rechner.

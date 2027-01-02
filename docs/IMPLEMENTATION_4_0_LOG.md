@@ -1311,8 +1311,66 @@ Prüfungen auf festen Commits (`5070dfe`, danach `a9d13ac`), ohne offene Dateien
 - Das Elfmeterschießen wurde von Hand herbeigeführt: kurz vor den Abpfiffen auf 1:1 gestellt. Gespielt wurde es mit beiden Rollen.
 - Eigene Ecken im laufenden Spiel kamen selten vor. In Übung und Spiel stand der Schütze auf den Bildern frei.
 - In „Hautnah“ ist der Ball in einzelnen Szenen länger draußen (bis 13 % von 5 s), dafür gibt es die Pfeile.
-- In der Lektion „Standard“, Schritt 2, stehen die Füße des Mannes zum Teil hinter dem Hinweisfeld.
 - Niemand hat bisher mit eigenen Augen an einer echten Grafikkarte gespielt, den Ton gehört oder echte Telefone, Controller, Firefox, Safari und Vorleseprogramme geprüft.
+
+## C2. Nacharbeit nach drei Prüfungen
+
+Drei Prüfer haben das Spiel, die Technik und den ersten Eindruck angesehen. Ihre Befunde stehen mit Stand in `uebergabe-4.0/U1_BEFUNDE.md`.
+
+### Was es jetzt gibt
+
+- **Passempfänger im Bild**: Das Bild schaut weiter voraus, läuft mit einem eigenen Pass mit und geht für den Mann, den ein Antippen erreichen würde, um höchstens 12 % auf. Ist der Pass geladen, dürfen es 45 % sein.
+- **Nichts unter den Daumen**: Mann und Ball werden unter Stick, Tasten, Karte und Spielerkarte hervorgeholt, auch links- und bei vergrößerter Anzeige. Die nächste Marke einer Übung ebenso.
+- **Schütze mit Namen** unter dem Spielstand, auch an der hinteren Ecke. Das gelbe Dreieck steht über dem Namen statt dahinter.
+- **Torwiederholung** bleibt an einem Tor (`replay-camera.ts`). Vorher stand die Kamera hinter dem falschen, solange der Ball in der anderen Hälfte war. Im Käfig schaut sie über die Bande, und die Wahl der Kamera rechnet mit dem Käfig statt mit dem großen Platz. Ring und Dreieck fehlen in der Wiederholung.
+- **Controller**: In den 0,4 s nach dem Abpfiff löst kein Knopf etwas aus, und B verlässt weder die Halbzeit noch einen Karrierebericht, der noch nicht verbucht ist. Das Steuerkreuz bleibt an keinem zugeklappten Abschnitt mehr hängen. In der Halbzeit und auf dem Bericht liegt der Fokus auf „Weiter“.
+- **Hinweise** warten, bis das Spiel steht. Vorleseprogramme hören eine Zeile, die immer da ist.
+- **Technik**: Ein Ball auf der Linie wird geholt. Ein Käfigspiel lässt sich auch nach einem Wechsel des Gegners laden. Geht das Laden nicht, sagt das die Seite, statt still von vorn zu beginnen. Ein Schuss verlässt den Fuß mit höchstens 12 m/s nach oben.
+- **Trikots**: Ein Trikot gilt nicht mehr als anders, wenn Streifen oder Hose so aussehen wie beim Gegner.
+- **Einstellungen**: „Kamera im Spiel“ wählt die Ansicht, „Wie nah“ die Stufe.
+
+### Gemessen
+
+Mitspieler im Bild, „Nah“, 8 Spiele, in denen gleich nach der Ballannahme gepasst wird:
+
+| | PC vorher | PC jetzt | Telefon vorher | Telefon jetzt | „Weit“ am PC vorher |
+|---|---|---|---|---|---|
+| Empfänger, wenn die Taste gedrückt wird | 62,5 % | 67,5 % | 66,1 % | 73,6 % | 73,1 % |
+| Empfänger, wenn der Pass losgeht | 60,9 % | 68,7 % | 65,1 % | 75,1 % | 70,6 % |
+| Mitspieler vor dem Ball bis 30 m | 66,3 % | 70,4 % | 69,6 % | 74,7 % | 75,7 % |
+| alle Mitspieler bis 30 m | 63,4 % | 59,8 % | 67,3 % | 63,9 % | 72,8 % |
+
+- **Der Preis der Nähe** bleibt: „Nah“ zeigt den Empfänger etwa so oft wie früher „Weit“, hinter dem Ball aber weniger Mitspieler. Wer den Überblick will, nimmt „Weit“ (beim Loslassen jetzt 81 %) oder die Karte.
+- **Figurengröße** 9,9 auf 9,7 %, im Käfig 11,9 auf 11,6 %. Mann draußen 0,7 auf 0,4 %. Die Kamera fährt am PC im Mittel 8,6 statt 8,1 m/s und ändert ihr Tempo mit 24,7 statt 23,8 m/s².
+- **Unter Stick oder Tasten** am Telefon lag der Ball 2,3 % der Zeit, jetzt 0,2 %. Verdeckte Strecken über 0,5 s: 4,9 auf 0,4 je Spiel.
+- **Wiederholung hinter dem Tor**, 79 Tore: falsches Tor 13 auf 0, Ball in den letzten 0,75 s draußen 1,3 auf 0 %. Im Käfig, 43 Tore: falsches Tor 9 auf 0, Ball zuletzt draußen 31,4 auf 0 %. Sieben Sprünge bleiben, es sind Schnitte in der Aufnahme (Abstoß, Ecke, Anstoß).
+- **Preis dort**: Der Torschütze ist in 11,0 statt 6,4 % der Zeit draußen, weil die Kamera den Ball hält. Dafür ist er seltener winzig (unter 5 % der Bildhöhe: 10,4 auf 1,6 %).
+- **Kopfball-Lektion am Telefon**: Mann hinter dem Feld 19 und 29 auf 0 %, Ziel hinter „Geschafft!“ 29 auf 0 %.
+- **Flugbahnen**, 300 Spiele: Schüsse mit mehr als 18 m/s nach oben im Käfig 68 auf 0. Über 20 m hoch steigt der Ball noch in 2 statt 29 von 137 Käfigspielen, immer nach der Latte.
+- **Trikots**, 6.624 Paarungen: schwer zu unterscheiden 748 (11 %) auf 155 (2 %). Dafür ziehen Gäste in 15 statt 1 % der Spiele das Ausweichtrikot an.
+- **Käfig**, Tore eigene : fremde, 100 Spiele, mit dem Torwart von `6fe30c0`: allein laufen 2,44 : 0,55, von weit 3,24 : 0,83, um den Torwart 2,44 : 0,58, mit Schuss 2,79 : 0,53, geduldig (12 Spiele) 2,50 : 2,17. `solo-check` lässt jetzt höchstens 4 Tore und höchstens 3 Tore Vorsprung zu.
+- **Referenzspiele**: alle 15 neu, weil sich die Ballannahme an der Linie und der Schuss absichtlich geändert haben.
+
+`camera-match.spec.ts` spielt zwei ganze Spiele in drei Größen und verlangt: Empfänger beim Loslassen in über 70 % der Pässe im Bild, Mann oder Ball am PC höchstens 1 %, am Telefon höchstens 2,5 % (klein 4,5 %) der Zeit verdeckt. Mit der Kamera davor ist er rot. Dass die Eingabe während eines Halts nicht altert, prüft jetzt ebenfalls ein Test.
+
+Prüfungen auf `c6e2cc1`, ohne offene Dateien anderer:
+
+| Prüfung | Ergebnis |
+|---|---|
+| Unit-Tests | grün, 1.964 |
+| Typen, Texte, Stile, Kit, Format, Version, Produktionsbau | grün |
+| solo | grün |
+| lesson, challenge, movement, motion, ball (Stand vor `6fe30c0`) | grün |
+| Browser-Tests, 19 betroffene Dateien (ab `cc12d5c`) | grün, 1 übersprungen |
+| balance | rot, nur `averageMatchMs` (663 statt höchstens 600 ms), der Rechner war ausgelastet |
+
+### Offen
+
+- Der Vorsprung im Käfig (gut 2 Tore für den, der allein läuft) ist begrenzt, seine Ursache nicht behoben. Das gehört zu C4.
+- Ob der zweite Mann vor dem eigenen Tor im Käfig seit den Torwart-Duellen noch nötig ist, wurde nicht neu gemessen.
+- Ein Namensschild kann auf einer fremden Figur liegen, wenn zwei dicht hintereinander stehen.
+- Der Kreis im Sprint-Schritt („Laufen“, Schritt 2) liegt 34 m weg und ist gut 40 % der Zeit außerhalb des Bildes, dort hilft der Pfeil. Auf kleinen Telefonen liegt das Ziel des Steilpasses 23 % der Zeit unter einer Taste (vorher 32 %).
+- Bilder wurden ohne Grafikkarte erzeugt. Wie sich die schnellere Kamera beim Spielen anfühlt, hat noch niemand beurteilt.
 
 ## M3. Räume der Karriereseiten: die ersten vier
 
