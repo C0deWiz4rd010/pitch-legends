@@ -283,7 +283,7 @@ describe('a find', () => {
   it('pairs: the one brings about what the other needs, whenever you want it', () => {
     const when = (id: string): (number | undefined)[] => bonuses(having(id)).flatMap((b) => b.effects).map((e) => e.when);
     expect(FINDS.filter((f) => f.with).map((f) => [f.id, f.with])).toEqual([['raincoats', 'weathercock'], ['lamp', 'fuse']]);
-    expect([when('raincoats'), when('lamp')]).toEqual([[Cond.rain, Cond.rain], [Cond.night, Cond.night]]);
+    expect([when('raincoats'), when('lamp')]).toEqual([[Cond.rain, Cond.rain], [Cond.night, Cond.night, Cond.night]]);
     for (const finds of [['lamp'], ['lamp', 'fuse']]) expect(waitingMatch(cup((s) => { s.finds = finds; })).night).toBe(finds.length === 2);
   });
 

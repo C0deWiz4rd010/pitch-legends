@@ -1093,30 +1093,35 @@ Plan mit Begründung: `docs/PITCH_LEGENDS_4_0_GESCHICHTE_PLAN.md`. Eigener Modus
 ### Was es jetzt gibt
 
 - **Rahmen**: Ein Schuljahr hat vier Turniere (Herbst, Winter in der Halle, Frühling, Sommer). Dazwischen wählt man Wege mit Stationen. Wer verliert, ist aus dem Turnier, nie aus der Geschichte. Nach fünf
-  Jahren kommt eines von fünf Enden, danach geht es endlos weiter, jedes Jahr mit einer Hausregel mehr. Aufstieg: Bezirk, Stadt, Region, Land.
-- **Leute**: alle volljährig (Abendklassen, Berufskolleg). Feste Stammbesetzung, ein Rivale im Tor, 200 geschriebene Szenen auf Deutsch und Englisch, Versprechen mit Frist, Freundschaften, die als Duos im Spiel wirken.
+  Jahren kommt eines von sieben Enden, danach geht es endlos weiter, jedes Jahr mit zwei neuen Hausregeln. Aufstieg: Bezirk, Stadt, Region, Land.
+- **Leute**: alle volljährig (Abendklassen, Berufskolleg). Feste Stammbesetzung, ein früherer Torwart der eigenen Schule als Gegenüber, 261 geschriebene Szenen auf Deutsch und Englisch, Versprechen mit Frist, Freundschaften, die als Duos im Spiel wirken.
 - **Baukästen**: `core/schoolworld` erzeugt aus einem Wort (zum Beispiel `KRAN-KREIDE-07`) Schulen, Bezirke, Turniere, Neuzugänge und Gegner. Gleiches Wort, gleiche Welt.
-- **Karten als reine Daten**: Bezirk, Stadt, Region und Land. Ohne fertiges Aussehen, bis der Besitzer den Hauptbildschirm gewählt hat.
+- **Karten als reine Daten**: Bezirk, Stadt, Region und Land. Gleiches Wort, gleiche Karte in jedem Browser (`core/schoolworld/exact.ts` rechnet Winkel selbst).
+- **Angepfiffen ist angepfiffen**: Wer ein Spiel verlässt, findet eine Frage mit zwei ehrlichen Antworten: weiterspielen, wo es stand, oder 0:3.
+- **Regeln statt Prozente**: 16 von 27 Fundsachen und die Bauten ändern Regeln (Wetter wählen, ein verlorenes Turnierspiel wiederholen, Sonderregel bestimmen, Ziegel gegen Fundsachen tauschen). Freistunden machen die anderen stärker. Im
+  Sommer geht jemand, mit Abschied und Geschenk.
 - **Spiele** laufen auf der vorhandenen Engine. Tore, späte Siege, verschossene Elfmeter, Karten und Paraden des Rivalen kommen in die Geschichte zurück. Zufall kommt aus eigenen Strömen.
 - **Für die Karriere** liegen ein Gegner für jeden Verein, persönliche Rivalen und drei kurze Geschichten bereit (`core/career`). Sie werden noch nirgends aufgerufen.
 
 ### Gemessen
 
 - **1.000 Welten**: keine doppelten Namen, Widersprüche, kaputten Sätze oder Frauennamen; 1.009 verschiedene erzeugte Schulnamen. 1.000 Welten mal drei Karten (Stadt, Region, Land) ohne Fehler.
-- **201 Geschichten mit fünf Jahren** (geschätzte Ergebnisse, gute, mittlere und schlechte Spieler): kein Hänger. Alle fünf Enden kommen bei guten und mittleren vor, vier bei schlechten. Über acht Jahre
-  kommen alle 200 Szenen vor.
-- **24 Geschichten mit fünf Jahren auf der echten Engine** (1.733 Spiele, Rechner gegen Rechner): vor der letzten Korrektur: Siegquote in Turnieren 44, 53, 55, 53 und 54 % für Jahr 1 bis 5, aber fünf gegen fünf war mit 61 % zu leicht. Nach der
-  Korrektur in einem kleineren Lauf (12 Geschichten, 3 Jahre, 508 Spiele): 52 % in der Halle, 45 % auf dem großen Feld.
-- **Rivalen spielen verschieden**: Neue Mole lässt auf dem großen Feld 0,54 Tore je Spiel zu, das Internat Oberstadt schießt dort 1,63.
-- **Wege und Funde**: Je Wegart höchstens 3,4 Punkte Siegquote Unterschied zum Durchschnitt, kein Fund ist klar der beste.
+- **240 Geschichten mit fünf Jahren** (geschätzte Ergebnisse, von sehr schwach bis gut): kein Hänger, alle sieben Enden kommen vor. „Immer da gewesen“ kam nur, wenn wirklich kein Turnierspiel gewonnen war.
+- **35 Geschichten mit sieben Jahren auf der echten Engine** (3.559 Spiele, davon 2.726 in Turnieren, Rechner gegen Rechner, Engine vom Stand `032becf`): Siegquote im Turnier 39, 56, 56, 55 und 54 % in Jahr 1 bis 5, danach 44 und
+  42 %. Herbst gegen Schulen, die man hinter sich hat: 59, 78, 79, 83, 77, 71 und 66 %. Sommer: 18 % im ersten Jahr, später 38 bis 51 %.
+- **Fünf gegen fünf**: Vorher entschied die Spielweise des Gegners zwischen 14 und 94 % Siegen, jetzt liegen alle zwischen 41 und 67 %.
+- **Paare von Fundsachen**: Regenjacken bei Regen +0,48 ± 0,31 Tore (180 Spielpaare), Projektorlampe bei Flutlicht +0,64 ± 0,20 (400 Spielpaare). Wetterhahn und Sicherung sorgen für Regen und Flutlicht. Ein Zuschlag obendrauf war nicht nachweisbar und ist entfernt.
+- **Wiederholungen**: im fünften Jahr 11,7 von 29 Szenen schon einmal gehört, keine öfter als fünfmal (vorher 15 von 28 und bis zu 19-mal).
+- **Gegenprobe der Tests**: 57 absichtlich kaputte Regeln, jede macht einen Test rot.
 - **Im Browser**: das ganze erste Jahr und das halbe zweite mit Tastatur auf Deutsch (1366 x 768) und mit Berührung auf Englisch (390 x 844), ohne Fehler. Dort wurden die Ergebnisse berechnet. Ein Spiel wurde
   über beide Halbzeiten mit der Tastatur gespielt. `e2e/story.spec.ts` prüft beide Sprachen in sechs Fenstergrößen.
 
 ### Offen
 
-- Hauptbildschirm und Aussehen der Karten warten auf die Entscheidung des Besitzers.
+- Hauptbildschirm und Karten: das Klassenzimmer ist gewählt und entsteht.
 - Karriere-Teile und Titel-Eintrag müssen noch angeschlossen werden.
-- Wer während eines Geschichtsspiels neu lädt, landet in einem Übungsspiel. Der Spielstand bleibt heil, das Spiel wartet weiter unter `/modes/story`.
+- Zwischenstand eines verlassenen Spiels: braucht einen kleinen Patch an der Spielseite. Ohne ihn darf man einmal von vorn anpfeifen.
+- Die Zahlen oben müssen neu gemessen werden, sobald die Torwartduelle in der Engine fertig sind.
 - Nicht geprüft: echte Menschen, Controller, echte Telefone, Vorleseprogramme, Firefox und WebKit.
 
 ## B2/M2. Titel, Vereinsgründung, Rahmen und Zentrale

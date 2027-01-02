@@ -36,7 +36,7 @@ Urteil zum Roguelite: Es trägt, weil es die Zeit zwischen den Turnieren mit Ent
 | Testspiel | Erfahrung, man kennt den Gegner danach | Kraft, echtes Spiel |
 | Käfig | eine Fundsache nach Wahl | Kraft; bei Niederlage Stimmung, echtes Spiel 5 gegen 5 |
 | Begegnung | Zufallsereignis mit Entscheidung | je nach Wahl |
-| Freistunde | Kraft und Stimmung | Zeit |
+| Freistunde | Kraft und Stimmung | die anderen trainieren: im nächsten Turnier um 1 stärker |
 | Neuzugang | ein erzeugter Schüler, den man gewinnen kann | Stimmung oder Noten |
 | Lernen | Noten | etwas Stimmung |
 | Fehde | etwas mit dem Rivalen: Achtung oder Reibung | Risiko mit Ansage |
@@ -46,7 +46,7 @@ Urteil zum Roguelite: Es trägt, weil es die Zeit zwischen den Turnieren mit Ent
 Vier Größen, mehr nicht: **Kraft** (Frische jedes Mannes, in der Engine `fitness`), **Stimmung** (`morale`), **Noten** (unter 40 vor dem Turnier sitzt ein Stammspieler nach, der Name steht vorher da), **Ziegel** für Bauten. Dazu Vertrauen je Person und die Beziehung zum Rivalen.
 
 ### Fundsachen
-Dinge aus dem Fundbüro des Hausmeisters. Jede ist ein `EffectSpec`, den die Spielengine wirklich liest, getragen von `player.training.buffs`, oder sie ändert Wetter, Tageszeit, Stimmung oder Aufstellung. Passende Paare wirken zusammen: Regenjacken (bei Regen bessere Pässe) und ein Wetterhahn (es regnet öfter); eine Schulglocke (stark am Ende) und Traubenzucker (weniger Verbrauch). Höchstens fünf im Jahr. Die Zahlen stehen dabei.
+Dinge aus dem Fundbüro des Hausmeisters, höchstens fünf im Jahr. Jede ändert eine **Regel** oder wie die Mannschaft spielt, keine bringt nur zwei Prozent: Der Wetterhahn lässt das Wetter wählen, die Münze mit zwei Köpfen die Sonderregel des Turniers, die Pfeife ohne Kugel lässt einmal im Jahr ein verlorenes Turnierspiel wiederholen. Zwei Paare gehören zusammen, weil die eine Sache schafft, was die andere braucht: Regenjacken und Wetterhahn, Projektorlampe und Sicherung. Einen Zuschlag obendrauf gibt es nicht: In 180 Spielen war er vom Zufall nicht zu unterscheiden.
 
 ## 3. Der Bogen über fünf Jahre
 
@@ -62,7 +62,7 @@ Die Schulverwaltung will die Endstation schließen: zu wenige Schüler, zu lange
 
 **Aufstieg:** In jedem Turnier gibt es Jahrespunkte. Wer genug hat, steigt im Sommer auf. Wer zwei Jahre auf einer Stufe bleibt, rückt nach („Aufstieg nach Dienstjahren, Paragraf 7“). Niemand bleibt fünf Jahre auf dem Schulhof.
 
-**Enden:** fünf, nach Finale, Zusammenhalt und gehaltenen Versprechen: Die Linie bleibt; Verloren und geblieben; Der lange Weg; Letzte Bahn; Umgestiegen. Dazu ein Nachsatz für jede Person, je nachdem, was wirklich geschah.
+**Enden:** sieben. Zuerst zählt, was gewonnen wurde, dann, wie man zueinander steht, damit kein Ende etwas Falsches sagt: Umgestiegen; Die Linie bleibt (Landesfinale gewonnen); Eine Nummer kleiner (letzter Sommerpokal auf einer tieferen Stufe); Immer da gewesen (fünf Jahre ohne Sieg in einem Turnier); Verloren und geblieben; Der lange Weg; Letzte Bahn. Dazu ein Nachsatz für jede Person, je nachdem, was wirklich geschah.
 
 ### Die vier Turniere
 
@@ -72,6 +72,10 @@ Die Schulverwaltung will die Endstation schließen: zu wenige Schüler, zu lange
 | Modus | Gruppe zu viert | Halbfinale, Finale oder Platz 3 | Gruppe zu viert | K.-o. mit acht, Verlierer spielen Plätze aus |
 | Ort und Wetter | draußen, Wind, Regen | Halle, Licht | nasser Platz | Stadion der Stufe, Sonne, Abend |
 | Eigene Regel | ab drei Toren ein Zusatzpunkt | der Jahresbeste sucht sich den Gegner aus | niemand außer dem Torwart beginnt alle drei Spiele | ein Ehemaliger darf mitspielen |
+
+**Der Aufstieg soll zu spüren sein:** Im Herbst kommen Schulen, die man hinter sich gelassen hat (ab dem zweiten Jahr zuerst die, gegen die man noch etwas offen hat). Im Sommer kommt jeder in Bestform, dazu eine Schule der nächsten Stufe und der Rivale. Das erste Ergebnis gegen eine Schule steht beim Wiedersehen auf dem Spielzettel. Im Langzeitstudium wird der Gegner höchstens um zwei Punkte stärker; schwerer wird es durch zwei neue Hausregeln im Jahr.
+
+**Fünf gegen fünf:** Dort entschied die Spielweise des Gegners allein zwischen 14 und 94 % Siegen (gemessen). Beide Seiten bringen deshalb nur eine kleine Fassung ihrer Spielweise mit, und es gewinnt die bessere Mannschaft.
 
 Generierte Turniere mischen Modus, Regel, Ort und Preis aus dem Baukasten; die vier großen behalten ihre Regel.
 
@@ -96,13 +100,13 @@ Alle mit Aussehen, Typ, Signatur und Marotte aus dem vorhandenen Spiel.
 | Herr Reimers | Hausmeister, Trainer wider Willen | das verlorene Finale vergessen | schiebt alles auf Montag | Fundbüro | erzählt, was damals war |
 | Direktor Quast | Schulleiter | keinen Ärger | liest jeden Brief dreimal | Paragrafen | stellt sich einmal quer |
 
-**Der große Rivale:** Leander Voigt, Torwart und Kapitän der Neuen Mole, der Schule, auf die Jonte wollte. Sie spielt überall mit, denn sie zahlt die Startgelder. Achtung und Reibung wachsen aus echten Szenen: Tore gegen ihn, Paraden gegen Jonte, verschossene Elfmeter, Karten, und daraus, wie man mit ihm umgeht. Aus beiden Werten folgen verschiedene letzte Kapitel.
+**Der große Rivale:** Leander Voigt. Er stand zwei Jahre im Tor der Endstation, dienstags meistens allein. Irgendwann nahm er das Netz ab (es war seines) und ging zur Neuen Mole, wo er gebraucht wird und keinen Namen am Spind hat. Er ist nicht ihr Kapitän und nicht ihr Held. Die Frage zwischen ihm und der Endstation heißt nicht, wer besser ist, sondern ob inzwischen alle kommen. Die Neue Mole spielt überall mit, denn sie zahlt die Startgelder. Achtung und Reibung wachsen aus echten Szenen: Tore gegen ihn, Paraden gegen Jonte, verschossene Elfmeter, Karten, und daraus, wie man mit ihm umgeht. Aus beiden Werten folgen verschiedene letzte Kapitel.
 
 **Schulen mit eigener Spielweise (11 gegen 11, von der Engine gezeigt):**
 
 | Schule | Spielweise | Spielertypen | Gesicht |
 |---|---|---|---|
-| Neue Mole | tief und dicht, überragender Torwart | starker Torwart, zwei schnelle Spitzen | Leander Voigt |
+| Neue Mole | tief und dicht, überragender Torwart | starker Torwart, zwei schnelle Spitzen | Justus Ahrendt; im Tor Leander Voigt, der zwei Jahre allein im Tor der Endstation stand |
 | Werft Drei | Gegenpressing | Kraft und Ausdauer | Boje Klaasen, singt |
 | Handelsschule Fischmarkt | Konter, lange Bälle | Tempo | Enno Tiedemann, spricht wie ein Marktschreier |
 | Internat Oberstadt | Ballbesitz | Passen und Technik | Konstantin von Reuth, höflich |
