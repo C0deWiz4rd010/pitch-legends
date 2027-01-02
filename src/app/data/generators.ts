@@ -297,6 +297,8 @@ export interface NewGameOptions {
   seed?: number;
   visuals?: ClubVisualIdentity;
   managerPhilosophy?: TacticalPhilosophy;
+  /** How often the face of the manager was rolled on the founding sheet. */
+  managerLook?: number;
   /** Start the career in the second division. */
   startTier?: 1 | 2;
 }
@@ -367,7 +369,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
 
   const teams: Team[] = [];
   const startTier = opts.startTier ?? 1;
-  const ownManager = generateManager(seed, 0, teamIds[0], opts.managerName || 'Manager', opts.primary || '#38e07b', true, opts.managerPhilosophy);
+  const ownManager = generateManager(seed, 0, teamIds[0], opts.managerName || 'Manager', opts.primary || '#38e07b', true, opts.managerPhilosophy, opts.managerLook);
   const aiManagers = Array.from({ length: totalTeams - 1 }, (_, index) =>
     generateManager(seed, index + 1, teamIds[index + 1], undefined, worldBlueprint.clubIdentities[index + 1].primary, false),
   );
@@ -474,7 +476,7 @@ export function createNewGame(opts: NewGameOptions): GameState {
   return game;
 }
 
-export function generateManager(seed: number, index: number, clubId: string, explicitName: string | undefined, clubPrimary: string, playerControlled: boolean, preferredPhilosophy?: TacticalPhilosophy): ManagerProfile {
+export function generateManager(seed: number, index: number, clubId: string, explicitName: string | undefined, clubPrimary: string, playerControlled: boolean, preferredPhilosophy?: TacticalPhilosophy, look = 0): ManagerProfile {
   const generated = generatePersonName(seed, `manager-${index}`);
   const parts = explicitName?.trim().split(/\s+/).filter(Boolean) ?? [];
   const firstName = parts.length ? parts[0] : generated.firstName;
@@ -488,7 +490,7 @@ export function generateManager(seed: number, index: number, clubId: string, exp
     lastName,
     age: rng.int(35, 66),
     nationality: generated.nationality,
-    visuals: createManagerVisualIdentity(`manager-${seed}-${index}`, clubPrimary),
+    visuals: createManagerVisualIdentity(`manager-${seed}-${index}`, clubPrimary, look),
     attributes: {
       coaching: playerControlled ? 55 : rng.int(45, 88),
       tactics: playerControlled ? 55 : rng.int(45, 88),

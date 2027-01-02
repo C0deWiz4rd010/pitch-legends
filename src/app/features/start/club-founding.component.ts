@@ -1,12 +1,13 @@
-import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, ChangeDetectionStrategy, Component, computed, effect, ElementRef, inject, Injector, output, signal, untracked, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { GameStateService } from '../../core/services/game-state.service';
 import { I18nService } from '../../core/services/i18n.service';
 import { SaveService } from '../../core/services/save.service';
-import { createClubVisualIdentity, createManagerVisualIdentity, CREST_EMBLEMS, CREST_PATTERNS, CREST_SHAPES, hash32 } from '../../core/visual-identity';
+import { createClubVisualIdentity, CREST_EMBLEMS, CREST_PATTERNS, CREST_SHAPES, hash32 } from '../../core/visual-identity';
+import { generateManager } from '../../data/generators';
 import { generatePersonName, generateWorld } from '../../data/world-generator';
 import { Difficulty, ManagerProfile, TacticalPhilosophy } from '../../models/game.model';
-import { CrestEmblem, CrestPattern, CrestShape } from '../../models/visual.model';
+import { ClubVisualIdentity, CrestEmblem, CrestPattern, CrestShape } from '../../models/visual.model';
 import { ClubCrestComponent } from '../../shared/components/club-crest.component';
 import { ManagerPortraitComponent } from '../../shared/components/manager-portrait.component';
 import { MiniKitComponent } from '../../shared/components/mini-kit.component';
@@ -65,18 +66,9 @@ export class ClubFoundingComponent {
   readonly crestPatterns = CREST_PATTERNS;
   readonly crestEmblems = CREST_EMBLEMS;
   readonly philosophies: TacticalPhilosophy[] = ['balanced', 'possession', 'gegenpress', 'counter', 'low-block'];
-  readonly managerPreview = computed<ManagerProfile>(() => {
-    const generated = generatePersonName(this.worldSeed(), 'player-manager');
-    const parts = this.managerName().trim().split(/\s+/).filter(Boolean);
-    const id = `manager-preview-${this.worldSeed()}`;
-    return {
-      id, clubId: 'preview', firstName: parts[0] ?? generated.firstName, lastName: parts.slice(1).join(' ') || generated.lastName,
-      age: 42, nationality: generated.nationality, visuals: createManagerVisualIdentity(id, this.primary()),
-      attributes: { coaching: 55, tactics: 55, scouting: 55, leadership: 55, negotiation: 55, youthDevelopment: 55 },
-      tacticalPhilosophy: this.managerPhilosophy(), recruitmentPhilosophy: 'value', preferredFormation: '4-3-3', traits: ['motivator', 'analyst'],
-      level: 1, xp: 0, xpToNext: 250, skillPoints: 0, perks: {},
-    };
-  });
+  private readonly managerRolls = signal(0);
+  /** The very man the career will begin with: made by the same hand, out of the same numbers. */
+  readonly managerPreview = computed<ManagerProfile>(() => generateManager(this.worldSeed(), 0, 'preview', this.managerName(), this.primary(), true, this.managerPhilosophy(), this.managerRolls()));
 
   protected readonly shortName = computed(() => (this.clubShort().trim() || this.clubName().replace(/\s/g, '').slice(0, 3) || 'HBC').toUpperCase());
   /** The shirt the men in the gate have on. */
@@ -100,7 +92,8 @@ export class ClubFoundingComponent {
       const name = this.clubName().trim() || 'Harbour City';
       const short = this.shortName();
       const seed = hash32(`${name}|${short}|${this.primary()}|${this.secondary()}|${this.visualNonce()}`);
-      this.visuals.set(createClubVisualIdentity(name, short, this.primary(), this.secondary(), seed));
+      const drawn = createClubVisualIdentity(name, short, this.primary(), this.secondary(), seed);
+      this.visuals.set({ ...drawn, crest: { ...drawn.crest, ...untracked(this.chosenCrest) } });
     });
   }
 
@@ -109,6 +102,7 @@ export class ClubFoundingComponent {
   }
 
   rollAll(): void {
+    this.chosenCrest.set({});
     this.visualNonce.update((value) => value + 1);
   }
 
@@ -117,9 +111,9 @@ export class ClubFoundingComponent {
   }
 
   rollManager(): void {
-    const person = generatePersonName(this.worldSeed(), `player-manager-${this.visualNonce()}`);
+    this.managerRolls.update((value) => value + 1);
+    const person = generatePersonName(this.worldSeed(), `player-manager-${this.managerRolls()}`);
     this.managerName.set(`${person.firstName} ${person.lastName}`);
-    this.visualNonce.update((value) => value + 1);
   }
 
   rollEverything(): void {
@@ -143,6 +137,7 @@ export class ClubFoundingComponent {
   }
 
   rollCrest(): void {
+    this.chosenCrest.set({});
     const current = this.visuals();
     const generated = createClubVisualIdentity(
       this.clubName().trim() || 'Harbour City',
@@ -177,16 +172,23 @@ export class ClubFoundingComponent {
     this.secondary.set(secondary);
   }
 
+  /** What somebody has picked himself survives another name and other colours, until he rolls. */
+  private readonly chosenCrest = signal<Partial<ClubVisualIdentity['crest']>>({});
+  private chooseCrest(part: Partial<ClubVisualIdentity['crest']>): void {
+    this.chosenCrest.update((chosen) => ({ ...chosen, ...part }));
+    this.visuals.update((visuals) => ({ ...visuals, crest: { ...visuals.crest, ...part } }));
+  }
+
   setCrestShape(shape: CrestShape): void {
-    this.visuals.update((visuals) => ({ ...visuals, crest: { ...visuals.crest, shape } }));
+    this.chooseCrest({ shape });
   }
 
   setCrestPattern(pattern: CrestPattern): void {
-    this.visuals.update((visuals) => ({ ...visuals, crest: { ...visuals.crest, pattern } }));
+    this.chooseCrest({ pattern });
   }
 
   setCrestEmblem(emblem: CrestEmblem): void {
-    this.visuals.update((visuals) => ({ ...visuals, crest: { ...visuals.crest, emblem, initials: emblem === 'initials' } }));
+    this.chooseCrest({ emblem, initials: emblem === 'initials' });
   }
 
   start(): void {
@@ -207,6 +209,7 @@ export class ClubFoundingComponent {
       visuals: structuredClone(this.visuals()),
       seed: this.worldSeed(),
       managerPhilosophy: this.managerPhilosophy(),
+      managerLook: this.managerRolls(),
       startTier: this.startTier(),
     }));
   }
