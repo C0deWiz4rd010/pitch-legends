@@ -1,5 +1,6 @@
 import { createPracticeTeams } from './core/football/practice';
 import { FULL_PITCH, FIELD_LENGTH, FIELD_WIDTH, ArcadeActor, SMALL_PITCH, applyPitch } from './core/football/match-types';
+import { tryBallControl } from './core/football/actions/reception';
 import { planShot, styleOfPlayer, wantsOneTwo } from './core/football/ai/attack';
 import { keeperPlace } from './core/football/ai/keeper';
 import { keeperPositionIntent, oneOnOneDepth } from './core/football/keeper-ai';
@@ -206,6 +207,49 @@ describe('Five a side', () => {
     // Far out for a cage: against a man who stands there he waits here, too.
     expect(oneOnOneDepth(9, 0)).toBeCloseTo(T.keeper.waitDepth, 9);
     expect(oneOnOneDepth(9, 7)).toBeCloseTo(9 * T.cage.meet, 9);
+  });
+
+  it('sends one man to the ball in the cage and keeps the second between it and the goal, for both sides alike', () => {
+    const shape = (small: boolean, side: 'home' | 'away', away: number, aside: number, owned = true) => {
+      const match = play(5, small), direction = match.attackDirection(side), middle = FIELD_WIDTH / 2, goalX = direction > 0 ? 0 : FIELD_LENGTH;
+      const owner = match.actors.find((a) => a.side !== side && a.player.positionGroup === 'ATT')!, spot = { x: goalX + direction * away, y: middle + aside };
+      Object.assign(owner, spot, { vx: 0, vy: 0, facingX: -direction, facingY: 0 });
+      Object.assign(match.ball, spot, { vx: 0, vy: 0, ownerId: owned ? owner.player.id : null, lastTouch: owner.side });
+      const men = match.actors.filter((a) => a.side === side && a.player.positionGroup !== 'GK').sort((a, b) => Math.hypot(a.x - spot.x, a.y - spot.y) - Math.hypot(b.x - spot.x, b.y - spot.y));
+      return men.map((man) => {
+        const to = tacticalIntent(man, owned ? owner : undefined, match.ball, match.actors, match.teamOf(side), direction, 0, 'normal', neutral), depth = Math.abs(to.x - goalX);
+        // How far he stands beside the straight way from the ball to the middle of the goal.
+        return { depth, beside: Math.abs(to.y - (middle + aside * depth / away)) };
+      });
+    };
+    for (const side of ['home', 'away'] as const) for (const owned of [true, false]) for (const [away, aside] of [[4, 6], [9, -3], [18, 8]]) {
+      const [first, second] = shape(true, side, away, aside, owned);
+      expect(Math.abs(first.depth - away)).toBeLessThan(0.5);
+      expect(second.depth).toBeLessThanOrEqual(away - 1);
+      expect(second.beside).toBeLessThan(3);
+    }
+    // On a full pitch the second man still goes for a loose ball as well.
+    expect(shape(false, 'home', 30, 8, false)[1].beside + Math.abs(shape(false, 'home', 30, 8, false)[1].depth - 30)).toBeLessThan(6);
+  });
+
+  it('lets nobody in the cage cut out a pass that is already past him, whichever side played it', () => {
+    /** One moment of a pass: does the man who stands `ahead` metres before the ball (negative: behind it) try to cut it out? */
+    const tries = (small: boolean, side: 'home' | 'away', ahead: number) => {
+      const match = play(5, small), passer = match.actors.find((a) => a.side === side && a.player.positionGroup === 'MID')!;
+      const man = match.actors.find((a) => a.side !== side && a.player.positionGroup === 'DEF')!, x = FIELD_LENGTH / 2, y = FIELD_WIDTH / 2;
+      match.actors.forEach((a, i) => Object.assign(a, { x: 2 + i, y: 1, vx: 0, vy: 0 }));
+      Object.assign(man, { x: x + ahead, y: y + 0.2, facingX: -1, facingY: 0 });
+      Object.assign(match.ball, { x, y, z: 0.11, vx: 9, vy: 0, ownerId: null, lastTouch: side, lastTouchPlayerId: passer.player.id, controlledTouch: 1 });
+      match.lastPasser = { id: passer.player.id, side, at: match.elapsed };
+      match.football.interceptTried = [];
+      tryBallControl(match, EMPTY_MATCH_COMMAND);
+      return match.ball.ownerId === man.player.id || match.football.interceptTried.includes(man.player.id);
+    };
+    for (const side of ['home', 'away'] as const) {
+      expect(tries(true, side, 0.4)).toBe(true);
+      expect(tries(true, side, -0.4)).toBe(false);
+      expect(tries(false, side, -0.4)).toBe(true);
+    }
   });
 
   it('sprints over distances that are long for the pitch', () => {

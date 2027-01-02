@@ -19,7 +19,7 @@ const GOLDEN: Record<string, string> = {
   'auto-hard': 'd1ff84c2',
   'auto-no-effects': '587d1699',
   'auto-rain': '9181b284',
-  'auto-small': 'a0c7672b',
+  'auto-small': 'f099baff',
   'auto-snow': '0918e65c',
   'play-assisted': '9ad82fdb',
   'play-balanced': '5714fc95',

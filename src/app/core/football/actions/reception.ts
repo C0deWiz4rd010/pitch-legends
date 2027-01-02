@@ -32,6 +32,11 @@ function deflectedJustNow(m: ArcadeMatch, actor: ArcadeActor): boolean {
   return !!m.lastPasser && !m.lastPasser.received && m.ball.lastTouchPlayerId === actor.player.id && m.ball.controlledTouch < T.reception.recoverSeconds;
 }
 
+/** A ball at `from` that moves away from this man. */
+function isPast(actor: ArcadeActor, from: { x: number; y: number }, ball: { vx: number; vy: number }): boolean {
+  return (from.x - actor.x) * ball.vx + (from.y - actor.y) * ball.vy > 0;
+}
+
 export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFrom?: { x: number; y: number }): void {
   if (m.ball.z > 1.4) { m.tryHeader(); return; }
   const speed = len2(m.ball.vx, m.ball.vy);
@@ -55,6 +60,8 @@ export function tryBallControl(m: ArcadeMatch, input: MatchCommand, groundPassFr
     const interceptsFlight = inFlight && !intended && actor.side !== m.lastPasser!.side;
     // One try at a pass on its way; whoever only got a toe to it has to find his feet before he may have the free ball.
     if (m.football.interceptTried?.includes(actor.player.id) && (interceptsFlight || deflectedJustNow(m, actor))) continue;
+    // In the cage somebody stands beside every pass. Once the ball is past a man he does not cut it out any more, he has to run after it.
+    if (interceptsFlight && m.config.smallSided && isPast(actor, groundPassFrom ?? m.ball, m.ball)) continue;
     // A stretching defender covers less ground when the ball comes from behind or arrives at pace.
     const controlRadius = interceptsFlight ? interceptionReach(m, actor, speed)
       : m.ball.z > 0.75 ? 0.7 : intended ? 1.05 : 0.95;

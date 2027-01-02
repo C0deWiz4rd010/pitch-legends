@@ -232,6 +232,9 @@ export function tacticalIntent(actor: ArcadeActor, owner: ArcadeActor | undefine
       const cover = rank === 0 ? 0 : -direction * (2.5 + rank) * sx;
       // Nobody covers passes while a man runs straight at the defence: the second one drops in behind the first.
       const running = !!owner && len2(owner.vx, owner.vy) > T.tackle.runnerPace && owner.vx * direction < -3;
+      // In the cage a ball that comes loose before the goal is a chance at once, the boards keep it there. So the second one never goes for it or
+      // for a pass in the own half: he stands between ball and goal.
+      if (reads && PITCH.id === 'small' && rank === 1 && ballDepth < FIELD_LENGTH / 2) return { ...coverSpot(owner ?? ball, frame.pressers[0], direction), action: 'support-press' };
       // The first man contains the carrier in the own half: the second one closes the space behind him.
       if (owner && reads && rank === 1 && ballDepth < T.second.aiDepth * sx && frame.pressers[0].action === 'jockey') {
         return { ...coverSpot(owner, frame.pressers[0], direction), action: 'support-press' };

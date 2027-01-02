@@ -50,7 +50,7 @@ export function passLanePressure(from: Pick<ArcadeActor, 'x' | 'y' | 'side'>, to
  * Where a second defender closes the space behind the first one: on the way from the carrier to the goal, on the side the first man leaves
  * open. `direction` is the way his own side attacks.
  */
-export function coverSpot(carrier: ArcadeActor, first: ArcadeActor | undefined, direction: 1 | -1): { x: number; y: number } {
+export function coverSpot(carrier: Pick<ArcadeActor, 'x' | 'y' | 'vx' | 'vy'>, first: ArcadeActor | undefined, direction: 1 | -1): { x: number; y: number } {
   const dx = (direction > 0 ? 0 : FIELD_LENGTH) - carrier.x, dy = FIELD_WIDTH / 2 - carrier.y, goal = len2(dx, dy) || 1, x = dx / goal, y = dy / goal;
   const depth = Math.min(T.second.coverDepth, goal * 0.55);
   // Opposite to the first man, and inside when he stands right in the lane.
