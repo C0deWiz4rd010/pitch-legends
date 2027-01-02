@@ -72,6 +72,7 @@ test('builds a player, preserves locked face, reuses a preset in the different m
   await page.getByRole('button', { name: /karriere starten|start career/i }).click();
   await page.locator('.sidebar a[href="/squad"]').click();
   await page.locator('.pcard').first().click();
+  await page.getByRole('tab', { name: 'Mensch' }).click();
   const picker = page.locator('app-appearance-picker').first();
   await picker.getByText('Aussehen übernehmen').click();
   await picker.getByLabel('Figur aus der Bibliothek').selectOption(saved.id);
@@ -85,6 +86,7 @@ test('builds a player, preserves locked face, reuses a preset in the different m
   await expect(page.locator('.profile-look > app-player-look-summary')).toContainText('Geflochtener Pferdeschwanz');
   await page.reload();
   await page.locator('.pcard').first().click();
+  await page.getByRole('tab', { name: 'Mensch' }).click();
   await picker.getByText('Aussehen übernehmen').click();
   await picker.getByRole('button', { name: 'Ursprüngliches Aussehen' }).click();
   await expect.poll(async () => (await readStore(page, CAREER))?.teams.some((team: any) =>
@@ -92,7 +94,7 @@ test('builds a player, preserves locked face, reuses a preset in the different m
   await picker.getByRole('button', { name: 'Aktuelles Aussehen als Vorlage speichern' }).click();
   await expect.poll(async () => (await readStore(page, LIBRARY))?.length).toBe(2);
 
-  await page.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.getByRole('button', { name: 'Zurück zum Kader' }).first().click();
   await page.locator('.sidebar a[href="/modes"]').click();
   await page.locator('.area-tabs a[href="/legends"]').click();
   await page.getByRole('button', { name: /starten|start/i }).click();

@@ -7,61 +7,51 @@ import { PlayerLibraryService } from '../../core/services/player-library.service
 import { Player } from '../../models/player.model';
 import { Team } from '../../models/team.model';
 import { PlayerLook } from '../../models/visual.model';
+import { KIT } from '../kit/kit';
+import { KitList } from '../kit/list';
 import { PlayerLookSummaryComponent } from './player-look-summary.component';
 
 @Component({
   selector: 'app-appearance-picker',
-  imports: [RouterLink, PlayerLookSummaryComponent],
+  imports: [RouterLink, PlayerLookSummaryComponent, KIT, KitList],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <details>
-      <summary>{{ i18n.pick('Aussehen übernehmen', 'Apply appearance') }}</summary>
-      <button type="button" class="btn btn--ghost btn--sm" (click)="saveCurrent()">{{ i18n.pick('Aktuelles Aussehen als Vorlage speichern', 'Save current appearance as a preset') }}</button>
-      @if (library.figures().length) {
-        <label>{{ i18n.pick('Figur aus der Bibliothek', 'Player from the library') }}
-          <select #choice [attr.aria-label]="i18n.pick('Figur aus der Bibliothek', 'Player from the library')" [value]="selected()" (change)="selected.set(choice.value)">
-            <option value="">{{ i18n.pick('Figur wählen', 'Choose a player') }}</option>
-            @for (figure of library.figures(); track figure.id) {
-              <option [value]="figure.id">{{ figure.firstName }} {{ figure.lastName }} · {{ figure.group }}</option>
-            }
-          </select>
-        </label>
-        @if (preview(); as images) {
-          <div class="preview">
-            <div class="preview-images">
-              <figure><img [src]="images.current" alt="" /><figcaption>{{ i18n.pick('Aktuell', 'Current') }}</figcaption></figure>
-              <figure><img [src]="images.next" alt="" /><figcaption>{{ i18n.pick('Vorlage', 'Preset') }}</figcaption></figure>
+      <summary appFold><span>{{ i18n.pick('Aussehen übernehmen', 'Apply appearance') }}</span></summary>
+      <div class="inside">
+        @if (library.figures().length) {
+          <label><span>{{ i18n.pick('Figur aus der Bibliothek', 'Player from the library') }}</span>
+            <span class="kit-list"><select #choice appList [attr.aria-label]="i18n.pick('Figur aus der Bibliothek', 'Player from the library')" [value]="selected()" (change)="selected.set(choice.value)">
+              <option value="">{{ i18n.pick('Figur wählen', 'Choose a player') }}</option>
+              @for (figure of library.figures(); track figure.id) { <option [value]="figure.id">{{ figure.firstName }} {{ figure.lastName }}, {{ figure.group }}</option> }
+            </select></span>
+          </label>
+          @if (preview(); as images) {
+            <div class="preview">
+              <figure><img [src]="images.current" alt="" /><figcaption>{{ i18n.pick('Jetzt', 'Now') }}</figcaption></figure>
+              <figure><img [src]="images.next" alt="" /><figcaption>{{ i18n.pick('Danach', 'After') }}</figcaption></figure>
+              <app-player-look-summary [look]="images.look" />
             </div>
-            <app-player-look-summary [look]="images.look" />
-          </div>
-        }
-        <button type="button" class="btn btn--ghost btn--sm" [disabled]="!selected()" (click)="apply()">
-          {{ i18n.pick('Aussehen speichern', 'Save appearance') }}
-        </button>
-      } @else {
-        <a routerLink="/players">{{ i18n.pick('Figur in der Werkstatt erstellen', 'Create a player in the studio') }}</a>
-      }
-      @if (player().appearanceOverride) {
-        <button type="button" class="btn btn--ghost btn--sm" (click)="reset()">
-          {{ i18n.pick('Ursprüngliches Aussehen', 'Restore original appearance') }}
-        </button>
-      }
-      <span aria-live="polite">{{ message() }}</span>
+          }
+          <button type="button" appTape="small" [disabled]="!selected()" (click)="apply()">{{ i18n.pick('Aussehen speichern', 'Save appearance') }}</button>
+        } @else { <a appTape="small" routerLink="/players">{{ i18n.pick('Figur in der Werkstatt erstellen', 'Create a player in the studio') }}</a> }
+        @if (player().appearanceOverride) { <button type="button" appTape="small" (click)="reset()">{{ i18n.pick('Ursprüngliches Aussehen', 'Restore original appearance') }}</button> }
+        <button type="button" appTape="small" (click)="saveCurrent()">{{ i18n.pick('Aktuelles Aussehen als Vorlage speichern', 'Save current appearance as a preset') }}</button>
+        <p aria-live="polite">{{ message() }}</p>
+      </div>
     </details>
   `,
   styles: [`
-    :host { display:block; min-width:0; }
-    details { padding:.35rem 0; }
-    summary { cursor:pointer; font-weight:700; }
-    label { display:grid; gap:.25rem; max-width:20rem; margin:.45rem 0; }
-    select { min-width:0; background:var(--panel, #122536); color:inherit; padding:.28rem; font:inherit; border:1px solid var(--border); }
-    button { margin:.2rem .25rem .2rem 0; }
-    span { display:block; font-size:.76rem; }
-    .preview { display:grid; gap:8px; padding:8px; margin:8px 0; border:1px solid var(--border); border-radius:9px; }
-    .preview-images { display:flex; gap:8px; }
-    figure { margin:0; }
-    figure img { display:block; width:64px; height:64px; border-radius:6px; }
-    figcaption { margin:3px 0 0; font-size:13px; color:var(--text-dim); }
+    :host { display: block; min-width: 0; align-self: stretch; container: picker / inline-size; font: 400 15px/1.4 var(--font-read); }
+    .inside { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; padding: 10px 2px 4px; }
+    label { display: grid; gap: 6px; flex: 1 1 100%; max-width: 380px; min-width: 0; }
+    .preview { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 10px 14px; }
+    figure { margin: 0; text-align: center; }
+    img { display: block; box-sizing: border-box; width: 84px; height: 84px; border: 4px solid #f9f4e6; box-shadow: 1px 3px 5px rgb(2 9 13 / 45%); }
+    app-player-look-summary { flex: 1 1 200px; }
+    p { flex: 1 1 100%; margin: 0; }
+    /* Under a small card there is hardly room for the words. */
+    @container picker (max-width: 200px) { summary > span { font-size: 15px; } .inside { gap: 10px; } .inside :is(button, a) { max-width: 100%; } img { width: 64px; height: 64px; } }
   `],
 })
 export class AppearancePickerComponent {

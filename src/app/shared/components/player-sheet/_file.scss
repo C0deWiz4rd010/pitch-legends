@@ -1,0 +1,12 @@
+/* One index card of the player file. Everything on it is written with a pen on paper. */
+:host { display: block; min-width: 0; }
+h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; line-height: inherit; }
+ul, ol { list-style: none; }
+h2, h3 { font: 400 22px/1.1 var(--font-sign); letter-spacing: .012em; text-wrap: balance; overflow-wrap: break-word; hyphens: auto; }
+h2 { font-size: 26px; }
+h4 { font: 400 19px/1.15 var(--font-sign); letter-spacing: .012em; }
+section + section, .part + .part { margin-top: 20px; padding-top: 16px; background: linear-gradient(#b64a4f55, #b64a4f55) 0 0 / 100% 1.5px no-repeat; }
+h3 + * { margin-top: 8px; }
+b { font-weight: 600; }
+.dim { color: var(--on-wall-dim); }
+.kit-num { font-size: 22px; line-height: 1; }

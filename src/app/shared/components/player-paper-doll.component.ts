@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, signal } from '@angular/core';
 import { Player } from '../../models/player.model';
 import { KitDesign } from '../../models/visual.model';
+import { I18nService } from '../../core/services/i18n.service';
 import { PortraitService } from '../../core/services/portrait.service';
 
 @Component({
@@ -8,7 +9,7 @@ import { PortraitService } from '../../core/services/portrait.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '[style.width.px]': 'size()', '[style.height.px]': 'size()' },
   template: `
-    @if (src()) { <img [src]="src()" [alt]="player().firstName + ' ' + player().lastName + ' 3D-Spieler'" /> }
+    @if (src()) { <img [src]="src()" [alt]="player().firstName + ' ' + player().lastName + i18n.pick(', ganze Figur', ', full figure')" /> }
   `,
   styles: [`
     :host { display: inline-grid; image-rendering: auto; }
@@ -18,6 +19,7 @@ import { PortraitService } from '../../core/services/portrait.service';
   `],
 })
 export class PlayerPaperDollComponent {
+  protected readonly i18n = inject(I18nService);
   private readonly portraits = inject(PortraitService);
   readonly player = input.required<Player>();
   readonly kit = input.required<KitDesign>();

@@ -1,235 +1,282 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { ATTRIBUTE_KEYS, AttributeKey } from '../../../models/enums';
 import { I18nService } from '../../../core/services/i18n.service';
 import { acuteChronicRatio, loadZone } from '../../../core/rpg/training-rules';
 import { getDrill } from '../../../data/training-drills';
+import { ATTRIBUTE_KEYS } from '../../../models/enums';
 import { Player } from '../../../models/player.model';
+import { attributeName } from '../../attribute-name';
+import { drillName } from '../../drill-name';
+import { CareComponent } from '../../kit/small';
+import { IconComponent } from '../icon.component';
 
-const SHORT: Record<AttributeKey, string> = {
-  pace: 'PAC',
-  shooting: 'SHO',
-  passing: 'PAS',
-  dribbling: 'DRI',
-  defending: 'DEF',
-  physical: 'PHY',
-  stamina: 'STA',
-  goalkeeping: 'GK',
-};
 const RING = 2 * Math.PI * 20;
 
-/** Training memory of a player: mastery rings, the four-week load curve and the buffs for the next match. */
+/** What training has left behind in a player: mastery, the load of four weeks and what he takes into the next match. */
 @Component({
   selector: 'app-training-panel',
+  imports: [CareComponent, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <p class="title">{{ i18n.pick('Meisterschaft', 'Mastery') }}</p>
-    <div class="rings">
-      @for (ring of rings(); track ring.key) {
-        <figure [attr.aria-label]="ring.key + ' ' + ring.value + '/100'">
-          <svg viewBox="0 0 52 52" role="img">
-            <circle class="track" cx="26" cy="26" r="20" />
-            <circle
-              class="value"
-              cx="26"
-              cy="26"
-              r="20"
-              [attr.stroke-dasharray]="ring.dash"
-              transform="rotate(-90 26 26)"
-              [class.full]="ring.value >= 100"
-            />
-            <text x="26" y="30" text-anchor="middle">{{ ring.value }}</text>
-          </svg>
-          <figcaption>{{ ring.label }}</figcaption>
-        </figure>
-      }
-    </div>
-    <small class="hint">{{
-      i18n.pick(
-        '25: +50 XP · 50: +1 Skillpunkt · 100: Trait des Attributs gratis',
-        '25: +50 XP · 50: +1 skill point · 100: the attribute trait for free'
-      )
-    }}</small>
-
-    <p class="title">{{ i18n.pick('Belastung (4 Wochen)', 'Load (4 weeks)') }}</p>
-    <div class="load">
-      <svg
-        viewBox="0 0 240 70"
-        role="img"
-        [attr.aria-label]="i18n.pick('Belastungskurve', 'Load curve')"
-      >
-        <line x1="0" y1="35" x2="240" y2="35" class="mid" />
-        <polyline [attr.points]="curve()" />
-        @for (point of dots(); track $index) {
-          <circle [attr.cx]="point.x" [attr.cy]="point.y" r="3" />
+    <section>
+      <h3>
+        {{ text('Was er sich erarbeitet hat', 'What he has worked for') }}
+        <app-care
+          [label]="text('Was bringt das?', 'What is it good for?')"
+          [text]="
+            text(
+              'Jede Übung füllt ihren Ring. Bei 25 gibt es 50 XP, bei 50 einen Skillpunkt, bei 100 die passende Besonderheit geschenkt.',
+              'Every drill fills its ring. At 25 he gets 50 XP, at 50 a skill point, at 100 the matching trait for free.'
+            )
+          "
+        />
+      </h3>
+      <div class="rings">
+        @for (ring of rings(); track ring.key) {
+          <figure>
+            <svg
+              viewBox="0 0 52 52"
+              role="img"
+              [attr.aria-label]="ring.label + ' ' + ring.value + ' / 100'"
+            >
+              <circle class="track" cx="26" cy="26" r="20" />
+              <circle
+                class="value"
+                cx="26"
+                cy="26"
+                r="20"
+                [attr.stroke-dasharray]="ring.dash"
+                transform="rotate(-90 26 26)"
+                [class.full]="ring.value >= 100"
+              />
+              <path class="marks" d="M42.5 26H49.500M26 42.500V49.500" />
+              <text x="26" y="32" text-anchor="middle">{{ ring.value }}</text>
+            </svg>
+            <figcaption aria-hidden="true">{{ ring.label }}</figcaption>
+          </figure>
         }
-      </svg>
-      <span class="chip" [attr.data-zone]="zone()">{{ zoneLabel() }} · {{ ratio() }}×</span>
-    </div>
-
-    <p class="title">{{ i18n.pick('Buffs für das nächste Spiel', 'Buffs for the next match') }}</p>
-    @for (buff of buffs(); track buff.id) {
-      <div class="buff">
-        ★ <b>{{ buff.name }}</b> <small>{{ buff.text }}</small>
       </div>
-    } @empty {
-      <small class="hint">{{
-        i18n.pick(
-          'Keine aktiven Buffs. Trainingseinheiten erzeugen sie.',
-          'No active buffs. Training sessions create them.'
-        )
-      }}</small>
-    }
+    </section>
+
+    <section>
+      <h3>
+        {{ text('Belastung', 'Load') }}
+        <app-care
+          [label]="text('Was heißt das?', 'What does that mean?')"
+          [text]="
+            text(
+              'Diese Woche verglichen mit den vier davor. Ab 1,3-mal so viel steigt die Verletzungsgefahr.',
+              'This week compared with the four before. From 1.3 times as much the risk of injury goes up.'
+            )
+          "
+        />
+      </h3>
+      <div class="load">
+        <svg
+          viewBox="0 0 240 78"
+          role="img"
+          [attr.aria-label]="
+            text(
+              'Belastung der letzten vier Wochen und dieser Woche',
+              'Load of the last four weeks and this week'
+            ) +
+            ': ' +
+            series().join(', ')
+          "
+        >
+          <path class="floor" d="M2 66H238" />
+          <polyline [attr.points]="curve()" />
+          @for (point of dots(); track $index) {
+            <circle [attr.cx]="point.x" [attr.cy]="point.y" [attr.r]="$last ? 6 : 4" />
+          }
+        </svg>
+        <span class="chip" [attr.data-zone]="zone()"
+          ><b>{{ zoneLabel() }}</b
+          ><span>{{
+            series().at(-1)
+              ? ratio() + text('-mal so viel wie sonst', ' times the usual')
+              : text('Diese Woche noch nichts', 'Nothing yet this week')
+          }}</span></span
+        >
+      </div>
+    </section>
+
+    <section>
+      <h3>{{ text('Das nimmt er ins nächste Spiel mit', 'What he takes into the next match') }}</h3>
+      @for (buff of buffs(); track $index) {
+        <p class="buff">
+          <app-icon name="bolt" /> <b>{{ buff.name }}</b> {{ buff.text }}
+        </p>
+      } @empty {
+        <p>
+          {{ text('Nichts. Gute Einheiten ändern das.', 'Nothing. Good sessions change that.') }}
+        </p>
+      }
+    </section>
   `,
-  styles: `
-    :host {
-      display: block;
-    }
-    .title {
-      margin: 10px 0 5px;
-      color: var(--muted);
-      font: 700 13px/1 var(--font-body);
-    }
-    .rings {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 6px;
-    }
-    figure {
-      margin: 0;
-      text-align: center;
-    }
-    figure svg {
-      width: 100%;
-      max-width: 64px;
-    }
-    .track {
-      fill: none;
-      stroke: var(--bg-900);
-      stroke-width: 6;
-    }
-    .value {
-      fill: none;
-      stroke: var(--accent-2);
-      stroke-width: 6;
-      stroke-linecap: round;
-    }
-    .value.full {
-      stroke: var(--accent);
-    }
-    text {
-      fill: var(--text);
-      font: 700 13px var(--font-display);
-    }
-    figcaption {
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .hint {
-      display: block;
-      margin-top: 4px;
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .load {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .load svg {
-      flex: 1;
-      max-width: 300px;
-      height: 70px;
-    }
-    .mid {
-      stroke: var(--border);
-      stroke-dasharray: 4 4;
-    }
-    polyline {
-      fill: none;
-      stroke: var(--accent-2);
-      stroke-width: 2.5;
-    }
-    .load circle {
-      fill: var(--accent);
-    }
-    .chip {
-      padding: 3px 7px;
-      border: 1px solid var(--border);
-      font-size: 13px;
-    }
-    .chip[data-zone='green'] {
-      color: var(--success);
-      border-color: var(--success);
-    }
-    .chip[data-zone='yellow'] {
-      color: var(--warning);
-      border-color: var(--warning);
-    }
-    .chip[data-zone='red'] {
-      color: #ff8f93;
-      border-color: #e5484d;
-    }
-    .buff {
-      margin-top: 4px;
-      padding: 5px 8px;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      font-size: 13px;
-    }
-    .buff small {
-      color: var(--muted);
-    }
-  `,
+  styles: [
+    `
+      @use './file';
+      .rings {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(76px, 1fr));
+        gap: 12px 6px;
+      }
+      figure {
+        text-align: center;
+      }
+      figure svg {
+        width: 72px;
+        height: 72px;
+      }
+      circle {
+        fill: none;
+      }
+      .track {
+        stroke: rgb(22 48 58 / 20%);
+        stroke-width: 7;
+      }
+      .value {
+        stroke: #1f6b56;
+        stroke-width: 7;
+      }
+      .value.full {
+        stroke: #b07a10;
+      }
+      .marks {
+        stroke: #16303a;
+        stroke-width: 2;
+      }
+      text {
+        fill: #16303a;
+        font: 400 19px var(--font-sign);
+      }
+      figcaption {
+        line-height: 1.2;
+      }
+      .load {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px 20px;
+      }
+      .load svg {
+        flex: 1 1 200px;
+        max-width: 320px;
+        height: auto;
+      }
+      .floor {
+        stroke: rgb(22 48 58 / 45%);
+        stroke-width: 1.5;
+        stroke-dasharray: 5 5;
+      }
+      polyline {
+        fill: none;
+        stroke: #16303a;
+        stroke-width: 3;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .load circle {
+        fill: #16303a;
+      }
+      .load circle:last-of-type {
+        fill: #f4ecd8;
+        stroke: #16303a;
+        stroke-width: 3;
+      }
+      .chip {
+        display: grid;
+        color: #16262b;
+        border: 0;
+        border-radius: 0;
+        font: 400 15px/1.3 var(--font-read);
+        padding: 8px 13px;
+        background: #cfe2c8;
+      }
+      .chip b {
+        font: 400 20px/1.1 var(--font-sign);
+      }
+      .chip[data-zone='yellow'] {
+        background: #f5d777;
+      }
+      .chip[data-zone='red'] {
+        color: #fff;
+        background: #a2293d;
+      }
+      .buff app-icon {
+        vertical-align: -0.16em;
+        color: #7a4f00;
+      }
+      :host-context(body.high-contrast) .chip {
+        color: #000508;
+        background: #fff;
+        outline: 2px solid #000508;
+      }
+    `,
+  ],
 })
 export class TrainingPanelComponent {
-  protected readonly i18n = inject(I18nService);
+  private readonly i18n = inject(I18nService);
   readonly player = input.required<Player>();
+  protected text(de: string, en: string): string {
+    return this.i18n.pick(de, en);
+  }
 
   protected readonly rings = computed(() =>
     ATTRIBUTE_KEYS.map((key) => {
       const value = this.player().training?.mastery[key] ?? 0;
-      return { key, label: SHORT[key], value, dash: `${(value / 100) * RING} ${RING}` };
+      return {
+        key,
+        label: attributeName(key, this.i18n.locale()),
+        value: Math.round(value),
+        dash: `${(Math.min(100, value) / 100) * RING} ${RING}`,
+      };
     }),
   );
 
-  private readonly series = computed(() => {
+  protected readonly series = computed(() => {
     const training = this.player().training;
-    return [...(training?.load ?? [2, 2, 2, 2]), training?.weekLoad ?? 0];
+    return [...(training?.load ?? [2, 2, 2, 2]), training?.weekLoad ?? 0].map(
+      (load) => Math.round(load * 10) / 10,
+    );
   });
 
   protected readonly dots = computed(() => {
-    const values = this.series();
-    const max = Math.max(6, ...values);
+    const values = this.series(),
+      max = Math.max(6, ...values);
     return values.map((value, index) => ({
       x: 12 + (index * 216) / Math.max(1, values.length - 1),
-      y: 62 - (value / max) * 54,
+      y: 66 - (value / max) * 54,
     }));
   });
-
   protected readonly curve = computed(() =>
     this.dots()
       .map((point) => `${point.x},${point.y}`)
       .join(' '),
   );
-  protected readonly ratioValue = computed(() => acuteChronicRatio(this.player()));
-  protected readonly ratio = computed(() => Math.round(this.ratioValue() * 100) / 100);
+
+  private readonly ratioValue = computed(() => acuteChronicRatio(this.player()));
+  protected readonly ratio = computed(() =>
+    (Math.round(this.ratioValue() * 10) / 10).toLocaleString(
+      this.i18n.locale() === 'de' ? 'de-DE' : 'en-GB',
+    ),
+  );
   protected readonly zone = computed(() => loadZone(this.ratioValue()));
   protected readonly zoneLabel = computed(
     () =>
       ({
-        green: this.i18n.pick('Belastung ok', 'Load fine'),
-        yellow: this.i18n.pick('Belastung hoch', 'Load high'),
-        red: this.i18n.pick('Überlastung', 'Overload'),
+        green: this.text('Alles im Lot', 'All fine'),
+        yellow: this.text('Ganz schön viel', 'Quite a lot'),
+        red: this.text('Zu viel', 'Too much'),
       })[this.zone()],
   );
 
   protected readonly buffs = computed(() =>
     (this.player().training?.buffs ?? []).map((buff) => {
-      const drill = getDrill(buff.drillId);
+      const label = getDrill(buff.drillId)?.buff?.label;
       return {
-        id: buff.drillId,
-        name: drill?.name ?? buff.drillId,
-        text: drill?.buff ? this.i18n.pick(drill.buff.label[0], drill.buff.label[1]) : '',
+        name: drillName(buff.drillId, this.i18n.locale()),
+        text: label ? this.text(label[0], label[1]) : '',
       };
     }),
   );

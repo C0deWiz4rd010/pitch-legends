@@ -63,7 +63,7 @@ test('medical dossier survives save/load and keeps the unified player visuals', 
   await page.goto('/squad');
   await page.reload();
   await page.locator('.pcard').filter({ hasText: injuredPlayerName }).click();
-  await expect(page.locator('.medical-panel')).toContainText(/ankle-sprain/i);
+  await expect(page.locator('.medical-panel')).toContainText(/knöchel verstaucht|sprained ankle/i);
   await expect(page.locator('.player-visuals img')).toHaveCount(2);
   const images = page.locator('.player-visuals img');
   for (let index = 0; index < 2; index++) {

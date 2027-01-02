@@ -1298,3 +1298,112 @@ Transfers (`/transfer`) und Training (`/training`) sind ganz in die Welt „Aus 
 ### Offen
 
 - Die Wochentage der Einheiten sind nur Bild. Die Spielregeln kennen drei Plätze in der Woche, keine Tage.
+
+## M3. Spielmodi als Türenflur, Taktik an der Stahltafel
+
+### Spielmodi (`/modes`)
+
+- Acht Türen, jede anders: Edelholz mit Sternen, Schultür mit Aushang, Käfigtor, Spielertunnel in Vereinsfarbe, gelbe Tür mit Lernschild, Holzverschlag, Torwand, Schaltschrank. Sie sind gerechnet (`build_menu_corridor.py`, `pack-corridor.mjs`), zusammen 354 kB.
+- Licht fällt unter einer Tür heraus, wenn dahinter wirklich etwas zu tun ist: Packs oder Belohnungen im Legends Team, eine laufende Geschichte, ein angefangenes Tutorial. Dasselbe steht als Satz daneben (`features/modes/doors.ts`).
+- **Endstation** hat eine eigene Tür. Auf dem Titel steht sie nur, solange es keine Karriere gibt: Mit Karriere ist die Zeile voll, dann führt der Weg über die Spielmodi. Der Zettel „Neu hier?“ hängt jetzt dort, wo später das nächste Spiel steht.
+- Ohne Karriere gibt es einen Weg zurück zum Hauptmenü, der fehlte.
+
+### Taktik (`/tactics`)
+
+- Magnete lassen sich mit Maus, Finger, Tasten und Controller verschieben, auf dem Feld, von der Bank und auf die Bank. Das alte Ziehen ging mit dem Finger gar nicht.
+- Erster Druck wählt, zweiter nimmt in die Hand, dritter legt ab, Escape legt zurück.
+- **Die Kreide zeigt, was die Spielregeln tun.** Die Pfeile kommen aus `tacticalIntent` selbst, für „Ordnung“, „Mit Ball“ und „Ohne Ball“. Eine andere Einstellung ändert sichtbar die Pfeile und die Abwehrlinie.
+- Jede Karte der Spielidee und jede Rolle sagt in einem Satz, was sie bewirkt. Acht Rollen bewegen sich in den Spielregeln wie jeder auf der Position, auch das steht jetzt da.
+- Rückgängig nimmt eine Folge gleicher Schritte zusammen zurück. „Beste Elf“ lässt Verletzte draußen, solange genug andere da sind.
+- Die Vorschläge bei den Standards nennen jetzt die Werte, aus denen sie wirklich berechnet werden.
+- Aufrechtes Handy: Feld hochkant, Bank zum Wischen. Querformat und große Schrift haben eigene Anordnungen.
+
+### Offen
+
+- Rollennamen und Beschreibungen in `data/roles.ts` sind nur englisch. Die deutschen Namen stehen in `features/tactics/words.ts`.
+
+## C3. Echte Duelle mit dem Torwart
+
+### Was es jetzt gibt
+
+- **Der Torwart nimmt den Ball vom Fuß.** Wer allein vor ihm einfach weiterläuft, verliert ihn. Vorher konnte man ihn jedes Mal überlaufen.
+- **Er zeigt vorher, was er tut.** Er kommt heraus und entscheidet sich: Er wirft sich vor die Füße (Ansatz 24 Ticks, 0,4 s: tief in die Hocke, Arme weit auf), er macht sich breit (Ansatz 18 Ticks, 0,3 s, dann gut eine halbe Sekunde breit und tief) oder er bleibt vorerst stehen. Wohin er geht, steht mit dem Ansatz fest.
+- **Vier Ausgänge**: gehalten, weggespitzelt (zur Seite, nicht vors Tor), verfehlt und am Boden, oder Foul mit Elfmeter und Karte. Es entscheidet, wo Ball, Hände und Körper in diesem Moment sind, nicht ein Würfel.
+- **Das schlägt ihn**: Heber über den Liegenden, Haken oder Trick zur Seite, angetäuschter Schuss, früher Flachschuss, Tempowechsel außen herum. Wird der Ball im Ansatz geschossen, geht er sofort hin und kommt noch ein Stück weit.
+- **Gleiche Regel für alle**, Mensch und Computer, beide Seiten. Die Schwierigkeit ändert nur, was er wählt und wie früh er es sieht. Wie gut er springt, trifft und festhält, hängt an seinen Werten und an denen des Angreifers.
+- **Der Computer kennt die Antworten auch**: Dribbler und Freche laufen auf den Torwart zu, wenn ihnen niemand im Nacken sitzt, und heben, haken, legen quer oder gehen außen herum. Etwa die Hälfte der Stürmer tut das, die anderen schießen früh.
+- **Abpraller**: Steht einer dicht davor, lenkt er den Ball weiter und schärfer zur Seite.
+- **Kein Heber von weitem**: Solange er auf den Beinen ist, läuft er unter einem langsamen Heber zurück.
+- **Von Hand**: Schuss ohne Richtung wirft ihn vor die Füße, Stellen macht ihn breit, beides mit demselben Ansatz.
+- Bewegung aus den vorhandenen Knochen, keine neuen Bilder. Regel in `ai/keeper-duel.ts`, Werte in `T.oneOnOne`, Haltung in `clips-keeper.ts` und `keeper-pose.ts`.
+
+### Gemessen
+
+`duel-check`, 200 Versuche, allein ab 27 m, Tore:
+
+| | normal vorher | leicht | normal | schwer |
+|---|---|---|---|---|
+| geradeaus im Sprint | 200 | 3 | 0 | 0 |
+| außen herum und hineinlaufen | 200 | 19 | 3 | 4 |
+| Heber über den Liegenden | – | 125 | 116 | 119 |
+| Haken zur Seite | – | 106 | 96 | 83 |
+| angetäuschter Schuss | – | 115 | 102 | 88 |
+| früher Flachschuss in die Ecke | – | 85 | 89 | 95 |
+| Tempowechsel außen herum | – | 137 | 111 | 117 |
+| Computer allein ab 25 m | 32 | 64 | 108 | 116 |
+
+`solo-check`, Tore des Spielers je Spiel (60 Spiele, Käfig 100). `ROUND_LIMITED` ist jetzt an, alle Zellen grün:
+
+| | normal vorher | jetzt | schwer vorher | jetzt | leicht vorher | jetzt | Käfig vorher | jetzt |
+|---|---|---|---|---|---|---|---|---|
+| allein, läuft | 2,03 | 1,63 | 1,93 | 1,45 | 5,53 | 4,60 | 3,90 | 2,44 |
+| allein, schießt früh | 2,12 | 1,40 | 1,32 | 1,12 | 3,80 | 3,55 | 4,38 | 3,17 |
+| geduldig passen | 3,35 | 3,53 | 3,00 | 3,12 | 5,47 | 4,97 | 2,63 | 2,52 |
+| allein, um den Torwart | 2,35 | 1,37 | 2,05 | 1,40 | 7,90 | 4,07 | 2,22 | 3,06 |
+| dasselbe mit Schuss | 2,13 | 1,65 | 1,68 | 1,63 | 6,87 | 4,60 | 2,71 | 3,19 |
+| nach vorn passen, dann um den Torwart | 4,75 | 3,08 | 4,37 | 2,60 | 10,10 | 5,33 | 2,06 | 3,46 |
+
+- **500 Spiele Computer gegen Computer**: 2,66 Tore (vorher 2,64), Pässe 68,6 %, Fouls 0,74, gewonnene Zweikämpfe 1,60, Unentschieden 27,4 % (25,4), Elfmeter 0,07 je Spiel (0,08). 60 Duelle mit dem Torwart, kein Foul darin.
+- **Ball nach einer Parade wieder beim Schützen** (binnen 1 s): aus 5 m 68 auf 44 %, aus 8 m 58 auf 49 %, aus 12 m unverändert 39 %.
+- **Lektionen** alle 60 von 60. **Herausforderung Abschluss**, guter Spieler: Silber 61 auf 56 %, Gold 12 auf 9 %.
+- **Spielstand mitten im Duell**: 645 Vergleiche über 9 Ticks, keine Abweichung. Alte Stände ohne Duell laufen weiter.
+- **Referenzspiele**: 12 von 15 neu, weil sich das Spiel vor dem Torwart absichtlich geändert hat.
+
+### Offen
+
+- Ein Trick zur Seite mit anschließendem Sprint bringt einem maschinell genauen Spieler etwa 75 % auf allen Stufen, gleich wann er ihn im Ansatz macht (vorher 100 %). Ziel waren höchstens 65 %.
+- Ein blinder Flachschuss aus genau 14 m trifft auf normal zu 63 %, aus 15 m zu 3 %. Diese Kante ist scharf.
+- Wer den eigenen Torwart von Hand führt, kassiert gegen einen allein durchgebrochenen Computer mehr als der Torwart allein (ab 24 m 86 bis 93 statt 49 von 200). Gegen den alten Stand nicht verglichen.
+- Im Käfig lohnt es sich jetzt mehr, um den Torwart herumzugehen (2,22 auf 3,06 Tore), bleibt aber unter der Grenze von 4.
+- Im freien Training läuft ein einzelner Gegner jetzt bis zum Torwart, statt aus 24 m zu schießen: 126 statt 330 Schüsse in 60 Minuten, 23 statt 29 Tore. Der Test dazu erlaubt ihm mit Torwart 17 statt 15 s am Ball. Der Test auf springende Passziele nimmt 18 statt 6 Spiele, bei gleicher Grenze (in 176 Spielen 7,3 auf 8,8 je Minute, Grenze 12).
+- Ein Foul des Torwarts bringt den Gefoulten nicht zu Fall.
+- Zwischen zwei Computermannschaften ist das Duell selten (eines in acht Spielen).
+
+## M3. Kader an Haken, Spielerakte im Spind, Talentwand
+
+### Kader (`/squad`)
+
+- Jeder Mann hängt mit Trikot und Foto an seinem Haken. Wer zur Startelf gehört, hängt vorn, größer und heller, und trägt seine Position auf Weiß. Verletzte haben einen Eisbeutel am Trikot und die Wochen in Rot daneben.
+- Alles Nötige steht ohne Öffnen da: Fitness, Stimmung, Form, Vertrag, Stärke, Potenzial, Wert, auf dem PC auch Spiele, Tore, Vorlagen, Note und Gehalt. Verträge ab acht Wochen abwärts warnen, hohe Trainingslast ebenso.
+- Suche, Reihen, Seltenheit, Sortierung und der Vergleich von zweien sind geblieben. Der Vergleich zeigt jetzt Striche gegeneinander statt eines Netzes.
+- **Keine Sperren:** Im Spiel gibt es keine Regel dafür, Karten sind nur Statistik. Darum hängt auch niemand gesperrt da.
+
+### Spielerakte
+
+- Man geht an seinen Spind. Fünf Karteikarten in der Reihenfolge Mensch, Platz, Wachsen: Übersicht, Mensch, Auf dem Platz, Talente, Training.
+- Die Übersicht sagt zuerst in einem Satz, was für ein Mann und was für ein Fußballer er ist, dann Stimmung, Fitness, Form und das letzte Ereignis, dann die Torwand.
+- **Torwand:** acht Löcher für acht Werte, nach Position sortiert. Bälle sind die Skillpunkte. Der Trainer zeigt auf das Loch, das am meisten bringt und bezahlbar ist. Das ist das eine Limettengrüne.
+- **Talentwand:** neun Löcher, zuerst ansehen, dann schießen. Was noch zu ist, sagt warum.
+- Akten fremder Spieler sind nur zum Lesen. Vorher hatten sie Knöpfe, die nichts taten.
+- Das Fenster ist ganz gefüllt. Zurück geht es über das Schild, Escape, B am Controller und auf dem Handy auch am Ende der Seite. Der Fokus kehrt zum Haken zurück.
+- Der Mann steht als Autogrammkarte im Spind und nicht freigestellt in Lebensgröße wie im Entwurf: Die Figur wird nur mit 256 Punkten gezeichnet.
+
+### Repariert
+
+- Die Feier einer neuen Signaturstufe zeigte zweimal den alten Stand. Diagnosen, Pläne, Spielertyp und Herkunft waren englische Kennungen. „Close“ war nicht übersetzt. Erklärungen steckten in `title` und waren mit Finger und Controller nicht erreichbar.
+- Ein Fenster, das offen aus der Seite genommen wird, gibt den Fokus zurück (`modal.directive.ts`).
+
+### Offen
+
+- Übungen haben in `data/training-drills.ts` nur englische Namen; die deutschen stehen in `shared/drill-name.ts`.
+- Mit dem größeren Bild der Figur kann die Autogrammkarte durch den freigestellten Mann ersetzt werden.

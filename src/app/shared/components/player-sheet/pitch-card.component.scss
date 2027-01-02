@@ -1,0 +1,25 @@
+@use './file';
+
+section > p { margin-top: 5px; }
+app-icon { vertical-align: -.16em; }
+h3 app-icon { --icon-size: 1.05em; color: #7a4f00; }
+small { font: 400 15px/1.2 var(--font-read); color: var(--on-wall-dim); letter-spacing: 0; }
+.quest { display: grid; justify-items: start; gap: 9px; margin-top: 10px; app-stroke { width: 100%; max-width: 420px; } }
+.missing { color: #951a33; font-weight: 600; }
+.paths { display: flex; flex-wrap: wrap; gap: 12px; > * { flex: 1 1 200px; } }
+.path { display: grid; align-content: start; gap: 3px; width: 100%; height: 100%; box-sizing: border-box; padding: 11px 14px; text-align: left; color: #16262b; font: 400 15px/1.35 var(--font-read); letter-spacing: 0; background: linear-gradient(115deg, #fffaec, #f4e8ca); box-shadow: 1px 2px 5px rgb(60 30 5 / 40%); b { font: 400 19px/1.1 var(--font-sign); } }
+.uses { div { display: grid; grid-template-columns: 160px minmax(0, 1fr); gap: 2px 14px; align-items: baseline; padding: 6px 0; } div + div { background: linear-gradient(rgb(7 20 27 / 20%), rgb(7 20 27 / 20%)) 0 0 / 100% 1px no-repeat; } .kit-num { display: inline-block; min-width: 30px; } dd { line-height: 1.35; } }
+.effect { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 2px 14px; padding: 3px 0; line-height: 1.35; }
+
+.shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 10px; > * { align-items: stretch; } }
+.boot { display: grid; align-content: start; gap: 3px; width: 100%; box-sizing: border-box; padding: 10px 12px; text-align: left; color: #16262b; background: #d9c89d; box-shadow: 1px 2px 4px rgb(60 30 5 / 35%); font: 400 15px/1.3 var(--font-read); letter-spacing: 0; > app-icon { --icon-size: 30px; } b { font: 400 19px/1.1 var(--font-sign); } span app-icon { --icon-size: .85em; } }
+:is(.boot, .colour).on { background: #f9fbf3; outline: 3px solid #16303a; outline-offset: -3px; }
+h4 { margin-top: 16px; }
+.colours { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.colour { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 44px; box-sizing: border-box; padding: 6px 13px 6px 9px; color: #16262b; background: #d9c89d; font: 400 15px/1.2 var(--font-read); letter-spacing: 0; i { width: 26px; height: 20px; border: 2px solid #16303a; border-radius: 9px 5px 4px 4px; } }
+.locked { background: none; outline: 2px dashed #8b7f66; outline-offset: -3px; small { font-size: 14px; } }
+
+.grown { display: flex; align-items: center; gap: 18px; margin: 14px 0 6px; p { display: grid; flex: 1; gap: 2px; } b { font: 400 21px/1.1 var(--font-sign); } > app-icon { --icon-size: 30px; } }
+
+@container file (max-width: 560px) { .uses div, .effect { grid-template-columns: minmax(0, 1fr); } .shelf { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); } }
+:host-context(body.high-contrast) { :is(.boot, .colour, .path) { background: #fff; outline: 2px solid #000508; outline-offset: -2px; } :is(.boot, .colour).on { outline-width: 6px; outline-offset: -6px; } .missing { color: #7a0f24; } }

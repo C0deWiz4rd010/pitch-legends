@@ -1,11 +1,15 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { computeOverall } from '../../../core/ratings';
 import { TalentPreview, previewTalent } from '../../../core/rpg/talent-preview';
@@ -13,360 +17,301 @@ import { I18nService } from '../../../core/services/i18n.service';
 import { RpgService } from '../../../core/services/rpg.service';
 import { TalentNode, talentsFor } from '../../../data/talents';
 import { Player } from '../../../models/player.model';
+import { attributeName } from '../../attribute-name';
+import { KIT } from '../../kit/kit';
+import { IconComponent } from '../icon.component';
+import { wallPictures } from './file-tools';
 
 type Status = ReturnType<RpgService['talentStatus']>;
 
 interface TreeNode {
   talent: TalentNode;
-  x: number;
-  y: number;
+  row: number;
+  column: number;
   rank: number;
   status: Status;
+  /** The rope from the hole above is taut. */
+  lit: boolean;
 }
 
-/** Column and row of every node by the number at the end of its id; see the tree in data/talents.ts. */
-const POSITIONS: Record<string, [number, number]> = {
-  '1': [200, 42],
-  '2': [50, 140],
-  '6': [150, 140],
-  '7': [250, 140],
-  '3': [350, 140],
-  '4': [50, 238],
-  '9': [150, 238],
-  '8': [250, 238],
-  '5': [350, 238],
+/** Row and column of every hole by the number at the end of its id; see the tree in data/talents.ts. The first one hangs alone on top. */
+const PLACES: Record<string, [row: number, column: number]> = {
+  '1': [1, 1],
+  '2': [2, 1],
+  '6': [2, 2],
+  '7': [2, 3],
+  '3': [2, 4],
+  '4': [3, 1],
+  '9': [3, 2],
+  '8': [3, 3],
+  '5': [3, 4],
 };
 
 /**
- * The talent tree of an archetype: nine nodes in three tiers. Choosing a node shows what it would change; the
- * points are spent only when the choice is confirmed.
+ * The talents of an archetype on a goal wall: nine holes in three rows, tied together with rope. Choosing a hole shows what it would
+ * change; the balls are shot only when the choice is confirmed.
  */
 @Component({
   selector: 'app-talent-tree',
+  imports: [KIT, IconComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '[style]': 'pictures' },
   template: `
-    <svg
-      viewBox="0 0 400 290"
-      role="group"
-      [attr.aria-label]="i18n.pick('Talentbaum', 'Talent tree')"
-    >
-      @for (edge of edges(); track edge.id) {
-        <line
-          [attr.x1]="edge.x1"
-          [attr.y1]="edge.y1"
-          [attr.x2]="edge.x2"
-          [attr.y2]="edge.y2"
-          [class.lit]="edge.lit"
-        />
-      }
+    <div class="wall" role="group" [attr.aria-label]="text('Talentwand', 'Talent wall')">
       @for (node of nodes(); track node.talent.id) {
-        <g
+        <button
+          type="button"
+          appThing
           class="node"
-          tabindex="0"
-          role="button"
+          [class.long]="long(node)"
+          [style.--wide]="place(node)"
+          [style.--narrow]="narrow(node)"
+          [chosen]="selected() === node.talent.id"
           [attr.data-status]="node.status"
-          [attr.data-kind]="node.talent.kind"
-          [class.selected]="selected()?.talent?.id === node.talent.id"
           [attr.aria-label]="label(node)"
-          [attr.aria-pressed]="selected()?.talent?.id === node.talent.id"
           (click)="choose(node)"
-          (keydown.enter)="choose(node)"
-          (keydown.space)="choose(node); $event.preventDefault()"
-          (focus)="peek.set(node)"
-          (mouseenter)="peek.set(node)"
+          (focus)="peek.set(node.talent.id)"
+          (pointerenter)="peek.set(node.talent.id)"
         >
-          <circle [attr.cx]="node.x" [attr.cy]="node.y" r="27" />
-          @if (node.talent.kind === 'action') {
-            <text [attr.x]="node.x" [attr.y]="node.y - 11" class="star">★</text>
-          }
-          <text [attr.x]="node.x" [attr.y]="node.y + 1" class="tier">
-            {{ ['I', 'II', 'III'][node.talent.tier - 1] }}
-          </text>
-          <text [attr.x]="node.x" [attr.y]="node.y + 15" class="rank">
-            {{ node.rank }}/{{ node.talent.maxRank }}
-          </text>
-        </g>
+          <span
+            class="inner"
+            [class.top]="node.row === 1"
+            [class.lit]="node.lit"
+            [class.picked]="selected() === node.talent.id"
+            [attr.data-status]="node.status"
+            [attr.data-net]="net(node)"
+            aria-hidden="true"
+          >
+            <span class="hole">
+              @if (node.row > 1) {
+                <i class="rope"></i>
+              }
+              <i class="cut"></i>
+              @if (node.rank) {
+                <i class="ball"></i>
+              }
+              @if (node.status === 'excluded') {
+                <i class="planks"></i>
+              }
+            </span>
+            <span class="name"
+              >{{ name(node) }}
+              @if (node.talent.kind === 'action') {
+                <app-icon name="bolt" />
+              }
+            </span>
+            <small>{{ note(node) }}</small>
+          </span>
+        </button>
       }
-    </svg>
-    <p class="legend">
-      ★ {{ i18n.pick('schaltet eine Spielaktion frei', 'unlocks a match action') }}
-    </p>
-    @if (shown(); as node) {
-      <div class="detail" aria-live="polite">
-        <b>{{ i18n.pick(node.talent.nameDe ?? node.talent.name, node.talent.name) }}</b>
-        <p>
+      <i class="beam" aria-hidden="true"></i>
+    </div>
+
+    <div #slip class="slip" [class.asking]="preview()">
+      @if (shown(); as node) {
+        <div class="detail">
+          <h3>{{ name(node) }}</h3>
+          <p>
+            {{
+              text(node.talent.descriptionDe ?? node.talent.description, node.talent.description)
+            }}
+          </p>
+          <p class="dim">
+            {{ text('Rang', 'Rank') }} {{ node.rank }} {{ text('von', 'of') }}
+            {{ node.talent.maxRank }}, {{ text('ab Level', 'from level') }}
+            {{ node.talent.unlockLevel }}, {{ balls(node.talent.cost) }}.
+            <b>{{ statusText(node) }}</b>
+          </p>
+        </div>
+      } @else {
+        <p class="detail">
+          <app-icon name="bolt" />
           {{
-            i18n.pick(node.talent.descriptionDe ?? node.talent.description, node.talent.description)
+            text(
+              'schaltet eine Aktion auf dem Platz frei. Drück auf ein Loch, dann steht hier, was dahinter steckt.',
+              'unlocks an action on the pitch. Press a hole to read what is behind it.'
+            )
           }}
         </p>
-        <small
-          >{{ i18n.pick('Rang', 'Rank') }} {{ node.rank }}/{{ node.talent.maxRank }} · Lv
-          {{ node.talent.unlockLevel }} · {{ node.talent.cost }} SP ·
-          {{ statusText(node.status) }}</small
-        >
-      </div>
-    }
-    @if (preview(); as view) {
-      <div class="preview" role="region" [attr.aria-label]="i18n.pick('Vorschau', 'Preview')">
-        <b>{{ i18n.pick('Vorschau', 'Preview') }}</b>
-        <ul>
-          @for (change of view.attributes; track change.key) {
+      }
+      @if (preview(); as view) {
+        <div class="preview" role="region" [attr.aria-label]="text('Vorschau', 'Preview')">
+          <ul>
+            @for (change of view.attributes; track change.key) {
+              <li>
+                <b>{{ attribute(change.key) }} +{{ change.delta }}</b>
+              </li>
+            }
+            @for (line of view.effects; track line) {
+              <li>{{ line }}</li>
+            }
+            @for (action of view.unlocks; track action.id) {
+              <li>
+                <app-icon name="bolt" /> {{ text('Neue Aktion', 'New action') }}:
+                <b>{{ action.name }}</b
+                >. {{ action.text }}
+              </li>
+            }
             <li>
-              {{ attributeName(change.key) }}
-              <b class="pos">+{{ change.delta }}</b>
+              {{ text('Stärke', 'Overall') }} {{ view.overallBefore }}
+              <app-icon name="next" [label]="text('wird', 'becomes')" />
+              <b>{{ view.overallAfter }}</b>
             </li>
-          }
-          @for (line of view.effects; track line) {
-            <li>{{ line }}</li>
-          }
-          @for (action of view.unlocks; track action.id) {
-            <li class="unlock">
-              ★ {{ i18n.pick('Neue Aktion', 'New action') }}: <b>{{ action.name }}</b>
-              <small>{{ action.text }}</small>
+            <li>
+              {{ text('Skillpunkte', 'Skill points') }} {{ view.pointsBefore }}
+              <app-icon name="next" [label]="text('wird', 'becomes')" />
+              <b>{{ view.pointsAfter }}</b>
             </li>
-          }
-        </ul>
-        <p class="numbers">
-          {{ i18n.pick('Gesamt', 'Overall') }} {{ view.overallBefore }} →
-          <b>{{ view.overallAfter }}</b> · SP {{ view.pointsBefore }} →
-          <b>{{ view.pointsAfter }}</b>
-        </p>
-        <div class="actions">
-          <button type="button" class="btn btn--primary btn--sm" (click)="confirm()">
-            {{ i18n.pick('Bestätigen', 'Confirm') }} ({{ view.cost }} SP)
-          </button>
-          <button type="button" class="btn btn--ghost btn--sm" (click)="selected.set(null)">
-            {{ i18n.pick('Abbrechen', 'Cancel') }}
-          </button>
+          </ul>
+          <div class="kit-actions">
+            <button type="button" appChalk (click)="selected.set(null)">
+              <span>{{ text('Doch nicht', 'Never mind') }}</span>
+            </button>
+            <button type="button" appBand="small" (click)="confirm()">
+              <span>{{ text('Schießen', 'Shoot') }}: {{ balls(view.cost) }}</span>
+            </button>
+          </div>
         </div>
-      </div>
-    }
-  `,
-  styles: `
-    :host {
-      display: block;
-    }
-    svg {
-      width: 100%;
-      max-height: 300px;
-    }
-    line {
-      stroke: var(--border);
-      stroke-width: 3;
-    }
-    line.lit {
-      stroke: var(--accent-2);
-    }
-    .node {
-      cursor: pointer;
-      outline: none;
-    }
-    .node circle {
-      fill: var(--surface-2);
-      stroke: var(--border);
-      stroke-width: 3;
-      transition:
-        stroke 0.15s,
-        fill 0.15s;
-    }
-    .node text {
-      fill: var(--text);
-      text-anchor: middle;
-      pointer-events: none;
-      font: 700 13px var(--font-display);
-    }
-    .node .rank {
-      fill: var(--muted);
-      font-size: 13px;
-    }
-    .node .star {
-      fill: var(--accent);
-      font-size: 13px;
-    }
-    .node[data-status='owned'] circle {
-      fill: var(--accent-2);
-      stroke: var(--accent-2);
-    }
-    .node[data-status='owned'] text {
-      fill: var(--on-accent);
-    }
-    .node[data-status='open'] circle {
-      stroke: var(--accent);
-      animation: ready 1.6s ease-in-out infinite;
-    }
-    .node[data-status='excluded'],
-    .node[data-status='needs-parent'] {
-      opacity: 0.45;
-    }
-    .node.selected circle,
-    .node:focus-visible circle {
-      stroke: #fff;
-    }
-    @keyframes ready {
-      50% {
-        stroke-width: 5;
       }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .node[data-status='open'] circle {
-        animation: none;
-      }
-    }
-    .legend {
-      margin: 2px 0 0;
-      color: var(--muted);
-      font-size: 13px;
-      text-align: right;
-    }
-    .detail,
-    .preview {
-      margin-top: 6px;
-      padding: 8px 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-2);
-    }
-    .preview {
-      border-color: var(--accent);
-    }
-    .detail b {
-      font-size: 13px;
-    }
-    .detail p {
-      margin: 3px 0;
-      font-size: 13px;
-    }
-    .detail small {
-      color: var(--muted);
-      font-size: 13px;
-    }
-    .preview ul {
-      margin: 4px 0;
-      padding-left: 16px;
-      font-size: 13px;
-    }
-    .preview .pos {
-      color: var(--accent-2);
-    }
-    .preview .unlock small {
-      display: block;
-      color: var(--muted);
-    }
-    .preview .numbers {
-      margin: 4px 0;
-      font-size: 13px;
-    }
-    .preview .actions {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
+    </div>
   `,
+  styleUrl: './talent-tree.component.scss',
 })
 export class TalentTreeComponent {
   protected readonly i18n = inject(I18nService);
   private readonly rpg = inject(RpgService);
+  private readonly injector = inject(Injector);
+  private readonly slip = viewChild.required<ElementRef<HTMLElement>>('slip');
+  protected readonly pictures = wallPictures();
 
   readonly player = input.required<Player>();
-  /** A player of another club: the tree is shown, nothing can be spent. */
+  /** A player of another club: the wall is shown, nothing can be spent. */
   readonly viewOnly = input(false);
-  /** Emitted when a choice is confirmed, never on the first click. */
+  /** Emitted when a choice is confirmed, never on the first press. */
   readonly unlock = output<string>();
-  /** The node chosen for the preview; the points are spent only on `confirm`. */
-  protected readonly selected = signal<TreeNode | null>(null);
-  protected readonly peek = signal<TreeNode | null>(null);
+  /** The hole chosen for the preview; the points are spent only on `confirm`. */
+  protected readonly selected = signal<string | null>(null);
+  protected readonly peek = signal<string | null>(null);
+
+  protected text(de: string, en: string): string {
+    return this.i18n.pick(de, en);
+  }
+  protected name(node: TreeNode): string {
+    return this.text(node.talent.nameDe ?? node.talent.name, node.talent.name);
+  }
+  protected attribute(key: string): string {
+    return attributeName(key, this.i18n.locale());
+  }
+  protected balls(count: number): string {
+    return count === 1
+      ? this.text('1 Ball', '1 ball')
+      : this.text(`${count} Bälle`, `${count} balls`);
+  }
+  /** A word that is too long for its column is written smaller. */
+  protected long(node: TreeNode): boolean {
+    return this.name(node)
+      .split(/[ -]/)
+      .some((word) => word.length > 15);
+  }
+  /** On a phone two ropes hang side by side and the other two below them. */
+  protected narrow(node: TreeNode): string {
+    return node.row === 1
+      ? '1 / 1 / 2 / -1'
+      : `${node.row + (node.column > 2 ? 2 : 0)} / ${((node.column - 1) % 2) + 1}`;
+  }
+  protected place(node: TreeNode): string {
+    return node.row === 1 ? '1 / 1 / 2 / -1' : `${node.row} / ${node.column}`;
+  }
 
   protected readonly nodes = computed<TreeNode[]>(() => {
-    const player = this.player();
+    const player = this.player(),
+      rank = (id?: string) => (id ? (player.talentRanks?.[id] ?? 0) : 0);
     return talentsFor(player.archetype).map((talent) => {
-      const [x, y] = POSITIONS[talent.id.split('-').pop()!] ?? [200, 42];
+      const [row, column] = PLACES[talent.id.split('-').pop()!] ?? [3, 1];
       return {
         talent,
-        x,
-        y,
-        rank: player.talentRanks?.[talent.id] ?? 0,
+        row,
+        column,
+        rank: rank(talent.id),
         status: this.rpg.talentStatus(player, talent),
+        lit: rank(talent.requires) > 0 && rank(talent.id) > 0,
       };
     });
   });
+  private byId(id: string | null): TreeNode | null {
+    return this.nodes().find((node) => node.talent.id === id) ?? null;
+  }
 
-  /** The node the details describe: the chosen one, else the one under the pointer or focus. */
-  protected readonly shown = computed<TreeNode | null>(() => {
-    const byId = new Map(this.nodes().map((node) => [node.talent.id, node]));
-    const id = this.selected()?.talent.id ?? this.peek()?.talent.id;
-    return id ? (byId.get(id) ?? null) : null;
-  });
+  /** The hole the slip describes: the chosen one, else the one under the pointer or focus. */
+  protected readonly shown = computed(() => this.byId(this.selected() ?? this.peek()));
 
   protected readonly preview = computed<TalentPreview | null>(() => {
-    const chosen = this.selected();
-    if (!chosen || this.viewOnly()) return null;
-    const live = this.nodes().find((node) => node.talent.id === chosen.talent.id);
-    if (!live || live.status !== 'open') return null;
-    return previewTalent(
-      this.player(),
-      live.talent.id,
-      this.i18n.locale() === 'de' ? 'de' : 'en',
-      (attributes) => computeOverall(attributes, this.player().positionGroup),
+    const node = this.byId(this.selected());
+    if (!node || this.viewOnly() || node.status !== 'open') return null;
+    return previewTalent(this.player(), node.talent.id, this.i18n.locale(), (attributes) =>
+      computeOverall(attributes, this.player().positionGroup),
     );
   });
 
-  protected readonly edges = computed(() => {
-    const byId = new Map(this.nodes().map((node) => [node.talent.id, node]));
-    return this.nodes()
-      .filter((node) => node.talent.requires)
-      .map((node) => {
-        const parent = byId.get(node.talent.requires!)!;
-        return {
-          id: node.talent.id,
-          x1: parent.x,
-          y1: parent.y + 27,
-          x2: node.x,
-          y2: node.y - 27,
-          lit: parent.rank > 0 && node.rank > 0,
-        };
-      });
-  });
+  /** A spider lives behind what he cannot reach yet; what he has is shot to pieces. */
+  protected net(node: TreeNode): number {
+    return node.status === 'owned'
+      ? 3
+      : node.rank
+        ? 2
+        : node.status === 'open' || node.status === 'needs-points'
+          ? 1
+          : 0;
+  }
 
-  protected statusText(status: Status): string {
+  /** The few words under a hole; the slip says it in full. */
+  protected note(node: TreeNode): string {
+    const { talent, rank, status } = node,
+      step = talent.maxRank > 1 ? `${rank}/${talent.maxRank}` : '';
+    if (status === 'owned') return this.text('sitzt', 'done');
+    if (status === 'excluded') return this.text('zugenagelt', 'boarded up');
+    if (status === 'needs-level')
+      return this.text(`ab Level ${talent.unlockLevel}`, `from level ${talent.unlockLevel}`);
+    if (status === 'needs-parent') return this.text('erst das darüber', 'first the one above');
+    return [step, this.viewOnly() ? '' : this.balls(talent.cost)].filter(Boolean).join(', ');
+  }
+
+  protected statusText({ status }: TreeNode): string {
+    // Whoever plays for somebody else shoots for somebody else.
+    if (this.viewOnly() && (status === 'open' || status === 'needs-points'))
+      return this.text('Noch nicht getroffen.', 'Not hit yet.');
     return {
-      owned: this.i18n.pick('Voll ausgebaut', 'Maxed out'),
-      open: this.i18n.pick('Bereit zum Freischalten', 'Ready to unlock'),
-      'needs-points': this.i18n.pick('Zu wenige Skillpunkte', 'Not enough skill points'),
-      'needs-level': this.i18n.pick('Level zu niedrig', 'Level too low'),
-      'needs-parent': this.i18n.pick('Vorheriger Knoten fehlt', 'Needs the node above'),
-      excluded: this.i18n.pick('Anderer Zweig gewählt', 'Other branch chosen'),
+      owned: this.text('Voll ausgebaut.', 'Maxed out.'),
+      open: this.text('Bereit zum Schießen.', 'Ready to shoot.'),
+      'needs-points': this.text('Dafür fehlen Skillpunkte.', 'Not enough skill points.'),
+      'needs-level': this.text('Sein Level reicht noch nicht.', 'His level is too low.'),
+      'needs-parent': this.text(
+        'Erst muss das Loch darüber sitzen.',
+        'The hole above comes first.',
+      ),
+      excluded: this.text(
+        'Zugenagelt, weil er den anderen Weg geht.',
+        'Boarded up, because he took the other path.',
+      ),
     }[status];
   }
 
-  protected attributeName(key: string): string {
-    const names: Record<string, [string, string]> = {
-      pace: ['Tempo', 'Pace'],
-      shooting: ['Schuss', 'Shooting'],
-      passing: ['Passen', 'Passing'],
-      dribbling: ['Dribbling', 'Dribbling'],
-      defending: ['Verteidigen', 'Defending'],
-      physical: ['Physis', 'Physical'],
-      stamina: ['Ausdauer', 'Stamina'],
-      goalkeeping: ['Torwart', 'Goalkeeping'],
-    };
-    const pair = names[key] ?? [key, key];
-    return this.i18n.pick(pair[0], pair[1]);
-  }
-
   protected label(node: TreeNode): string {
-    const name = this.i18n.pick(node.talent.nameDe ?? node.talent.name, node.talent.name);
-    return `${name}, ${this.i18n.pick('Rang', 'rank')} ${node.rank}/${node.talent.maxRank}, ${this.statusText(node.status)}`;
+    return `${this.name(node)}, ${this.text('Rang', 'rank')} ${node.rank} ${this.text('von', 'of')} ${node.talent.maxRank}, ${this.statusText(node)}`;
   }
 
-  /** Choosing a node only opens its preview. */
+  /** Choosing a hole only opens its preview. On a phone the slip lies below the window, so it comes up. */
   protected choose(node: TreeNode): void {
-    this.selected.set(this.selected()?.talent.id === node.talent.id ? null : node);
+    this.selected.set(this.selected() === node.talent.id ? null : node.talent.id);
+    if (this.selected())
+      afterNextRender(() => this.slip().nativeElement.scrollIntoView?.({ block: 'nearest' }), {
+        injector: this.injector,
+      });
   }
 
-  /** The player confirms: now the points are spent. */
+  /** Confirmed: now the points are spent. A hole with ranks left can be taken again at once, the preview follows. */
   protected confirm(): void {
     const view = this.preview();
-    if (!view) return;
-    this.unlock.emit(view.talent.id);
-    // A node with ranks left can be taken again at once; the preview follows the new state.
+    if (view) this.unlock.emit(view.talent.id);
   }
 }

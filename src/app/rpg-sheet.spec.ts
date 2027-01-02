@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { Cond } from './core/rpg/conditions';
 import { attributeSources, buildStatBlock, resolveAttribute, resolveHook } from './core/rpg/stat-block';
 import { RpgService } from './core/services/rpg.service';
@@ -6,6 +7,13 @@ import { createNewGame } from './data/generators';
 import { conditionText } from './data/cond-labels';
 import { TALENT_NODES, talentsFor } from './data/talents';
 import { Player, PlayerArchetype } from './models/player.model';
+import { GameStateService } from './core/services/game-state.service';
+import { GoalWallComponent } from './shared/components/player-sheet/goal-wall.component';
+import { MedicalCardComponent } from './shared/components/player-sheet/medical-card.component';
+import { PitchCardComponent } from './shared/components/player-sheet/pitch-card.component';
+import { PersonCardComponent } from './shared/components/player-sheet/person-card.component';
+import { PlayerDetailComponent } from './shared/components/player-detail.component';
+import { TraitsCardComponent } from './shared/components/player-sheet/traits-card.component';
 import { TalentTreeComponent } from './shared/components/player-sheet/talent-tree.component';
 import { TrainingPanelComponent } from './shared/components/player-sheet/training-panel.component';
 
@@ -119,7 +127,7 @@ describe('Attribute sources', () => {
 });
 
 describe('Player sheet components', () => {
-  beforeEach(() => TestBed.configureTestingModule({}));
+  beforeEach(() => TestBed.configureTestingModule({ providers: [provideRouter([])] }));
 
   it('draws the talent tree and unlocks an open node with a click', () => {
     const fixture = TestBed.createComponent(TalentTreeComponent);
@@ -128,18 +136,59 @@ describe('Player sheet components', () => {
     const unlocked: string[] = [];
     fixture.componentInstance.unlock.subscribe((id) => unlocked.push(id));
     fixture.detectChanges();
-    const nodes = fixture.nativeElement.querySelectorAll('g.node') as NodeListOf<SVGGElement>;
+    const nodes = fixture.nativeElement.querySelectorAll('button.node') as NodeListOf<HTMLButtonElement>;
     expect(nodes).toHaveLength(9);
     expect(nodes[0].getAttribute('data-status')).toBe('open');
     expect(nodes[1].getAttribute('data-status')).toBe('needs-parent');
     // A click only previews: nothing is spent until the choice is confirmed.
-    nodes[0].dispatchEvent(new Event('click'));
+    nodes[0].click();
     fixture.detectChanges();
     expect(unlocked).toEqual([]);
     expect(fixture.nativeElement.querySelector('.detail')).not.toBeNull();
-    const confirm = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((button) => /Bestätigen|Confirm/.test(button.textContent!))!;
+    expect(nodes[0].getAttribute('aria-pressed')).toBe('true');
+    const confirm = [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].find((button) => /Schießen|Shoot/.test(button.textContent!))!;
     confirm.click();
     expect(unlocked).toEqual(['speedster-1']);
+  });
+
+  it('shows the talents of a stranger without anything to shoot', () => {
+    const fixture = TestBed.createComponent(TalentTreeComponent);
+    fixture.componentRef.setInput('player', playerOf('speedster'));
+    fixture.componentRef.setInput('viewOnly', true);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('button.node')!.click();
+    fixture.detectChanges();
+    expect(element.querySelector('.detail h3')).not.toBeNull();
+    expect(element.querySelector('.preview')).toBeNull();
+  });
+
+  it('hangs what counts most first and points at the best shot he can pay for', () => {
+    const fixture = TestBed.createComponent(GoalWallComponent);
+    const player = playerOf('finisher', { positionGroup: 'ATT', position: 'ST', skillPoints: 1, potential: 95 });
+    for (const key of ['pace', 'shooting', 'passing', 'dribbling', 'defending', 'physical', 'stamina', 'goalkeeping'] as const) player.attributes[key] = 60;
+    player.attributes.shooting = 85;
+    fixture.componentRef.setInput('player', player);
+    fixture.componentRef.setInput('editable', true);
+    const shots: string[] = [];
+    fixture.componentInstance.upgrade.subscribe((key) => shots.push(key));
+    fixture.detectChanges();
+    const holes = [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('button.target')];
+    expect(holes).toHaveLength(8);
+    // Shooting costs three balls and he has one: it says so and cannot be shot at.
+    expect(holes[0].getAttribute('aria-label')).toMatch(/Schuss|Shooting/);
+    expect(holes[0].getAttribute('aria-disabled')).toBe('true');
+    holes[0].click();
+    expect(shots).toEqual([]);
+    const first = holes.filter((hole) => hole.querySelector('.tip'));
+    expect(first).toHaveLength(1);
+    expect(first[0].getAttribute('aria-disabled')).toBeNull();
+    first[0].click();
+    expect(shots).toHaveLength(1);
+    fixture.componentRef.setInput('editable', false);
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).querySelector('.tip, .balls')).toBeNull();
+    expect(holes[0].getAttribute('aria-disabled')).toBe('true');
   });
 
   it('shows mastery, load and buffs of a player', () => {
@@ -154,5 +203,109 @@ describe('Player sheet components', () => {
     expect(element.querySelectorAll('.load svg circle')).toHaveLength(5);
     expect(element.querySelector('.chip')?.getAttribute('data-zone')).toMatch(/green|yellow|red/);
     expect(element.querySelector('.buff')?.textContent).toContain('Sprints');
+  });
+
+  /** A career with a man of the own squad and one of another club. */
+  function career() {
+    const gs = TestBed.inject(GameStateService), game = createNewGame({ managerName: 'Sheet', clubName: 'Sheet FC', seed: 101 });
+    gs.importState(game);
+    return { gs, own: () => gs.squad()[5], stranger: game.teams.find((team) => team.id !== game.clubId)!.players[3] };
+  }
+
+  it('spends points, learns traits and changes boots only for a man of the own squad', () => {
+    const { gs, own } = career();
+    gs.mutate((draft) => { const player = draft.teams.find((team) => team.id === draft.clubId)!.players.find((one) => one.id === own().id)!; player.skillPoints = 9; player.level = 20; player.traitIds = []; });
+    const traits = TestBed.createComponent(TraitsCardComponent);
+    traits.componentRef.setInput('player', own());
+    traits.componentRef.setInput('editable', true);
+    traits.detectChanges();
+    (traits.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('.more button')!.click();
+    expect(own().traitIds).toHaveLength(1);
+    expect(own().skillPoints).toBe(5);
+    traits.componentRef.setInput('editable', false);
+    traits.detectChanges();
+    expect((traits.nativeElement as HTMLElement).querySelector('button')).toBeNull();
+
+    const pitch = TestBed.createComponent(PitchCardComponent);
+    pitch.componentRef.setInput('player', own());
+    pitch.componentRef.setInput('editable', true);
+    pitch.detectChanges();
+    const shelf = [...(pitch.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.shelf button')];
+    shelf[1].click();
+    pitch.componentRef.setInput('player', own());
+    pitch.detectChanges();
+    expect(shelf[1].getAttribute('aria-pressed')).toBe('true');
+    pitch.componentRef.setInput('editable', false);
+    pitch.detectChanges();
+    expect((pitch.nativeElement as HTMLElement).querySelector('.shelf')).toBeNull();
+  });
+
+  it('shows what a signature was and what it has become', () => {
+    const { gs, own } = career();
+    gs.mutate((draft) => {
+      const player = draft.teams.find((team) => team.id === draft.clubId)!.players.find((one) => one.id === own().id)!;
+      player.level = 30;
+      player.dna!.signatures = [{ ...player.dna!.signatures![0]!, id: 'hoover', level: 1, path: null, progress: { activations: 400, shots: 90, goals: 60 } }];
+    });
+    const fixture = TestBed.createComponent(PitchCardComponent);
+    fixture.componentRef.setInput('player', own());
+    fixture.componentRef.setInput('editable', true);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    element.querySelector<HTMLButtonElement>('.paths button')!.click();
+    fixture.detectChanges();
+    expect(own().dna!.signatures![0]!.level).toBe(2);
+    const [before, after] = [...element.querySelectorAll('.grown p')].map((stage) => stage.textContent);
+    expect(before).toMatch(/Vorher|Before/);
+    expect(after).toContain('II');
+    expect(after).not.toBe(before);
+  });
+
+  it('names an injury in words and lets the plan be chosen', () => {
+    const { gs, own } = career();
+    const injury = { id: 'x', diagnosisId: 'ankle-sprain', area: 'ankle', severity: 'moderate', cause: 'training', startedSeason: 1, startedWeek: 1, initialWeeks: 4, remainingWeeks: 4, recurrenceRisk: 0.12, rehabPlan: 'standard', returnFitness: 75 } as unknown as NonNullable<Player['medical']['activeInjury']>;
+    gs.mutate((draft) => { const player = draft.teams.find((team) => team.id === draft.clubId)!.players.find((one) => one.id === own().id)!; player.medical.activeInjury = injury; player.injuryWeeks = 4; });
+    const fixture = TestBed.createComponent(MedicalCardComponent);
+    const show = () => { fixture.componentRef.setInput('player', own()); fixture.componentRef.setInput('injury', own().medical.activeInjury); fixture.componentRef.setInput('editable', true); fixture.detectChanges(); };
+    show();
+    const element = fixture.nativeElement as HTMLElement, plans = element.querySelectorAll<HTMLButtonElement>('.plans button');
+    expect(element.textContent).toMatch(/Knöchel verstaucht|Sprained ankle/);
+    expect(element.textContent).not.toContain('ankle-sprain');
+    plans[0].click();
+    show();
+    expect(own().medical.activeInjury?.rehabPlan).toBe('conservative');
+    expect(plans[0].getAttribute('aria-pressed')).toBe('true');
+    // A fast way back needs the medical centre at level 2.
+    plans[2].click();
+    expect(own().medical.activeInjury?.rehabPlan).toBe('conservative');
+  });
+
+  it('keeps a hidden quirk hidden and tells the story of a man', () => {
+    const { own } = career();
+    const player = structuredClone(own());
+    player.dna!.quirks = [{ id: 'derby-hero', revealed: false }];
+    const fixture = TestBed.createComponent(PersonCardComponent);
+    fixture.componentRef.setInput('player', player);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement;
+    expect(element.querySelector('.quirks h4')?.textContent).toBe('???');
+    expect(element.querySelector('section p')?.textContent?.length).toBeGreaterThan(20);
+    expect(element.querySelector('app-appearance-picker')).toBeNull();
+  });
+
+  it('opens the file of a stranger read only and without the training card', () => {
+    const { own, stranger } = career();
+    const fixture = TestBed.createComponent(PlayerDetailComponent);
+    fixture.componentRef.setInput('playerId', own().id);
+    fixture.detectChanges();
+    const element = fixture.nativeElement as HTMLElement, tabs = () => element.querySelectorAll<HTMLButtonElement>('[role=tab]');
+    expect(tabs()).toHaveLength(5);
+    for (const tab of tabs()) { tab.click(); fixture.detectChanges(); expect(tab.getAttribute('aria-selected')).toBe('true'); expect(element.querySelector('#sheet-panel')!.children.length).toBeGreaterThan(0); }
+    fixture.componentRef.setInput('playerId', stranger.id);
+    fixture.detectChanges();
+    expect(tabs()).toHaveLength(4);
+    tabs()[0].click();
+    fixture.detectChanges();
+    expect([...element.querySelectorAll('button.target')].every((hole) => hole.getAttribute('aria-disabled') === 'true')).toBe(true);
   });
 });

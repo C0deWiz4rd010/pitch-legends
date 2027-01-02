@@ -10,16 +10,16 @@ import { PlayerLook } from '../../models/visual.model';
     <dl>
       <div><dt>{{ i18n.pick('Gesichtsform', 'Face shape') }}</dt><dd>{{ label(faceForms[look().face.shape]) }}</dd></div>
       <div><dt>{{ i18n.pick('Frisur', 'Haircut') }}</dt><dd>{{ label(hairCatalog[look().hair.style].label) }}</dd></div>
-      <div><dt>{{ i18n.pick('Körperbau', 'Build') }}</dt><dd>{{ label(frames[look().body.frame]) }} · {{ look().body.heightCm }} cm</dd></div>
+      <div><dt>{{ i18n.pick('Körperbau', 'Build') }}</dt><dd>{{ label(frames[look().body.frame]) }}, {{ look().body.heightCm }} cm</dd></div>
       <div><dt>{{ i18n.pick('Laufstil', 'Running form') }}</dt><dd>{{ label(running[look().motion.run]) }}</dd></div>
     </dl>
   `,
   styles: [`
     :host { display: block; min-width: 0; }
-    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 6px; margin: 0; }
-    dl div { padding: 7px 9px; border: 1px solid var(--border-soft, #39515d); border-radius: 8px; background: var(--surface-2, #143340); }
-    dt { color: var(--text-dim, #afc1c6); font-size: 13px; }
-    dd { margin: 3px 0 0; color: inherit; font-size: 13px; font-weight: 700; overflow-wrap: anywhere; }
+    dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); gap: 8px 18px; margin: 0; font: 400 15px/1.3 var(--font-read); }
+    /* No colours of its own: it stands on paper as well as on a dark wall. */
+    dt { opacity: .82; }
+    dd { margin: 0; font-weight: 600; overflow-wrap: break-word; }
   `],
 })
 export class PlayerLookSummaryComponent {

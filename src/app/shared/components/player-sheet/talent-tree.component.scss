@@ -1,0 +1,43 @@
+@use './file';
+@use './wall';
+
+:host { container: talentwall / inline-size; }
+.wall { --p: clamp(.6px, 100cqi / 650, 1.1px); grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: auto; row-gap: calc(4 * var(--p)); }
+.node { grid-area: var(--wide); min-width: 0; padding: 0 0 calc(8 * var(--p)); --ring-gap: 0 2px 2px; scroll-margin: 10px 0 240px; }
+.node:first-child { justify-self: center; width: calc(190 * var(--p)); }
+.hole { width: 100%; height: calc(104 * var(--p)); }
+.cut { width: calc(84 * var(--p)); height: calc(84 * var(--p)); }
+.node:hover .cut { width: calc(91 * var(--p)); height: calc(91 * var(--p)); }
+.name { padding: 0 3px; text-align: center; font: 400 max(14px, calc(19 * var(--p))) / 1.06 var(--font-sign); overflow-wrap: break-word; hyphens: auto; app-icon { --icon-size: .85em; vertical-align: -.1em; } }
+.long .name { font-size: max(13px, calc(16 * var(--p))); }
+.inner small { margin-top: 2px; }
+
+/* One rope comes down from the first hole and runs along the second row; from there every hole hangs on its own end. */
+.rope { position: absolute; left: calc(50% - 2px); bottom: calc(50% + 42 * var(--p)); width: 4px; height: calc(16 * var(--p)); background: repeating-linear-gradient(160deg, #cdb58a 0 4px, #94794a 4px 6px); opacity: .55; }
+.lit .rope { width: 6px; opacity: 1; background: repeating-linear-gradient(160deg, #fff6dc 0 4px, #d6a848 4px 6px); }
+.beam { grid-area: 2 / 1 / 3 / -1; align-self: start; justify-self: center; width: 75%; height: 4px; margin-top: calc(-5 * var(--p)); pointer-events: none; background: repeating-linear-gradient(70deg, #cdb58a 0 4px, #94794a 4px 6px); opacity: .55; }
+
+.ball { position: absolute; left: calc(50% - 25 * var(--p)); top: calc(50% - 21 * var(--p)); width: calc(50 * var(--p)); height: calc(50 * var(--p)); }
+.hole::after { content: none; position: absolute; left: 50%; top: 50%; translate: -50% -50%; width: calc(100 * var(--p)); height: calc(100 * var(--p)); box-sizing: border-box; border: calc(3.5 * var(--p)) dashed #fdfbf0; border-radius: 48% 52% 50% 50%; }
+.inner[data-status='open'] .hole::after { content: ''; }
+.picked .hole::after { content: ''; border-style: solid; border-color: #f3f6ec; }
+.inner[data-status='needs-level'] .cut, .inner[data-status='needs-parent'] .cut { filter: brightness(.72); }
+.planks { position: absolute; inset: calc(6 * var(--p)) calc(50% - 56 * var(--p)); }
+.planks::before, .planks::after { content: ''; position: absolute; left: 0; right: 0; top: calc(50% - 9 * var(--p)); height: calc(18 * var(--p)); rotate: 24deg; background: radial-gradient(circle at 7% 50%, #3b2c16 0 2px, transparent 2.5px), radial-gradient(circle at 93% 50%, #3b2c16 0 2px, transparent 2.5px), linear-gradient(#c89b5e, #9a6c35); box-shadow: 1px 2px 3px rgb(0 20 10 / 60%); }
+.planks::after { rotate: -21deg; }
+
+/* What is behind the chosen hole. It stays at the lower edge as long as the wall is in sight. */
+.slip { position: sticky; z-index: 3; bottom: 0; margin-top: 12px; padding: 12px 16px 14px; color: #16262b; background: linear-gradient(120deg, #ffeeb4, #f6d877); box-shadow: 0 -3px 9px rgb(60 30 5 / 30%), 1px 4px 7px rgb(60 30 5 / 35%); --on-wall-dim: #4a4223; }
+.slip p { margin-top: 4px; line-height: 1.35; app-icon { vertical-align: -.2em; } }
+.preview { margin-top: 10px; padding-top: 8px; border-top: 2px dashed #a08a49; ul { display: flex; flex-wrap: wrap; gap: 2px 20px; } li { line-height: 1.4; } app-icon { --icon-size: 1em; vertical-align: -.12em; } }
+.kit-actions { margin-top: 10px; gap: 8px 22px; }
+
+@container talentwall (max-width: 460px) {
+  .wall { --p: clamp(.68px, 100cqi / 480, .95px); border-width: 13px; border-image-width: 13px; padding-inline: 0; }
+  .wall { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .node { grid-area: var(--narrow); }
+  .beam { display: none; }
+  :is(.name, .long .name) { font-size: 17px; }
+  .slip { margin-inline: -8px; }
+}
+:host-context(body.high-contrast) { .slip { background: #fff; outline: 3px solid #000508; outline-offset: -3px; } .rope, .beam { opacity: 1; background: #fff; } }

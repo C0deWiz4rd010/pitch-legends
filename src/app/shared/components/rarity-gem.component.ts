@@ -13,16 +13,22 @@ import { Player } from '../../models/player.model';
   selector: 'app-rarity-gem',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `<span
-    class="gem"
-    [attr.data-rarity]="state()"
-    [attr.title]="label()"
-    [attr.aria-label]="label()"
-    role="img"
-    >{{ symbol() }}</span
-  >`,
+      class="gem"
+      [attr.data-rarity]="state()"
+      [attr.title]="named() ? null : label()"
+      [attr.aria-label]="named() ? null : label()"
+      [attr.aria-hidden]="named() || null"
+      [attr.role]="named() ? null : 'img'"
+      >{{ symbol() }}</span
+    >
+    @if (named()) {
+      {{ label() }}
+    }`,
   styles: `
     :host {
       display: inline-flex;
+      align-items: center;
+      gap: 5px;
       vertical-align: middle;
     }
     .gem {
@@ -102,6 +108,9 @@ export class RarityGemComponent {
   readonly revealed = input(false);
   /** Show a vague spark instead of a question mark while the rarity is unknown (academy talents). */
   readonly spark = input(false);
+
+  /** Say the rarity as a word beside the gem, because nobody reaches a tooltip with a thumb. */
+  readonly named = input(false);
 
   protected readonly rarity = computed(() => dnaOf(this.player()).rarity);
   protected readonly known = computed(() => {

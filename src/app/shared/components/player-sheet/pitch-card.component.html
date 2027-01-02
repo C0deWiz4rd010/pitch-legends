@@ -1,0 +1,63 @@
+@for (card of signatures(); track card.id) {
+  <section class="signature">
+    <h3><app-icon name="trophy" /> {{ card.name }}</h3>
+    <p class="dim">{{ text('Signatur, Stufe', 'Signature, stage') }} {{ stages[card.level - 1] }}, {{ card.passive ? text('wirkt von selbst', 'works by itself') : text('braucht einen Auslöser', 'needs a trigger') }}, {{ text('Kraft', 'power') }} {{ card.power }} %</p>
+    <p>{{ card.text }}</p>
+    <p>{{ card.when }}</p>
+    @if (card.pathText) { <p><b>{{ text('Sein Weg', 'His path') }}:</b> {{ card.pathText }}</p> }
+    @if (card.quest.max) { <p><app-icon name="check" /> {{ text('Höchste Stufe erreicht.', 'Highest stage reached.') }}</p> }
+    @else {
+      <div class="quest">
+        <p>{{ text('Bis zur nächsten Stufe', 'To the next stage') }}: <b>{{ card.quest.points }} / {{ card.quest.target }}</b>, <span [class.missing]="!card.quest.levelOk">{{ text('Level', 'Level') }} {{ card.quest.level }}</span>@if (!card.quest.rarityOk) { , <span class="missing">{{ text('mindestens', 'at least') }} {{ card.quest.rarityNeeded }}</span> }</p>
+        <app-stroke [value]="card.quest.points" [max]="card.quest.target" [label]="text('Bis zur nächsten Stufe', 'To the next stage')" />
+        @if (card.quest.ready && editable()) {
+          @if (card.quest.choosePath) {
+            <p><b>{{ text('Wähle seinen Weg. Zurück geht es nicht.', 'Choose his path. There is no way back.') }}</b></p>
+            <div class="paths">@for (path of card.paths; track path.key) { <button type="button" appThing (click)="evolve(card.id, path.key)"><span class="path"><b>{{ path.name }}</b><span>{{ path.text }}</span></span></button> }</div>
+          } @else { <button type="button" appTape (click)="evolve(card.id, null)">{{ text('Nächste Stufe', 'Next stage') }}</button> }
+        }
+      </div>
+    }
+  </section>
+}
+
+<section>
+  <h3>{{ text('Wo sein Können wirkt', 'Where his ability works') }}</h3>
+  <dl class="uses">@for (use of uses(); track use.key) { <div><dt><span class="kit-num">{{ use.value }}</span> <b>{{ use.name }}</b></dt><dd>{{ use.text }}. <span class="dim">{{ use.parts }}</span></dd></div> }</dl>
+</section>
+
+<section>
+  <h3>{{ text('Wenn es drauf ankommt', 'When it matters') }}</h3>
+  @for (effect of situational(); track $index) { <p class="effect"><b>{{ effect.name }}</b> <span>{{ effect.attribute }} {{ effect.value }}, {{ effect.when }}</span></p> }
+  @empty { <p>{{ text('Er spielt immer gleich, egal was passiert.', 'He always plays the same, whatever happens.') }}</p> }
+</section>
+
+@if (editable() && boots(); as worn) {
+  <section>
+    <h3>{{ text('Schuhe', 'Boots') }} <small>{{ text(worn.supplier.name[0], worn.supplier.name[1]) }}</small></h3>
+    <div class="shelf" role="group" [attr.aria-label]="text('Schuhe', 'Boots')">
+      @for (boot of bootTypes; track boot.id) {
+        <button type="button" appThing [chosen]="worn.def.id === boot.id" (click)="chooseBoot(boot.id)"><span class="boot" [class.on]="worn.def.id === boot.id"><app-icon name="boot" /><b>{{ text(boot.name[0], boot.name[1]) }}</b><span><app-icon name="plus" /> {{ text(boot.gain[0], boot.gain[1]) }}</span><span><app-icon name="minus" /> {{ text(boot.loss[0], boot.loss[1]) }}</span></span></button>
+      }
+    </div>
+    <h4>{{ text('Farbe, ohne Wirkung', 'Colour, no effect') }}</h4>
+    <div class="colours" role="group" [attr.aria-label]="text('Farbe der Schuhe', 'Colour of the boots')">
+      @for (look of bootLooks(); track look.id) {
+        <button type="button" appThing [chosen]="worn.look === look.id" [attr.aria-disabled]="look.locked ? 'true' : null" (click)="chooseLook(look.id)"><span class="colour" [class.on]="worn.look === look.id" [class.locked]="look.locked"><i [style.background]="look.color"></i>{{ text(look.name[0], look.name[1]) }}@if (look.locked) { <small><app-icon name="lock" /> {{ text('Legenden-Weg, Level', 'Legends Path, level') }} {{ look.level }}</small> }</span></button>
+      }
+    </div>
+  </section>
+}
+
+<dialog appSheet="note" appModal [appModalOpen]="!!ceremony()" (dismiss)="ceremony.set(null)" [attr.aria-label]="text('Neue Stufe', 'New stage')">
+  @if (ceremony(); as grown) {
+    <h2>{{ grown.player }}: {{ text('neue Stufe', 'a new stage') }}</h2>
+    <div class="grown">
+      <p><span class="dim">{{ text('Vorher', 'Before') }}</span><b>{{ grown.from.name }}</b><span>{{ text('Stufe', 'Stage') }} {{ stages[grown.from.level - 1] }}, {{ grown.from.power }} %</span></p>
+      <app-icon name="next" />
+      <p><span class="dim">{{ text('Jetzt', 'Now') }}</span><b>{{ grown.to.name }}</b><span>{{ text('Stufe', 'Stage') }} {{ stages[grown.to.level - 1] }}, {{ grown.to.power }} %</span></p>
+    </div>
+    <p>{{ grown.text }}</p>
+    <div class="kit-actions"><button type="button" appBand="small" (click)="ceremony.set(null)"><span>{{ text('Weiter', 'Continue') }}</span></button></div>
+  }
+</dialog>

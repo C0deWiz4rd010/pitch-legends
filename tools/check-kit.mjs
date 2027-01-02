@@ -32,7 +32,7 @@ const AROUND = { appSlide: ['app-slide'], appNumber: ['app-number'], appList: ['
 const EXEMPT = [
   { file: /touch-controls\.component/, kind: 'button', why: 'thumb pads of the match, dressed by the HUD step with their own geometry' },
   { file: /./, kind: 'file', why: 'hidden file inputs, opened by a kit button next to them' },
-  { file: /(league\.page|talent-tree\.component)/, kind: 'clickable:g', why: 'points inside a drawing, role button and keys are their own' },
+  { file: /league\.page/, kind: 'clickable:g', why: 'points inside a drawing, role button and keys are their own' },
 ];
 
 const walk = (directory) => readdirSync(directory).flatMap((name) => { const path = join(directory, name); return statSync(path).isDirectory() ? walk(path) : [path]; });

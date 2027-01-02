@@ -1,352 +1,99 @@
 @if (player(); as p) {
-  <div class="overlay" (click)="close.emit()">
-    <div class="modal rarity-frame" [attr.data-rarity]="frameRarity(p)" role="dialog" appModal (dismiss)="close.emit()" [attr.aria-label]="p.firstName + ' ' + p.lastName" (click)="$event.stopPropagation()">
-      <button class="close" (click)="close.emit()" aria-label="Close">✕</button>
+  <dialog appSheet="place" appModal (dismiss)="close.emit()" (cancel)="$event.preventDefault(); close.emit()" [attr.aria-label]="p.firstName + ' ' + p.lastName">
+    <app-room place="locker">
+      <div class="things" [style]="pictures">
+        <button type="button" appPlate class="back" [attr.aria-label]="external() ? text('Zurück', 'Back') : text('Zurück zum Kader', 'Back to the squad')" (click)="close.emit()"><span><app-icon name="back" /> {{ external() ? text('Zurück', 'Back') : text('Kader', 'Squad') }}</span></button>
 
-      <div class="head">
+        <header class="named">
+          <h1 [class.long]="p.firstName.length + p.lastName.length > 24"><span class="no" aria-hidden="true">{{ p.kitNumber }}</span> {{ p.firstName }} {{ p.lastName }}</h1>
+          <p>{{ facts(p) }}</p>
+        </header>
+
+        <p class="token"><i aria-hidden="true"></i><span class="stamped"><b>{{ p.overall }}</b><small>{{ text('Stärke', 'Overall') }}</small></span></p>
+
         <div class="player-visuals">
-          <app-player-portrait [player]="p" [team]="sheetTeam() ?? undefined" [size]="106" />
-          @if (currentKit(); as kit) { <app-player-paper-doll [player]="p" [kit]="kit" [size]="98" /> }
-        </div>
-        <div class="rating big" [style.background]="ratingColor(p.overall)" [attr.aria-label]="i18n.pick('Gesamtstärke ', 'Overall rating ') + p.overall">{{ p.overall }}</div>
-        <div class="who">
-          <h2>{{ p.firstName }} {{ p.lastName }} <app-rarity-gem [player]="p" /></h2>
-          @if (nickname(p); as nick) { <p class="nickname">„{{ nick }}“</p> }
-          <div class="tags">
-            <span class="chip">{{ p.position }}</span>
-            <span class="chip">Lv {{ p.level }}</span>
-            <span class="chip">{{ p.age }} {{ i18n.pick('Jahre', 'years') }} · {{ p.foot === 'Left' ? i18n.pick('Linksfuß', 'Left-footed') : p.foot === 'Both' ? i18n.pick('Beidfüßig', 'Two-footed') : i18n.pick('Rechtsfuß', 'Right-footed') }}</span>
-            <span class="chip">{{ p.nationality }}</span>
-            <span class="chip archetype">{{ p.archetype }}</span>
-            @if (p.injuryWeeks > 0) { <span class="chip injury">INJ {{ p.injuryWeeks }}W</span> }
+          <div class="card">
+            <span class="studio">@if (currentKit(); as kit) { <app-player-paper-doll [player]="p" [kit]="kit" [size]="256" /> }</span>
+            <p class="signed">@if (nickname(p); as nick) { {{ text('„' + nick + '“', '“' + nick + '”') }} } @else { {{ p.lastName }} }</p>
+            <app-rarity-gem [player]="p" [named]="true" />
           </div>
+          <app-player-portrait [player]="p" [team]="sheetTeam() ?? undefined" [size]="92" />
         </div>
-      </div>
 
-      @if (profileLook(); as look) {
-        <section class="profile-look" aria-labelledby="profile-look-title">
-          <div class="profile-look-header">
-            <h3 id="profile-look-title">{{ i18n.pick('Aussehen', 'Appearance') }}</h3>
-            <span>{{ p.appearanceOverride ? i18n.pick('Eigene Vorlage', 'Custom preset') : i18n.pick('Generierte Figur', 'Generated player') }}</span>
+        <div class="file">
+          <div #index class="index" role="tablist" [attr.aria-label]="text('Spielerakte', 'Player file')">
+            @for (entry of visibleTabs(); track entry.key) {
+              <button type="button" appThing role="tab" [id]="'sheet-tab-' + entry.key" [attr.aria-selected]="tab() === entry.key" aria-controls="sheet-panel" [attr.tabindex]="tab() === entry.key ? 0 : -1" (click)="openTab(entry.key, index)" (keydown)="moveTab($event, entry.key)"><span class="tab" [class.on]="tab() === entry.key">{{ text(entry.de, entry.en) }}</span></button>
+            }
           </div>
-          <app-player-look-summary [look]="look" />
-          @if (editable()) {
-            <app-appearance-picker [player]="p" [team]="sheetTeam() ?? undefined" (lookChange)="gs.setAppearance(p.id, $event)" />
-          }
-        </section>
-      }
-
-      <div class="meta">
-        <div class="meta-cell">
-          <span class="muted">{{ i18n.pick('Potenzial', 'Potential') }}</span>
-          <strong>{{ p.potential }}</strong>
-        </div>
-        <div class="meta-cell">
-          <span class="muted">{{ i18n.pick('Moral', 'Morale') }}</span>
-          <strong>{{ moraleIcon(p.morale) }} {{ p.morale }}</strong>
-        </div>
-        <div class="meta-cell">
-          <span class="muted">{{ i18n.pick('Form', 'Form') }}</span>
-          <strong [title]="i18n.pick('Entwicklung der letzten Spiele', 'Trend of the last matches')">{{ formSymbol(p) }} {{ p.form > 0 ? '+' : '' }}{{ p.form }}</strong>
-        </div>
-        <div class="meta-cell">
-          <span class="muted">{{ i18n.pick('Fitness', 'Fitness') }}</span>
-          <strong>{{ p.fitness }}%</strong>
-        </div>
-        <div class="meta-cell">
-          <span class="muted">{{ i18n.pick('Marktwert', 'Value') }}</span>
-          <strong class="gold">{{ (p.marketValue / 1000) | number: '1.0-0' }}k</strong>
-        </div>
-      </div>
-
-      <div class="xp">
-        <div class="xp-top">
-          <span>{{ i18n.pick('Level', 'Level') }} {{ p.level }}</span>
-          <span class="sp">{{ p.skillPoints }} {{ i18n.pick('Skillpunkte', 'skill points') }}</span>
-        </div>
-        <div class="xp-track"><div class="xp-fill" [style.width.%]="xpPercent()"></div></div>
-        <span class="muted xp-label">{{ p.xp }} / {{ p.xpToNext }} {{ i18n.pick('XP bis zum nächsten Level', 'XP to next level') }}</span>
-      </div>
-
-      <div #sheetTabs class="tabs" role="tablist" [attr.aria-label]="i18n.pick('Spielerakte', 'Player sheet')">
-        @for (entry of visibleTabs(); track entry.key) {
-          <button type="button" role="tab" [id]="'sheet-tab-' + entry.key" [attr.aria-selected]="tab() === entry.key" [attr.aria-controls]="'sheet-panel'"
-                  [attr.tabindex]="tab() === entry.key ? 0 : -1" [class.active]="tab() === entry.key" (click)="openTab(entry.key, sheetTabs)" (keydown)="moveTab($event, entry.key)">{{ i18n.pick(entry.de, entry.en) }}</button>
-        }
-      </div>
-
-      @if (ceremony(); as c) {
-        <div class="ceremony" role="dialog" aria-modal="true" [attr.aria-label]="i18n.pick('Evolution', 'Evolution')">
-          <p class="eyebrow">{{ i18n.pick('Evolution', 'Evolution') }} · {{ c.player }}</p>
-          <div class="ceremony-row">
-            <article class="before"><small>{{ i18n.pick('Vorher', 'Before') }}</small><b>{{ c.from.name }}</b><span>{{ i18n.pick('Stufe', 'Stage') }} {{ stageLabels[c.from.level - 1] }} · {{ c.from.power }} %</span></article>
-            <span class="arrow" aria-hidden="true">➜</span>
-            <article class="after"><small>{{ i18n.pick('Nachher', 'After') }}</small><b>{{ c.to.name }}</b><span>{{ i18n.pick('Stufe', 'Stage') }} {{ stageLabels[c.to.level - 1] }} · {{ c.to.power }} %</span></article>
-          </div>
-          <p class="muted">{{ c.text }}</p>
-          <button type="button" class="btn btn--primary btn--sm" (click)="ceremony.set(null)">{{ i18n.pick('Weiter', 'Continue') }}</button>
-        </div>
-      }
-
-      <div id="sheet-panel" role="tabpanel" [attr.aria-labelledby]="'sheet-tab-' + tab()">
-        @if (editable() && canTrainAnticipation(p) && (tab() === 'overview' || tab() === 'training')) {
-          <section class="anticipation-sheet" aria-labelledby="anticipation-title" data-testid="anticipation-sheet">
-            <h3 id="anticipation-title">{{ i18n.pick('Entwicklungsziel Antizipation', 'Anticipation development goal') }}</h3>
-            <p>{{ i18n.pick('Absolviere eine Stellungsspiel-Einheit und fange als Innenverteidiger Pässe ab, um deine Spezialisierung freizuschalten.', 'Complete a positioning session and intercept passes at centre-back to unlock your specialism.') }}</p>
-            <div class="anticipation-paths">
-              @for (path of centreBackPaths; track path.id) {
-                <button type="button" [attr.aria-pressed]="p.centreBackDevelopment?.path === path.id" [disabled]="anticipationUnlocked(p.centreBackDevelopment)" (click)="chooseAnticipation(path.id)">
-                  <strong>{{ i18n.pick(path.name[0], path.name[1]) }}</strong>
-                  <span>{{ i18n.pick('Rollenpassung', 'Role fit') }} {{ anticipationRoleFit(p, path.id) }}/99</span>
-                  <span>{{ i18n.pick(path.description[0], path.description[1]) }}</span>
-                  <small>{{ i18n.pick(path.effectLabel[0], path.effectLabel[1]) }}</small>
-                </button>
+          <div id="sheet-panel" class="sheets" role="tabpanel" [attr.aria-labelledby]="'sheet-tab-' + tab()">
+            @switch (tab()) {
+              @case ('person') { <app-person-card [player]="p" [team]="sheetTeam()" [editable]="editable()" /> }
+              @case ('pitch') { <app-pitch-card [player]="p" [editable]="editable()" /> }
+              @case ('talents') {
+                <app-talent-tree [player]="p" [viewOnly]="!editable()" (unlock)="unlockTalent($event)" />
+                <app-traits-card [player]="p" [editable]="editable()" />
               }
-            </div>
-            @if (p.centreBackDevelopment; as goal) {
-              <div class="anticipation-status" role="status">
-                <span>{{ goal.trained ? i18n.pick('Training absolviert', 'Training complete') : i18n.pick('Stellungsspiel-Einheit offen', 'Positioning session due') }}</span>
-                <strong>{{ goal.interceptions }}/{{ anticipationTarget }} {{ i18n.pick('abgefangene Pässe', 'interceptions') }}</strong>
-                @if (anticipationUnlocked(goal)) { <strong>{{ i18n.pick('Spezialisierung freigeschaltet', 'Specialism unlocked') }}</strong> }
-              </div>
-              <div class="anticipation-actions">
-                <a class="btn btn--primary btn--sm" routerLink="/training" [queryParams]="{ player: p.id }">{{ i18n.pick('Training planen', 'Plan training') }}</a>
-                <a class="btn btn--ghost btn--sm" routerLink="/tactics">{{ i18n.pick('Aufstellung öffnen', 'Open line-up') }}</a>
-              </div>
-            }
-          </section>
-        }
-        @switch (tab()) {
-          @case ('talents') {
-          <app-talent-tree [player]="p" (unlock)="unlockTalent($event)" />
-          <p class="muted sp-hint">SP {{ p.skillPoints }}</p>
-          @if (editable() && respecInfo(); as respecState) {
-            <div class="extras">
-              <p class="eyebrow">{{ i18n.pick('Neuer Weg', 'A new path') }}</p>
-              <p class="muted">{{ i18n.pick('Ein Gespräch gibt alle Talentpunkte zurück, einmal pro Saison und Spieler.', 'A talk gives all talent points back, once per player and season.') }}</p>
-              <button type="button" class="btn btn--ghost btn--sm" [disabled]="respecState.state !== 'ok'" (click)="respec()">{{ i18n.pick('Gespräch führen', 'Hold the talk') }} · {{ respecState.cost }}</button>
-              @if (sheetMessage()) { <p class="muted" role="status">{{ sheetMessage() }}</p> }
-            </div>
-          }
-          @if (editable() && boots(); as equipment) {
-            <div class="extras">
-              <p class="eyebrow">{{ i18n.pick('Schuhe', 'Boots') }} · {{ i18n.pick(equipment.supplier.name[0], equipment.supplier.name[1]) }}</p>
-              <div class="boot-list">
-                @for (boot of bootTypes; track boot.id) {
-                  <button type="button" class="trait" [class.owned]="equipment.def.id === boot.id" (click)="chooseBoot(boot.id)" [title]="i18n.pick(boot.gain[0] + ' · ' + boot.loss[0], boot.gain[1] + ' · ' + boot.loss[1])">
-                    {{ i18n.pick(boot.name[0], boot.name[1]) }}
-                  </button>
-                }
-              </div>
-              <p class="muted">+ {{ i18n.pick(equipment.def.gain[0], equipment.def.gain[1]) }} · − {{ i18n.pick(equipment.def.loss[0], equipment.def.loss[1]) }}</p>
-              <p class="eyebrow">{{ i18n.pick('Optik (ohne Wirkung)', 'Look (no effect)') }}</p>
-              <div class="boot-list">
-                @for (look of bootLooks(); track look.id) {
-                  <button type="button" class="trait look" [class.owned]="equipment.look === look.id" [disabled]="look.locked" [style.border-color]="look.color" [title]="look.locked ? i18n.pick('Ab Level ' + look.level + ' des Legenden-Wegs', 'From level ' + look.level + ' of the Legends Path') : ''" (click)="chooseLook(look.id)">{{ i18n.pick(look.name[0], look.name[1]) }}@if (look.locked) { · Lv {{ look.level }} }</button>
-                }
-              </div>
-            </div>
-          }
-          @if (social() || partner()) {
-            <div class="extras">
-              <p class="eyebrow">{{ i18n.pick('In der Kabine', 'In the dressing room') }}</p>
-              @if (social(); as role) { <p><b>{{ i18n.pick(role.name[0], role.name[1]) }}</b> <span class="muted">{{ i18n.pick(role.text[0], role.text[1]) }}</span></p> }
-              @if (partner(); as duo) { <p><b>{{ i18n.pick('Duo-Partner', 'Duo partner') }}</b> {{ duo.name }} <span class="muted">{{ duo.strength }} %</span></p> }
-            </div>
-          }
-          <div class="traits">
-            <p class="eyebrow">{{ i18n.pick('Eigenschaften', 'Traits') }}</p>
-            <div class="trait-list">
-              @for (t of ownedTraits(); track t.id) {
-                <div class="trait owned" [title]="i18n.pick(t.descriptionDe ?? t.description, t.description)">✓ {{ i18n.pick(t.nameDe ?? t.name, t.name) }}</div>
-              }
-              @for (t of lockedTraits(); track t.id) {
-                <button class="trait locked" [disabled]="!canUnlock(t.id)" (click)="unlockTrait(t.id)" [title]="i18n.pick(t.descriptionDe ?? t.description, t.description)">
-                  {{ canUnlock(t.id) ? i18n.pick('Freischalten:', 'Unlock:') : i18n.pick('Gesperrt:', 'Locked:') }} {{ i18n.pick(t.nameDe ?? t.name, t.name) }}
-                  <small>Lv {{ t.unlockLevel }} · 4 SP</small>
-                </button>
-              }
-            </div>
-          </div>
-
-          }
-          @case ('signature') {
-          @if (signatureCards(p); as cards) {
-            @if (cards.length) {
-              <div class="signatures">
-                @for (card of cards; track card.id) {
-                  <article class="signature" [class.passive]="card.passive">
-                    <header><b>✦ {{ card.name }}</b><span>{{ i18n.pick('Stufe', 'Stage') }} {{ ['I', 'II', 'III'][card.level - 1] }} · {{ card.passive ? i18n.pick('Passiv', 'Passive') : i18n.pick('Auslöser', 'Trigger') }} · {{ card.power }}%</span></header>
-                    <p>{{ card.text }}</p>
-                    <small>{{ card.when }}</small>
-                    @if (card.pathText) { <small class="path">{{ card.pathText }}</small> }
-                    @if (card.quest.max) {
-                      <small class="path">{{ i18n.pick('Höchste Stufe erreicht.', 'Highest stage reached.') }}</small>
-                    } @else {
-                      <div class="quest">
-                        <div class="bar" role="progressbar" [attr.aria-valuenow]="card.quest.points" [attr.aria-valuemax]="card.quest.target"><i [style.width.%]="card.quest.percent"></i></div>
-                        <small>{{ i18n.pick('Evolution', 'Evolution') }}: {{ card.quest.points }} / {{ card.quest.target }}
-                          · <span [class.ok]="card.quest.levelOk">Lv {{ card.quest.level }}</span>
-                          @if (!card.quest.rarityOk) { · <span>{{ card.quest.rarityNeeded }}+</span> }</small>
-                        @if (card.quest.ready) {
-                          @if (card.quest.choosePath) {
-                            <p class="warn">{{ i18n.pick('Wähle einen Pfad. Die Entscheidung ist endgültig.', 'Choose a branch. The choice is final.') }}</p>
-                            <div class="paths">
-                              @for (path of card.paths; track path.key) {
-                                <button type="button" class="btn btn--primary btn--sm" (click)="evolve(card.id, path.key)"><b>{{ path.name }}</b><small>{{ path.text }}</small></button>
-                              }
-                            </div>
-                          } @else {
-                            <button type="button" class="btn btn--primary btn--sm" (click)="evolve(card.id, null)">{{ i18n.pick('Entwickeln', 'Evolve') }}</button>
-                          }
-                        }
-                      </div>
-                    }
-                  </article>
-                }
-              </div>
-            }
-          }
-
-          }
-          @case ('quirks') {
-          <div class="quirks">
-            <p class="section-title">{{ i18n.pick('Eigenheiten', 'Quirks') }}</p>
-            @for (quirk of quirkCards(p); track $index) {
-              <article class="quirk" [class.hidden]="!quirk.revealed">
-                <b>{{ quirk.name }}</b>
-                @if (quirk.revealed) {
-                  <p class="plus">＋ {{ quirk.plus }}</p>
-                  @if (quirk.tamed) { <p class="plus">✓ {{ i18n.pick('Schwäche im Griff', 'Drawback under control') }}</p> }
-                  @else { <p class="minus">− {{ quirk.minus }}</p> }
-                  @if (quirk.tame; as tame) {
-                    <div class="quest">
-                      <div class="bar" role="progressbar" [attr.aria-valuenow]="tame.mastery" [attr.aria-valuemax]="tame.target"><i [style.width.%]="tame.percent"></i></div>
-                      <small>{{ i18n.pick('Schwäche abtrainieren', 'Train the drawback away') }}: {{ tame.label }} {{ tame.mastery }} / {{ tame.target }}</small>
-                    </div>
-                  }
-                  @if (quirk.quest; as quest) {
-                    <div class="quest">
-                      <div class="bar" role="progressbar" [attr.aria-valuenow]="quest.progress" [attr.aria-valuemax]="quest.target"><i [style.width.%]="quest.percent"></i></div>
-                      <small>{{ i18n.pick('Wird zu', 'Grows into') }} „{{ quest.to }}“: {{ quest.progress }} / {{ quest.target }}</small>
-                    </div>
-                  }
-                } @else { <small>{{ quirk.hint }}</small> }
-              </article>
-            }
-          </div>
-
-          }
-          @case ('story') {
-          <div class="story">
-            <p class="section-title">{{ i18n.pick('Geschichte', 'Story') }}</p>
-            <p class="bio">{{ bio(p) }}</p>
-            @if (chronicle(p).length) {
-              <ol class="chronicle">
-                @for (entry of chronicle(p); track $index) { <li><small>{{ entry.when }}</small><span>{{ entry.text }}</span></li> }
-              </ol>
-            }
-          </div>
-
-          }
-          @case ('training') {
-            <app-training-panel [player]="p" />
-          }
-          @default {
-          <div class="body">
-            <div class="radar-wrap">
-              <app-radar-chart [attributes]="p.attributes" [size]="230" />
-            </div>
-
-            <div class="attrs">
-              <p class="eyebrow">{{ i18n.pick('Attribute: Skillpunkte verteilen', 'Attributes — spend skill points to push your stats') }}</p>
-              @for (key of attrKeys; track key) {
-                <div class="attr-row">
-                  <span class="attr-name">{{ attributeName(key) }}</span>
-                  <div class="attr-track" [attr.title]="sourceTitle(p, key)">
-                    @for (seg of segments(p, key); track seg.cls) { <div class="seg" [class]="'seg ' + seg.cls" [style.width.%]="seg.pct" [style.background]="seg.color"></div> }
+              @case ('training') {
+                @if (canTrainAnticipation(p)) { <app-anticipation-goal class="apart" [player]="p" /> }
+                <section class="apart">
+                  <h3 id="plan-title">{{ text('Woran er arbeitet', 'What he works on') }}</h3>
+                  <p>{{ text('Übungen, die dazu passen, bringen ihm mehr XP und wirken öfter.', 'Drills that fit bring him more XP and work more often.') }}</p>
+                  <div class="kit-picks" role="group" aria-labelledby="plan-title">
+                    @for (plan of developmentPlans; track plan) { <button type="button" appPick [chosen]="p.developmentPlan === plan" (click)="setDevelopmentPlan(plan)"><span>{{ say(planNames[plan]) }}</span></button> }
                   </div>
-                  <span class="attr-val tabular" [style.color]="ratingColor(sources(p, key).total)">{{ sources(p, key).total | number: '1.0-0' }}</span>
-                  <button class="up" [disabled]="!canUpgrade(key)" (click)="upgrade(key)" [title]="'Cost: ' + costFor(key) + ' SP'">
-                    +<small>{{ costFor(key) }}</small>
-                  </button>
+                </section>
+                <app-training-panel class="apart" [player]="p" />
+              }
+              @default {
+                <div class="kind">
+                  <div><h2>{{ say(archetypes[p.archetype]) }}</h2><p>{{ personality(p) }}</p></div>
+                  @if (stamp(p); as word) { <b class="stamp">{{ word }}</b> }
+                </div>
+                <dl class="mood">
+                  <div><dt>{{ text('Stimmung', 'Mood') }}</dt><dd><span>{{ say(moods[moodOf(p.morale)]) }}</span></dd><app-stroke [value]="p.morale" [label]="text('Stimmung', 'Mood')" [tone]="moodTone(p.morale)" /></div>
+                  <div><dt>{{ text('Fitness', 'Fitness') }}</dt><dd><span class="kit-num">{{ p.fitness | number: '1.0-0' }}</span></dd><app-stroke [value]="p.fitness" label="Fitness" [tone]="fitnessTone(p.fitness)" /></div>
+                  <div><dt>{{ text('Form', 'Form') }}</dt><dd><span class="kit-num">{{ signed(p.form) }}</span>{{ trendSign(p) ? ' ' : ', ' }}@if (trendSign(p); as sign) { <app-icon [name]="sign" /> } {{ say(trendWords(p)) }}</dd></div>
+                </dl>
+                @if (latest(p); as entry) { <p class="latest">{{ entry }} <button type="button" appChalk (click)="openTab('person', index)"><span>{{ text('Mehr über ihn', 'More about him') }}</span></button></p> }
+
+                @if (p.medical.activeInjury; as injury) { <app-medical-card class="apart" [player]="p" [injury]="injury" [editable]="editable()" /> }
+                @else if (recommendedMinutes(p); as minutes) { <p class="apart"><app-icon name="injury" /> {{ text('Gerade erst zurück. Mehr als', 'Only just back. No more than') }} {{ minutes }} {{ text('Minuten sollte er noch nicht spielen.', 'minutes for now.') }}</p> }
+                @if (editable() && canTrainAnticipation(p)) { <app-anticipation-goal class="apart" [player]="p" /> }
+
+                <app-goal-wall class="apart" [player]="p" [editable]="editable()" (upgrade)="upgrade($event)" />
+                <div class="level">
+                  <b>{{ text('Level', 'Level') }} {{ p.level }}</b>
+                  <span class="lane" role="meter" aria-valuemin="0" [attr.aria-valuemax]="p.xpToNext" [attr.aria-valuenow]="p.xp" [attr.aria-label]="text('Erfahrung bis zum nächsten Level', 'Experience to the next level')" [style.--v]="xpPercent(p)"><i></i></span>
+                  <b>{{ p.level + 1 }}</b>
+                  <span class="xp">{{ p.xp }} / {{ p.xpToNext }} XP{{ p.potential > p.overall ? '. ' + text('Das Zeug hat er für', 'He has it in him to reach') + ' ' + p.potential + '.' : '' }}</span>
                 </div>
               }
-            </div>
+            }
           </div>
-          <details class="where">
-            <summary>{{ i18n.pick('Wo wirkt das? · Situative Effekte', 'What does it do? · Situational effects') }}</summary>
-            <ul>
-              @for (key of attrKeys; track key) { <li><b>{{ attributeName(key) }}</b> {{ attributeUse(key) }}</li> }
-            </ul>
-            @for (effect of situational(p); track $index) {
-              <p class="effect"><b>{{ effect.name }}</b> <span>{{ effect.value }}</span> <small>{{ effect.attribute }} · {{ effect.when }}</small></p>
-            } @empty { <small class="muted">{{ i18n.pick('Keine situativen Effekte.', 'No situational effects.') }}</small> }
-            <div class="legend"><i class="c-base"></i>{{ i18n.pick('Basis', 'Base') }} <i class="c-talent"></i>{{ i18n.pick('Talente', 'Talents') }} <i class="c-trait"></i>Traits <i class="c-training"></i>{{ i18n.pick('Training', 'Training') }} <i class="c-quirk"></i>{{ i18n.pick('Eigenheiten', 'Quirks') }} <i class="c-state"></i>{{ i18n.pick('Form/Moral', 'Form/morale') }}</div>
-          </details>
-          @if (p.medical.activeInjury; as injury) {
-            <section class="medical-panel">
-              <div class="body-map" [attr.data-area]="injury.area"><i></i><span>{{ injury.area }}</span></div>
-              <div class="medical-copy">
-                <p class="eyebrow">{{ i18n.pick('Medizinischer Bericht', 'Medical report') }} · {{ injury.severity }}</p>
-                <h3>{{ injury.diagnosisId }}</h3>
-                <span>{{ injury.remainingWeeks }} {{ i18n.pick('Wochen', 'weeks') }} · {{ injury.cause }} · {{ (injury.recurrenceRisk * 100) | number:'1.0-0' }}% {{ i18n.pick('Rückfallrisiko', 'relapse risk') }}</span>
-              </div>
-              @if (editable()) {
-                <div class="rehab-actions">
-                  @for (option of rehabOptions(injury); track option.plan) {
-                    <button type="button" [class.active]="injury.rehabPlan === option.plan" [attr.aria-pressed]="injury.rehabPlan === option.plan"
-                      [disabled]="injury.rehabPlan === option.plan || !option.available || !option.affordable" (click)="setRehab(option.plan)">
-                      <b>{{ rehabLabel(option.plan) }}</b>
-                      <small>{{ option.weeks }} {{ i18n.pick('Wochen', 'weeks') }} · {{ (option.risk * 100) | number:'1.0-0' }}% {{ i18n.pick('Rückfallrisiko', 'relapse risk') }} · {{ option.returnFitness }} {{ i18n.pick('Zielfitness', 'target fitness') }}</small>
-                      @if (option.cost) { <small>CR {{ formatCoins(option.cost) }}</small> }
-                      @if (!option.available) { <small>{{ i18n.pick('Medizinzentrum Stufe 2 nötig', 'Requires a level 2 medical centre') }}</small> }
-                    </button>
-                  }
-                </div>
-              }
-            </section>
-          } @else if (recommendedMinutes(p); as minutes) {
-            <p class="rehab-return">{{ i18n.pick('Empfohlene Einsatzzeit nach der Verletzung', 'Recommended playing time after injury') }} · {{ minutes }} {{ i18n.pick('Min.', 'min') }}</p>
-          }
+        </div>
 
-          <div class="development">
-            <div>
-              <p class="eyebrow">{{ i18n.pick('Entwicklungsplan', 'Development plan') }}</p>
-              <span class="muted">{{ i18n.pick('Passende Übungen geben mehr XP und höhere Wachstumschance.', 'Focused drills gain extra XP and attribute-growth chance.') }}</span>
-            </div>
-            <div class="plan-picker">
-              @for (plan of developmentPlans; track plan) {
-                <button [class.active]="p.developmentPlan === plan" (click)="setDevelopmentPlan(plan)">{{ plan }}</button>
-              }
-            </div>
-          </div>
+        <div class="slips">
+          <section class="slip yellow">
+            <h3>{{ text('Sein Ziel', 'His goal') }}</h3>
+            <p>{{ goalLabel(p.personalGoal.type, i18n.locale()) }}: {{ goalProgress(p.personalGoal, i18n.locale()) }}@if (p.personalGoal.type === 'rating' && 5 > p.seasonStats.appearances && !p.personalGoal.completed) { <br />{{ text('Zählt ab fünf Einsätzen.', 'Counts after five appearances.') }} }</p>
+            @if (p.personalGoal.type !== 'rating' && 31 > p.personalGoal.target) { <app-tally [value]="p.personalGoal.progress" [of]="p.personalGoal.target" [label]="goalLabel(p.personalGoal.type, i18n.locale())" /> }
+            <p>@if (p.personalGoal.completed) { <b><app-icon name="check" /> {{ text('Geschafft', 'Done') }}</b> } @else { {{ text('Dafür gibt es', 'It is worth') }} {{ p.personalGoal.rewardXp }} XP. }</p>
+          </section>
 
-          <div class="personal-goal">
-            <div>
-              <p class="eyebrow">{{ i18n.pick('Persönliches Ziel', 'Personal quest') }}</p>
-              <strong>{{ personalGoalLabel(p.personalGoal.type, i18n.locale()) }} · {{ personalGoalProgress(p.personalGoal, i18n.locale()) }}</strong>
-              @if (p.personalGoal.type === 'rating' && 5 > p.seasonStats.appearances && !p.personalGoal.completed) {
-                <small>{{ i18n.pick('Zählt ab fünf Einsätzen', 'Counts after five appearances') }}</small>
-              }
-            </div>
-            <span class="chip" [class.done]="p.personalGoal.completed">{{ p.personalGoal.completed ? i18n.pick('Erfüllt', 'Complete') : '+' + p.personalGoal.rewardXp + ' XP' }}</span>
-          </div>
+          <section class="slip">
+            <h3>{{ text('Diese Saison', 'This season') }}</h3>
+            <dl class="season">@for (row of season(p); track row.name) { <div><dt>{{ row.name }}</dt><dd class="kit-num">{{ row.value }}</dd></div> }</dl>
+          </section>
 
-          <div class="season">
-            <p class="eyebrow">{{ i18n.pick('Diese Saison', 'This season') }}</p>
-            <div class="season-grid">
-              <span>{{ i18n.pick('T', 'G') }} {{ p.seasonStats.goals }} {{ i18n.pick('Tore', 'goals') }}</span>
-              <span>{{ i18n.pick('V', 'A') }} {{ p.seasonStats.assists }} {{ i18n.pick('Vorlagen', 'assists') }}</span>
-              <span>{{ i18n.pick('E', 'AP') }} {{ p.seasonStats.appearances }} {{ i18n.pick('Einsätze', 'apps') }}</span>
-              <span>CS {{ p.seasonStats.cleanSheets }}</span>
-              <span>YC {{ p.seasonStats.yellowCards }}</span>
-              <span>M {{ p.seasonStats.motmAwards }} MOTM</span>
-            </div>
-          </div>
-          }
-        }
+          <section class="slip aside">
+            <h3>{{ text('Marktwert', 'Value') }} <app-money [value]="p.marketValue" [short]="true" /></h3>
+            @if (!external()) { <p>{{ text('Gehalt', 'Wage') }} <app-money [value]="p.salary" [short]="true" /> {{ text('pro Woche', 'a week') }}</p><p>{{ text('Vertrag noch', 'Contract for another') }} {{ say(contractWords(p.contractWeeks)) }}</p> }
+          </section>
+
+          <button type="button" appTape class="leave" (click)="close.emit()">{{ external() ? text('Zurück', 'Back') : text('Zurück zum Kader', 'Back to the squad') }}</button>
+        </div>
       </div>
-    </div>
-  </div>
+    </app-room>
+  </dialog>
 }
