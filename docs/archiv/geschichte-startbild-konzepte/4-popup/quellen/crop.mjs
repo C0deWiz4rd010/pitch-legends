@@ -1,0 +1,4 @@
+// node crop.mjs <png> <out.png> x y w h scale   an enlarged part, to look for faults
+import { writeFile } from 'node:fs/promises'; import { chromium } from '@playwright/test'; import { browserArgs } from '../../../../tools/browser-args.mjs';
+const [f, o, x, y, w, h, s] = process.argv.slice(2), u = `file:///${process.cwd().replaceAll('\\', '/')}/`, t = 'tmp/d/konzepte/popup/raw/crop.html'; await writeFile(t, `<body style="margin:0;overflow:hidden"><img src="${u + f}" style="position:absolute;transform-origin:0 0;transform:scale(${s}) translate(${-x}px,${-y}px)">`);
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: [...browserArgs, '--allow-file-access-from-files'] }), p = await b.newPage({ viewport: { width: w * s | 0, height: h * s | 0 } }); await p.goto(u + t); await p.screenshot({ path: o }); await b.close();

@@ -1,0 +1,7 @@
+// node src/blaetter.mjs   malt alle Blätter nach work/tex
+import { chromium } from 'playwright'; import { mkdir, readFile, writeFile } from 'node:fs/promises'; import { browserArgs } from '../../../../../tools/browser-args.mjs';
+const root = 'tmp/d/konzepte/tisch', kit = 'tmp/b1/kit/kit', b64 = async (f) => (await readFile(f)).toString('base64'); await mkdir(`${root}/work/tex`, { recursive: true });
+const browser = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: browserArgs }), page = await browser.newPage(); page.on('pageerror', (e) => console.error(e.stack)); page.on('console', (m) => console.log(m.text()));
+await page.setContent(`<style>@font-face{font-family:"Choreo PL";src:url(data:font/woff2;base64,${await b64(`${kit}/choreo.woff2`)})}@font-face{font-family:"Kabine PL";src:url(data:font/woff2;base64,${await b64(`${kit}/kabine-bold.woff2`)})}</style>`); await page.evaluate(() => Promise.all(['"Choreo PL"', '"Kabine PL"'].map((f) => document.fonts.load('40px ' + f))));
+for (const f of ['hand', 'karte', 'orte', 'blaetter']) await page.addScriptTag({ path: `${root}/src/${f}.js` });
+const all = await page.evaluate((j) => allSheets(j), `data:image/png;base64,${await b64(`${root}/work/juri.png`)}`); for (const [n, d] of Object.entries(all)) await writeFile(`${root}/work/tex/${n}.png`, Buffer.from(d.split(',')[1], 'base64')); await browser.close(); console.log(Object.keys(all).join(' '));

@@ -1,0 +1,13 @@
+// node src/seite.mjs <ansicht> <bild.png> <out.png> [mann.png]   legt Worte und Männer über das Blenderbild
+import { chromium } from 'playwright'; import { readFile } from 'node:fs/promises'; import { resolve } from 'node:path'; import { browserArgs } from '../../../../../tools/browser-args.mjs';
+const [view, picture, out, man] = process.argv.slice(2), root = 'tmp/d/konzepte/tisch', file = (p) => 'file:///' + resolve(p).replaceAll('\\', '/'); const { WORTE, CSS } = await import('./worte.mjs');
+const data = JSON.parse(await readFile(picture.replace('.png', '.json'))), [W, H] = data.size;
+/** Ebene Fläche w x h so auf ihre vier Bildpunkte, wie es ohne Perspektive am besten passt. Nur so setzt der Browser die Schrift scharf. */
+function onto(w, h, [a, b, c, d]) { const X = (i) => (b[i] - a[i] + c[i] - d[i]) / 2 / w, Y = (i) => (d[i] - a[i] + c[i] - b[i]) / 2 / h, m = (i) => (a[i] + b[i] + c[i] + d[i]) / 4; return `matrix(${[X(0), X(1), Y(0), Y(1), m(0) - X(0) * w / 2 - Y(0) * h / 2, m(1) - X(1) * w / 2 - Y(1) * h / 2].join(',')})`; }
+const px = view === 'nah' ? 148 : 148, parts = Object.entries(WORTE[view] ?? {}).map(([name, html]) => { const m = data.marks[name]; if (!m) return name.startsWith('_') ? '' : (console.error('keine Fläche', name), ''); const w = m.size[0] * px, h = m.size[1] * px; return `<div class="blatt ${name}" style="width:${w}px;height:${h}px;transform:${onto(w, h, m.at)}">${html}</div>`; }).join('');
+const html = `<!doctype html><meta charset="utf8"><link rel="stylesheet" href="${file('tmp/b1/kit/kit/kit.css')}"><style>${CSS}</style><body class="${view}" style="width:${W}px;height:${H}px"><img class="bild" src="${file(picture)}">${parts}${man ? `<img class="mann" src="${file(man)}">` : ''}<div class="licht"></div>${WORTE[view]?._oben ?? ''}</body>`;
+const { writeFile } = await import('node:fs/promises'); await writeFile(`${root}/work/${view}.html`, html);
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: [...browserArgs, '--allow-file-access-from-files'] }), p = await b.newPage({ viewport: { width: W, height: H } }); p.on('requestfailed', (r) => console.error('fehlt', r.url().slice(-80)));
+await p.goto(file(`${root}/work/${view}.html`)); await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(150);
+for (const t of await p.evaluate(() => [...document.querySelectorAll('.blatt')].filter((e) => e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1).map((e) => `läuft über: ${e.className} ${e.scrollWidth}>${e.clientWidth} ${e.scrollHeight}>${e.clientHeight}`))) console.warn(t);
+await p.screenshot({ path: out }); await b.close();

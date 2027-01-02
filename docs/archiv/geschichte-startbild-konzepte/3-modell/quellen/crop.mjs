@@ -1,0 +1,5 @@
+// node crop.mjs in.png out.png x y w h [x y w h ...]   parts at double size, one under the other
+import { chromium } from '@playwright/test'; import { readFile } from 'node:fs/promises'; import { browserArgs } from '../../../../tools/browser-args.mjs';
+const [src, out, ...n] = process.argv.slice(2), a = n.map(Number), b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: browserArgs }), parts = []; for (let i = 0; i < a.length; i += 4) parts.push(a.slice(i, i + 4));
+const p = await b.newPage({ viewport: { width: Math.max(...parts.map((q) => q[2])) * 2, height: 800 } }), u = 'data:image/png;base64,' + (await readFile(src)).toString('base64');
+await p.setContent(`<style>body{margin:0}div{margin-bottom:6px}</style>` + parts.map(([x, y, w, h]) => `<div style="width:${w * 2}px;height:${h * 2}px;overflow:hidden;position:relative"><img src="${u}" style="position:absolute;left:${-x * 2}px;top:${-y * 2}px;zoom:1;transform:scale(2);transform-origin:0 0"></div>`).join('')); await p.waitForTimeout(300); await p.screenshot({ path: out, fullPage: true }); await b.close();

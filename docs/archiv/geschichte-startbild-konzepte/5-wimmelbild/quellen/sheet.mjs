@@ -1,0 +1,5 @@
+// node sheet.mjs <out.png> <height> <prefix...>   contact sheet of men/
+import { readdirSync } from 'node:fs'; import { chromium } from '@playwright/test'; import { browserArgs } from '../../../../tools/browser-args.mjs';
+const [out, h, ...pre] = process.argv.slice(2), here = 'tmp/d/konzepte/wimmelbild', root = `file:///${process.cwd().replaceAll('\\', '/')}/${here}/`; import { writeFileSync, rmSync } from 'node:fs';
+writeFileSync(`${here}/sheet.html`, `<body style="margin:0;background:#8aa;font:12px sans-serif;display:flex;flex-wrap:wrap;gap:8px">${readdirSync(`${here}/men`).filter((f) => f.endsWith('.png') && pre.some((p) => f.startsWith(p))).map((f) => `<div><img height=${h} src="men/${f}"><br>${f}</div>`).join('')}`);
+const b = await chromium.launch({ executablePath: 'C:/Program Files/Google/Chrome/Application/chrome.exe', args: [...browserArgs, '--allow-file-access-from-files'] }), p = await b.newPage({ viewport: { width: 1600, height: 400 } }); await p.goto(root + 'sheet.html'); await p.screenshot({ path: out, fullPage: true }); await b.close(); rmSync(`${here}/sheet.html`);

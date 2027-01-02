@@ -1,0 +1,77 @@
+/* What lies over the town: enamel, paper, tape. Nothing else. */
+body { margin: 0; overflow: hidden; background: #2a4a52; font-family: var(--font-body); }
+#app { position: relative; width: 1920px; height: 1080px; overflow: hidden; --club: #2f78c9; }
+#app.handy { width: 390px; height: 844px; }
+.world { position: absolute; inset: 0; width: 100%; height: 100%; }
+.at { position: absolute; }
+/* ---- writing on the plates that stand in the town */
+.on { position: absolute; transform: translate(-50%, -50%); display: grid; align-content: center; justify-items: center; text-align: center; padding: 0; border: 0; background: none; color: #fbf7ea; font-family: var(--font-sign); font-size: 23px; line-height: 1.08; letter-spacing: .01em; text-shadow: 0 1px 1px rgb(0 0 0 / 35%); cursor: pointer; }
+.on.two { grid-template-columns: auto auto; column-gap: 11px; align-items: center; text-align: left; }
+.on.mark { font-size: 32px; }
+.on .yellow { flex: none; display: grid; place-items: center; width: 30px; height: 40px; border-radius: 3px; background: linear-gradient(115deg, #ffe27a, #f5bd2a 60%, #e2a412); box-shadow: 1px 2px 2px rgb(0 0 0 / 45%); transform: rotate(9deg); color: #3a2a04; font-size: 25px; text-shadow: none; }
+.chalked { position: absolute; font-family: var(--font-sign); color: #fdfaf0; text-shadow: 0 1px 3px rgb(50 25 10 / 75%), 0 0 10px rgb(50 25 10 / 45%); white-space: nowrap; }
+/* ---- a name on a strip of tape */
+.strip-name { position: absolute; padding: 7px 17px 8px; font-size: 16px; line-height: 1.15; color: #16262b; white-space: nowrap; isolation: isolate; text-align: center; }
+.strip-name::before { content: ''; position: absolute; z-index: -1; inset: -8px -9px; border: solid transparent; border-width: 20px 34px 21px 32px; border-image: url(kit/tape.webp) 48 84 52 76 fill / 20px 34px 21px 32px stretch; filter: brightness(1.08) drop-shadow(1px 3px 2px rgb(40 20 5 / 40%)); }
+.strip-name b { display: block; font: 21px/1.05 var(--font-sign); font-weight: 400; }
+/* ---- who we are and how far the spring is */
+.us { left: 44px; top: 24px; display: grid; grid-template-columns: 84px auto; column-gap: 18px; align-items: center; color: #14272d; }
+.us .crest { width: 84px; filter: drop-shadow(1px 4px 3px rgb(80 45 10 / 45%)); }
+.us h1 { margin: 0; font: 400 44px/1 var(--font-sign); white-space: nowrap; }
+.us p { margin: 5px 0 0; font-size: 20px; font-weight: 600; white-space: nowrap; }
+.on i { display: block; margin-top: 3px; font-style: normal; font-size: 18px; color: #ffd85e; }
+.weeks { position: absolute; left: 28px; top: 140px; width: 368px; height: 70px; overflow: visible; }
+.weeks text { font-family: var(--font-sign); }
+.weeks-note { left: 46px; top: 214px; font-size: 18px; font-weight: 600; color: #14272d; white-space: nowrap; }
+/* ---- the ticket */
+.ticket.next { left: 30px; bottom: 30px; width: 570px; --stub: 150px; --notch: 13px; }
+.ticket.next > * { padding: 20px 20px 24px 30px; }
+.ticket.next > .stub { padding: 24px 10px 20px; display: grid; align-content: start; gap: 2px; font-size: 19px; }
+.ticket.next > .edge { width: 12px; padding: 0; background: #c8fc67; }
+.ticket .small-head { font-size: 18px; color: var(--paper-dim); }
+.ticket .pair { display: flex; align-items: center; gap: 16px; margin-top: 6px; padding-bottom: 74px; }
+.ticket .pair svg { width: 76px; flex: none; margin-top: 2px; filter: drop-shadow(1px 3px 2px rgb(60 30 8 / 38%)); }
+.ticket .pair svg + svg { margin-left: -12px; }
+.ticket h2 { margin: 0; font: 400 32px/1.02 var(--font-sign); white-space: nowrap; color: #16262b; }
+.ticket .pair span { display: block; margin-top: 7px; font-size: 19px; color: #3b4a47; }
+.stub b { font: 400 50px/1 var(--font-sign); }
+.stub .wind { display: flex; align-items: center; justify-content: center; gap: 7px; margin-top: 12px; font-size: 18px; line-height: 1.25; }
+.go { position: absolute !important; left: 54px; bottom: 18px; }
+.go .band { min-height: 76px; padding: 21px 58px 12px 54px; font-size: 38px; --s: 1.12; }
+/* ---- how high one looks down from: plates on the rope of the balloon */
+.rope { position: absolute; width: 5px; border-radius: 3px; background: repeating-linear-gradient(155deg, #e9d9b2 0 5px, #b4965f 5px 8px); box-shadow: 1px 2px 2px rgb(0 0 0 / 35%); }
+.high { display: grid; justify-items: center; }
+.high .plate { min-width: 158px; justify-content: center; font-size: 22px; margin-top: 8px; min-height: 46px; padding-block: 11px 7px; }
+.high .plate .icon { width: 17px; height: 17px; }
+.high .plate.shut { color: #dfe7e4; }
+.high .plate.shut::before { filter: saturate(.45) brightness(.78); }
+.rail-bar { position: absolute; height: 7px; border-radius: 4px; background: linear-gradient(#dfe6e4, #87979a 60%, #5c6c70); box-shadow: 0 3px 3px rgb(20 10 0 / 40%); }
+.tools { display: flex; gap: 12px; }
+.tools .plate { font-size: 23px; min-height: 56px; padding-inline: 24px; }
+.tools .num { display: inline-grid; place-items: center; min-width: 27px; height: 27px; margin-left: 9px; border-radius: 50%; background: #f3f6ec; color: #16262b; font-size: 18px; }
+body.enamelled .plate:not(.is-selected)::before { border-image-source: var(--plate); }
+.nah .ticket.start { right: 30px; bottom: 30px; width: 400px; grid-template-columns: 1fr; --stub: 0px; } .ticket.start > div { padding: 16px 20px 20px 36px; display: grid; justify-items: start; gap: 10px; } .ticket.start .small-head { font-size: 20px; color: #2b3a38; } .ticket.start .edge { width: 12px; padding: 0; background: #c8fc67; } .start .band { min-height: 76px; padding: 21px 58px 12px 54px; font-size: 38px; --s: 1.12; }
+.nah .on .crest { width: 78px; margin-left: -14px; } .nah .on.two { column-gap: 24px; justify-content: center; }
+.nah .on { font-size: 42px; }
+.nah .strip-name { font-size: 18px; } .nah .strip-name b { font-size: 24px; }
+/* ---- phone */
+.aside i { font-style: normal; color: #ffd85e; font-size: 14px; }
+.aside .plate { font-size: 15px; min-height: 48px; padding: 10px 26px 6px 12px; text-align: left; } .aside .yellow { position: absolute; z-index: 3; right: -6px; top: 20px; display: grid; place-items: center; width: 20px; height: 27px; border-radius: 2px; background: linear-gradient(115deg, #ffe27a, #f5bd2a 60%, #e2a412); box-shadow: 1px 2px 2px rgb(0 0 0 / 45%); transform: rotate(9deg); font: 17px var(--font-sign); color: #3a2a04; }
+.handy .on { font-size: 17px; }
+.handy .us { left: 14px; top: 12px; grid-template-columns: 50px auto; column-gap: 11px; } .handy .us .crest { width: 50px; } .handy .us h1 { font-size: 25px; } .handy .us p { font-size: 14px; margin-top: 2px; }
+.handy .weeks { left: 8px; top: 80px; width: 306px; height: 58px; }
+.handy .ticket.next { left: 10px; right: 10px; bottom: 82px; width: auto; --stub: 104px; }
+.handy .ticket.next > * { padding: 12px 10px 14px 20px; } .handy .ticket.next > .stub { padding: 15px 6px; font-size: 15px; } .handy .ticket.next > .edge { width: 8px; padding: 0; }
+.handy .ticket .small-head { font-size: 14px; } .handy .ticket h2 { font-size: 20px; } .handy .ticket .pair { padding-bottom: 60px; gap: 11px; margin-top: 3px; } .handy .ticket .pair svg { width: 48px; } .handy .ticket .pair span { font-size: 14px; margin-top: 3px; } .handy .stub b { font-size: 34px; } .handy .stub .wind { font-size: 14px; margin-top: 8px; }
+.handy .go { left: 30px; bottom: 10px; } .handy .go .band { min-height: 56px; font-size: 26px; padding: 16px 38px 8px 34px; --s: .9; }
+.aside .plate { margin-left: 32px; } .chalk-way { position: absolute; left: 0; top: 14px; width: 34px; fill: none; stroke: #fdfaf0; stroke-width: 6; stroke-linecap: round; filter: drop-shadow(0 1px 2px rgb(50 25 10 / 80%)); }
+.handy .tools { gap: 6px; right: 16px; } .handy .tools .plate { flex: 1 1 auto; justify-content: center; } .handy .tools .plate { font-size: 16px; min-height: 46px; padding: 12px 11px 7px; } .handy .tools .num { min-width: 20px; height: 20px; font-size: 14px; margin-left: 5px; }
+.handy .strip-name { font-size: 13px; padding: 4px 10px 5px; } .handy .strip-name b { font-size: 16px; } .handy .strip-name::before { inset: -6px -8px; border-width: 15px 26px 16px 24px; border-image-width: 15px 26px 16px 24px; }
+/* ---- names on the cross-bars, the flag at the kick-off */
+.here { position: absolute; transform: translate(-50%, -50%) rotate(-1deg); font: 400 32px/1 var(--font-sign); color: #fbf7ea; white-space: nowrap; text-shadow: 0 1px 2px rgb(0 0 0 / 45%); }
+.on { white-space: nowrap; }
+.on.goal { color: #fff; font-size: 25px; }
+.haupt .high .plate { min-width: 142px; font-size: 21px; margin-top: 6px; min-height: 42px; padding-inline: 14px; }
+.q { position: absolute; transform: translate(-50%, -50%) rotate(-3deg); border: 0; background: none; font: 400 58px/1 var(--font-sign); color: #f6ecd2; opacity: .93; text-shadow: 0 1px 0 rgb(20 40 50 / 50%); }
+.haupt .on.two { padding-left: 2px; justify-content: center; }
+.handy .here { font-size: 17px; } .handy .on.goal { font-size: 16px; } .nah .on.goal, .nah .on { font-size: 38px; } .nah .on .crest { width: 52px; margin-left: 0; }
