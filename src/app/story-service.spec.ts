@@ -11,6 +11,8 @@ import { kickoff } from './core/story/match';
 import { Bot, decide } from './core/story/story-bot';
 import { Rng } from './core/util';
 import { schoolWorld } from './core/schoolworld/world';
+import { SCENES } from './data/story-mode/scenes';
+import { StoryView } from './features/story/story-view';
 import type { StoryState } from './models/story-mode.model';
 
 const WORD = 'KRAN-KREIDE-07', world = schoolWorld(WORD);
@@ -155,5 +157,14 @@ describe('a save with something missing', () => {
       expect(s.year, name).toBe(2);
       expect(s.tier, name).toBeLessThanOrEqual(4);
     }
+  });
+});
+
+describe('a choice', () => {
+  it('says beforehand that signing for the other school ends the story here', () => {
+    const { service } = beforeMatch(), view = TestBed.inject(StoryView), story = service.story()!;
+    const signing = SCENES.flatMap((scene) => scene.choices ?? []).filter((choice) => (choice.then ?? []).some((e) => 'flag' in e && e.flag === 'sold' && e.to !== 0));
+    expect(signing.length).toBeGreaterThan(0);
+    for (const choice of signing) expect(view.hints(story, choice, []).sure.join(' ')).toMatch(/endet|ends/);
   });
 });
