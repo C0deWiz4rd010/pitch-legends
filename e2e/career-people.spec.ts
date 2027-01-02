@@ -26,6 +26,7 @@ async function meet(page: Page): Promise<{ man: string; rival: string }> {
   const save = (await readStore(page, KEY))!, own = save.teams.find((team: any) => team.id === save.clubId), next = save.league.fixtures.find((one: any) => !one.played && [one.homeTeamId, one.awayTeamId].includes(own.id));
   const other = save.teams.find((team: any) => team.id === (next.homeTeamId === own.id ? next.awayTeamId : next.homeTeamId)), man = own.players[6], rival = other.players.find((player: any) => player.positionGroup === 'ATT'), keeper = own.players.find((player: any) => player.positionGroup === 'GK');
   save.arcs = [{ id: 'note', stage: 'asked', playerId: man.id, name: man.lastName, age: man.age, need: 3, have: 0, within: 8, played: 0, season: 1, week: save.league.currentWeek, way: 0, rested: 0 }];
+  save.settings.controlLearning.introSeen = true;
   save.personalRivals = [{ playerId: rival.id, name: `${rival.firstName} ${rival.lastName}`, clubId: other.id, cause: 'brace', n: 2, oursId: keeper.id, ours: keeper.lastName, marks: 2, rival: true, habit: 'sandwich', fresh: false, next: { text: ['Das Käsebrot hat er wieder dabei.', 'He has brought the cheese sandwich again.'], habit: true }, heat: 60, since: { season: 1, week: 1 }, met: 1, beaten: 0 }];
   await page.evaluate(([key, value]) => localStorage.setItem(key, value), [KEY, JSON.stringify(save)]);
   await goOn(page);
@@ -67,6 +68,24 @@ for (const locale of ['de', 'en'] as const) test(`a man asks, the answer stays, 
   await goOn(page);
   await expect(page.getByTestId('people-promise')).toContainText(man);
   expect(errors).toEqual([]);
+});
+
+test('the lower third introduces the rival at kick-off, and he fits on a phone', async ({ page }, info) => {
+  test.setTimeout(180_000);
+  await found(page, 'de');
+  const { rival } = await meet(page);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/match');
+  await page.getByRole('button', { name: /anpfiff/i }).first().click();
+  const caption = page.locator('.lower-third[data-kind="rival"]');
+  await expect(caption).toContainText(rival, { timeout: 90_000 });
+  await expect(caption).toContainText('Das Käsebrot hat er wieder dabei.');
+  await page.screenshot({ path: info.outputPath('caption-phone.png') });
+  const box = (await caption.boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(845);
+  expect(box.y + box.height).toBeLessThanOrEqual(391);
+  await expect(caption).toHaveCount(0, { timeout: 60_000 });
 });
 
 test('the same week in two tabs counts once for a promise and a rival', async ({ page, context }) => {

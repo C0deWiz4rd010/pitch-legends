@@ -52,7 +52,7 @@ import { ImpactWatch } from './impact-watch';
 import { CrowdMood } from './crowd-mood';
 import { AimMemory, aimFromSticks } from './aim-input';
 import { pickReplayShot } from './replay-director';
-import { LowerThird, LowerThirdQueue, lowerThirdFor } from './lower-third';
+import { LowerThird, LowerThirdQueue, lowerThirdFor, rivalBanner } from './lower-third';
 import { INTRO_SECONDS, INTRO_SECONDS_REDUCED } from './intro-director';
 import { resolveMatchKits } from '../../core/kit-visuals';
 import { contrastRatio, mixHex } from '../../core/visual-identity';
@@ -90,6 +90,7 @@ import { HeatmapComponent } from '../../shared/components/heatmap.component';
 import { STYLE_HINTS, tacticLabel } from '../../shared/tactic-labels';
 import { styleName } from '../../core/football/ai/style';
 import { CUP_ROUND_LABELS } from '../../core/career/cup';
+import { rivalOf } from '../../core/career/people';
 import { ExhibitionService } from '../../core/services/exhibition.service';
 import { MetaService } from '../../core/services/meta.service';
 import { PersistentStore } from '../../core/storage/persistent-store';
@@ -853,6 +854,9 @@ export class MatchPage implements OnDestroy {
     this.revealed.set([...this.arcade.events]);
     this.lastAudioEvent = this.arcade.events.length;
     this.resetLowerThirds();
+    // A man of the other side we know from before, only in the career and only at a real kick-off.
+    const career = this.practice ? null : this.gs.game(), them = home.id === career?.clubId ? away : home, known = career && rivalOf(career, them.id);
+    if (known) this.lowerThirds.push(rivalBanner(known.rival.name, known.text, them === home ? 'home' : 'away', (de, en) => this.i18n.pick(de, en)));
     this.initializeMatchProjection();
     this.saveCheckpoint();
     this.phase.set('intro');
