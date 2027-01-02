@@ -1373,7 +1373,7 @@ Transfers (`/transfer`) und Training (`/training`) sind ganz in die Welt „Aus 
 
 - Ein Trick zur Seite mit anschließendem Sprint bringt einem maschinell genauen Spieler etwa 75 % auf allen Stufen, gleich wann er ihn im Ansatz macht (vorher 100 %). Ziel waren höchstens 65 %.
 - Ein blinder Flachschuss aus genau 14 m trifft auf normal zu 63 %, aus 15 m zu 3 %. Diese Kante ist scharf.
-- Wer den eigenen Torwart von Hand führt, kassiert gegen einen allein durchgebrochenen Computer mehr als der Torwart allein (ab 24 m 86 bis 93 statt 49 von 200). Gegen den alten Stand nicht verglichen.
+- Wer den eigenen Torwart von Hand führt, kassiert gegen einen allein durchgebrochenen Computer mehr als der Torwart allein (ab 24 m 71 bis 94 statt 49 von 200). Das war vorher genauso (78 bis 96 statt 57) und ist nicht behoben.
 - Im Käfig lohnt es sich jetzt mehr, um den Torwart herumzugehen (2,22 auf 3,06 Tore), bleibt aber unter der Grenze von 4.
 - Im freien Training läuft ein einzelner Gegner jetzt bis zum Torwart, statt aus 24 m zu schießen: 126 statt 330 Schüsse in 60 Minuten, 23 statt 29 Tore. Der Test dazu erlaubt ihm mit Torwart 17 statt 15 s am Ball. Der Test auf springende Passziele nimmt 18 statt 6 Spiele, bei gleicher Grenze (in 176 Spielen 7,3 auf 8,8 je Minute, Grenze 12).
 - Ein Foul des Torwarts bringt den Gefoulten nicht zu Fall.
