@@ -20,7 +20,7 @@ Die eigene Schule heißt **Kolleg Endstation**, englisch **Last Stop College**: 
 
 ## 2. Der Rahmen: ein Schuljahr ist ein Lauf
 
-- Ein Jahr hat vier Abschnitte: **Herbst, Winter, Frühling, Sommer**. Jeder Abschnitt ist eine Strecke von sechs Stationen auf der Wandkarte und endet mit einem Turnier. Im Sommer sind Prüfungen: Wer besteht, geht ab. Wer kommt, kommt im Herbst.
+- Ein Jahr hat vier Abschnitte: **Herbst, Winter, Frühling, Sommer**. Jeder Abschnitt ist eine Strecke von sechs Stationen auf der Karte und endet mit einem Turnier. Im Sommer sind Prüfungen: Wer besteht, geht ab. Wer kommt, kommt im Herbst.
 - Die Strecke verzweigt sich: an jeder Stelle zwei bis drei Wege. Man sieht die Art jeder Station und was sie ungefähr bringt und kostet, bevor man geht.
 - Verlieren beendet höchstens ein Turnier, nie die Geschichte.
 - **Bleibt über die Jahre:** Vertrauen der Leute, Bauten der Schule, entdeckte Bausteine, Erinnerungen, Ehemalige. **Geht:** Abgänger, Form, Fundsachen.
@@ -138,27 +138,28 @@ Reine Funktionen ohne Angular in `src/app/core/schoolworld/`, nutzbar auch für 
 
 Damit nichts nach Lückentext klingt: Namen sind Eigennamen ohne Artikel, Sätze brauchen daher keine Fälle; ein Ereignis nennt nur Leute, die da sind, und merkt sich, was schon war.
 
-## 7. Das Klassenzimmer und die Wandkarte (Hauptbildschirm)
+## 7. Hauptbildschirm und Karte
 
-Man kommt ins **Klassenzimmer**. Das Größte darin ist eine gerollte Schulwandkarte, wie sie in jedem Klassenzimmer hing. Zwei Entfernungen und eine Bewegung dazwischen:
+**Offen:** Wie der Hauptbildschirm aussieht, entscheidet der Besitzer nach fünf Entwürfen. Bis dahin steht hier nur, was er zeigen muss, nicht wie.
 
-1. **Im Raum:** Die Karte hängt an ihrer Schiene, rund zwei Drittel der Breite und fast die ganze Höhe, mit Holzstäben, Kordel, Wand und Fensterlicht. Sie zeigt das Blatt um die eigene Schule und die nächsten Stationen, lesbar ohne Zoom. Daneben wenige Dinge des Raums: die Tafel mit dem nächsten Gegner und dem einen nächsten Schritt, das Fenster mit Jahreszeit und Wetter, das Heft (Mannschaft), das schwarze Brett (Zeitung, Chronik), ein bis zwei Leute, die etwas sagen. Nichts davon verdeckt die Karte. Was nicht hilft, fliegt raus.
-2. **An der Karte:** Man tritt heran (Klick, Zoom, Knopf, Taste, Controller), die Karte füllt fast das Fenster; ein schmaler Streifen mit dem nächsten Schritt und dem Rückweg bleibt. Hier wandert und zoomt man bis zu den Häusern. Zurück mit derselben Taste, Escape oder Zurück.
+- wo ich bin und auf welcher Stufe (Bezirk, Stadt, Region, Land)
+- der nächste Gegner: Name, Ort, Platz, Wetter, Entfernung, was man über ihn sagt, frühere Spiele
+- **ein** nächster Schritt
+- die Wege des Abschnitts mit Art, Nutzen und Kosten jeder Station
+- Mannschaft, Ereignisse, Kalender des Schuljahrs
+- Spuren der eigenen Geschichte: besiegte Schulen, Eroberungen des Rivalen, große Niederlagen
 
-Eine Station wählen geht aus beiden Entfernungen. Handy hochkant: Karte oben auf gut der halben Höhe, darunter die Tafel; Antippen tritt heran. Handy quer: Karte zwei Drittel, Tafel als Streifen daneben.
+**Die Karte als reine Daten** (`core/schoolworld/map/`), damit jedes Aussehen darauf passt, ob Druck, Brett auf einem Tisch oder räumliches Modell:
 
-Messlatte der Karte: groß, detailliert, nicht billig.
-
-- **Vier Blätter an einer Schiene:** Bezirk, Stadt, Region, Land. Erst was man erreicht hat, hängt; das nächste ist aufgerollt und zeigt seinen Namen.
-- **Was darauf liegt, ist die eigene Geschichte:** Schulen als Nadeln mit Wimpel, unbekannte mit Fragezeichen, der Wollfaden zwischen echten Orten ist die Strecke (gegangen straff, andere Wege lose), besiegte Schulen tragen unser Fähnchen, der Kaffeerand bleibt, wo es wehtat.
-- **Vor jedem Spiel** fährt die Bahn, der Bus oder das Rad den Faden entlang zum Gegner: Platz, Wetter, Entfernung, was man sagt, frühere Spiele. Jederzeit überspringbar.
+- Vier Maßstäbe aus einem Startwort: Bezirk (Straßen, Blöcke, einzelne Häuser), Stadt, Region, Land, mit Küste, Flüssen, Straßen, Schienen, Flächen.
+- Jedes Gebäude und jedes Zeichen hat Art, Ort, Größe, Richtung und Höhe. Schriften haben eine Grundlinie und überdecken einander nicht.
+- Orte der Geschichte liegen auf echten Plätzen, mit Nachbarn und Entfernungen.
 - **Ort zählt:** Nachbarn sind Derbys (`derby`), lange Wege kosten Kraft, Wetter und Platz kommen aus der Lage.
-- **Technik:** erzeugte Geometrie (`core/schoolworld/map/`), gezeichnet in Kacheln auf Canvas, je Zoomstufe einmal, Lebendiges darüber. Vier bis sechs Druckfarben, Schraffur, leichter Fehldruck, Leinen, Falten. Budget: erstes Blatt unter 1,5 s, beim Bewegen nichts über 50 ms, unter 120 MB. Ruhemodus steht still.
-- **Bedienung:** Ziehen, Pfeile, Stick, Knöpfe; der Fokus geht von Ort zu Ort in Blickrichtung; daneben dieselbe Auskunft als Liste für Vorleseprogramme und kleine Geräte.
-- Arbeit in mindestens drei Runden mit Bildern in allen vier Maßstäben und sechs Startwörtern, jede Runde mit Mängelliste. Vorhanden und wiederverwendbar: die Entfernungen und Reiseereignisse der Karriere (`travel-engine.ts`) als Vorbild, die Ligakarte ist zu grob für diese Messlatte und bleibt unverändert.
+- Bedienbar mit Pfeilen und Controller von Ort zu Ort in Blickrichtung; daneben dieselbe Auskunft als Liste für Vorleseprogramme und kleine Geräte. Ruhemodus steht still.
+- Vorbild für Entfernungen und Reisen ist `travel-engine.ts`; die Ligakarte der Karriere bleibt unverändert.
 
 ## 8. Seiten
-Beginn (Name, Gesicht, Spielart, Startwort) · Klassenzimmer mit Karte · Szene · Kabine vor dem Spiel (Aufstellung, Spielidee) · Nach dem Spiel (Zeitung, was sich geändert hat) · Turnier (Tabelle oder Baum) · Lektion · Jahresende · Leute · Schule (Bauten, Fundsachen) · Chronik (alles nachlesen). Alle mit dem Menübaukasten, Weg: `modes/story`.
+Beginn (Name, Gesicht, Spielart, Startwort) · Hauptbildschirm mit Karte (Aussehen offen) · Szene · Kabine vor dem Spiel (Aufstellung, Spielidee) · Nach dem Spiel (Zeitung, was sich geändert hat) · Turnier (Tabelle oder Baum) · Lektion · Jahresende · Leute · Schule (Bauten, Fundsachen) · Chronik (alles nachlesen). Alle mit dem Menübaukasten, Weg: `modes/story`.
 
 ## 9. Daten und Speichern
 - `StoryState` (Version, Startwort, Jahr, Abschnitt, Schritt, Kader, Werte, Marken, Versprechen, Strecke, Turnier, Gedächtnis, Chronik). Gegner werden nie gespeichert, sondern aus dem Startwort neu erzeugt.
@@ -180,7 +181,7 @@ Ein Abschnitt hat sechs Stationen (je eine halbe bis zwei Minuten) mit höchsten
 
 **Als Zahlenmensch.** Eine Station könnte immer die beste sein. → 200 Läufe mit verschiedenen Vorlieben messen den Nutzen jeder Art und jeder Fundsache; was heraussticht, wird geändert.
 
-**Umfang.** Karte, Baukasten und Geschichte zusammen sind viel. → Reihenfolge: Kartenstudie, dann ein ganzes erstes Schuljahr von Anfang bis Ende, dann die Jahre danach. Weniger Turnierarten, dafür jede mit einer Regel, die man merkt.
+**Umfang.** Karte, Baukasten und Geschichte zusammen sind viel. → Reihenfolge: Ablauf und Baukästen ohne Bild, dann ein ganzes erstes Schuljahr von Anfang bis Ende, dann die Jahre danach. Weniger Turnierarten, dafür jede mit einer Regel, die man merkt.
 
 ## 12. Für die normale Karriere aus R6
 In eigenen, geprüften Dateien, Einbau später: ein Rivale für jeden Verein (eigener Zufallsstrom, auch für alte Stände), persönliche Rivalen aus echten Spielszenen (`core/career/personal-rivals.ts`) und drei Geschichten, die sich Versprechen merken (`core/career/story-arcs.ts`).
@@ -193,4 +194,4 @@ In eigenen, geprüften Dateien, Einbau später: ein Rivale für jeden Verein (ei
 - Echte Spiele gegen jede Spielweise, Siegquote je Jahr.
 
 ## 14. Später
-Zweite große Geschichte, Zeitung als Bild (K1), Käfig zwischen Häusern (K2) als Ort der Käfigspiele, Karte in der Karriereliga, eigene Blenderbilder für Schiene, Nadeln und Klassenzimmer.
+Zweite große Geschichte, Zeitung als Bild (K1), Käfig zwischen Häusern (K2) als Ort der Käfigspiele, Karte in der Karriereliga, Bilder für den gewählten Hauptbildschirm.
