@@ -122,6 +122,14 @@
     <div class="setting">
       <span>{{ i18n.pick('Kamera im Spiel', 'Match camera') }}</span>
       <div class="kit-picks" role="group" [attr.aria-label]="i18n.pick('Kamera im Spiel', 'Match camera')">
+        @for (view of cameraViews; track view.key) {
+          <button type="button" appPick [chosen]="hud.prefs().cameraView === view.key" [title]="i18n.pick(view.hintDe, view.hintEn)" (click)="hud.update({ cameraView: view.key })"><span>{{ i18n.pick(view.de, view.en) }}</span></button>
+        }
+      </div>
+    </div>
+    <div class="setting">
+      <span>{{ i18n.pick('Wie nah', 'How close') }}</span>
+      <div class="kit-picks" role="group" [attr.aria-label]="i18n.pick('Wie nah', 'How close')">
         @for (zoom of cameraZooms; track zoom.key) {
           <button type="button" appPick [chosen]="hud.prefs().cameraZoom === zoom.key" [title]="i18n.pick(zoom.hintDe, zoom.hintEn)" (click)="hud.update({ cameraZoom: zoom.key })"><span>{{ i18n.pick(zoom.de, zoom.en) }}</span></button>
         }

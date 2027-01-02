@@ -39,7 +39,13 @@ export interface HudPrefs {
 export const HUD_PREFS_KEY = 'pitch-legends:hud:v1';
 export const MINIMAP_PLACES: readonly MinimapPlace[] = ['bottom-right', 'bottom-left', 'top-right', 'top-left', 'off'];
 export const TEXT_SCALES: readonly TextScale[] = [1, 1.15, 1.3];
-export const CAMERA_VIEWS: readonly CameraView[] = ['ARCADE', 'TV', 'TAKTIK', 'SPIELER'];
+/** The views of the match camera, in the order both menus offer them. */
+export const CAMERA_VIEWS: readonly { key: CameraView; de: string; en: string; hintDe: string; hintEn: string }[] = [
+  { key: 'ARCADE', de: 'Arcade', en: 'Arcade', hintDe: 'Folgt Ball und Spieler, der Standard', hintEn: 'Follows ball and player, the default' },
+  { key: 'TV', de: 'TV', en: 'TV', hintDe: 'Mehr Abstand, wie im Fernsehen', hintEn: 'Further away, as on television' },
+  { key: 'TAKTIK', de: 'Taktik', en: 'Tactics', hintDe: 'Weit weg, mit Blick auf die Räume', hintEn: 'Far away, with an eye for space' },
+  { key: 'SPIELER', de: 'Spieler', en: 'Player', hintDe: 'Folgt dem Spieler, den du steuerst', hintEn: 'Follows the player you control' },
+];
 /** From the closest to the widest. `factor` is how much larger the figures are than in the middle step. */
 export const CAMERA_ZOOMS: readonly { key: CameraZoom; factor: number; de: string; en: string; hintDe: string; hintEn: string }[] = [
   { key: 'tight', factor: 1.2, de: 'Hautnah', en: 'Tight', hintDe: 'Große Figuren; Karte und Pfeile am Rand zeigen den Rest', hintEn: 'Large figures; the map and the arrows at the edge show the rest' },
@@ -76,7 +82,7 @@ export function sanitizeHudPrefs(value: unknown): HudPrefs {
     vibration: flag('vibration'),
     keeperByHand: flag('keeperByHand'),
     titleFirst: flag('titleFirst'),
-    cameraView: CAMERA_VIEWS.includes(input['cameraView'] as CameraView) ? (input['cameraView'] as CameraView) : DEFAULT_HUD_PREFS.cameraView,
+    cameraView: CAMERA_VIEWS.some((entry) => entry.key === input['cameraView']) ? (input['cameraView'] as CameraView) : DEFAULT_HUD_PREFS.cameraView,
     cameraZoom: CAMERA_ZOOMS.some((entry) => entry.key === input['cameraZoom']) ? (input['cameraZoom'] as CameraZoom) : DEFAULT_HUD_PREFS.cameraZoom,
   };
 }
