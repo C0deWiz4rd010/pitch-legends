@@ -157,6 +157,16 @@ describe('The controller in menus', () => {
     expect(back).not.toHaveBeenCalled();
     press(500);
     expect(back).toHaveBeenCalledTimes(1);
+    // On another page the next press is meant for it, however soon it comes.
+    play();
+    at(1000);
+    whistle('<button>Revanche</button>');
+    at(16);
+    const here = location.pathname;
+    window.history.pushState(null, '', '/elsewhere');
+    press(50);
+    window.history.replaceState(null, '', here);
+    expect(back).toHaveBeenCalledTimes(2);
   });
 
   it('walks past a closed fold, over its heading, and past what does not take the focus', () => {

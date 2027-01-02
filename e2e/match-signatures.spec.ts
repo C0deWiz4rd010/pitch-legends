@@ -29,7 +29,8 @@ test('shows a real signature activation on the live pitch with reduced motion', 
 
   const overlay = page.locator('.lower-third[data-kind="signature"]');
   await expect(overlay).toBeVisible({ timeout: 25_000 });
-  await expect(overlay).toHaveAttribute('role', 'status');
+  // The caption is for the eye, the line that is always there for a screen reader.
+  await expect(page.getByRole('status').and(page.getByTestId('match-news'))).toContainText(/signatur aktiviert|signature activated/i);
   await expect(overlay).toContainText(/signatur aktiviert|signature activated/i);
   expect(starters.map(playerName)).toContain(await overlay.locator('strong').textContent());
   expect(signature.variants[0]).toContain(await overlay.locator('small').textContent());

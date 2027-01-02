@@ -56,6 +56,8 @@ export class GamepadMenuService {
   private fromPlay = false;
   /** Until then the buttons press nothing: what was meant for the match must not leave the page that follows it. */
   private quietUntil = 0;
+  /** Somebody who has gone to another page since then knows what he presses. */
+  private quietOn = '';
   private playing = false;
 
   start(): void {
@@ -93,8 +95,8 @@ export class GamepadMenuService {
     if ((direction && direction !== this.held) || pressed.some((_, index) => edge(index))) this.lastDevice.note('gamepad');
     // Half-time parks the picture behind a normal page.
     const live = !!this.document.querySelector('.match-shell:not(.match-shell--parked) canvas[aria-label="Live football pitch"]');
-    const modal = this.modal(), playing = live && !modal;
-    if (this.playing && !playing) this.quietUntil = time + SETTLE_MS;
+    const modal = this.modal(), playing = live && !modal, path = this.document.location.pathname;
+    if (this.playing && !playing) { this.quietUntil = time + SETTLE_MS; this.quietOn = path; }
     this.playing = playing;
     if (live && edge(9)) this.zone.run(() => this.back());
     else if (live && !modal) {
@@ -105,7 +107,7 @@ export class GamepadMenuService {
         this.zone.run(() => this.step(direction));
         this.repeatAt = time + (direction === this.held ? 120 : 300);
       }
-      if (time < this.quietUntil) { /* Still the match. */ }
+      if (time < this.quietUntil && path === this.quietOn) { /* Still the match. */ }
       else if (edge(0)) this.zone.run(() => (this.document.activeElement as HTMLElement | null)?.click());
       else if (edge(1)) this.zone.run(() => this.back());
       else if (edge(4)) this.zone.run(() => this.changeTab(-1));
