@@ -1,4 +1,4 @@
-import { BodyFrame, PLAYER_HAIR_STYLES, RunStyle } from '../models/visual.model';
+import { BodyFrame, PLAYER_HAIR_STYLES, PLAYER_HEADS, PLAYER_MOODS, RunStyle } from '../models/visual.model';
 
 export type LookLabel = readonly [de: string, en: string];
 
@@ -52,11 +52,16 @@ export const HAIR_CATALOG = PLAYER_HAIR_STYLES.map((style, id) => {
   return { id, style, label, family, silhouette };
 });
 
-export const FACE_FORMS: readonly LookLabel[] = [
-  ['Schmal und lang', 'Long and narrow'], ['Breit und rund', 'Broad and round'], ['Kantiger Kiefer', 'Square jaw'],
-  ['Hohe Wangenknochen', 'High cheekbones'], ['Hohe Stirn', 'High forehead'], ['Kräftiges Kinn', 'Strong chin'],
-  ['Schmaler Kiefer', 'Narrow jaw'], ['Kompaktes Gesicht', 'Compact face'],
-];
+export const HEAD_LABELS: Record<(typeof PLAYER_HEADS)[number], LookLabel> = {
+  captain: ['Kantig, breiter Kiefer', 'Square, broad jaw'], joker: ['Rund, breites Grinsen', 'Round, broad grin'], keeper: ['Lang mit Kinn', 'Long with a chin'],
+  veteran: ['Hager und gegerbt', 'Lean and weathered'], newcomer: ['Große Ohren', 'Big ears'], striker: ['Keil, spitzes Kinn', 'Wedge, pointed chin'],
+  boy: ['Jungenhaft', 'Boyish'], nose: ['Große Nase', 'Big nose'], hawk: ['Adlernase', 'Hawk nose'], bull: ['Stiernacken', 'Bull neck'],
+  moon: ['Mondgesicht', 'Moon face'], horse: ['Sehr lang', 'Very long'], model: ['Ebenmäßig', 'Even features'],
+};
+
+export const MOOD_LABELS: Record<(typeof PLAYER_MOODS)[number], LookLabel> = {
+  grin: ['Grinst', 'Grins'], cheeky: ['Frech', 'Cheeky'], proud: ['Stolz', 'Proud'], grumpy: ['Grummelig', 'Grumpy'], dreamy: ['Verträumt', 'Dreamy'],
+};
 
 export const EYE_COLORS = ['#4a2f1c', '#3a2416', '#5b3a21', '#2b1d14', '#5d6f3a', '#3d6d94', '#6a5a3c', '#4a2f1c'] as const;
 

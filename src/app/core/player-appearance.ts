@@ -1,5 +1,6 @@
 import { Player } from '../models/player.model';
-import { HEAD_SHAPES, PlayerLook, PlayerVisualIdentity, PLAYER_HAIR_STYLES, RunStyle } from '../models/visual.model';
+import { HEAD_BASE, HEAD_SHAPES, PlayerLook, PlayerVisualIdentity, PLAYER_HAIR_STYLES, RunStyle } from '../models/visual.model';
+import { dealIdentity, impressionOf } from './player-casting';
 import { createPlayerStyle } from './player-style';
 import { BOOT_LOOKS } from './rpg/equipment';
 import { createPlayerVisualIdentity, hairByChance, hash32 } from './visual-identity';
@@ -108,16 +109,25 @@ export function rollPlayerLook(
   const identity = createPlayerVisualIdentity(`builder-${seed}`);
   const rolled = createPlayerLook(identity);
   const vary = options.varyFromCurrent !== false;
+  const heads = HEAD_SHAPES - HEAD_BASE, head = hash32(`${seed}|head`) % heads;
+  rolled.face.shape = HEAD_BASE + head;
   if (groups.includes('hair')) {
     const family = options.hairFamily;
     const choices = family ? HAIR_CATALOG.filter(cut => cut.family === family) : HAIR_CATALOG;
     const ids = choices.map(cut => cut.id), roll = hash32(`${seed}|all-hair`);
     const style = hairByChance(ids[roll % ids.length], roll, ids);
     rolled.hair.style = vary && style === current?.hair.style ? hairByChance(ids[(ids.indexOf(style) + 1) % ids.length], roll, ids.filter(id => id !== style)) : style;
+    // A whole new man is dealt like a new player: head, hair and beard have to suit each other.
+    if (!family && groups.includes('face')) {
+      const before = current ? [impressionOf({ ...identity, headShape: current.face.shape, hairStyle: current.hair.style, hairColor: current.hair.color, facialHair: current.hair.beard, skinTone: current.face.skin })] : [];
+      const dealt = dealIdentity(identity, { age: 19 + hash32(`${seed}|age`) % 17 }, before);
+      rolled.face.shape = dealt.headShape;
+      Object.assign(rolled.hair, { style: dealt.hairStyle, color: dealt.hairColor, beard: dealt.facialHair });
+    }
     if (family && rolled.gear.headwear === 'protective-cap') rolled.gear.headwear = 'none';
   }
   if (!current) return rolled;
-  if (vary && rolled.face.shape === current.face.shape) rolled.face.shape = (rolled.face.shape + 1) % 8;
+  if (vary && rolled.face.shape === current.face.shape) rolled.face.shape = HEAD_BASE + (rolled.face.shape - HEAD_BASE + 1) % heads;
   if (vary && rolled.body.frame === current.body.frame) rolled.body.frame = BODY_FRAMES[(BODY_FRAMES.indexOf(rolled.body.frame) + 1) % BODY_FRAMES.length];
   if (vary && rolled.motion.run === current.motion.run) rolled.motion.run = RUN_STYLES[(RUN_STYLES.indexOf(rolled.motion.run) + 1) % RUN_STYLES.length];
   if (!groups.includes('hair') && current.hair.style !== 0 && current.gear.headwear !== 'protective-cap' &&
@@ -135,22 +145,4 @@ export function rollPlayerLook(
 export function setPlayerAppearance(player: Player, look: PlayerLook | null): void {
   if (look) player.appearanceOverride = normalizePlayerLook(look, createPlayerLook(player.visuals));
   else delete player.appearanceOverride;
-}
-
-/** Nearby teammates need perceptually different outlines, even in the same kit. */
-export function diversifySquadLooks(players: readonly Player[]): void {
-  const signatures = new Set<string>();
-  for (const player of players) {
-    for (let attempt = 0; attempt < 8; attempt++) {
-      const { headShape, hairStyle, facialHair } = player.visuals;
-      const signature = `${headShape}|${hairStyle}|${facialHair >= 4 ? 'beard' : 'face'}`;
-      if (!signatures.has(signature) || attempt === 7) {
-        signatures.add(signature);
-        break;
-      }
-      const seed = hash32(`${player.visuals.seed}|squad-look|${attempt}`);
-      player.visuals.headShape = seed % 8;
-      player.visuals.hairStyle = hairByChance((seed >>> 5) % PLAYER_HAIR_STYLES.length, seed);
-    }
-  }
 }

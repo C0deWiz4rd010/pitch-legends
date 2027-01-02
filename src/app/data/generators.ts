@@ -1,4 +1,4 @@
-import { diversifySquadLooks } from '../core/player-appearance';
+import { dealSquad } from '../core/player-casting';
 import { AttributeKey, Position, PositionGroup } from '../models/enums';
 import {
   Player,
@@ -175,7 +175,7 @@ export function generateSquad(rng: Rng, teamStrength: number, teamKey = 'team', 
     usedNumbers.add(kit);
     players.push(generatePlayer(rng, slot.position, slot.alts, target, kit, `${teamKey}|${i}`, worldSeed));
   });
-  diversifySquadLooks(players);
+  dealSquad(players);
   return players;
 }
 

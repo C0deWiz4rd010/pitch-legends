@@ -1,6 +1,7 @@
 import { Team } from '../../models/team.model';
 import { StudioFigure } from '../services/player-library.service';
-import { diversifySquadLooks, setPlayerAppearance } from '../player-appearance';
+import { setPlayerAppearance } from '../player-appearance';
+import { dealSquad } from '../player-casting';
 import { createPlayerVisualIdentity } from '../visual-identity';
 
 export function regenerateExhibitionLooks(team: Team, seed: number): void {
@@ -8,7 +9,7 @@ export function regenerateExhibitionLooks(team: Team, seed: number): void {
     player.visuals = createPlayerVisualIdentity(`${team.id}|${player.id}|exhibition-look|${seed}`);
     delete player.appearanceOverride;
   }
-  diversifySquadLooks(team.players);
+  dealSquad(team.players);
 }
 
 /** Exhibition teams are fresh copies. Keep the slot's ID, rules, role and playing attributes. */

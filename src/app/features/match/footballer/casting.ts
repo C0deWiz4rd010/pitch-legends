@@ -118,8 +118,7 @@ const TALL: Record<string, readonly [number, number]> = { undercut: [0.66, 0.90]
 /** The man behind a stored player. `override` is the look somebody made by hand; it always wins. */
 export function castPlayer(identity: PlayerVisualIdentity, facts: PlayerFacts = {}, override?: PlayerLook, equipmentLook?: string): ComicMan {
   const look = resolvePlayerLook(identity, override, equipmentLook), seed = identity.seed, { age = 26 } = facts, style = createPlayerStyle(identity);
-  // Head and hair are read where they are stored: resolvePlayerLook of today knows only eight heads and no mane.
-  const shape = override ? override.face.shape : identity.headShape, face = headOf(shape, seed, !!override), own = LOOKS[face], body = bodyOf(look.body.frame, seed, facts), mood = restingMood(shape, seed), rest = RESTS[mood];
+  const shape = override ? override.face.shape : identity.headShape, face = headOf(shape, seed, !!override), own = LOOKS[face], body = bodyOf(look.body.frame, seed, facts), mood = restingMood(shape, override ? look.face.detailSeed : seed), rest = RESTS[mood];
   // 1 at sixteen, gone at twenty-five; begins at twenty-seven, full at forty.
   const young = 1 - step(age, 15, 25), old = step(age, 26, 41), sway = (trait: string) => chance(seed, trait) * 2 - 1, { nose, eyes: eye, brows: brow } = look.face;
   // The boy grows up: who was dealt his head at seventeen has a man's jaw at thirty.

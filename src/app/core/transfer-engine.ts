@@ -17,6 +17,7 @@ import {
   TransferState,
   emptyTransferState,
 } from '../models/transfer.model';
+import { dealNewcomer } from './player-casting';
 import { createPlayerVisualIdentity, hash32 } from './visual-identity';
 import { marketValueFor, playerName, weeklySalaryFor } from './ratings';
 import { clamp, Rng } from './util';
@@ -97,6 +98,7 @@ function generateFreeAgents(game: GameState, count: number): void {
     const player = generatePlayer(rng, slot.position, slot.alts, target, rng.int(2, 39));
     player.id = deterministicId('free', game.league.id, game.league.season, index);
     player.visuals = createPlayerVisualIdentity(player.id);
+    dealNewcomer(player, game.transfers.freeAgents.slice(-12));
     player.marketValue = marketValueFor(player.overall, player.age, player.potential, player.dna);
     player.salary = weeklySalaryFor(player);
     player.contractWeeks = 0;

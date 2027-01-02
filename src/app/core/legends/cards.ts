@@ -6,6 +6,7 @@ import { Position } from '../../models/enums';
 import { CardClub, CardLeague, CardTier, LegendsCard, PackId } from '../../models/legends.model';
 import { computeOverall, marketValueFor, weeklySalaryFor } from '../ratings';
 import { Rng, clamp } from '../util';
+import { dealNewcomer } from '../player-casting';
 import { createPlayerVisualIdentity, hash32 } from '../visual-identity';
 
 export const TIER_ORDER: CardTier[] = ['bronze', 'silver', 'gold', 'legend'];
@@ -89,6 +90,7 @@ function basePlayer(seed: number, tier: CardTier, index: number, position?: Posi
   }
   player.id = `lp-${tier}-${index}${position ? `-${position}` : ''}`;
   player.visuals = createPlayerVisualIdentity(`${seed}|${player.id}`);
+  dealNewcomer(player);
   player.dna = dnaForRarity(player, TIER_RARITY[tier]);
   player.potential = Math.max(player.potential, player.overall);
   player.fitness = 100;

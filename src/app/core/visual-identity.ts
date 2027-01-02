@@ -15,6 +15,7 @@ import {
   PLAYER_HAIR_STYLES,
 } from '../models/visual.model';
 import { Rng } from './util';
+import { recastPlayers } from './player-casting';
 
 export const CREST_SHAPES: readonly CrestShape[] = ['classic', 'round', 'diamond', 'banner', 'tower', 'modern'];
 export const CREST_PATTERNS: readonly CrestPattern[] = ['solid', 'halves', 'quarters', 'stripe', 'hoops', 'sash', 'chevron'];
@@ -109,8 +110,9 @@ export function createPlayerVisualIdentity(playerId: string, salt = 0): PlayerVi
 
 /**
  * Hair that reads as a woman's on these figures. It can still be chosen and everybody who wears it keeps it, but chance no longer hands it out.
+ * Nor the mane, which only suits a man with some years: player-casting.ts deals it.
  */
-const CHOSEN_HAIR: readonly (typeof PLAYER_HAIR_STYLES)[number][] = ['bun', 'ponytail', 'long', 'twin-braids', 'double-buns', 'braided-ponytail'];
+const CHOSEN_HAIR: readonly (typeof PLAYER_HAIR_STYLES)[number][] = ['bun', 'ponytail', 'long', 'twin-braids', 'double-buns', 'braided-ponytail', 'mane'];
 const CHANCE_HAIR = PLAYER_HAIR_STYLES.flatMap((style, id) => CHOSEN_HAIR.includes(style) ? [] : [id]);
 
 /** Keeps a style chance may give and puts another one from `among` in the place of the rest. */
@@ -225,6 +227,7 @@ function ensureSquadVisuals(players: Player[]): void {
     player.visuals = visuals;
     signatures.add(playerVisualSignature(visuals));
   }
+  recastPlayers(players);
 }
 
 function createKit(rng: Rng, shirt: string, secondary: string, trim: string, away: boolean): KitDesign {

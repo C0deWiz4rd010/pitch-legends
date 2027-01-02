@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { headOf } from '../../core/player-casting';
 import { I18nService } from '../../core/services/i18n.service';
-import { FACE_FORMS, FRAME_LABELS, HAIR_CATALOG, LookLabel, RUN_LABELS } from '../../data/player-look-catalog';
+import { FRAME_LABELS, HAIR_CATALOG, HEAD_LABELS, LookLabel, RUN_LABELS } from '../../data/player-look-catalog';
 import { PlayerLook } from '../../models/visual.model';
 
 @Component({
@@ -8,7 +9,7 @@ import { PlayerLook } from '../../models/visual.model';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dl>
-      <div><dt>{{ i18n.pick('Gesichtsform', 'Face shape') }}</dt><dd>{{ label(faceForms[look().face.shape]) }}</dd></div>
+      <div><dt>{{ i18n.pick('Kopf', 'Head') }}</dt><dd>{{ label(head()) }}</dd></div>
       <div><dt>{{ i18n.pick('Frisur', 'Haircut') }}</dt><dd>{{ label(hairCatalog[look().hair.style].label) }}</dd></div>
       <div><dt>{{ i18n.pick('Körperbau', 'Build') }}</dt><dd>{{ label(frames[look().body.frame]) }}, {{ look().body.heightCm }} cm</dd></div>
       <div><dt>{{ i18n.pick('Laufstil', 'Running form') }}</dt><dd>{{ label(running[look().motion.run]) }}</dd></div>
@@ -25,7 +26,7 @@ import { PlayerLook } from '../../models/visual.model';
 export class PlayerLookSummaryComponent {
   readonly look = input.required<PlayerLook>();
   protected readonly i18n = inject(I18nService);
-  protected readonly faceForms = FACE_FORMS;
+  protected readonly head = computed(() => HEAD_LABELS[headOf(this.look().face.shape, 0, true)]);
   protected readonly frames = FRAME_LABELS;
   protected readonly hairCatalog = HAIR_CATALOG;
   protected readonly running = RUN_LABELS;

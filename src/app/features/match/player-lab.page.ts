@@ -11,6 +11,7 @@ import { PositionGroup } from '../../models/enums';
 import { PlayerLook } from '../../models/visual.model';
 import { STUDIO_FIELDS, STUDIO_GROUP_LABELS, STUDIO_REFERENCES } from './player-studio-fields';
 import { HAIR_CATALOG, HAIR_FAMILIES, HairFamily } from '../../data/player-look-catalog';
+import { dealIdentity } from '../../core/player-casting';
 import { createPlayerVisualIdentity } from '../../core/visual-identity';
 import { PortraitService } from '../../core/services/portrait.service';
 import { I18nService } from '../../core/services/i18n.service';
@@ -28,6 +29,8 @@ import { RenderCadence } from './render-cadence';
 import { PlayerLookSummaryComponent } from '../../shared/components/player-look-summary.component';
 
 /** Where the studio puts the ball for an action with a contact: height, distance in front of the figure, and the kind of contact. */
+const dealtIdentity = (id: string) => dealIdentity(createPlayerVisualIdentity(id), {}, []);
+
 const STUDIO_CONTACTS: Partial<Record<PlayerActionState, { z: number; y: number; kind: 'foot' | 'head' }>> = {
   pass: { z: .11, y: .56, kind: 'foot' }, 'through-pass': { z: .11, y: .56, kind: 'foot' }, lob: { z: .11, y: .56, kind: 'foot' },
   shot: { z: .11, y: .56, kind: 'foot' }, 'low-shot': { z: .11, y: .56, kind: 'foot' }, 'finesse-shot': { z: .11, y: .56, kind: 'foot' },
@@ -420,7 +423,7 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
     return {
       ...reference,
       id: seed === null || original ? reference.id : `studio-build-${seed}`,
-      visuals: seed === null || original ? reference.visuals : createPlayerVisualIdentity(`builder-${seed}`),
+      visuals: seed === null || original ? reference.visuals : dealtIdentity(`builder-${seed}`),
       positionGroup: this.role(),
       appearanceOverride: original ? undefined : this.draft() ?? undefined,
       firstName: firstName || lastName ? firstName : reference.firstName,
@@ -519,7 +522,7 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
   }
   /** A fixed stride through the 128 identities visits every one of them before it repeats. */
   protected randomSeed(): void { this.selectSeed((this.seed() + 37) % 128); }
-  private playerFor(seed: number) { return {...this.teams.home.players.find(player => player.positionGroup !== 'GK')!,id:`studio-${seed}`,kitNumber:seed%99+1,visuals:createPlayerVisualIdentity(`studio-${seed}`)}; }
+  private playerFor(seed: number) { return {...this.teams.home.players.find(player => player.positionGroup !== 'GK')!,id:`studio-${seed}`,kitNumber:seed%99+1,visuals:dealtIdentity(`studio-${seed}`)}; }
 
   protected roleName(group: PositionGroup): string {
     const labels: Record<PositionGroup, [string, string]> = {
@@ -762,7 +765,7 @@ export class PlayerLabPage implements AfterViewInit, OnDestroy {
     let worst = 0;
     const assets = this.modelled() ? figureAssets() : null;
     for (let seed = 0; seed < 128; seed++) {
-      const identity = createPlayerVisualIdentity(`studio-${seed}`), kitNumber = seed % 99 + 1;
+      const identity = dealtIdentity(`studio-${seed}`), kitNumber = seed % 99 + 1;
       const model = assets ? createModelledFootballer(assets, { identity, kit: this.kit(), kitNumber, detail: 'medium' })
         : createProceduralFootballer(identity, this.kit(), kitNumber, false, false, true);
       const weights = checkWeights(model);

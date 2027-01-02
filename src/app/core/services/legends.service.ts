@@ -1,6 +1,7 @@
 import { PlayerLook } from '../../models/visual.model';
 import { setPlayerAppearance } from '../player-appearance';
 import { TIER_RARITY } from '../legends/cards';
+import { recastPlayers } from '../player-casting';
 import { dnaForRarity } from '../rpg/player-dna';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
@@ -88,6 +89,8 @@ export class LegendsService {
       ensureCardDna(parsed);
       repairDraftPositions(parsed);
       renameFemaleCards(parsed);
+      // One by one: two cards of the same man keep the same face.
+      for (const { player } of parsed.cards) recastPlayers([player]);
       return parsed;
     } catch {
       return null;

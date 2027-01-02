@@ -3,12 +3,13 @@ import { AS_MEN, APART, BANDED, BEARD_FROM, calmStyle, dealIdentity, describes, 
 import { createPlayerLook, resolvePlayerLook } from './core/player-appearance';
 import { createPlayerStyle } from './core/player-style';
 import { Rng } from './core/util';
-import { createClubVisualIdentity } from './core/visual-identity';
-import { generateSquad } from './data/generators';
+import { createClubVisualIdentity, createPlayerVisualIdentity, ensureGameVisuals } from './core/visual-identity';
+import { createNewGame, generateSquad } from './data/generators';
 import { BODY_LIMITS, bodyOf, castPlayer, FRAMES, lineUp } from './features/match/footballer/casting';
 import { bright, SHAVED_MOST, shavedTone, STUBBLE_MOST, stubbleTone } from './features/match/footballer/face-paint';
 import { HEAD_PARTS } from './features/match/footballer/figure-assets';
 import { apart, browOf, tapeColor } from './features/match/footballer/modelled-footballer';
+import { Player } from './models/player.model';
 
 const squads = Array.from({ length: 200 }, (_, i) => generateSquad(new Rng(1000 + i * 7919), 62 + i % 20, `club-${i}`, 4711 + i));
 const pairs = (men: Impression[]) => { const out: number[] = []; for (let i = 0; i < men.length; i++) for (let j = 0; j < i; j++) out.push(difference(men[i], men[j])); return out; };
@@ -42,11 +43,28 @@ describe('The casting of players', () => {
   it('gives squads out of saves new heads and leaves everything else alone', () => {
     let close = 0, twins = 0, all = 0, before = 0, heads = 0, old = 0, title = 0;
     for (const squad of squads) {
-      const men = squad.map((p) => ({ visuals: p.visuals, facts: factsOf(p) })), dealt = recastSquad(men), seen = dealt.map(impressionOf), d = pairs(seen); title += seen.filter((one) => { const hair = STYLES[one.hair]; return TITLE_HAIR[one.face] === (AS_MEN[hair] ?? hair); }).length; expect(recastSquad(men)).toEqual(dealt);
+      const men = squad.map((p) => ({ visuals: p.visuals, facts: factsOf(p) })), dealt = recastSquad(men), seen = dealt.map((one) => impressionOf(one)), d = pairs(seen); title += seen.filter((one) => { const hair = STYLES[one.hair]; return TITLE_HAIR[one.face] === (AS_MEN[hair] ?? hair); }).length; expect(recastSquad(men)).toEqual(dealt);
       dealt.forEach((one, i) => { expect({ ...one, headShape: 0 }).toEqual({ ...squad[i].visuals, headShape: 0 }); const face = seen[i].face; if (squad[i].age < HEAD_YEARS[face][0] || squad[i].age > HEAD_YEARS[face][1]) old++; });
       all += d.length; close += d.filter((v) => v < APART).length; twins += d.filter((v) => v < 2).length; before += pairs(squad.map((p) => impressionOf(p.visuals))).filter((v) => v < APART).length; heads = Math.max(heads, most(seen.map((one) => one.face)));
     }
     expect(old).toBe(0); expect(twins).toBe(0); expect(title).toBe(0);
+  });
+
+  it('takes an old career over once and changes nothing but the head', () => {
+    const game = createNewGame({ managerName: 'Karl', clubName: 'Old FC', seed: 8127 });
+    const old = (players: Player[]) => players.forEach((player) => { player.visuals = { ...createPlayerVisualIdentity(player.id) }; });
+    for (const team of game.teams) old(team.players);
+    old(game.transfers.freeAgents);
+    const fresh = game.teams[1].players[4], newcomer = createNewGame({ managerName: 'Karl', clubName: 'Old FC', seed: 1 }).teams[0].players[3].visuals;
+    fresh.visuals = newcomer;
+    const loaded = ensureGameVisuals(game), again = ensureGameVisuals(loaded);
+    expect(again.teams).toEqual(loaded.teams);
+    expect(loaded.teams[1].players[4].visuals).toEqual(newcomer);
+    for (const [t, team] of loaded.teams.entries()) {
+      team.players.forEach((player, i) => { expect(player.visuals.headShape).toBeGreaterThanOrEqual(HEAD_BASE); expect({ ...player.visuals, headShape: 0 }).toEqual({ ...game.teams[t].players[i].visuals, headShape: 0 }); });
+      expect(new Set(team.players.map((player) => impressionOf(player.visuals).face)).size).toBeGreaterThan(6);
+    }
+    expect(loaded.transfers.freeAgents.every((player) => player.visuals.headShape >= HEAD_BASE)).toBe(true);
   });
 
   it('keeps what is stored and is always the same', () => {

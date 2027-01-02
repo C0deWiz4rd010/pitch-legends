@@ -111,7 +111,7 @@ export function whiskersOf(beard: number, seed: number, face: FaceId, age: numbe
 }
 
 /** Beside a headband, a cap or hair that fills the picture nothing else sits in the face, unless somebody has chosen it by hand. */
-export const headwear = (look: PlayerLook, byHand: boolean, hair: number): PlayerLook['gear']['facewear'] => byHand || look.gear.headwear === 'none' && !LOUD_HAIR.has(STYLES[hair]) && look.hair.beard !== 5 ? look.gear.facewear : 'none';
+export const headwear = (look: { gear: Pick<PlayerLook['gear'], 'headwear' | 'facewear'>; hair: Pick<PlayerLook['hair'], 'beard'> }, byHand: boolean, hair: number): PlayerLook['gear']['facewear'] => byHand || look.gear.headwear === 'none' && !LOUD_HAIR.has(STYLES[hair]) && look.hair.beard !== 5 ? look.gear.facewear : 'none';
 /**
  * At most two things above the knee, the ones that say most about him first. What he has chosen by hand always stays; what only
  * follows from his seed gives way.
@@ -150,8 +150,8 @@ export function difference(a: Impression, b: Impression): number {
   const alike = beard === 0 && skin < 1 && tone < 0.5 ? 1.5 : 0;
   return head + outline + beard + skin + tone + (a.gear === b.gear ? 0 : 1) + (a.mood === b.mood ? 0 : 0.5) - alike;
 }
-export function impressionOf(identity: PlayerVisualIdentity): Impression {
-  const look = resolvePlayerLook(identity), worn = headwear(look, false, identity.hairStyle);
+export function impressionOf(identity: PlayerVisualIdentity, { facewear } = resolvePlayerLook(identity).gear): Impression {
+  const worn = headwear({ gear: { headwear: identity.headAccessory, facewear }, hair: { beard: identity.facialHair } }, false, identity.hairStyle);
   return { face: headOf(identity.headShape, identity.seed, false), mood: restingMood(identity.headShape, identity.seed), hair: identity.hairStyle, beard: identity.facialHair, skin: identity.skinTone, color: identity.hairColor, gear: identity.headAccessory !== 'none' ? identity.headAccessory : worn,
     proudTache: identity.facialHair === 2 && ['tache-curl', 'tache-full'].includes(whiskersOf(2, identity.seed, headOf(identity.headShape, identity.seed, false), 30)!.tache!) };
 }
@@ -228,13 +228,16 @@ const ONCE: ReadonlySet<StyleId> = new Set<StyleId>(['spikes', 'undercut', 'moha
  */
 export function dealIdentity(identity: PlayerVisualIdentity, facts: PlayerFacts, squad: readonly Impression[]): PlayerVisualIdentity {
   const { age = 26 } = facts, heads = headWeights(facts, identity), times = (test: (one: Impression) => boolean) => squad.filter(test).length;
+  // What does not change from one attempt to the next is asked once: a world has five hundred men.
+  const { gear } = resolvePlayerLook(identity), hairs = new Map<string, Weights<number>>();
+  const hairFor = (face: FaceId, beard: number) => { const key = `${face}${beard}`; let weights = hairs.get(key); if (!weights) hairs.set(key, weights = hairWeights(identity.skinTone, age, face, beard)); return weights; };
   let best = identity, least = Infinity;
   for (let attempt = 0; attempt < 900; attempt++) {
     const roll = (trait: string) => chance(identity.seed, `deal-${trait}-${attempt}`), face = pick(roll('head'), heads.map(([id, weight]) => [id, weight * 0.3 ** times((one) => one.face === id)] as const)), beard = pick(roll('beard'), beardWeights(age, face)), mood = moodFor(roll('mood'), facts, squad);
-    const made: PlayerVisualIdentity = { ...identity, headShape: headShapeOf(face, mood), hairStyle: pick(roll('hair'), hairWeights(identity.skinTone, age, face, beard)), hairColor: pick(roll('color'), colorWeights(identity.skinTone)), facialHair: beard,
+    const made: PlayerVisualIdentity = { ...identity, headShape: headShapeOf(face, mood), hairStyle: pick(roll('hair'), hairFor(face, beard)), hairColor: pick(roll('color'), colorWeights(identity.skinTone)), facialHair: beard,
       // Two padded caps on two smooth faces cannot be told apart: then the second man plays without.
       headAccessory: attempt < 90 ? identity.headAccessory : 'none' };
-    const seen = impressionOf(made), near = squad.reduce((low, one) => Math.min(low, difference(one, seen)), Infinity), { loud, small } = featuresOf(seen), hair = STYLES[made.hairStyle];
+    const seen = impressionOf(made, gear), near = squad.reduce((low, one) => Math.min(low, difference(one, seen)), Infinity), { loud, small } = featuresOf(seen), hair = STYLES[made.hairStyle];
     const wrong = Math.max(0, APART - near) * 4 + (times((one) => one.face === face) >= MOST_HEADS ? 3 : 0) + (times((one) => one.hair === made.hairStyle) >= (ONCE.has(hair) ? 1 : MOST_HAIRS) ? 3 : 0) + Math.abs(loud - 1) * 2 + Math.max(0, small - 1) * 2 + (made.headAccessory === 'headband' && !BANDED.has(hair) ? 3 : 0)
       + (uglyOf(seen, age) ? 40 : 0) + (isLong(made.hairStyle) && times((one) => isLong(one.hair)) >= MOST_LONG ? 3 : 0) + (times((one) => describes(one) === describes(seen)) >= MOST_ALIKE ? 2.5 : 0);
     if (!wrong) return made;
@@ -249,18 +252,39 @@ export function dealIdentity(identity: PlayerVisualIdentity, facts: PlayerFacts,
  */
 export function dealFace(identity: PlayerVisualIdentity, facts: PlayerFacts, squad: readonly Impression[]): PlayerVisualIdentity {
   const { age = 26 } = facts, kept = identity.hairStyle, mane = ['waves', 'long', 'bun', 'band'].includes(STYLES[kept]), dealt = moodFor(chance(identity.seed, 'mood'), facts, squad);
+  const { gear } = resolvePlayerLook(identity);
   let best = identity, least = Infinity;
   for (const [face, weight] of headWeights(facts, identity)) for (const mood of [dealt, ...MOODS.filter((one) => one !== dealt && one !== 'grumpy')]) {
-    const made = { ...identity, headShape: headShapeOf(face, mood) }, seen = impressionOf(made), near = squad.reduce((low, one) => Math.min(low, difference(one, seen)), Infinity), { loud } = featuresOf(seen), again = squad.filter((one) => one.face === face).length;
+    const made = { ...identity, headShape: headShapeOf(face, mood) }, seen = impressionOf(made, gear), near = squad.reduce((low, one) => Math.min(low, difference(one, seen)), Infinity), { loud } = featuresOf(seen), again = squad.filter((one) => one.face === face).length;
     const wrong = Math.max(0, APART - near) * 4 + Math.max(0, again - MOST_HEADS + 1) * 3 + Math.max(0, loud - 1) * 1.5 + (face === 'boy' && (kept === 27 || mane || identity.facialHair > 1) ? 6 : 0) + (mane && !ANGULAR.has(face) && !identity.facialHair ? 2 : 0) + (mood === dealt ? 0 : 0.8) + (uglyOf(seen, 99) ? 9 : 0) + 1.6 * chance(identity.seed, `take-${face}`) / Math.max(0.2, weight);
     if (wrong < least) { least = wrong; best = made; }
   }
   return best;
 }
-export function recastSquad(men: readonly { visuals: PlayerVisualIdentity; facts: PlayerFacts }[]): PlayerVisualIdentity[] {
-  const seen: Impression[] = [], dealt = men.map((): PlayerVisualIdentity | null => null);
+export function recastSquad(men: readonly { visuals: PlayerVisualIdentity; facts: PlayerFacts }[], mates: readonly Impression[] = []): PlayerVisualIdentity[] {
+  const seen = [...mates], dealt = men.map((): PlayerVisualIdentity | null => null);
   // Who has the fewest heads to choose from chooses first.
   const order = men.map((_, i) => i).sort((a, b) => (men[a].facts.age ?? 26) - (men[b].facts.age ?? 26) || a - b);
   for (const i of order) { dealt[i] = dealFace(men[i].visuals, men[i].facts, seen); seen.push(impressionOf(dealt[i]!)); }
   return dealt as PlayerVisualIdentity[];
+}
+
+/** Deals a whole new squad, one man after the other. Never for players out of a save. */
+export function dealSquad(players: readonly Player[]): void {
+  const seen: Impression[] = [];
+  for (const player of players) { player.visuals = dealIdentity(player.visuals, factsOf(player), seen); seen.push(impressionOf(player.visuals)); }
+}
+/** Deals one new man among those he will stand beside. */
+export function dealNewcomer(player: Player, mates: readonly Player[] = []): void {
+  player.visuals = dealIdentity(player.visuals, factsOf(player), mates.map((mate) => impressionOf(mate.visuals)));
+}
+/**
+ * Takes over the squad of a save from before 4.0: whoever still has one of the eight old forms gets a head, chosen so that he differs
+ * from his mates. Nothing else of him changes, and whoever has his head keeps it, so a second call does nothing.
+ */
+export function recastPlayers(players: readonly Player[]): void {
+  const old = players.filter((player) => player.visuals.headShape < HEAD_BASE);
+  if (!old.length) return;
+  const seen = players.filter((player) => player.visuals.headShape >= HEAD_BASE).map((player) => impressionOf(player.visuals));
+  recastSquad(old.map((player) => ({ visuals: player.visuals, facts: factsOf(player) })), seen).forEach((visuals, i) => { old[i].visuals = visuals; });
 }

@@ -4,7 +4,7 @@ import { candidatesFor } from './core/career/staff';
 import { academyIntake } from './core/career/lifecycle';
 import { createCard } from './core/legends/cards';
 import { createLegendsState } from './core/legends/legends-engine';
-import { createPlayerLook, diversifySquadLooks, rollPlayerLook } from './core/player-appearance';
+import { createPlayerLook, rollPlayerLook } from './core/player-appearance';
 import { renameInCheckpoint } from './core/career/men-only';
 import { playerName } from './core/ratings';
 import { ArcadeMatch, MATCH_TICK } from './core/services/arcade-match';
@@ -174,10 +174,8 @@ describe('Hair that reads as a woman\'s', () => {
         seen.add(name(style));
       }
     }
-    const squad = Array.from({ length: 300 }, (_, index) => ({ visuals: { ...createPlayerVisualIdentity(`same-${index}`), headShape: 0, hairStyle: 2, facialHair: 0 } }));
-    diversifySquadLooks(squad as never);
-    for (const { visuals } of squad) seen.add(name(visuals.hairStyle));
-    expect([...seen].sort()).toEqual(PLAYER_HAIR_STYLES.filter((style) => !chosenOnly.includes(style)).sort());
+    // A mane is only dealt, and only to a man over thirty.
+    expect([...seen].sort()).toEqual(PLAYER_HAIR_STYLES.filter((style) => style !== 'mane' && !chosenOnly.includes(style)).sort());
   });
 
   it('can still be chosen and stays on whoever wears it', () => {
